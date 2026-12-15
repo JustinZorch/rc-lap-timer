@@ -1125,7 +1125,7 @@ function endTrack(c,t){
 }
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
 const lineEv={};
-function wrongWay(c){lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 2 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;const L=line();if(!L.dirSet){L.dir*=-1;L.dirSet=true;save();trk=[];lineEv[c]={k:'flip',t:now()};beep(1320,.1);vflash(car,'↻ Arrow turned to match your driving direction. Drive over again.');return}beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+function wrongWay(c){lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 2 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 function emit(c,t){
   if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
   lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
@@ -1138,7 +1138,7 @@ function emit(c,t){
 /* overlay */
 let lsT=0;function lineStatus(){if(now()-lsT<300||tool!=='line'||!$('#cam').classList.contains('on'))return;lsT=now();
   const inZone=new Set(blobs.map(b=>b.c)),cars=cfg.cars.map((c,i)=>[c,i]).filter(([c])=>c.key);
-  const txt=!cars.length?'No cars learned yet: go to 1 Cars first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':e.k==='flip'?'↻ arrow turned to your direction, drive again':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
+  const txt=!cars.length?'No cars learned yet: go to 1 Cars first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
   const st=$('#lineStat');if(st.textContent!==txt)st.textContent=txt;st.className='msg'+(/✗/.test(txt)?' warn':/✓/.test(txt)?' ok':'')}
 function drawOv(){lineStatus();
   const w=ov.width,h=ov.height;if(!w)return;const d=devicePixelRatio||1;
@@ -1198,7 +1198,7 @@ function syncSliders(){
 $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx','maxPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
-$('#flip').onclick=()=>{line().dir*=-1;line().set=true;line().dirSet=true;save();trk=[]};
+$('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
 function syncLow(){$('#lowLight').checked=!!cfg.lowLight}
 function syncSlot(){const L=line();$('#slotR').value=L.slotR||.07;$('#slotRV').textContent=Math.round((L.slotR||.07)*100)+'%'}
 $('#slotR').oninput=e=>{line().slotR=+e.target.value;syncSlot();save()};
@@ -2194,7 +2194,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.42';
+const APP_VERSION='2.43';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
