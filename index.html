@@ -68,6 +68,11 @@ details.card p{margin:0}
 .ttable{width:100%;border-collapse:collapse;font-size:14px}.ttable th{text-align:right;color:var(--mute);font-weight:400;font-size:12px;padding:4px}.ttable td{text-align:right;padding:6px 4px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.ttable th:first-child,.ttable td:first-child{text-align:left}
 .ttable i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--c);margin-right:6px}
 #trackPick button[aria-current=true]{border:2px solid var(--acc)}
+.step h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-family:Saira;font-size:16px;font-weight:700;flex:none}
+details.step summary h2{margin:0}
+.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.luprow .x{flex:none;width:40px;padding:0;min-height:40px}
 .luprow{display:flex;gap:10px;align-items:center}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
@@ -343,18 +348,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
         </ol>
       </div>
-      <div class="card">
-        <div class="status">
-          <button class="st" id="stLine"><span class="k">Finish line</span><b id="lineOk">Not set</b></button>
-          <button class="st" id="stCars"><span class="k">Cars</span><b id="carsOk">–</b></button>
-          <button class="st" id="stSrc"><span class="k">Counting</span><b id="srcOk">Camera</b></button>
-        </div>
-        <div class="seg" role="group" aria-label="How laps are counted" hidden>
-          <button data-src="cam" aria-pressed="true">Camera</button>
-          <button data-src="tap" aria-pressed="false">Tapping</button>
-        </div>
-      </div>
-      <div class="card">
+      <div class="card step">
+        <h2><span class="sn">1</span>Session</h2>
         <div class="seg" role="group" aria-label="Race type">
           <button data-mode="free" aria-pressed="false">Practice</button>
           <button data-mode="quali" aria-pressed="false">Qualify</button>
@@ -368,6 +363,35 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         </div>
         <p class="small" style="margin:0" id="modeHelp"></p>
         <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
+      </div>
+      <div class="card step">
+        <h2><span class="sn">2</span>Track</h2>
+        <div class="row"><label style="flex:1 1 200px"><span class="lbl">Racing on</span><select id="trackSel" aria-label="Track"></select></label><button id="trackEdit" style="flex:none">Track setup</button></div>
+        <div class="status">
+          <button class="st" id="stLine"><span class="k">Finish line</span><b id="lineOk">Not set</b></button>
+          <button class="st" id="stMin"><span class="k">Min lap</span><b id="minOk">2 s</b></button>
+          <button class="st" id="stSrc"><span class="k">Counting</span><b id="srcOk">Camera</b></button>
+        </div>
+        <div class="seg" role="group" aria-label="How laps are counted" hidden>
+          <button data-src="cam" aria-pressed="true">Camera</button>
+          <button data-src="tap" aria-pressed="false">Tapping</button>
+        </div>
+      </div>
+      <div class="card step" id="lineupCard">
+        <h2><span class="sn">3</span>Cars and drivers <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
+        <div class="list" id="lineup"></div>
+        <div class="row"><select id="lineupAdd" aria-label="Add a car to this race" style="flex:1"></select><button id="stCars" style="flex:none">Garage</button></div>
+        <p class="small" style="margin:0" id="lineupHelp"></p>
+        <b id="carsOk" hidden></b>
+      </div>
+      <details class="card step">
+        <summary><h2><span class="sn">4</span>Extras</h2></summary>
+        <div class="quick" role="group" aria-label="Quick switches">
+        <button class="qt" data-q="vOn" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Announce</button>
+        <button class="qt" data-q="vc" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>Voice control</button>
+        <button class="qt" data-q="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV layout</button>
+      </div>
+        <p class="small" id="vcState" style="margin:0" hidden></p>
         <details class="sub"><summary>More race options</summary>
           <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
           <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before the start lights</label>
@@ -378,19 +402,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
 
         </details>
+        <button class="quiet" id="goLink">Pair a laptop or tablet as display</button>
+      </details>
+      <div class="card step">
+        <h2>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2>
+        <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend" class="go" style="font-size:16px;min-height:44px">Full weekend</button></div>
       </div>
-      <div class="card" id="lineupCard">
-        <h2>Line-up</h2>
-        <div class="list" id="lineup"></div>
-        <p class="small" style="margin:0" id="lineupHelp"></p>
-      </div>
-      <div class="quick" role="group" aria-label="Quick switches">
-        <button class="qt" data-q="vOn" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Announce</button>
-        <button class="qt" data-q="vc" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>Voice control</button>
-        <button class="qt" data-q="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV layout</button>
-      </div>
-      <p class="small" id="vcState" style="margin:0" hidden></p>
-      <div class="btns"><button class="quiet" id="demoBtn">Watch a demo race</button><button class="quiet" id="goLink">Pair a laptop or tablet as display</button></div>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
 
@@ -758,11 +775,17 @@ const line=()=>tracks[lkey()]||(tracks[lkey()]={...DEF_LINE});
 function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 
 /* ================= setup ================= */
-function renderLineup(){const cs=cfg.cars;$('#lineupCard').hidden=false;
-  $('#lineup').innerHTML=cs.length?cs.map((c,i)=>`<div class="luprow" style="--c:${esc(c.color)}"><i></i><b>${esc(c.name)}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}</select></div>`).join(''):'<p class="small" style="margin:0">No cars yet. With the camera, cars are added as they cross the line.</p>';
-  $('#lineupHelp').textContent=cfg.drivers.filter(Boolean).length?'Pick who drives each car for this race. Add drivers on the Cars tab.':'Add drivers on the Cars tab to put names on the cars.'}
-$('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save()});
-$('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;cfg.cars[+s.dataset.lu].driver=s.value;save();renderCars()});
+function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
+  $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
+  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}"><i></i><b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
+  $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
+  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a new colour crossing the line is added by itself.':'Pick a driver for each car. Cars taken out stay in your garage.'}
+$('#lineup').addEventListener('click',e=>{const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
+$('#lineupAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='new'){$('#addCar').click();return}if(v!==''){cfg.cars[+v].out=false;save();renderCars()}};
+$('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
+$('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;const car=cfg.cars[+s.dataset.lu];
+  if(s.value==='__new'){const n=(prompt('Driver name')||'').trim().slice(0,20);if(n){if(!cfg.drivers.includes(n))cfg.drivers.push(n);car.driver=n;renderDrivers()}save();renderCars();return}
+  car.driver=s.value;save();renderCars()});
 function renderCars(){
   $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="spec" data-spec-i="${i}" aria-label="Details of car ${i+1}" title="Details">ⓘ</button><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>${specLine(c)?`<div class="carsub">${esc(specLine(c))}</div>`:''}`).join('');
   $('#addCar').hidden=cfg.cars.length>=6;renderLineup();
@@ -790,7 +813,7 @@ function loadForm(){
   $('#trackName').value=cfg.track;
   useTrackMeta();setMode(cfg.mode);setSrc(cfg.src);renderTrackList();renderHist();renderRecs();renderDrivers();renderTrackPick();renderTrackStats();
 }
-function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';save();camStatus()}
+function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';$('#start').textContent={free:'Start practice',quali:'Start qualifying',laps:'Start race',time:'Start race'}[m];save();camStatus()}
 function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));save();camStatus()}
 function readForm(){
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
@@ -1101,7 +1124,7 @@ function addFoundCar(h,s,v,hex,t){
   let car=cfg.cars.find(c=>!c.key&&c.name===base)||cfg.cars.find(c=>!c.key&&defaults.includes(c.name))||cfg.cars.find(c=>!c.key);
   if(car&&!(car.name===base)&&defaults.includes(car.name)){car.name=base;car.color=PADS[base]}
   if(!car){if(cfg.cars.length>=6)return;let name=base,k=2;while(cfg.cars.some(c=>c.name===name))name=base+' '+k++;car={name,color:PADS[base],key:null};cfg.cars.push(car)}
-  car.key=key;save();renderCars();
+  car.key=key;car.out=false;save();renderCars();
   toast('New car found: '+car.name);
   if(R&&!R.over){
     let i=R.cars.findIndex(c=>c.src===car);
@@ -1165,7 +1188,7 @@ async function startRace(){
   readForm();audio();await goLandscape();
   const useCam=cfg.src==='cam';
   if(useCam&&!cfg.autoFind&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours first, or turn on finding cars automatically');return}
-  const raceCars=useCam?cfg.cars.filter(c=>c.key):cfg.cars;
+  const raceCars=(useCam?cfg.cars.filter(c=>c.key):cfg.cars).filter(c=>!c.out);
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
@@ -1236,6 +1259,7 @@ function lap(i,absT,via){
   const carRec=tr[c.name];let trackRecord=false;
   if(!R.demo&&(!carRec||lt<carRec.t)){tr[c.name]={t:Math.round(lt),date:Date.now(),driver:c.driver||''};store.set('records',records)}
   if(!R.demo&&lt<prevTR&&isFinite(prevTR))trackRecord=true;
+  if(R.demo&&c.laps.length>0&&lt<R.demoTR){trackRecord=true;R.demoTR=lt}
   rec.tr={name:c.name,old:carRec||null};
   const n=c.laps.length, after=standings(), pos=after.findIndex(x=>x.i===i)+1, oldPos=before.indexOf(i)+1;
   const parts=[c.name];
@@ -1253,14 +1277,14 @@ function lap(i,absT,via){
     if(R.cfg.vTime)parts.push(sayTime(lt));
     var base=parts.length;
     if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
-    else if(R.cfg.vBest&&fastest&&R.cars.length>1&&n>1)parts.push('Fastest lap!');
+    else if(R.cfg.vBest&&fastest&&R.cars.length>1&&n>1&&!bestMode(R.cfg.mode))parts.push('Fastest lap!');
     else if(R.cfg.vBest&&pb)parts.push('Personal best');
     if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(R.cfg.mode==='quali'?(pos===1?'Provisional pole!':'Provisional '+ord(pos)):(R.cfg.vOver!==false&&R.cars[before[pos-1]])?`overtakes ${R.cars[before[pos-1]].driver||R.cars[before[pos-1]].name}${pos===1?' for the lead!':' for '+ord(pos)}`:pos===1?'Takes the lead!':'Up to '+ord(pos));
     if(R.cfg.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)parts.push('Last lap!');else if(left<=3&&left>0&&pos===1)parts.push(left+' to go')}
   }
   c.tr=c.tr||trackRecord;
   if(R.cars.length>1&&pos<oldPos){(R.gain||(R.gain={}))[i]=now()}
-  if(!fin){if(trackRecord)crowd('record');else if(R.cars.length>1&&pos<oldPos&&!bestMode(R.cfg.mode))crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&R.cars.length>1)crowd('fast');else if(R.cfg.mode==='quali'&&pos===1&&oldPos!==1)crowd('lead')}
+  if(!fin){if(trackRecord)crowd('record');else if(R.cars.length>1&&pos<oldPos&&!bestMode(R.cfg.mode))crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&R.cars.length>1&&!bestMode(R.cfg.mode))crowd('fast');else if(bestMode(R.cfg.mode)&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
   pushFeed(c.color,parts.join(' · ').replace(/!/g,''));showPop(c,lt,fin?(R.order.length===1?'Winner':'Finished'):trackRecord?'Track record':fastest&&n>1?'Fastest lap':pb?'Personal best':'');
   const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&parts.length>base))say(vl==='all'||fin?parts.join('. '):parts[0]+', '+parts.slice(base).join('. '),false);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
@@ -1295,7 +1319,7 @@ function renderPads(){
     return `<button class="pad${c.done?' done':''}" style="--c:${esc(c.color)};--fg:${fg(c.color)}" data-i="${c.i}" aria-label="${esc(c.name)} lap">
       <div class="top"><span class="nm">${esc(c.name)}${c.driver?`<small style="font-weight:600;opacity:.75"> · ${esc(c.driver)}</small>`:''}</span><span class="pos num">${R.cfg.mode==='free'?'':'P'+pos}</span></div>
       <div class="num last">${waiting?`<span style="font-size:.4em">${waiting}</span>`:fmt(last)}</div>
-      <div><div class="meta"><span>Lap ${n}${R.cfg.mode==='laps'?'/'+R.cfg.laps:''}</span><span>Best ${fmt(best)} ${c.tr?'<span class="tag tr">Record</span>':isFast?'<span class="tag">Fastest</span>':''}</span></div><div class="delta">${c.done?'Finished':esc(gap)}</div></div>
+      <div><div class="meta"><span>Lap ${n}${R.cfg.mode==='laps'?'/'+R.cfg.laps:''}</span><span>Best ${fmt(best)} ${c.tr?'<span class="tag tr">Record</span>':isFast&&!bestMode(R.cfg.mode)?'<span class="tag">Fastest</span>':''}</span></div><div class="delta">${c.done?'Finished':esc(gap)}</div></div>
       <span class="chq"></span></button>`}).join('');
   renderBoard();
 }
@@ -1314,7 +1338,7 @@ function renderBoard(){
     else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
+    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -1355,26 +1379,31 @@ function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carSh
 let popT;function showPop(c,lt,tag){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small>${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
 /* ================= demo race ================= */
 function demoStop(){if(R&&R.demo&&!R.over){clearInterval(tick);R=null}}
-async function startDemo(){
+let demoGrid=null, demoNext=null;
+async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.mode;
   if(RM){toast('Demo runs on the laptop itself. Unpair first.');return}
   readForm();audio();stopCam();
-  const base=cfg.cars.slice(0,4).map(c=>({...c}));for(const [n,col] of PALETTE){if(base.length>=4)break;if(!base.some(b=>b.color===col))base.push({name:n,color:col,key:null})}
+  const base=cfg.cars.filter(c=>!c.out).slice(0,4).map(c=>({...c}));for(const [n,col] of PALETTE){if(base.length>=4)break;if(!base.some(b=>b.color===col))base.push({name:n,color:col,key:null})}
   const D=designs[cfg.track], L=D&&D.pts.length>2?trackLen(D):0;
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:false,demo:true,cars:base.map((c,i)=>({i,src:c,name:c.name||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
-  if(R.cfg.mode==='laps'&&R.cfg.laps>8)R.cfg.laps=8;R.cfg.firstCross=true;
-  if(cfg.grid&&(cfg.mode==='laps'||cfg.mode==='time'))R.grid=[...cfg.grid];
-  const avg=L?L/330*1000:3000;R.sim=R.cars.map((c,i)=>({pace:(paceFor(R.track,c.name,c.driver)||avg*(.93+i*.035))*(.98+Math.random()*.04),from:0,next:0}));
+  R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=true;
+  if(m==='laps')R.cfg.laps=weekend?6:Math.min(Math.max(3,cfg.laps),8);if(m==='quali')R.cfg.qMins=weekend?.75:Math.min(cfg.qMins,1);if(m==='time')R.cfg.mins=Math.min(cfg.mins,1.5);R.demoEnd=m==='free'?(weekend?40000:60000):0;
+  const g=weekend?demoGrid:(demoGrid||cfg.grid);if(g&&(m==='laps'||m==='time'))R.grid=[...g];
+  const avg=L?L/330*1000:3000, ps=R.cars.map(c=>paceFor(R.track,c.name,c.driver)).filter(Boolean).sort((a,b)=>a-b), basePace=ps.length?ps[ps.length>>1]:avg;
+  /* scripted so every effect shows: car 2 is a bit faster and passes car 1 for the lead, car 3 sets a hot lap (fastest lap + record), car 4 jumps the start */
+  const MULT=[1,.968,1.02,1.05];R.sim=R.cars.map((c,i)=>({pace:basePace*(MULT[i%4]+(i>3?.02*i:0)),from:0,next:0}));
+  R.hot=Math.min(2,R.cars.length-1);R.demoTR=Math.min(Object.values(records[R.track]||{}).reduce((m,r)=>Math.min(m,r.t),Infinity),basePace*.93);
   if(innerWidth>=900&&!cfg.tv)setTV(true);
   renderPads();show('race');updateBar();$('#raceBox').hidden=true;$('#camBtn').hidden=true;mapKey='';
-  toast('Demo race: simulated cars, nothing is saved');
-  if(cfg.countdown&&+cfg.jumpPen>0&&(cfg.mode==='laps'||cfg.mode==='time')&&Math.random()<.5){const j=Math.floor(Math.random()*R.cars.length),me=R;setTimeout(()=>{if(R===me&&R.t0==null&&R.cd)lap(j,null,'demo')},4300)}
-  if(cfg.countdown&&!bestMode(cfg.mode))countdown();else{go();if(bestMode(cfg.mode))say(cfg.mode==='quali'?`Qualifying is live. ${cfg.qMins} minutes. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
+  toast(weekend?`Demo weekend: ${{free:'practice',quali:'qualifying',laps:'the race'}[m]}`:'Demo: simulated cars, nothing is saved');
+  if(cfg.countdown&&+cfg.jumpPen>0&&(m==='laps'||m==='time')){const j=R.cars.length-1,me=R;const iv=setInterval(()=>{if(R!==me||R.t0!=null){clearInterval(iv);return}if(R.cd&&$$('#lights i.r').length>=3){clearInterval(iv);lap(j,null,'demo')}},150)}
+  if(cfg.countdown&&!bestMode(m))countdown();else{go();if(bestMode(m))say(m==='quali'?`Qualifying is live. ${R.cfg.qMins<1?Math.round(R.cfg.qMins*60)+' seconds':R.cfg.qMins+' minutes'}. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
 }
-function demoLap(s){return s.pace*(1+(Math.random()-.5)*.08)*(Math.random()<.06?1.45:1)}
-function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();
-  for(let i=0;i<R.sim.length;i++){const s=R.sim[i],c=R.cars[i];if(c.done)continue;if(!s.next){s.from=-.4*s.pace;s.next=250+i*180+Math.random()*200;continue}
-    if(e>=s.next){const at=s.next;lap(i,R.t0+R.pausedTotal+at,'demo');if(!R||R.over)return;s.from=at;s.next=at+demoLap(s)}}}
-$('#demoBtn').onclick=startDemo;
+function demoLap(s,i){const c=R.cars[i],n=c.laps.length;if(i===R.hot&&n===3)return s.pace*.86;return s.pace*(1+(Math.random()-.5)*.05)*(i>1&&Math.random()<.05?1.4:1)}
+function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();if(R.demoEnd&&e>R.demoEnd){say('Practice is over.',true);finish();return}
+  for(let i=0;i<R.sim.length;i++){const s=R.sim[i],c=R.cars[i];if(c.done)continue;if(!s.next){s.from=-.4*s.pace;s.next=250+i*230;continue}
+    if(e>=s.next){const at=s.next;lap(i,R.t0+R.pausedTotal+at,'demo');if(!R||R.over)return;s.from=at;s.next=at+demoLap(s,i)}}}
+$$('[data-demo]').forEach(b=>b.onclick=()=>{const d=b.dataset.demo;if(d==='weekend'){demoGrid=null;startDemo('free',true)}else startDemo(d)});
 /* ================= track layouts ================= */
 const ovalPts=(w,h,n=12)=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI;return [Math.round(w/2+Math.cos(a)*w*.38),Math.round(h/2+Math.sin(a)*h*.34)]});
 const PRESETS={
@@ -1614,6 +1643,8 @@ function finish(){
   const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
+  if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
+    if(nxt){toast(`Next: ${nxt==='quali'?'qualifying':'the race'} in 8 seconds`);demoNext=setTimeout(()=>{if($('#results').classList.contains('on'))startDemo(nxt,true)},8000)}else demoGrid=null}
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
   const msg=`Race over. ${w?.name} wins.`+(fb?` Fastest lap ${fb.name}, ${sayTime(R.best.t)}.`:'');
   if(R.cfg.mode==='quali'&&w){crowd('win');setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
@@ -1640,10 +1671,10 @@ function showResults(h){
 }
 function resultsText(h){const cs=h.cars;return [($('#rTitle').textContent),$('#rSub').textContent,'',...h.final.map((i,k)=>{const c=cs[i];return `${k+1}. ${c.name}: ${c.laps.length} laps, best ${fmt(Math.min(...c.laps))}, laps ${c.laps.map(fmt).join(', ')}`})].join('\n')}
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(resultsText(shown));toast('Results copied')}catch(e){toast('Copy was blocked')}};
-$('#again').onclick=()=>shown?.demo?startDemo():startRace();
-$('#gridRace').onclick=()=>{if(!shown?.grid)return;cfg.grid=shown.grid;cfg.mode=cfg.lastRaceMode||'laps';save();loadForm();shown.demo?startDemo():startRace()};
+$('#again').onclick=()=>{clearTimeout(demoNext);shown?.demo?startDemo(shown.mode):startRace()};
+$('#gridRace').onclick=()=>{if(!shown?.grid)return;clearTimeout(demoNext);if(shown.demo){demoGrid=shown.grid;startDemo(cfg.lastRaceMode||'laps');return}cfg.grid=shown.grid;cfg.mode=cfg.lastRaceMode||'laps';save();loadForm();startRace()};
 $('#gridClear').onclick=()=>{cfg.grid=null;save();camStatus()};
-$('#home').onclick=()=>{if(RM){show('remote');return}renderHist();renderRecs();renderTrackPick();renderTrackStats();show('setup')};
+$('#home').onclick=()=>{clearTimeout(demoNext);if(RM){show('remote');return}renderHist();renderRecs();renderTrackPick();renderTrackStats();show('setup')};
 
 /* ================= history, records, backup ================= */
 function renderHist(){
@@ -1654,8 +1685,12 @@ function renderHist(){
 $('#histAll').onchange=renderHist;
 function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...history.map(h=>h.track).filter(Boolean)])]}
 function trackSummary(t){const H=history.filter(h=>h.track===t),laps=H.flatMap(h=>h.cars.flatMap(c=>c.laps)),rec=Object.entries(records[t]||{}).sort((a,b)=>a[1].t-b[1].t)[0];return {races:H.length,laps:laps.length,best:rec?{t:rec[1].t,name:rec[0],driver:rec[1].driver}:null,avg:laps.length?laps.reduce((a,b)=>a+b,0)/laps.length:null,last:H[0]?.date||null,len:designs[t]?trackLen(designs[t]):(H.find(h=>h.len)?.len||0)}}
-function renderTrackPick(){$('#trackPick').innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>{const S=trackSummary(t);return `<button data-tp="${esc(t)}" aria-current="${t===cfg.track}"><span><b>${esc(t)}</b><br><span class="small">${S.races} race${S.races===1?'':'s'}${S.best?` · record ${fmt(S.best.t)} ${esc(S.best.driver||S.best.name)}`:''}${S.len?` · ${(S.len/100).toFixed(2)} m lap`:''}</span></span><span class="small">${t===cfg.track?'Selected':'Pick'}</span></button>`}).join('')}
-$('#trackPick').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;cfg.track=b.dataset.tp;useTrackMeta();$('#trackName').value=cfg.track;save();camStatus();renderTrackPick();renderTrackStats();renderRecs();renderHist();toast('Track: '+cfg.track)});
+function renderTrackSel(){const sel=$('#trackSel');if(!sel)return;sel.innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>`<option${t===cfg.track?' selected':''}>${esc(t)}</option>`).join('')+'<option value="__new">+ New track…</option>';$('#minOk').textContent=(cfg.minLap||0)+' s'}
+function selectTrack(t){cfg.track=t;$('#trackName').value=t;useTrackMeta();save();camStatus();renderTrackPick();renderTrackStats();renderRecs();renderHist();renderTrackSel()}
+function renderTrackPick(){renderTrackSel();$('#trackPick').innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>{const S=trackSummary(t);return `<button data-tp="${esc(t)}" aria-current="${t===cfg.track}"><span><b>${esc(t)}</b><br><span class="small">${S.races} race${S.races===1?'':'s'}${S.best?` · record ${fmt(S.best.t)} ${esc(S.best.driver||S.best.name)}`:''}${S.len?` · ${(S.len/100).toFixed(2)} m lap`:''}</span></span><span class="small">${t===cfg.track?'Selected':'Pick'}</span></button>`}).join('')}
+$('#trackPick').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;selectTrack(b.dataset.tp);toast('Track: '+cfg.track)});
+$('#trackSel').onchange=e=>{const v=e.target.value;if(v==='__new'){const n=(prompt('New track name')||'').trim().slice(0,30);if(n)selectTrack(n);else renderTrackSel();return}selectTrack(v)};
+$('#trackEdit').onclick=()=>goTab('tracks');$('#stMin').onclick=()=>{goTab('tracks');setTimeout(()=>$('#minLap').focus(),400)};
 function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter(h=>h.track===t);
   $('#statTitle').textContent='Stats: '+t;
   const kv=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
