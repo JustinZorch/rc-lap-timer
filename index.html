@@ -457,12 +457,12 @@ function track(c,d,t){
   const T=trk[c];if(T.last&&t<=T.last.t)return;if(DBG.length<400)DBG.push([c,+d.toFixed(2),Math.round(t)]);
   if(T.last&&t-T.last.t<GAP){
     const p=T.last;
-    if(!T.done&&p.d<0&&d>=0){emit(c,p.t+(-p.d)/(d-p.d)*(t-p.t));T.done=true}
+    if(!T.done&&p.d<0&&d>=0&&T.minD<-.15){emit(c,p.t+(-p.d)/(d-p.d)*(t-p.t));T.done=true}
     else if(!T.done&&p.d>=0&&d<0){T.done=true} // wrong way
     else if(!T.done&&T.n===1&&p.d>0&&d>p.d){ // first seen already past the line: extrapolate back
       const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA)emit(c,tc);T.done=true}
-    T.prev=p;T.n++;
-  }else{T.n=1;T.done=false;T.prev=null}
+    T.prev=p;T.n++;T.minD=Math.min(T.minD,d);
+  }else{T.n=1;T.done=false;T.prev=null;T.minD=d}
   T.last={d,t};
 }
 function endTrack(c,t){
