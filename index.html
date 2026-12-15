@@ -763,6 +763,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+/* spoken 'driver in the car': Sam in the Blue car / Sam in the Mini GT; no driver: Blue */
+const whoCar=(driver,name)=>driver?`${driver} in the ${name}${/^(red|blue|yellow|green|white|orange|black|silver|purple|pink)( \d+)?$/i.test(name||'')?' car':''}`:(name||'');
 const PALETTE=[['Red','#e8202a'],['Blue','#1e6bff'],['Yellow','#f5b800'],['Green','#14a44d'],['White','#f2f1ee'],['Orange','#ff7a00']];
 const store={get(k,d){try{const v=localStorage.getItem('rclt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rclt_'+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1239,7 +1241,7 @@ function introHTML(){const t=R.track,S=trackSummary(t),m=R.cfg.mode,tr=records[t
   ${rows||'<p class="small">Cars are added as they cross the line.</p>'}`}
 function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));const p=[`Welcome to ${t}.`];
   p.push(m==='laps'?`${R.cfg.laps} laps.`:m==='time'?`${R.cfg.mins} minute race.`:m==='quali'?`Qualifying, ${R.cfg.qMins<1?Math.round(R.cfg.qMins*60)+' seconds':R.cfg.qMins+' minutes'}. Fastest lap takes pole.`:'Practice session. Your best lap counts.');
-  if(S.best)p.push(`The lap record is ${sayTime(S.best.t)}, set by ${S.best.driver||S.best.name}.`);
+  if(S.best)p.push(`The lap record is ${sayTime(S.best.t)}, set by ${whoCar(S.best.driver,S.best.name)}.`);
   if(R.grid&&order[0])p.push(`On pole, ${order[0].driver||order[0].name}.`);
   return p.join(' ')}
 function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
@@ -1333,7 +1335,7 @@ function lap(i,absT,via){
     if(R.cfg.mode==='quali'){line=`${nm}, session over. Best ${sayTime(Math.min(...c.laps))}.`;tag='Finished'}
     else if(place===1){R.finishing=true;rec.setFinishing=true;beep(1320,.6,.35);crowd('win');tag='Winner';tk='p';
       if(c.pen)line=`${nm} crosses the line first! But with a ${c.pen/1000} second penalty.`;
-      else{line=`Chequered flag! ${nm} wins the race!`;R.celebrated=i;celebrate({title:'Winner',name:nm,sub:c.driver?c.name:'',color:c.color,info:`${n} laps · ${fmt(c.laps.reduce((a,b)=>a+b,0))}`})}}
+      else{line=`Chequered flag! ${whoCar(c.driver,c.name)} wins the race!`;R.celebrated=i;celebrate({title:'Winner',name:nm,sub:c.driver?c.name:'',color:c.color,info:`${n} laps · ${fmt(c.laps.reduce((a,b)=>a+b,0))}`})}}
     else{line=`${nm} finishes ${ord(place)}.`;tag='Finished'}
     if(V.vBest&&trackRecord)keys.push('And a new track record!');
     line+=keys.length?' '+keys.join(' '):'';
@@ -1356,6 +1358,7 @@ function lap(i,absT,via){
   c.tr=c.tr||trackRecord;
   if(multi&&pos<oldPos){(R.gain||(R.gain={}))[i]=now()}
   if(!fin){if(trackRecord)crowd('record');else if(multi&&pos<oldPos&&!bm)crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&multi&&!bm)crowd('fast');else if(bm&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
+  if(c.driver&&/^(Track record|Fastest lap|Fastest|Provisional pole)$/.test(tag)&&line.startsWith(nm))line=whoCar(c.driver,c.name)+line.slice(nm.length);
   pushFeed(c.color,line.replace(/!/g,'').replace(/\.$/,''));showPop(c,lt,tag,tk);
   const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length))say(line,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
@@ -1717,9 +1720,9 @@ function finish(){
   if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
     if(nxt){toast(`Next: ${nxt==='quali'?'qualifying':'the race'} in 8 seconds`);demoNext=setTimeout(()=>{if($('#results').classList.contains('on'))startDemo(nxt,true)},8000)}else demoGrid=null}
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
-  const msg=`Race over. ${w?.driver||w?.name} wins.`+(fb?` Fastest lap ${fb.driver||fb.name}, ${sayTime(R.best.t)}.`:'');
-  if(R.cfg.mode==='quali'&&w&&w.laps.length){crowd('win');celebrate({title:'Pole position',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:fmt(Math.min(...w.laps))});setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
-  else if(R.cfg.mode!=='free'&&w){if(R.celebrated!==w.i){crowd('win');celebrate({title:'Winner',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:`${w.laps.length} laps`})}const me=R.celebrated===w.i,bt=R.best?sayTime(R.best.t):'';setTimeout(()=>say(me?(fb?`That's the race. Fastest lap ${fb.driver||fb.name}, ${bt}.`:`That's the race. ${w.driver||w.name} wins.`):msg,!me,3),me?600:1600)}
+  const msg=`Race over. ${w?whoCar(w.driver,w.name):''} wins.`+(fb?` Fastest lap, ${whoCar(fb.driver,fb.name)}, ${sayTime(R.best.t)}.`:'');
+  if(R.cfg.mode==='quali'&&w&&w.laps.length){crowd('win');celebrate({title:'Pole position',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:fmt(Math.min(...w.laps))});setTimeout(()=>say(`Qualifying over. ${whoCar(w.driver,w.name)} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
+  else if(R.cfg.mode!=='free'&&w){if(R.celebrated!==w.i){crowd('win');celebrate({title:'Winner',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:`${w.laps.length} laps`})}const me=R.celebrated===w.i,bt=R.best?sayTime(R.best.t):'';setTimeout(()=>say(me?(fb?`That's the race. Fastest lap, ${whoCar(fb.driver,fb.name)}, ${bt}.`:`That's the race. ${whoCar(w.driver,w.name)} wins.`):msg,!me,3),me?600:1600)}
   R=null;
 }
 
@@ -1854,7 +1857,7 @@ function runCmd(t){
     if(!R||!R.cars.length){reply('No race running');return true}
     const st=standings().slice(0,3);reply(st.map((c,k)=>`${ord(k+1)}, ${c.driver||c.name}, ${c.laps.length} laps`).join('. '));return true}
   if(has('best lap','fastest lap','fastest','best')){
-    const b=R?.best;if(b)reply(`Fastest lap ${R.cars[b.i].driver||R.cars[b.i].name}, ${sayTime(b.t)}`);else{const tr=records[cfg.track]||{},e=Object.entries(tr).sort((a,b)=>a[1].t-b[1].t)[0];reply(e?`Track record ${e[1].driver||e[0]}, ${sayTime(e[1].t)}`:'No laps yet')}return true}
+    const b=R?.best;if(b)reply(`Fastest lap, ${whoCar(R.cars[b.i].driver,R.cars[b.i].name)}, ${sayTime(b.t)}`);else{const tr=records[cfg.track]||{},e=Object.entries(tr).sort((a,b)=>a[1].t-b[1].t)[0];reply(e?`Track record, ${whoCar(e[1].driver,e[0])}, ${sayTime(e[1].t)}`:'No laps yet')}return true}
   if(has('time left','time','clock')&&R){const e=elapsed();reply(R.cfg.mode==='time'?(R.finishing?'Time is up':`${Math.ceil((R.cfg.mins*60000-e)/1000)} seconds left`):`${Math.floor(e/60000)} minutes ${Math.floor(e%60000/1000)} seconds`);return true}
   if(has('how many laps','laps left','laps to go')&&R){const ld=Math.max(0,...R.cars.map(c=>c.laps.length));reply(R.cfg.mode==='laps'?`${Math.max(0,R.cfg.laps-ld)} laps to go`:`Leader has ${ld} laps`);return true}
   if(has('tv mode','tv','big screen','television')){setTV(true);reply('TV layout');return true}
