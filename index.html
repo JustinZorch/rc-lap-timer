@@ -982,9 +982,12 @@ async function startCam(){
   video.srcObject=stream;
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
-  fillCamList();keepAwake(true);setupExpo();
+  fillCamList();keepAwake(true);setupExpo();await maxFps();
   bg=null;loopCam();fitVideo();return true;
 }
+/* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
+async function maxFps(){if(cfg.lowLight)return;const tr=stream?.getVideoTracks()[0],mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
+  const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f<=cur)return;try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
 /* brightness: lower it if bright cars look washed out (white) to the camera */
 function setupExpo(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);$('#expoRow2').hidden=false;applyExpo()}
@@ -2179,6 +2182,21 @@ if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash))setTimeout(()=>rmConnect(locatio
 
 /* ================= home tabs ================= */
 const TABS=['race','cars','tracks','more'];
+/* phone back button: step back inside the app instead of leaving it */
+let backGuard=false;
+function armBack(){if(backGuard)return;backGuard=true;try{window.history.pushState({rclt:1},'')}catch(e){}}
+function appBack(){
+  const dl=[...$$('dialog')].find(d=>d.open);if(dl){if(dl.id==='dlg')$('#dlgNo').click();else dl.close();return}
+  const on=id=>$('#'+id).classList.contains('on');
+  if(on('cam'))return $('#camBack').click();
+  if(on('builder'))return $('#bBack').click();
+  if(on('results'))return $('#home').click();
+  if(on('race')){if(!$('#end').offsetParent)return;return $('#end').click()}
+  if(on('setup')&&curTab)return goTab('race');
+}
+addEventListener('popstate',()=>{backGuard=false;appBack();armBack()});
+for(const ev of ['pointerdown','keydown'])addEventListener(ev,armBack,true);
+
 function goTab(t,smooth=true){const i=TABS.indexOf(t);const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth?'smooth':'instant'});markTab(i)}
 let curTab=0;
 function markTab(i){curTab=i;$$('[data-go]').forEach((b,k)=>k===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
@@ -2194,7 +2212,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.43';
+const APP_VERSION='2.45';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
