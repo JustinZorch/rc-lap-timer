@@ -286,6 +286,19 @@ body.remote #raceBox{display:none!important}
 /* countdown */
 #cd{position:fixed;inset:0;background:rgba(10,10,12,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:9}
 #cd.on{display:flex}
+.stage{width:min(96vw,1200px);display:grid;gap:12px;color:#f2f1ee;max-height:calc(100dvh - 110px)}
+.stage .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid #e8202a;padding-bottom:6px}
+.stage h2{font-family:"Saira Condensed";font-weight:800;font-size:clamp(26px,4vw,48px);text-transform:uppercase;line-height:1}
+#stageMsg{color:#9a9ca5;font-size:clamp(13px,1.4vw,18px)}#stageMsg.ok{color:#22d36b;font-weight:700}
+.sgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:12px;min-height:0}
+@media(max-width:700px),(orientation:portrait){.sgrid{grid-template-columns:1fr}}
+#stageBox{height:min(52dvh,560px);border-radius:12px}
+.slist{display:grid;gap:6px;align-content:start;overflow:auto}
+.slist div{display:grid;grid-template-columns:2.6em 10px minmax(0,1fr) auto;gap:10px;align-items:center;background:#17191f;border-radius:8px;padding:8px 12px;font-size:clamp(15px,1.6vw,22px)}
+.slist i{align-self:stretch;border-radius:3px;background:var(--c)}
+.slist b{font-family:"Saira Condensed";font-weight:800}
+.slist .s{font-size:.75em;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#ff5a5f}.slist .s.ok{color:#22d36b}
+#stageGo{min-height:56px}#stageGo.ready{background:#14a44d;border-color:#14a44d}
 dialog.helpdlg{width:min(96vw,1100px);max-width:none;max-height:92dvh;margin:auto;overflow:auto;background:#121317;color:#f2f1ee;border:1px solid #2a2d35;border-radius:18px;padding:clamp(14px,2.5vw,32px)}
 .helpdlg .hh{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #e8202a;padding-bottom:10px;margin-bottom:14px}
 .helpdlg h2{font-family:"Saira Condensed";font-weight:800;font-size:clamp(24px,3.4vw,44px);text-transform:uppercase}
@@ -409,6 +422,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <p class="small" id="vcState" style="margin:0" hidden></p>
         <details class="sub"><summary>More race options</summary>
           <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
+          <label class="chk"><input type="checkbox" id="stageOn" checked> Line-up screen before the lights (camera shows who is in their grid slot)</label>
           <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before each session</label>
           <label class="chk"><input type="checkbox" id="firstCross"> Flying start: the first crossing starts each car's clock (off = grid start, lap 1 timed from the green light)</label>
           <div class="row"><label><span class="lbl">Lights out after, at least (s)</span><input id="lightsMin" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">at most (s)</span><input id="lightsMax" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label></div>
@@ -557,6 +571,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button data-tool="line" aria-pressed="true">1. Line</button>
       <button data-tool="cars" aria-pressed="false">2. Cars</button>
       <button data-tool="test" aria-pressed="false">3. Tune</button>
+      <button data-tool="grid" aria-pressed="false">4. Grid</button>
     </div>
     <div data-pane="line">
       <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
@@ -568,6 +583,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button id="autoBtn" style="width:100%;margin-bottom:8px">Learn by driving past the line</button>
       <button id="photoBtn" style="width:100%">Learn this car from a photo</button>
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
+    </div>
+    <div data-pane="grid" hidden>
+      <p class="small" style="margin:0 0 6px">Tap where each car lines up for a race start, in grid order: the first tap is P1 (pole), then P2 and so on. Drag a slot to move it. Before the lights, the line-up screen shows who is in their slot. Only used for the race start.</p>
+      <div class="sl"><span>Slot size</span><input type="range" id="slotR" min="0.03" max="0.2" step="0.005"><span id="slotRV"></span><span class="slh">Make it about one car long.</span></div>
+      <div class="btns"><button id="slotUndo">Remove last slot</button><button id="slotClear">Clear grid slots</button></div>
     </div>
     <div data-pane="test" hidden>
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span><span class="slh">Higher catches more shades of each colour, but may mix up similar cars.</span></div>
@@ -756,7 +776,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
   <div class="btns" style="margin-top:12px"><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
 </dialog>
-<div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
+<div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="stage" id="stage" hidden><div class="sh"><h2>Line up on the grid</h2><span id="stageMsg"></span></div><div class="sgrid"><div class="vbox" id="stageBox"></div><div class="slist" id="stageList"></div></div><button id="stageGo" class="go">Start the lights</button><p class="small" style="margin:0;color:#9a9ca5;text-align:center">Or say "start", or press Space on a keyboard.</p></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
 
@@ -827,7 +847,7 @@ function camStatus(){
 function loadForm(){
   renderCars();
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax'])$('#'+k).value=cfg[k];
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];$("#introOn").checked=cfg.intro!==false;$('#vOver').checked=cfg.vOver!==false;
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];$("#introOn").checked=cfg.intro!==false;$("#stageOn").checked=cfg.stageOn!==false;$('#vOver').checked=cfg.vOver!==false;
   $('#trackName').value=cfg.track;
   useTrackMeta();setMode(cfg.mode);setSrc(cfg.src);renderTrackList();renderHist();renderRecs();renderDrivers();renderTrackPick();renderTrackStats();
 }
@@ -836,7 +856,7 @@ function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pr
 function readForm(){
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
   cfg.laps=Math.max(1,Math.round(cfg.laps));
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;cfg.intro=$("#introOn").checked;cfg.vOver=$('#vOver').checked;
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;cfg.intro=$("#introOn").checked;cfg.stageOn=$("#stageOn").checked;cfg.vOver=$('#vOver').checked;
   cfg.voice=$('#voice').value;
   const tn=$('#trackName').value.trim();if(tn&&tn!==cfg.track){cfg.track=tn;useTrackMeta();renderRecs();renderHist();renderTrackPick();renderTrackStats()}
   save();camStatus();
@@ -926,12 +946,21 @@ const camOn=()=>!!stream;
 async function startCam(){
   if(stream)return true;
   if(!navigator.mediaDevices?.getUserMedia){toast('This browser cannot use the camera here. Open the app from its https link.');return false}
-  const want=w=>({video:{...(cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}}),width:{ideal:w},height:{ideal:Math.round(w*9/16)},frameRate:{ideal:60,min:24}},audio:false});
-  try{stream=await navigator.mediaDevices.getUserMedia(want(1920))}
-  catch(e){try{cfg.camId='';stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e2){toast('Camera not available: '+(e2.name||e2.message));return false}}
+  /* try the best settings first, then simpler ones: laptop webcams (Edge, Windows) often refuse 1080p / 60 fps */
+  const dev=cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}};
+  const tries=[{...dev,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}},{...dev,width:{ideal:1280},height:{ideal:720}},dev,{facingMode:{ideal:'environment'}},true];
+  let err=null;
+  for(const v of tries){try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break}catch(e){err=e;if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))break}}
+  if(!stream){const n=err&&err.name||'';
+    toast(n==='NotAllowedError'||n==='SecurityError'?'Camera blocked. Click the camera or lock icon in the address bar, allow the camera, then try again.':
+      n==='NotReadableError'||n==='AbortError'?'The camera is busy. Close other apps using it (Teams, Zoom, Camera, another tab) and try again.':
+      n==='NotFoundError'||n==='OverconstrainedError'?'No camera found. Plug in or turn on a camera, then try again.':
+      'Camera not available: '+(err&&(err.message||err.name)||'unknown error'),8000);
+    return false}
+  if(cfg.camId&&stream.getVideoTracks()[0]?.getSettings().deviceId!==cfg.camId)cfg.camId='';
   video.srcObject=stream;
   try{await video.play()}catch(e){}
-  await new Promise(r=>{if(video.videoWidth)r();else video.onloadedmetadata=()=>r()});
+  await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
   fillCamList();keepAwake(true);
   bg=null;loopCam();fitVideo();return true;
 }
@@ -951,7 +980,7 @@ function fitVideo(){
   w.style.width=W+'px';w.style.height=H+'px';
   const d=devicePixelRatio||1;ov.width=Math.round(W*d);ov.height=Math.round(H*d);
 }
-const roFit=new ResizeObserver(fitVideo);roFit.observe($('#camBox'));roFit.observe($('#raceBox'));
+const roFit=new ResizeObserver(fitVideo);roFit.observe($('#camBox'));roFit.observe($('#raceBox'));roFit.observe($('#stageBox'));
 function placeVideo(where){$(where).appendChild($('#vwrap'));fitVideo()}
 
 let loopId=0;
@@ -972,6 +1001,7 @@ function frame(t){
   if(W!==PW||H!==PH){PW=W;PH=H;pc.width=W;pc.height=H;bg=null}
   if(!bg){bg=new Float32Array(W*H*3);bgFrames=0}
   pctx.drawImage(video,0,0,W,H);
+  if(R&&R.stage&&R.cam)stageTick(W,H,t);
   if(R&&R.cam&&!R.over&&(R.cfg.mode==='laps'||R.cfg.mode==='time')&&((R.cd&&R.t0==null)||(R.t0!=null&&R.gw&&now()-R.t0<3000)))gridWatch(W,H,t);
   const L=line();
   const ax=L.ax*W,ay=L.ay*H,bx=L.bx*W,by=L.by*H, dx=bx-ax,dy=by-ay, len=Math.hypot(dx,dy)||1, ux=dx/len,uy=dy/len, nx=-uy*L.dir, ny=ux*L.dir, zw=L.zone*W;
@@ -1068,6 +1098,13 @@ function drawOv(){
   octx.beginPath();octx.moveTo(mx+nx*(al+10*d),my+ny*(al+10*d));octx.lineTo(mx+nx*al+ux*9*d,my+ny*al+uy*9*d);octx.lineTo(mx+nx*al-ux*9*d,my+ny*al-uy*9*d);octx.fill();
   // handles
   if($('#cam').classList.contains('on')&&tool==='line')for(const P of [A,B]){octx.fillStyle='#fff';octx.strokeStyle='#000';octx.lineWidth=2*d;octx.beginPath();octx.arc(P[0],P[1],11*d,0,7);octx.fill();octx.stroke()}
+  // grid slots (setup, or the line-up screen before a race)
+  const stg=R&&R.stage, showS=stg||($('#cam').classList.contains('on')&&tool==='grid');
+  if(showS&&L.slots&&L.slots.length){const rad=(L.slotR||.07)*w;
+    L.slots.forEach((q,k)=>{const X=q[0]*w,Y=q[1]*h,st=stg?R.stage.st[k]:null,col=!stg?'#f5b800':st&&st.ok?'#22d36b':'#ff5a5f';
+      octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.arc(X,Y,rad,0,7);octx.fill();octx.stroke();octx.setLineDash([]);
+      const lab='P'+(k+1)+(st&&st.car?' '+st.car.name:'');octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(lab).width;
+      octx.fillStyle='#000c';octx.fillRect(X-tw/2-5*d,Y-rad-20*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,X-tw/2,Y-rad-7*d)})}
   // blobs
   const cars=(R&&!R.over?R.cars:cfg.cars);
   for(const b of blobs){const c=cars[b.c];if(!c)continue;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.beginPath();octx.arc(b.x*w,b.y*h,16*d,0,7);octx.stroke();octx.fillStyle='#000a';octx.font=`${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillRect(b.x*w+18*d,b.y*h-9*d,tw+8*d,16*d);octx.fillStyle='#fff';octx.fillText(c.name,b.x*w+22*d,b.y*h+3*d)}
@@ -1075,10 +1112,10 @@ function drawOv(){
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving past the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+function setTool(t){tool=t;if(t==='grid')syncSlot();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving past the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function hint(){
-  const H={line:'Drag the white dots to put the line across the track (or draw a new one). The yellow arrow must point the way the cars drive: use Flip direction if not.',cars:autoArm?`Drive ${cfg.cars[teachIdx]?.name||'the car'} over the line now, on its own.`:`Tap on ${cfg.cars[teachIdx]?.name||'the car'}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
+  const H={line:'Drag the white dots to put the line across the track (or draw a new one). The yellow arrow must point the way the cars drive: use Flip direction if not.',grid:'Tap on the picture where P1 lines up, then P2 and so on. Drag a slot to move it.',cars:autoArm?`Drive ${cfg.cars[teachIdx]?.name||'the car'} over the line now, on its own.`:`Tap on ${cfg.cars[teachIdx]?.name||'the car'}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){
@@ -1094,6 +1131,10 @@ $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
+function syncSlot(){const L=line();$('#slotR').value=L.slotR||.07;$('#slotRV').textContent=Math.round((L.slotR||.07)*100)+'%'}
+$('#slotR').oninput=e=>{line().slotR=+e.target.value;syncSlot();save()};
+$('#slotUndo').onclick=()=>{const L=line();if(L.slots&&L.slots.length){L.slots.pop();save()}};
+$('#slotClear').onclick=()=>{const L=line();if(!L.slots||!L.slots.length)return;ask('Remove all grid slots for this track?','Clear').then(ok=>{if(ok){L.slots=[];save()}})};
 $('#resetLine').onclick=()=>ask('Reset the finish line for this track? You will need to place it again.','Reset').then(ok=>{if(ok){tracks[lkey()]={...DEF_LINE};save();syncSliders();trk=[]}});
 $('#resetTune').onclick=()=>ask('Put the detection settings back to default?','Reset').then(ok=>{if(ok){Object.assign(cfg,{tol:18,motion:36,minPx:20});save();syncSliders();toast('Settings back to default')}});
 $('#resetBg').onclick=()=>{bg=null;toast('Background reset. Keep cars out of the zone for a second.')};
@@ -1108,9 +1149,13 @@ ov.addEventListener('pointerdown',e=>{
     if(da<36)drag='a';else if(db<36)drag='b';else{drag='b';L.ax=x;L.ay=y;L.bx=x;L.by=y}
     ov.setPointerCapture(e.pointerId);
   }else if(tool==='cars')teach(x,y);
+  else if(tool==='grid'){const S=L.slots||(L.slots=[]),r=ov.getBoundingClientRect(),rad=(L.slotR||.07)*r.width;
+    const k=S.findIndex(q=>Math.hypot((q[0]-x)*r.width,(q[1]-y)*r.height)<rad);
+    if(k>=0)drag='s'+k;else if(S.length<6){S.push([x,y]);drag='s'+(S.length-1)}else toast('Six slots at most');
+    ov.setPointerCapture(e.pointerId)}
 });
-ov.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=rel(e).map(v=>Math.min(1,Math.max(0,v)));const L=line();L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
-ov.addEventListener('pointerup',()=>{if(!drag)return;drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
+ov.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=rel(e).map(v=>Math.min(1,Math.max(0,v)));const L=line();if(drag[0]==='s'){const q=L.slots[+drag.slice(1)];if(q){q[0]=x;q[1]=y}return}L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
+ov.addEventListener('pointerup',()=>{if(!drag)return;if(drag[0]==='s'){drag=null;save();return}drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
 
 function teach(x,y){
   if(!PW)return;const car=cfg.cars[teachIdx];if(!car)return;
@@ -1249,10 +1294,27 @@ function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=fa
   const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;next()};
   $('#introSkip').onclick=()=>{VQ=[];try{synth&&synth.cancel()}catch(e){}nextStep()};
   const iv=setInterval(()=>{const el=now()-t0i;if((el>(canHear?3000:est)&&!(canHear&&speakingNow()))||el>est*2+4000){clearInterval(iv);setTimeout(nextStep,900)}},250);cdTimers.push(iv)}
+function stageThen(next){const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));
+  R.stage={next,order,st:[],extra:[],all:false};
+  $('#intro').hidden=true;$('#lights').hidden=true;$('#introSkip').hidden=true;$('#cdt').textContent='';$('#stage').hidden=false;$('#cd').classList.add('on');
+  placeVideo('#stageBox');setTimeout(fitVideo,80);renderStage();
+  say((line().slots||[]).length?'Line up on the grid. Say start when everyone is ready.':'Line up for the start. Say start when everyone is ready.',true)}
+function renderStage(){const S=R&&R.stage;if(!S)return;const slots=line().slots||[];
+  const rows=S.order.map((c,k)=>{const st=k<slots.length?S.st[k]:S.extra[k-slots.length];
+    const txt=!st?'…':k<slots.length?(st.ok?'In position':st.seen?(st.at>=0?'In P'+(st.at+1)+"'s slot":'Not in slot'):'Not seen'):(st.seen?'Seen':'Not seen');
+    return `<div style="--c:${esc(c.color)}"><b>P${k+1}</b><i></i><span>${esc(c.driver||c.name)}${c.driver?` <small style="opacity:.6">${esc(c.name)}</small>`:''}</span><span class="s${st&&st.ok?' ok':''}">${txt}</span></div>`}).join('');
+  $('#stageList').innerHTML=rows;
+  const all=S.order.length>0&&S.order.every((c,k)=>{const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
+  const m=$('#stageMsg');m.textContent=!slots.length?'No grid slots set: add them in the camera setup, step 4':all?'All cars in position':'Waiting for cars to line up';m.classList.toggle('ok',all);
+  $('#stageGo').classList.toggle('ready',all);$('#stageGo').textContent=all?'All set: start the lights':'Start the lights';
+  if(all&&!S.all){S.all=true;beep(880,.15);say('All cars in position. Say start.',false,3)}else if(!all&&S.all&&S.st.some(x=>x.seen))S.all=false}
+function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidden=true;$('#lights').hidden=false;placeVideo('#raceBox');setTimeout(fitVideo,80);S.next()}
+$('#stageGo').onclick=stageGo;
 function beginSession(){if(bestMode(R.cfg.mode)){if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(openSession)}else openSession()}else if(R.cfg.countdown)countdown();else go()}
 function openSession(){if(!R)return;$('#cd').classList.remove('on');go();const q=R.cfg.qMins;say(R.cfg.mode==='quali'?`Qualifying is live. ${q<1?Math.round(q*60)+' seconds':q+' minutes'}. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
 function countdown(){
   if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(countdown);return}
+  if(R.cam&&R.cfg.stageOn!==false&&!R.staged){R.staged=true;stageThen(countdown);return}
   $('#intro').hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;
   R.cd=true;const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
   say('Drivers ready',true);
@@ -1260,7 +1322,7 @@ function countdown(){
   const lo=Math.max(.2,+cfg.lightsMin||.5),hi=Math.max(lo,+cfg.lightsMax||3);const goAt=1200+4*800+(lo+Math.random()*(hi-lo))*1000;
   cdTimers.push(setTimeout(()=>{L.forEach(i=>i.className='g');$('#cdt').textContent='GO!';beep(1320,.5,.35);say('Go!',true);go();setTimeout(()=>$('#cd').classList.remove('on'),600)},goAt));
 }
-function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
+function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#stage').hidden=true;if(R&&R.stage){R.stage=null;placeVideo('#raceBox')}$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
 function go(){R.cd=false;R.t0=now();lastHit=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
   if(R.jumps&&R.jumps.length){const me=R;setTimeout(()=>{if(R!==me||R.over)return;announceJumps()},1200)}}
@@ -1271,15 +1333,25 @@ function announceJumps(){const pen=+R.cfg.jumpPen||0,J=R.jumps.map(i=>R.cars[i])
   crowd('jump');const names=J.map(c=>c.driver||c.name);
   say(`Jump start! ${names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]} moved before the lights went out. ${pen} second penalty${names.length>1?' each':''}.`,false,3);
   showPop(J[0],null,'Jump start +'+pen+'s','r');renderPads();updateBar()}
-/* camera watches the cars on the grid while the red lights are on: a car that moves is a jump start */
-function gridWatch(W,H,t){
-  const G=R.gw||(R.gw={f:0,ref:[],mv:[]}), cars=R.cars, keys=cars.map(c=>c.key), n=keys.length, tol=cfg.tol;if(!keys.some(Boolean))return;
-  const img=pctx.getImageData(0,0,W,H).data, cnt=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
+function centroids(W,H,keys){const n=keys.length,tol=cfg.tol,img=pctx.getImageData(0,0,W,H).data, cnt=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
   for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const i=(y*W+x)*4,[h,sv,v]=rgb2hsv(img[i],img[i+1],img[i+2]);
     for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
       if(k.s>=.28){if(sv<Math.max(.22,k.s*.45)||v<Math.max(.14,k.v*.4))continue;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;if(hd>tol)continue}
       else{if(sv>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue}
       cnt[c]++;sx[c]+=x;sy[c]+=y;break}}
+  return {cnt,sx,sy}}
+/* line-up screen: is each car in its grid slot? */
+function stageTick(W,H,t){const S=R.stage;if(t-(S.lastT||0)<200)return;S.lastT=t;
+  const cars=R.cars,keys=cars.map(c=>c.key),{cnt,sx,sy}=centroids(W,H,keys),L=line(),slots=L.slots||[],rad=(L.slotR||.07)*W;
+  const pos=cars.map((c,i)=>cnt[i]>=Math.max(3,cfg.minPx/4)?[sx[i]/cnt[i],sy[i]/cnt[i]]:null);
+  const inSlot=p=>p?slots.findIndex(q=>Math.hypot(q[0]*W-p[0],q[1]*H-p[1])<rad):-1;
+  S.st=slots.map((q,k)=>{const car=S.order[k];if(!car)return {car:null,ok:true};const p=pos[car.i],at=inSlot(p);return {car,ok:at===k,seen:!!p,at}});
+  S.extra=S.order.slice(slots.length).map(car=>({car,ok:!!pos[car.i],seen:!!pos[car.i]}));
+  renderStage()}
+/* camera watches the cars on the grid while the red lights are on: a car that moves is a jump start */
+function gridWatch(W,H,t){
+  const G=R.gw||(R.gw={f:0,ref:[],mv:[]}), cars=R.cars, keys=cars.map(c=>c.key), n=keys.length, tol=cfg.tol;if(!keys.some(Boolean))return;
+  const {cnt,sx,sy}=centroids(W,H,keys);
   G.f++;
   for(let c=0;c<n;c++){if(!cnt[c])continue;const cx=sx[c]/cnt[c],cy=sy[c]/cnt[c];
     if(G.f<=6){const r=G.ref[c]||(G.ref[c]={x:0,y:0,n:0,k:0});r.k++;r.x+=(cx-r.x)/r.k;r.y+=(cy-r.y)/r.k;r.n+=(cnt[c]-r.n)/r.k;continue}
@@ -1697,6 +1769,7 @@ $('#pads').addEventListener('keydown',e=>{const p=e.target.closest('.pad');if(p&
 document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#dlg').open)return;
   const k=e.key.toLowerCase(), inRace=$('#race').classList.contains('on')&&R&&!R.over;
+  if(R&&R.stage&&(k===' '||k==='enter'||k==='s')){e.preventDefault();stageGo();return}
   if(k==='t'){setTV(!cfg.tv);return}
   if(k==='h'||k==='?'){$('#helpDlg').open?$('#helpDlg').close():showHelp();return}
   if(inRace){const n=parseInt(k);if(n>=1&&n<=R.cars.length)lap(n-1,null,'tap');
@@ -1807,7 +1880,7 @@ $('#importFile').onchange=async e=>{
 };
 
 /* ================= small ui ================= */
-let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2600)}
 function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').textContent=msg;$('#dlgYes').textContent=yes||'OK';const done=v=>{d.close();res(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=()=>res(false);d.showModal()})}
 
 /* ================= voice control ================= */
@@ -1840,6 +1913,7 @@ function runCmd(t){
   const racing=R&&!R.over&&$('#race').classList.contains('on');
   if(has('help','what can i say','commands','options')){showHelp();reply('Here are the commands');return true}
   if(has('close','close help','got it','okay thanks','hide')&&$('#helpDlg').open){$('#helpDlg').close();return true}
+  if(R&&R.stage&&has('start','go','start race','ready','lights','start the lights')){stageGo();return true}
   if(has('skip','skip intro')&&!$('#introSkip').hidden){$('#introSkip').click();return true}
   if(has('every lap','all laps')){setVox('vLaps','all');reply('Every lap');return true}
   if(has('highlights','highlights only','only highlights')){setVox('vLaps','key');reply('Highlights only');return true}
@@ -1908,7 +1982,7 @@ function onRemoteMsg(m){
   if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
   if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
-    if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
+    if(t.includes(' start race ')&&R&&R.stage){stageGo()}else if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
   lkSend(snapshot());
 }
 /* the laptop / tablet side */
