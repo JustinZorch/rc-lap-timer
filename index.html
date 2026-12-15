@@ -89,6 +89,13 @@ body.tv .feed{grid-area:feed}
   body.tv .bar .clock{font-size:clamp(34px,5vw,72px)}
   body.tv .brow{font-size:clamp(16px,2.6vw,48px)}
 }
+.bcanvas{background:#121317;border-radius:12px;overflow:hidden;touch-action:none}
+.bcanvas svg{display:block;width:100%;height:auto;max-height:62dvh}
+.stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{display:grid}.stats b{font-family:"Saira Condensed";font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
+textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
+.specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.carrow .spec{flex:none;width:44px;padding:0;font-size:13px}
+.carsub{font-size:12px;color:var(--mute);margin:-4px 0 4px 60px}
 .rec{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rec b{font-family:"Saira Condensed";font-size:20px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns>*{flex:1}
@@ -199,7 +206,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <button id="openCam" class="go" style="font-size:20px;min-height:52px;width:100%;margin-top:8px">Set the finish line</button></li>
         <li><b>Race.</b> Cars are found automatically the first time they cross the line and named by their colour. You can rename them below.</li>
       </ol>
-      <label><span class="lbl">Track name (records are kept per track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+      <label><span class="lbl">Track (records and layouts are kept per track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+      <button id="openBuilder">Track builder: draw the layout, sizes and direction</button>
       <datalist id="trackList"></datalist>
     </div>
     <div class="card">
@@ -338,7 +346,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="vbox" id="raceBox" hidden></div>
   <div class="pads" id="pads"></div>
   <div id="board" class="board"></div>
-  <div id="mapBox" class="mapbox"><svg id="map" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid meet"><path id="oval" d="M110 30H290A80 80 0 0 1 290 190H110A80 80 0 0 1 110 30Z" fill="none" stroke="#2c2f38" stroke-width="34"/><path d="M110 30H290A80 80 0 0 1 290 190H110A80 80 0 0 1 110 30Z" fill="none" stroke="#454955" stroke-width="1.5" stroke-dasharray="6 8"/><g id="sfl"><rect x="196" y="12" width="8" height="36" fill="#fff"/><rect x="196" y="12" width="4" height="6"/><rect x="200" y="18" width="4" height="6"/><rect x="196" y="24" width="4" height="6"/><rect x="200" y="30" width="4" height="6"/><rect x="196" y="36" width="4" height="6"/><rect x="200" y="42" width="4" height="6"/></g><g id="dots"></g><text x="200" y="118" text-anchor="middle" fill="#6b6f7a" font-size="13" font-family="Saira">Estimated positions</text></svg></div>
+  <div id="mapBox" class="mapbox"><svg id="map" preserveAspectRatio="xMidYMid meet"></svg></div>
   <div id="feed" class="feed"></div>
 </section>
 
@@ -354,6 +362,44 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
 </section>
 
+<section id="builder" class="view">
+  <div class="bar"><button id="bBack">Done</button><span class="ttl">Track builder</span><button id="bNew">New track</button></div>
+  <div class="wrap" style="gap:14px;padding-top:12px">
+    <div class="row">
+      <label><span class="lbl">Track name</span><input id="bName" maxlength="30"></label>
+      <label style="flex:0 1 110px"><span class="lbl">Area width (cm)</span><input id="bW" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
+      <label style="flex:0 1 110px"><span class="lbl">Area depth (cm)</span><input id="bH" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
+      <label style="flex:0 1 110px"><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
+    </div>
+    <div class="seg" role="group" aria-label="Builder tool">
+      <button data-btool="draw" aria-pressed="true">Add</button>
+      <button data-btool="move" aria-pressed="false">Move</button>
+      <button data-btool="start" aria-pressed="false">Start line</button>
+    </div>
+    <p class="small" id="bHint" style="margin:0"></p>
+    <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
+    <div class="btns"><button id="bUndo">Undo</button><button id="bClear">Clear</button><button id="bDir">Flip direction</button></div>
+    <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
+    <div class="stats" id="bStats"></div>
+    <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="3"></textarea></label>
+    <div class="card"><h2>Saved tracks</h2><div class="list" id="bList"></div></div>
+  </div>
+</section>
+
+<dialog id="carDlg"><h2 id="cdTitle" style="margin-bottom:10px">Car details</h2>
+  <div class="specs">
+    <label><span class="lbl">Model</span><input data-spec="model" maxlength="40" placeholder="e.g. a mini GT"></label>
+    <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
+    <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
+    <label><span class="lbl">Length × width (mm)</span><input data-spec="size" maxlength="20" placeholder="120 × 70"></label>
+    <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
+    <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
+    <label><span class="lbl">Tyres</span><input data-spec="tyres" maxlength="40"></label>
+    <label><span class="lbl">Gearing / setup</span><input data-spec="setup" maxlength="60"></label>
+    <label style="grid-column:1/-1"><span class="lbl">Notes</span><textarea data-spec="notes" rows="2"></textarea></label>
+  </div>
+  <div class="btns" style="margin-top:12px"><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
+</dialog>
 <div id="cd"><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
@@ -378,6 +424,7 @@ let cfg=Object.assign({cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{}); // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
+let designs=store.get('designs',{}); // track -> layout drawn in the track builder (units: cm)
 let R=null, tick=null, wake=null, cdTimers=[];
 const camLand=()=>window.__v&&__v.videoWidth?__v.videoWidth>__v.videoHeight:!!cfg.land;
 const lkey=()=>cfg.track+(camLand()?' (landscape)':'');
@@ -386,7 +433,7 @@ function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 
 /* ================= setup ================= */
 function renderCars(){
-  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>`).join('');
+  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="spec" data-spec-i="${i}" aria-label="Details of car ${i+1}">Specs</button><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>${specLine(c)?`<div class="carsub">${esc(specLine(c))}</div>`:''}`).join('');
   $('#addCar').hidden=cfg.cars.length>=6;
   camStatus();
 }
@@ -417,9 +464,9 @@ function readForm(){
   const tn=$('#trackName').value.trim();if(tn&&tn!==cfg.track){cfg.track=tn;renderRecs()}
   save();camStatus();
 }
-function renderTrackList(){$('#trackList').innerHTML=Object.keys(tracks).filter(t=>!t.endsWith(' (landscape)')).map(t=>`<option value="${esc(t)}">`).join('')}
+function renderTrackList(){$('#trackList').innerHTML=[...new Set([...Object.keys(tracks),...Object.keys(designs)])].filter(t=>!t.endsWith(' (landscape)')).map(t=>`<option value="${esc(t)}">`).join('')}
 $('#cars').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){cfg.cars[t.dataset.i][t.dataset.k]=t.value;save()}});
-$('#cars').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){cfg.cars.splice(+d.dataset.del,1);renderCars();save()}});
+$('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp){openSpecs(+sp.dataset.specI);return}const d=e.target.closest('[data-del]');if(d){cfg.cars.splice(+d.dataset.del,1);renderCars();save()}});
 $('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
 $('#teachCars').onclick=()=>openCam('cars');
 $('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save()};
@@ -861,15 +908,104 @@ function renderBoard(){
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
 function renderFeed(){$('#feed').innerHTML=(R?.feed||[]).slice(0,7).map(f=>`<div><i style="--c:${esc(f.color)}"></i>${esc(f.text)}</div>`).join('')}
 $('#board').addEventListener('pointerdown',e=>{const r=e.target.closest('.brow[data-i]');if(r){e.preventDefault();lap(+r.dataset.i,null,'tap')}});
-const oval=$('#oval'), ovalLen=oval.getTotalLength(), ovalStart=90; // the path starts at x=110, the finish line is at x=200
+let mapKey='';
 function updateMap(){
   if(!R||!document.body.classList.contains('tv'))return;
-  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:4000;
-  $('#dots').innerHTML=R.cars.map((c,k)=>{
+  const D=designFor(R.track), svg=$('#map'), k=R.track+JSON.stringify(D).length;
+  if(mapKey!==k){drawTrack(svg,D,{});mapKey=k}
+  const ctr=svg.querySelector('.ctr'), L=ctr.getTotalLength();
+  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:4000, r=Math.max(6,D.width*.42);
+  svg.querySelector('.dots').innerHTML=R.cars.map((c,k)=>{
     let f=0;if(c.start!=null&&!c.done){const last=c.cross.at(-1)??c.start, recent=c.laps.slice(-3), exp=recent.length?recent.reduce((a,b)=>a+b,0)/recent.length:avgAll;f=Math.min(.97,Math.max(0,(e-last)/exp))}
-    const pt=oval.getPointAtLength((ovalStart+f*ovalLen)%ovalLen), off=(k-(R.cars.length-1)/2)*7;
-    return `<g transform="translate(${pt.x.toFixed(1)},${(pt.y+off).toFixed(1)})" opacity="${c.start==null||c.done?.45:1}"><circle r="9" fill="${esc(c.color)}" stroke="#000" stroke-width="2"/><text y="4" text-anchor="middle" font-size="10" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc(c.name[0]||'')}</text></g>`}).join('');
+    const pos=((D.sf+D.dir*f)%1+1)%1, pt=ctr.getPointAtLength(pos*L), off=(k-(R.cars.length-1)/2)*r*.5;
+    return `<g transform="translate(${pt.x.toFixed(1)},${(pt.y+off).toFixed(1)})" opacity="${c.start==null||c.done?.45:1}"><circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc(c.name[0]||'')}</text></g>`}).join('');
 }
+/* ================= track layouts ================= */
+const ovalPts=(w,h,n=12)=>Array.from({length:n},(_,i)=>{const a=i/n*2*Math.PI;return [Math.round(w/2+Math.cos(a)*w*.38),Math.round(h/2+Math.sin(a)*h*.34)]});
+const PRESETS={
+  oval:(w,h)=>ovalPts(w,h),
+  kidney:(w,h)=>[[.2,.25],[.5,.2],[.8,.25],[.88,.55],[.75,.82],[.55,.75],[.45,.6],[.3,.8],[.12,.65]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)]),
+  eight:(w,h)=>[[.5,.5],[.72,.22],[.9,.35],[.9,.65],[.72,.78],[.5,.5],[.28,.22],[.1,.35],[.1,.65],[.28,.78]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)]),
+  l:(w,h)=>[[.12,.15],[.45,.15],[.5,.5],[.88,.55],[.88,.85],[.12,.85]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)])
+};
+function newDesign(){const w=240,h=140;return {w,h,width:20,pts:ovalPts(w,h),sf:0,dir:1,notes:''}}
+function designFor(t){return designs[t]||newDesign()}
+function crPath(P){
+  const n=P.length;if(n<2)return '';if(n<3)return `M${P[0]}L${P[1]}Z`;
+  let d=`M${P[0][0]} ${P[0][1]}`;
+  for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
+    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0]} ${p2[1]}`}
+  return d+'Z'}
+function drawTrack(svg,D,o){
+  const m=Math.max(D.width,10);svg.setAttribute('viewBox',`${-m} ${-m} ${D.w+2*m} ${D.h+2*m}`);
+  const d=crPath(D.pts);let g='';
+  if(o.edit){g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#1a1c22" stroke="#3a3d46" stroke-width="1"/>`;
+    for(let x=10;x<D.w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="${x%50?'#23262e':'#323642'}" stroke-width="${x%50?.5:1}"/>`;
+    for(let y=10;y<D.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="${y%50?'#23262e':'#323642'}" stroke-width="${y%50?.5:1}"/>`;
+    for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${m*.4}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
+  if(d){g+=`<path d="${d}" fill="none" stroke="#2c2f38" stroke-width="${D.width}" stroke-linejoin="round"/><path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
+  else g+='<path class="ctr" d="M0 0"/>';
+  g+='<g class="deco"></g><g class="dots"></g>';
+  svg.innerHTML=g;
+  if(D.pts.length>=3){
+    const c=svg.querySelector('.ctr'),L=c.getTotalLength(),at=f=>{const a=c.getPointAtLength(((f%1+1)%1)*L),b=c.getPointAtLength(((f+.002)%1+1)%1*L);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:a.x,y:a.y,ux:dx/n,uy:dy/n}};
+    let deco='';const sf=at(D.sf),hw=D.width*.6,sq=D.width/6;
+    for(let k=-3;k<3;k++)for(let j=0;j<2;j++){const cx=sf.x-sf.uy*(k+.5)*sq+sf.ux*(j-.5)*sq,cy=sf.y+sf.ux*(k+.5)*sq+sf.uy*(j-.5)*sq;deco+=`<rect x="${(cx-sq/2).toFixed(1)}" y="${(cy-sq/2).toFixed(1)}" width="${sq.toFixed(1)}" height="${sq.toFixed(1)}" fill="${(k+j)%2?'#fff':'#000'}" transform="rotate(${(Math.atan2(sf.uy,sf.ux)*180/Math.PI).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`}
+    for(const f of [.2,.45,.7]){const p=at(D.sf+D.dir*f),ux=p.ux*D.dir,uy=p.uy*D.dir,s=D.width*.28;
+      deco+=`<path d="M${(p.x+ux*s).toFixed(1)} ${(p.y+uy*s).toFixed(1)}L${(p.x-ux*s-uy*s*.8).toFixed(1)} ${(p.y-uy*s+ux*s*.8).toFixed(1)}L${(p.x-ux*s+uy*s*.8).toFixed(1)} ${(p.y-uy*s-ux*s*.8).toFixed(1)}Z" fill="#f5b800"/>`}
+    svg.querySelector('.deco').innerHTML=deco;
+  }
+  if(o.edit&&o.handles)svg.querySelector('.dots').innerHTML=D.pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${Math.max(3,D.width*.22)}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`).join('');
+}
+function trackLen(D){if(!D||D.pts.length<3)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
+/* builder UI */
+let btool='draw', bdrag=-1;
+const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
+function saveDesigns(){store.set('designs',designs)}
+function renderBuilder(){
+  const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
+  drawTrack($('#bsvg'),D,{edit:true,handles:btool!=='start'});
+  const L=trackLen(D);
+  $('#bStats').innerHTML=`<div><b>${L?(L/100).toFixed(2)+' m':'–'}</b><span>Lap length (centre line)</span></div><div><b>${D.dir>0?'Clockwise':'Anticlockwise'}</b><span>Direction</span></div><div><b>${D.pts.length}</b><span>Points</span></div><div><b>${(D.w/100).toFixed(1)} × ${(D.h/100).toFixed(1)} m</b><span>Area</span></div>`;
+  $('#bHint').textContent={draw:'Tap on the grid to add corner points in driving order. The track closes into a loop by itself. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
+  $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></button>`).join('')||'<p class="small">No tracks yet.</p>';
+}
+function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
+$('#bsvg').addEventListener('pointerdown',e=>{
+  const D=bD(),[x,y]=bPt(e);
+  if(btool==='draw'){if(x<0||y<0||x>D.w||y>D.h)return;D.pts.push([Math.round(x/5)*5,Math.round(y/5)*5])}
+  else if(btool==='move'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});bdrag=bi;if(bi>=0)$('#bsvg').setPointerCapture(e.pointerId);return}
+  else if(btool==='start'){const c=$('#bsvg .ctr');if(D.pts.length<3)return;const L=c.getTotalLength();let bf=0,bd=1e9;for(let k=0;k<400;k++){const p=c.getPointAtLength(k/400*L),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bf=k/400}}D.sf=bf}
+  saveDesigns();renderBuilder();
+});
+$('#bsvg').addEventListener('pointermove',e=>{if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,Math.round(x/5)*5)),Math.min(D.h,Math.max(0,Math.round(y/5)*5))];drawTrack($('#bsvg'),D,{edit:true,handles:true})});
+$('#bsvg').addEventListener('pointerup',()=>{if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$('#bUndo').onclick=()=>{bD().pts.pop();saveDesigns();renderBuilder()};
+$('#bClear').onclick=()=>ask('Clear all points of this track?','Clear').then(ok=>{if(ok){bD().pts=[];btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder()}});
+$('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
+$$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;saveDesigns();renderBuilder()});
+for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
+  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f))}D[k]=v;saveDesigns();renderBuilder()};
+$('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
+$('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
+  if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
+  for(const store_ of [designs,tracks,records]){for(const suf of ['',' (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
+  cfg.track=n;save();saveDesigns();store.set('records',records);renderBuilder();toast('Track renamed')};
+$('#bList').addEventListener('click',e=>{const del=e.target.closest('[data-bdel]');
+  if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
+  const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder()}});
+$('#bNew').onclick=()=>{let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
+$('#openBuilder').onclick=()=>{readForm();bD();saveDesigns();show('builder');renderBuilder()};
+$('#bBack').onclick=()=>{$('#trackName').value=cfg.track;renderTrackList();renderRecs();camStatus();show('setup')};
+/* garage */
+let specIdx=-1;
+function specLine(c){const s=c.specs||{};return [s.model,s.scale,s.weight&&s.weight+' g',s.motor,s.battery].filter(Boolean).join(' · ')}
+function openSpecs(i){specIdx=i;const c=cfg.cars[i];$('#cdTitle').textContent=c.name+' details';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');$('#carDlg').showModal()}
+$('#carDlg').addEventListener('input',e=>{const f=e.target.closest('[data-spec]');if(!f||specIdx<0)return;const c=cfg.cars[specIdx];(c.specs||(c.specs={}))[f.dataset.spec]=f.value;save()});
+$('#cdClose').onclick=()=>{$('#carDlg').close();renderCars()};
+const scaleOf=c=>{const m=String(c?.specs?.scale||'1:43').match(/1\s*[:/]\s*(\d+)/);return m?+m[1]:43};
+const kmh=(cm,ms)=>cm/100/(ms/1000)*3.6;
 function setTV(on,fromClick){
   cfg.tv=on;save();$('#tv').checked=on;document.body.classList.toggle('tv',on);$('#tvBtn').setAttribute('aria-pressed',on);
   if(R)renderPads();updateMap();setTimeout(fitVideo,60);
@@ -909,7 +1045,7 @@ function finish(){
   const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
   const st=R.cfg.mode==='free'?[...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)):[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  history.unshift({date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,cars:R.cars.map(c=>({name:c.name,color:c.color,laps:c.laps.map(Math.round)})),final:R.final,best:R.best});
+  history.unshift({date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,cars:R.cars.map(c=>({name:c.name,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0});
   history=history.slice(0,50);store.set('hist',history);
   showResults(history[0]);
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
@@ -927,7 +1063,7 @@ function showResults(h){
   $('#rTitle').textContent=h.mode==='free'?'Practice results':(w?w.name+' wins':'Results');
   $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
   $('#podium').innerHTML=h.final.map((i,k)=>{const c=cs[i],b=c.laps.length?Math.min(...c.laps):null,avg=c.laps.length?total(c)/c.laps.length:null;
-    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}</div></div><div class="t num">${h.mode==='free'?fmt(b):fmt(total(c))}</div></div>`}).join('');
+    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${h.mode==='free'?fmt(b):fmt(total(c))}</div></div>`}).join('');
   const all=cs.flatMap(c=>c.laps), mx=Math.max(...all,1), mn=Math.min(...all,mx);
   $('#bars').innerHTML=cs.map(c=>{const b=Math.min(...c.laps);return `<div class="br" style="--c:${esc(c.color)}"><b title="${esc(c.name)}">${esc(c.name.slice(0,3))}</b><div>${c.laps.map(l=>`<span class="${l===b?'b':''}" style="height:${(15+85*(l-mn*.8)/(mx-mn*.8||1)).toFixed(0)}%" title="${fmt(l)}"></span>`).join('')||'<small class="small">No laps</small>'}</div></div>`}).join('');
   const maxN=Math.max(0,...cs.map(c=>c.laps.length));
@@ -954,7 +1090,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 $('#export').onclick=async()=>{
-  const data=JSON.stringify({app:'rc-lap-timer',v:2,exported:new Date().toISOString(),cfg,tracks,records,history},null,1);
+  const data=JSON.stringify({app:'rc-lap-timer',v:2,exported:new Date().toISOString(),cfg,tracks,records,history,designs},null,1);
   const d=new Date(), name=`rc-lap-timer-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'RC lap timer backup'});return}catch(e){if(e.name==='AbortError')return}}
@@ -966,7 +1102,7 @@ $('#importFile').onchange=async e=>{
   try{const d=JSON.parse(await f.text());if(d.app!=='rc-lap-timer')throw 0;
     const ok=await ask('Import this backup? Cars and settings are replaced; tracks, records and race history are merged with what is on this phone.','Import');if(!ok)return;
     if(d.cfg)cfg=Object.assign(cfg,d.cfg);
-    Object.assign(tracks,d.tracks||{});
+    Object.assign(tracks,d.tracks||{});Object.assign(designs,d.designs||{});store.set('designs',designs);
     for(const [t,rs] of Object.entries(d.records||{})){const mine=records[t]||(records[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}
     const seen=new Set(history.map(h=>h.date));history=[...history,...(d.history||[]).filter(h=>!seen.has(h.date))].sort((a,b)=>b.date-a.date).slice(0,200);
     save();store.set('records',records);store.set('hist',history);loadForm();toast('Backup imported');
