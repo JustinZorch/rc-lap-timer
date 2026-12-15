@@ -96,6 +96,7 @@ body.tv .feed{grid-area:feed}
 .brow .b{color:#c77dff}
 .brow .lp{color:#c77dff;font-weight:700}.brow .lg{color:#22d36b;font-weight:700}.brow .ly{color:#ffd21f}
 .brow .gp{color:#9fb4d9}
+.rt{font-family:Saira;font-weight:700;font-size:.45em;background:#2a2d35;color:#fff;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle;font-variant-numeric:tabular-nums}.rt.b{background:#7b2cbf}
 .pen{font-family:Saira;font-weight:700;font-size:.45em;background:#e8202a;color:#fff;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}.brow .ld{color:#f5b800;font-weight:700}
 .brow .stw{display:inline-block;width:.85em;height:.85em;vertical-align:-.1em;margin-left:.3em;color:#c77dff}
 .brow .trb{font-family:Saira;font-weight:700;font-size:.45em;background:#c77dff;color:#111;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
@@ -103,6 +104,16 @@ body.tv .feed{grid-area:feed}
 .brow.flash{animation:bf .6s}
 .brow.gain .p::after{content:"▲";color:#22d36b;font-size:.55em;margin-left:.15em;animation:gainfade 4s forwards}
 @keyframes gainfade{0%,70%{opacity:1}100%{opacity:0}}
+#celeb{position:fixed;inset:0;z-index:45;display:none;flex-direction:column;justify-content:space-between;align-items:center;background:radial-gradient(circle at 50% 50%,color-mix(in srgb,var(--c) 40%,#000c) 0,#000e 72%);pointer-events:none;color:#fff;text-align:center}
+#celeb.on{display:flex;animation:celIn .45s}
+#celeb .cf{width:100%;height:6vh;background:repeating-conic-gradient(#fff 0 25%,#111 0 50%) 0 0/6vh 6vh;animation:flag 1.2s linear infinite}
+#celeb .cb{display:grid;gap:1.2vh;justify-items:center;animation:inUp .6s .15s backwards}
+#celeb small{font-family:Saira;font-weight:700;letter-spacing:.4em;text-transform:uppercase;font-size:clamp(14px,2.6vw,34px);color:#f5b800}
+#celeb b{font-family:"Saira Condensed";font-weight:800;font-size:clamp(56px,12vw,180px);line-height:.95;text-transform:uppercase;border-bottom:.08em solid var(--c);padding:0 .25em .05em;text-shadow:0 6px 30px #000}
+#celeb span{font-size:clamp(14px,2vw,26px);color:#cfd1d8;text-transform:uppercase;letter-spacing:.12em}
+#celeb em{font-style:normal;font-size:clamp(18px,3vw,42px);font-weight:700}
+@keyframes flag{to{background-position:12vh 0}}
+@keyframes celIn{from{opacity:0;transform:scale(1.04)}}
 .confetti{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .confetti i{position:absolute;top:-4vh;width:10px;height:16px;border-radius:2px;animation:cf linear forwards}
 @keyframes cf{to{transform:translate(var(--dx),110vh) rotate(var(--r))}}
@@ -141,6 +152,7 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv .mapbox .mt b{color:#d29bff;letter-spacing:0;text-transform:none}
   body.tv .tvpop{display:flex;position:absolute;left:50%;bottom:16px;transform:translate(-50%,30px);opacity:0;transition:all .3s;background:#121317;border-left:8px solid var(--c);border-radius:10px;padding:.35em 1em;font-family:"Saira Condensed";font-weight:800;font-size:clamp(18px,2vw,36px);white-space:nowrap;box-shadow:0 8px 30px #000c;gap:.6em;align-items:center;pointer-events:none}
   body.tv .tvpop.on{opacity:1;transform:translate(-50%,0)}
+  body.tv .tvpop small.g{color:#3ddc84}body.tv .tvpop small.r{color:#ff5a5f}
   body.tv .tvpop small{font-family:Saira;font-weight:600;font-size:.55em;color:#d29bff;text-transform:uppercase;letter-spacing:.1em}
   body.tv .feed{grid-area:feed;display:flex;gap:28px;overflow:hidden;white-space:nowrap;padding:8px 16px;background:#121317;border-top:1px solid #2a2d35;font-size:clamp(13px,1.3vw,22px)}
   body.tv .feed div{border:0;padding:0;flex:none}
@@ -394,8 +406,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <p class="small" id="vcState" style="margin:0" hidden></p>
         <details class="sub"><summary>More race options</summary>
           <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
-          <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before the start lights</label>
-          <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (first crossing only starts the clock)</label>
+          <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before each session</label>
+          <label class="chk"><input type="checkbox" id="firstCross"> Flying start: the first crossing starts each car's clock (off = grid start, lap 1 timed from the green light)</label>
           <div class="row"><label><span class="lbl">Lights out after, at least (s)</span><input id="lightsMin" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">at most (s)</span><input id="lightsMax" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label></div>
           <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
           <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
@@ -740,7 +752,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
   <div class="btns" style="margin-top:12px"><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
 </dialog>
-<div id="cd"><div class="intro" id="intro" hidden></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
+<div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
 
@@ -851,7 +863,7 @@ function noiseBuf(a){if(noiseB&&noiseB.sampleRate===a.sampleRate)return noiseB;c
 function tone(a,out,f,st,d,type,vol){const o=a.createOscillator(),g=a.createGain();o.type=type||'triangle';o.frequency.setValueAtTime(f,st);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(vol||.18,st+.015);g.gain.exponentialRampToValueAtTime(.0001,st+d);o.connect(g).connect(out);o.start(st);o.stop(st+d+.05)}
 function bell(a,out,f,st,d,vol){tone(a,out,f,st,d,'sine',vol||.16);tone(a,out,f*2.01,st,d*.6,'sine',(vol||.16)*.35);tone(a,out,f*3,st,d*.3,'sine',(vol||.16)*.12)}
 const NOTE=n=>440*Math.pow(2,(n-69)/12);
-function playCrowd(kind){const a=audio();if(!a)return;try{const t=a.currentTime+.02,out=a.createGain();out.gain.value=.9;
+function playCrowd(kind){const a=audio();if(!a)return;stingAt=Math.max(stingAt,now()+({pass:350,lead:500,fast:450,record:750,jump:500,win:1500}[kind]||300));try{const t=a.currentTime+.02,out=a.createGain();out.gain.value=.9;
   const comp=a.createDynamicsCompressor();out.connect(comp).connect(a.destination);
   const seq=(notes,step,d,fn)=>notes.forEach((n,k)=>fn(a,out,NOTE(n),t+k*step,d));
   if(kind==='pass')seq([76,83],.09,.35,bell);
@@ -864,21 +876,33 @@ function playCrowd(kind){const a=audio();if(!a)return;try{const t=a.currentTime+
 }catch(e){}}
 const FXMAP={small:'pass',ooh:'fast',cheer:'lead'};
 function crowd(kind){kind=FXMAP[kind]||kind;if(kind==='ambient')return;if(!RM)lkSend({fx:kind});fxVisual(kind);if(cfg.crowd===false||!cfg.vOn||phoneQuiet())return;playCrowd(kind)}
+let celT;function celebrate(o){if(!RM)lkSend({celeb:o});const E=$('#celeb');E.style.setProperty('--c',o.color);
+  E.innerHTML=`<div class="cf"></div><div class="cb"><small>${esc(o.title)}</small><b>${esc(o.name)}</b>${o.sub?`<span>${esc(o.sub)}</span>`:''}${o.info?`<em class="num">${esc(o.info)}</em>`:''}</div><div class="cf"></div>`;
+  E.classList.remove('on');void E.offsetWidth;E.classList.add('on');confetti(170,true);clearTimeout(celT);celT=setTimeout(()=>E.classList.remove('on'),6500)}
 function fxVisual(kind){if(kind==='win'||kind==='record')confetti(kind==='win'?140:70)}
-function confetti(n){if(!document.body.classList.contains('tv')&&!$('#results').classList.contains('on'))return;const box=document.createElement('div');box.className='confetti';const cols=['#e8202a','#f5b800','#14a44d','#1e6bff','#c77dff','#fff'];for(let k=0;k<n;k++){const i=document.createElement('i');i.style.cssText=`left:${Math.random()*100}%;background:${cols[k%cols.length]};animation-delay:${Math.random()*.8}s;animation-duration:${2.2+Math.random()*1.8}s;--dx:${(Math.random()-.5)*30}vw;--r:${Math.random()*720}deg`;box.appendChild(i)}document.body.appendChild(box);setTimeout(()=>box.remove(),5000)}
+function confetti(n,force){if(!force&&!document.body.classList.contains('tv')&&!$('#results').classList.contains('on'))return;const box=document.createElement('div');box.className='confetti';const cols=['#e8202a','#f5b800','#14a44d','#1e6bff','#c77dff','#fff'];for(let k=0;k<n;k++){const i=document.createElement('i');i.style.cssText=`left:${Math.random()*100}%;background:${cols[k%cols.length]};animation-delay:${Math.random()*.8}s;animation-duration:${2.2+Math.random()*1.8}s;--dx:${(Math.random()-.5)*30}vw;--r:${Math.random()*720}deg`;box.appendChild(i)}document.body.appendChild(box);setTimeout(()=>box.remove(),5000)}
 if(synth){voices();synth.onvoiceschanged=voices}
-let sayQ=0;
+/* one voice at a time: short queue, stale plain calls dropped, highlights kept, waits for a sting to finish */
+let VQ=[],vBusy=false,vTimer=0,stingAt=0;
 const paired=()=>!RM&&lkConns.some(c=>c.open);
 const phoneQuiet=()=>paired()&&!cfg.phoneToo;
-function say(text,urgent){
-  if(!RM)lkSend({say:text,urgent:!!urgent});
+function say(text,urgent,pri){
+  pri=pri??(urgent?3:/!/.test(text)?2:1);
+  if(!RM)lkSend({say:text,urgent:!!urgent,pri});
   if(!cfg.vOn||!synth||phoneQuiet())return;
-  try{
-    if(urgent||sayQ>2){synth.cancel();sayQ=0}
-    const u=utter(text);
-    u.onend=u.onerror=()=>{sayQ=Math.max(0,sayQ-1);window.__busy=performance.now()+700};sayQ++;window.__busy=performance.now()+1500+text.length*80;synth.speak(u);
-  }catch(e){}
-}
+  speak(text,urgent,pri)}
+function speak(text,urgent,pri){if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
+  if(urgent){VQ=[];clearTimeout(vTimer);vBusy=false;try{synth.cancel()}catch(e){}}
+  VQ.push({text,pri,t:now()});
+  while(VQ.length>2){let k=0;for(let j=1;j<VQ.length;j++)if(VQ[j].pri<VQ[k].pri)k=j;VQ.splice(k,1)}
+  pump()}
+function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=2||now()-x.t<6000);if(!VQ.length)return;
+  const wait=stingAt-now();if(wait>0){clearTimeout(vTimer);vTimer=setTimeout(pump,wait);return}
+  const it=VQ.shift();vBusy=true;let done=false;
+  const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+700;setTimeout(pump,220)};
+  window.__busy=now()+1500+it.text.length*80;clearTimeout(vTimer);vTimer=setTimeout(fin,2500+it.text.length*110);
+  try{const u=utter(it.text);u.onend=u.onerror=fin;synth.speak(u)}catch(e){fin()}}
+const speakingNow=()=>synth&&(synth.speaking||synth.pending||vBusy||VQ.length>0);
 $('#testVoice').onclick=()=>{readForm();audio();say(`${cfg.cars[0]?.driver||cfg.cars[0]?.name||'Red'}, lap 3, 4.27. Fastest lap!`,true)};
 
 /* ================= wake lock ================= */
@@ -942,6 +966,7 @@ function frame(t){
   if(W!==PW||H!==PH){PW=W;PH=H;pc.width=W;pc.height=H;bg=null}
   if(!bg){bg=new Float32Array(W*H*3);bgFrames=0}
   pctx.drawImage(video,0,0,W,H);
+  if(R&&R.cam&&!R.over&&(R.cfg.mode==='laps'||R.cfg.mode==='time')&&((R.cd&&R.t0==null)||(R.t0!=null&&R.gw&&now()-R.t0<3000)))gridWatch(W,H,t);
   const L=line();
   const ax=L.ax*W,ay=L.ay*H,bx=L.bx*W,by=L.by*H, dx=bx-ax,dy=by-ay, len=Math.hypot(dx,dy)||1, ux=dx/len,uy=dy/len, nx=-uy*L.dir, ny=ux*L.dir, zw=L.zone*W;
   const x0=Math.max(0,Math.floor(Math.min(ax,bx)-zw)), x1=Math.min(W,Math.ceil(Math.max(ax,bx)+zw)), y0=Math.max(0,Math.floor(Math.min(ay,by)-zw)), y1=Math.min(H,Math.ceil(Math.max(ay,by)+zw));
@@ -1197,7 +1222,7 @@ async function startRace(){
   $('#raceBox').hidden=!useCam;
   $('#camBtn').hidden=!useCam;camView();
   if(useCam){placeVideo('#raceBox');trk=[];lastHit=[];if(!await startCam()){R.cam=false;$('#raceBox').hidden=true;$('#camBtn').hidden=true}}else stopCam();
-  if(cfg.countdown&&!bestMode(cfg.mode))countdown();else{go();if(bestMode(cfg.mode))say(cfg.mode==='quali'?`Qualifying is live. ${cfg.qMins} minutes. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
+  beginSession();
 }
 function introHTML(){const t=R.track,S=trackSummary(t),m=R.cfg.mode,tr=records[t]||{};
   const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));
@@ -1209,16 +1234,19 @@ function introHTML(){const t=R.track,S=trackSummary(t),m=R.cfg.mode,tr=records[t
   <div class="ik">${kv(S.best?fmt(S.best.t):'–','Lap record'+(S.best?' · '+esc(S.best.driver||S.best.name):''),'pu')}${kv(S.races,'Races here')}${kv(S.avg?fmt(S.avg):'–','Average lap')}${kv(len?(len/100).toFixed(2)+' m':'–','Lap length')}</div>
   ${rows||'<p class="small">Cars are added as they cross the line.</p>'}`}
 function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));const p=[`Welcome to ${t}.`];
-  p.push(m==='laps'?`${R.cfg.laps} laps.`:m==='time'?`${R.cfg.mins} minute race.`:m==='quali'?`Qualifying, ${R.cfg.qMins} minutes.`:'Practice session.');
+  p.push(m==='laps'?`${R.cfg.laps} laps.`:m==='time'?`${R.cfg.mins} minute race.`:m==='quali'?`Qualifying, ${R.cfg.qMins<1?Math.round(R.cfg.qMins*60)+' seconds':R.cfg.qMins+' minutes'}. Fastest lap takes pole.`:'Practice session. Your best lap counts.');
   if(S.best)p.push(`The lap record is ${sayTime(S.best.t)}, set by ${S.best.driver||S.best.name}.`);
   if(R.grid&&order[0])p.push(`On pole, ${order[0].driver||order[0].name}.`);
   return p.join(' ')}
+function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
+  const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();
+  const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;next()};
+  $('#introSkip').onclick=()=>{VQ=[];try{synth&&synth.cancel()}catch(e){}nextStep()};
+  const iv=setInterval(()=>{const el=now()-t0i;if((el>(canHear?3000:est)&&!(canHear&&speakingNow()))||el>est*2+4000){clearInterval(iv);setTimeout(nextStep,900)}},250);cdTimers.push(iv)}
+function beginSession(){if(bestMode(R.cfg.mode)){if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(openSession)}else openSession()}else if(R.cfg.countdown)countdown();else go()}
+function openSession(){if(!R)return;$('#cd').classList.remove('on');go();const q=R.cfg.qMins;say(R.cfg.mode==='quali'?`Qualifying is live. ${q<1?Math.round(q*60)+' seconds':q+' minutes'}. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
 function countdown(){
-  if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
-    const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();
-    const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;countdown()};
-    $('#introSkip').onclick=()=>{try{synth&&synth.cancel()}catch(e){}nextStep()};
-    const iv=setInterval(()=>{const el=now()-t0i;if((el>(canHear?3000:est)&&!(canHear&&(synth.speaking||synth.pending)))||el>est*2+4000){clearInterval(iv);setTimeout(nextStep,900)}},250);cdTimers.push(iv);return}
+  if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(countdown);return}
   $('#intro').hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;
   R.cd=true;const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
   say('Drivers ready',true);
@@ -1228,7 +1256,36 @@ function countdown(){
 }
 function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
-function go(){R.cd=false;R.t0=now();lastHit=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop()}
+function go(){R.cd=false;R.t0=now();lastHit=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
+  if(R.jumps&&R.jumps.length){const me=R;setTimeout(()=>{if(R!==me||R.over)return;announceJumps()},1200)}}
+/* jump starts are noted silently while the lights are on and called out once the race is under way */
+function flagJump(i){const c=R&&R.cars[i];if(!c||c.jumped)return;c.jumped=true;(R.jumps||(R.jumps=[])).push(i)}
+function announceJumps(){const pen=+R.cfg.jumpPen||0,J=R.jumps.map(i=>R.cars[i]).filter(Boolean);R.jumps=[];if(!J.length||!pen)return;
+  J.forEach(c=>{c.pen=(c.pen||0)+pen*1000;pushFeed(c.color,`${c.driver||c.name} · jump start · +${pen} s penalty`)});
+  crowd('jump');const names=J.map(c=>c.driver||c.name);
+  say(`Jump start! ${names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]} moved before the lights went out. ${pen} second penalty${names.length>1?' each':''}.`,false,3);
+  showPop(J[0],null,'Jump start +'+pen+'s','r');renderPads();updateBar()}
+/* camera watches the cars on the grid while the red lights are on: a car that moves is a jump start */
+function gridWatch(W,H,t){
+  const G=R.gw||(R.gw={f:0,ref:[],mv:[]}), cars=R.cars, keys=cars.map(c=>c.key), n=keys.length, tol=cfg.tol;if(!keys.some(Boolean))return;
+  const img=pctx.getImageData(0,0,W,H).data, cnt=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const i=(y*W+x)*4,[h,sv,v]=rgb2hsv(img[i],img[i+1],img[i+2]);
+    for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
+      if(k.s>=.28){if(sv<Math.max(.22,k.s*.45)||v<Math.max(.14,k.v*.4))continue;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;if(hd>tol)continue}
+      else{if(sv>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue}
+      cnt[c]++;sx[c]+=x;sy[c]+=y;break}}
+  G.f++;
+  for(let c=0;c<n;c++){if(!cnt[c])continue;const cx=sx[c]/cnt[c],cy=sy[c]/cnt[c];
+    if(G.f<=6){const r=G.ref[c]||(G.ref[c]={x:0,y:0,n:0,k:0});r.k++;r.x+=(cx-r.x)/r.k;r.y+=(cy-r.y)/r.k;r.n+=(cnt[c]-r.n)/r.k;continue}
+    const r=G.ref[c];if(!r||r.n<Math.max(3,cfg.minPx/4))continue;
+    const size=Math.sqrt(r.n*4),moved=cnt[c]>r.n*.3&&Math.hypot(cx-r.x,cy-r.y)>Math.max(4,size*.35);
+    G.mv[c]=moved?(G.mv[c]||0)+1:0;if(G.mv[c]===1)(G.first||(G.first=[]))[c]=t;
+    if(G.mv[c]>=3){if(R.t0==null)flagJump(c);else setReact(c,G.first[c]-R.t0)}}}
+/* reaction time: green light to the car first moving on the grid */
+function setReact(i,ms){const c=R.cars[i];if(!c||c.jumped||c.react!=null)return;c.react=Math.max(0,Math.round(ms));
+  const rs=R.cars.filter(x=>x.react!=null);if(rs.length===R.cars.filter(x=>!x.jumped).length){const b=rs.reduce((a,x)=>x.react<a.react?x:a);pushFeed(b.color,`Best start: ${b.driver||b.name} · reaction ${(b.react/1000).toFixed(2)} s`)}
+  renderPads()}
+
 function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();updateMap();
   if(R.cfg.mode==='time'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.mins*60000){R.finishing=true;beep(660,.4);say('Time is up. Next time across the line is your last.',true);updateBar()}
   if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
@@ -1241,13 +1298,14 @@ function standings(){if(bestMode(R.cfg.mode))return [...R.cars].sort((a,b)=>best
 function lap(i,absT,via){
   if(RM){rmSend({lap:i});return}
   if(R&&R.t0==null&&R.cd&&!R.over&&via!=='tap'&&+R.cfg.jumpPen>0&&(R.cfg.mode==='laps'||R.cfg.mode==='time')){const c=R.cars[i];
-    if(c&&!c.jumped){c.jumped=true;c.pen=(c.pen||0)+R.cfg.jumpPen*1000;say(`${c.driver||c.name}, jump start! ${R.cfg.jumpPen} second penalty.`,false);pushFeed(c.color,`${c.name} · jump start · +${R.cfg.jumpPen} s penalty`);showPop(c,null,'Jump start +'+R.cfg.jumpPen+'s');crowd('jump');renderPads()}return}
+    flagJump(i);return}
   if(!R||R.t0==null||R.over||R.paused)return;
   const c=R.cars[i];if(!c||c.done)return;
   const t=elapsed(absT);if(t<0)return;
   if(c.start==null){c.start=t;R.undo.push({i,kind:'start'});flash(i);beep(990);buzz();say((c.driver||c.name)+' timing',false);renderPads();return}
   const prev=c.cross.at(-1)??c.start, lt=t-prev;
   if(lt<R.cfg.minLap*1000)return;
+  if(!c.laps.length&&c.start===0&&!bestMode(R.cfg.mode)&&lt<2500)return;
   const before=standings().map(x=>x.i), prevBest=R.best, myBest=c.laps.length?Math.min(...c.laps):Infinity;
   c.laps.push(lt);c.cross.push(t);
   const rec={i,kind:'lap',prevBest,wasFinishing:R.finishing};
@@ -1262,31 +1320,40 @@ function lap(i,absT,via){
   if(R.demo&&c.laps.length>0&&lt<R.demoTR){trackRecord=true;R.demoTR=lt}
   rec.tr={name:c.name,old:carRec||null};
   const n=c.laps.length, after=standings(), pos=after.findIndex(x=>x.i===i)+1, oldPos=before.indexOf(i)+1;
-  const parts=[c.driver||c.name];
+  const nm=c.driver||c.name, bm=bestMode(R.cfg.mode), V=R.cfg, multi=R.cars.length>1, T=V.vTime?sayTime(lt):'';
+  let line='',keys=[],tag='',tk='';
   let fin=false;
   if(R.cfg.mode==='laps'&&(n>=R.cfg.laps||R.finishing))fin=true;
   if((R.cfg.mode==='time'||R.cfg.mode==='quali')&&R.finishing)fin=true;
   if(fin){c.done=true;R.order.push(i);rec.fin=true;const place=R.order.length;
-    if(R.cfg.mode==='quali')parts.push('session over. Best '+sayTime(Math.min(...c.laps)));
-    else if(place===1){R.finishing=true;rec.setFinishing=true;parts.push((c.pen?'crosses the line first!':'wins!'));beep(1320,.6,.35);crowd('win')}
-    else parts.push('finishes '+ord(place));
-    if(R.cfg.vTime&&R.cfg.mode!=='quali')parts.push('Last lap '+sayTime(lt));
-    if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
+    if(R.cfg.mode==='quali'){line=`${nm}, session over. Best ${sayTime(Math.min(...c.laps))}.`;tag='Finished'}
+    else if(place===1){R.finishing=true;rec.setFinishing=true;beep(1320,.6,.35);crowd('win');tag='Winner';tk='p';
+      if(c.pen)line=`${nm} crosses the line first! But with a ${c.pen/1000} second penalty.`;
+      else{line=`Chequered flag! ${nm} wins the race!`;R.celebrated=i;celebrate({title:'Winner',name:nm,sub:c.driver?c.name:'',color:c.color,info:`${n} laps · ${fmt(c.laps.reduce((a,b)=>a+b,0))}`})}}
+    else{line=`${nm} finishes ${ord(place)}.`;tag='Finished'}
+    if(V.vBest&&trackRecord)keys.push('And a new track record!');
+    line+=keys.length?' '+keys.join(' '):'';
+  }else if(bm){
+    if(V.vBest&&trackRecord){keys.push('new track record!');tag='Track record';tk='p'}
+    if(R.cfg.mode==='quali'&&multi&&pos!==oldPos&&V.vPos){if(pos===1){keys.unshift('provisional pole!');tag=tag||'Provisional pole';tk=tk||'p'}else keys.push('up to '+ord(pos))}
+    else if(R.cfg.mode==='free'&&multi&&pos===1&&oldPos!==1&&n>0&&V.vBest&&!trackRecord){keys.unshift('fastest of the session!');tag='Fastest';tk='p'}
+    if(!tag&&V.vBest&&pb){keys.unshift('personal best');tag='Personal best';tk='g'}
+    line=nm;keys.forEach((k,j)=>{line+=j&&/!$/.test(keys[j-1])?' '+k[0].toUpperCase()+k.slice(1):', '+k});
+    if(T)line+=(/!$/.test(line)?' ':keys.length?'. ':', ')+T;if(!/[.!]$/.test(line))line+='.';
   }else{
-    parts.push('lap '+n);
-    if(R.cfg.vTime)parts.push(sayTime(lt));
-    var base=parts.length;
-    if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
-    else if(R.cfg.vBest&&fastest&&R.cars.length>1&&n>1&&!bestMode(R.cfg.mode))parts.push('Fastest lap!');
-    else if(R.cfg.vBest&&pb)parts.push('Personal best');
-    if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(R.cfg.mode==='quali'?(pos===1?'Provisional pole!':'Provisional '+ord(pos)):(R.cfg.vOver!==false&&R.cars[before[pos-1]])?`overtakes ${R.cars[before[pos-1]].driver||R.cars[before[pos-1]].name}${pos===1?' for the lead!':' for '+ord(pos)}`:pos===1?'Takes the lead!':'Up to '+ord(pos));
-    if(R.cfg.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)parts.push('Last lap!');else if(left<=3&&left>0&&pos===1)parts.push(left+' to go')}
+    line=`${nm}, lap ${n}.`+(T?` ${T}.`:'');
+    if(V.vBest&&trackRecord){keys.push('New track record!');tag='Track record';tk='p'}
+    else if(V.vBest&&fastest&&multi&&n>1){keys.push('Fastest lap!');tag='Fastest lap';tk='p'}
+    else if(V.vBest&&pb){keys.push('Personal best.');tag='Personal best';tk='g'}
+    if(V.vPos&&multi&&pos<oldPos){const ov=R.cars[before[pos-1]];keys.push(V.vOver!==false&&ov?`Overtakes ${ov.driver||ov.name}${pos===1?' for the lead!':' for '+ord(pos)+'.'}`:pos===1?'Takes the lead!':'Up to '+ord(pos)+'.');if(!tag){tag=pos===1?'Takes the lead':'Up to P'+pos;tk='g'}}
+    if(V.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)keys.push('Last lap!');else if(left<=3&&left>0&&pos===1)keys.push(left+' to go.')}
+    if(keys.length)line+=' '+keys.join(' ');
   }
   c.tr=c.tr||trackRecord;
-  if(R.cars.length>1&&pos<oldPos){(R.gain||(R.gain={}))[i]=now()}
-  if(!fin){if(trackRecord)crowd('record');else if(R.cars.length>1&&pos<oldPos&&!bestMode(R.cfg.mode))crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&R.cars.length>1&&!bestMode(R.cfg.mode))crowd('fast');else if(bestMode(R.cfg.mode)&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
-  pushFeed(c.color,parts.join(' · ').replace(/!/g,''));showPop(c,lt,fin?(R.order.length===1?'Winner':'Finished'):trackRecord?'Track record':fastest&&n>1?'Fastest lap':pb?'Personal best':'');
-  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&parts.length>base))say(vl==='all'||fin?parts.join('. '):parts[0]+', '+parts.slice(base).join('. '),false);
+  if(multi&&pos<oldPos){(R.gain||(R.gain={}))[i]=now()}
+  if(!fin){if(trackRecord)crowd('record');else if(multi&&pos<oldPos&&!bm)crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&multi&&!bm)crowd('fast');else if(bm&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
+  pushFeed(c.color,line.replace(/!/g,'').replace(/\.$/,''));showPop(c,lt,tag,tk);
+  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length))say(line,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
   buzz();flash(i);renderPads();updateBar();
   if(R.cars.every(c=>c.done))finish();
@@ -1338,7 +1405,7 @@ function renderBoard(){
     else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
+    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -1376,7 +1443,7 @@ function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=pace
   return own||base||avgAll}
 function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
 function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carShape(col)}</svg>`}
-let popT;function showPop(c,lt,tag){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small>${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
+let popT;function showPop(c,lt,tag,tk){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small class="${tk||''}">${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
 /* ================= demo race ================= */
 function demoStop(){if(R&&R.demo&&!R.over){clearInterval(tick);R=null}}
 let demoGrid=null, demoNext=null;
@@ -1386,7 +1453,7 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   const base=cfg.cars.filter(c=>!c.out).slice(0,4).map(c=>({...c}));for(const [n,col] of PALETTE){if(base.length>=4)break;if(!base.some(b=>b.color===col))base.push({name:n,color:col,key:null})}
   const D=designs[cfg.track], L=D&&D.pts.length>2?trackLen(D):0;
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:false,demo:true,cars:base.map((c,i)=>({i,src:c,name:c.name||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
-  R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=true;
+  R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=bestMode(m);
   if(m==='laps')R.cfg.laps=weekend?6:Math.min(Math.max(3,cfg.laps),8);if(m==='quali')R.cfg.qMins=weekend?.75:Math.min(cfg.qMins,1);if(m==='time')R.cfg.mins=Math.min(cfg.mins,1.5);R.demoEnd=m==='free'?(weekend?40000:60000):0;
   const g=weekend?demoGrid:(demoGrid||cfg.grid);if(g&&(m==='laps'||m==='time'))R.grid=[...g];
   const avg=L?L/330*1000:3000, ps=R.cars.map(c=>paceFor(R.track,c.name,c.driver)).filter(Boolean).sort((a,b)=>a-b), basePace=ps.length?ps[ps.length>>1]:avg;
@@ -1397,10 +1464,10 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   renderPads();show('race');updateBar();$('#raceBox').hidden=true;$('#camBtn').hidden=true;mapKey='';
   toast(weekend?`Demo weekend: ${{free:'practice',quali:'qualifying',laps:'the race'}[m]}`:'Demo: simulated cars, nothing is saved');
   if(cfg.countdown&&+cfg.jumpPen>0&&(m==='laps'||m==='time')){const j=R.cars.length-1,me=R;const iv=setInterval(()=>{if(R!==me||R.t0!=null){clearInterval(iv);return}if(R.cd&&$$('#lights i.r').length>=3){clearInterval(iv);lap(j,null,'demo')}},150)}
-  if(cfg.countdown&&!bestMode(m))countdown();else{go();if(bestMode(m))say(m==='quali'?`Qualifying is live. ${R.cfg.qMins<1?Math.round(R.cfg.qMins*60)+' seconds':R.cfg.qMins+' minutes'}. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
+  beginSession();
 }
 function demoLap(s,i){const c=R.cars[i],n=c.laps.length;if(i===R.hot&&n===3)return s.pace*.86;return s.pace*(1+(Math.random()-.5)*.05)*(i>1&&Math.random()<.05?1.4:1)}
-function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();if(R.demoEnd&&e>R.demoEnd){say('Practice is over.',true);finish();return}
+function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();if(!bestMode(R.cfg.mode)&&!R.reactDone){R.reactDone=true;R.cars.forEach((c,i)=>{const ms=140+Math.random()*260;setTimeout(()=>{if(R&&!R.over)setReact(i,ms)},ms)})}if(R.demoEnd&&e>R.demoEnd){say('Practice is over.',true);finish();return}
   for(let i=0;i<R.sim.length;i++){const s=R.sim[i],c=R.cars[i];if(c.done)continue;if(!s.next){s.from=-.4*s.pace;s.next=250+i*230;continue}
     if(e>=s.next){const at=s.next;lap(i,R.t0+R.pausedTotal+at,'demo');if(!R||R.over)return;s.from=at;s.next=at+demoLap(s,i)}}}
 $$('[data-demo]').forEach(b=>b.onclick=()=>{const d=b.dataset.demo;if(d==='weekend'){demoGrid=null;startDemo('free',true)}else startDemo(d)});
@@ -1640,15 +1707,15 @@ function finish(){
   if(!R||R.over)return;R.over=true;clearInterval(tick);stopCam();keepAwake(false);if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false}
   const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
+  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
   if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
     if(nxt){toast(`Next: ${nxt==='quali'?'qualifying':'the race'} in 8 seconds`);demoNext=setTimeout(()=>{if($('#results').classList.contains('on'))startDemo(nxt,true)},8000)}else demoGrid=null}
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
   const msg=`Race over. ${w?.driver||w?.name} wins.`+(fb?` Fastest lap ${fb.driver||fb.name}, ${sayTime(R.best.t)}.`:'');
-  if(R.cfg.mode==='quali'&&w){crowd('win');setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
-  else if(R.cfg.mode!=='free'&&w)setTimeout(()=>say(msg,true),900);
+  if(R.cfg.mode==='quali'&&w&&w.laps.length){crowd('win');celebrate({title:'Pole position',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:fmt(Math.min(...w.laps))});setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
+  else if(R.cfg.mode!=='free'&&w){if(R.celebrated!==w.i){crowd('win');celebrate({title:'Winner',name:w.driver||w.name,sub:w.driver?w.name:'',color:w.color,info:`${w.laps.length} laps`})}const me=R.celebrated===w.i,bt=R.best?sayTime(R.best.t):'';setTimeout(()=>say(me?(fb?`That's the race. Fastest lap ${fb.driver||fb.name}, ${bt}.`:`That's the race. ${w.driver||w.name} wins.`):msg,!me,3),me?600:1600)}
   R=null;
 }
 
@@ -1661,7 +1728,7 @@ function showResults(h){
   $('#rTitle').textContent=(h.demo?'Demo: ':'')+(h.mode==='free'?'Practice results':h.mode==='quali'?(w?(w.driver||w.name)+' on pole':'Qualifying'):(w?(w.driver||w.name)+' wins':'Results'));$('#gridRace').hidden=!(h.mode==='quali'&&h.grid&&!RM);
   $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='quali'?'Qualifying '+(h.qMins||'')+' min':h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
   $('#podium').innerHTML=h.final.map((i,k)=>{const c=cs[i],b=c.laps.length?Math.min(...c.laps):null,avg=c.laps.length?total(c)/c.laps.length:null;
-    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${bestMode(h.mode)?fmt(b):fmt(total(c)+(c.pen||0))}${c.pen?`<div class="small">incl. +${c.pen/1000}s penalty</div>`:''}</div></div>`}).join('');
+    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${c.react!=null?` · start ${(c.react/1000).toFixed(2)} s`:''}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${bestMode(h.mode)?fmt(b):fmt(total(c)+(c.pen||0))}${c.pen?`<div class="small">incl. +${c.pen/1000}s penalty</div>`:''}</div></div>`}).join('');
   const all=cs.flatMap(c=>c.laps), mx=Math.max(...all,1), mn=Math.min(...all,mx);
   $('#bars').innerHTML=cs.map(c=>{const b=Math.min(...c.laps);return `<div class="br" style="--c:${esc(c.color)}"><b title="${esc(c.name)}">${esc(c.name.slice(0,3))}</b><div>${c.laps.map(l=>`<span class="${l===b?'b':''}" style="height:${(15+85*(l-mn*.8)/(mx-mn*.8||1)).toFixed(0)}%" title="${fmt(l)}"></span>`).join('')||'<small class="small">No laps</small>'}</div></div>`}).join('');
   const maxN=Math.max(0,...cs.map(c=>c.laps.length));
@@ -1809,7 +1876,7 @@ function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.op
 function snapshot(){
   const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins},grid:R.grid||null,
-    pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
+    pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react}))}});
   return base}
 function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop open this app, then More → Laptop or tablet as display, and type the code.'):''}
 $('#lkHost').onclick=async()=>{
@@ -1863,7 +1930,8 @@ $('#rmLast').onclick=()=>rmLastRes&&showResults(rmLastRes);
 function onPhoneMsg(m){
   if(!m||!RM)return;
   if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&cfg.crowd!==false)playCrowd(m.fx);return}
-  if(m.say!=null){if($('#rmSpeak').checked&&synth){try{if(m.urgent)synth.cancel();const u=utter(m.say);window.__busy=now()+1500+m.say.length*80;u.onend=()=>{window.__busy=now()+700};synth.speak(u)}catch(e){}}return}
+  if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri);return}
+  if(m.celeb){celebrate(m.celeb);return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
   if(!$('#remote').classList.contains('on')&&!$('#race').classList.contains('on'))return; // looking at results
