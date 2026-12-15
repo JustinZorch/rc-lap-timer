@@ -257,7 +257,7 @@ body.remote #raceBox{display:none!important}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
-.vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:82%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .seen{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:22px;align-items:center}.seen span{display:inline-flex;align-items:center;gap:5px;background:#2a2d35;color:#f2f1ee;border-radius:12px;padding:2px 10px}.seen i{width:10px;height:10px;border-radius:3px;background:var(--c)}.seen .no{opacity:.5}.seen .tap{background:#3a2f00}
 .hint{position:absolute;left:6px;right:6px;top:6px;background:#000a;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none}
 #race .hint{display:none}
@@ -1040,7 +1040,7 @@ function frame(t){
   const bw=x1-x0,bh=y1-y0;if(bw<2||bh<2)return;
   const img=pctx.getImageData(x0,y0,bw,bh).data;
   const cars=(R&&!R.over?R.cars:cfg.cars), keys=cars.map(c=>c.key);
-  const n=keys.length, cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
+  const n=keys.length, cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
@@ -1065,7 +1065,7 @@ function frame(t){
         else{ if(s>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue }
         hit=c;break}
       if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
-      if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py}
+      if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py;sxx[hit]+=px*px;syy[hit]+=py*py}
       else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h])
     }}
   if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
@@ -1075,14 +1075,14 @@ function frame(t){
   blobs=[];
   for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
-    if(!init&&cnt[c]>=cfg.minPx){const dn=sd[c]/cnt[c]/zw;blobs.push({c,x:sx[c]/cnt[c]/W,y:sy[c]/cnt[c]/H,d:dn,n:cnt[c]});track(c,dn,t)}
+    if(!init&&cnt[c]>=cfg.minPx){const dn=sd[c]/cnt[c]/zw,mx=sx[c]/cnt[c],my=sy[c]/cnt[c],bw=3.46*Math.sqrt(Math.max(1,sxx[c]/cnt[c]-mx*mx)),bh=3.46*Math.sqrt(Math.max(1,syy[c]/cnt[c]-my*my));blobs.push({c,x:mx/W,y:my/H,w:bw/W,h:bh/H,d:dn,n:cnt[c]});track(c,dn,t)}
     else endTrack(c,t);
   }
   drawOv();
 }
 /* crossing detection: centroid moves from negative to positive side of the line */
 let noiseLvl=0;
-const GAP=260, EXTRA=180;
+const GAP=450, EXTRA=220, lastNeg=[];
 const DBG=[];
 function track(c,d,t){
   const T=trk[c];if(T.last&&t<=T.last.t)return;DBG.push([c,+d.toFixed(2),Math.round(t)]);if(DBG.length>800)DBG.splice(0,400);
@@ -1094,7 +1094,9 @@ function track(c,d,t){
     else if(!T.done&&T.n===1&&p.d>0&&d>p.d){ // first seen already past the line: extrapolate back
       const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA&&v>.008)emit(c,tc);T.done=true}
     T.prev=p;T.n++;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d);
-  }else{T.n=1;T.done=false;T.prev=null;T.minD=d;T.maxD=d}
+  }else{T.n=1;T.done=false;T.prev=null;T.minD=d;T.maxD=d;
+    const q=lastNeg[c];if(q&&d>=0&&d<.8&&t-q.t<700&&q.d<-.04){const v=(d-q.d)/(t-q.t);emit(c,q.t+(-q.d)/v);T.done=true}}
+  if(d<0)lastNeg[c]={d,t};else if(T.done)lastNeg[c]=null;
   T.last={d,t};
 }
 function endTrack(c,t){
@@ -1156,7 +1158,7 @@ function drawOv(){lineStatus();
       octx.fillStyle='#000c';octx.fillRect(X-tw/2-5*d,Y-rad-20*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,X-tw/2,Y-rad-7*d)})}
   // blobs
   const cars=(R&&!R.over?R.cars:cfg.cars);
-  if(T==='line'||T==='test'||T==='race')for(const b of blobs){const c=cars[b.c];if(!c)continue;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.beginPath();octx.arc(b.x*w,b.y*h,16*d,0,7);octx.stroke();octx.fillStyle='#000a';octx.font=`${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillRect(b.x*w+18*d,b.y*h-9*d,tw+8*d,16*d);octx.fillStyle='#fff';octx.fillText(c.name,b.x*w+22*d,b.y*h+3*d)}
+  if(T==='line'||T==='test'||T==='race')for(const b of blobs){const c=cars[b.c];if(!c)continue;const bw=Math.max(14*d,b.w*w),bh=Math.max(14*d,b.h*h),X=b.x*w-bw/2,Y=b.y*h-bh/2;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.strokeRect(X,Y,bw,bh);octx.fillStyle='#fff';octx.beginPath();octx.arc(b.x*w,b.y*h,2.5*d,0,7);octx.fill();octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillStyle=c.color;octx.fillRect(X,Y-17*d,tw+10*d,17*d);octx.fillStyle=fg(c.color);octx.fillText(c.name,X+5*d,Y-5*d)}
   if($('#cam').classList.contains('on'))$('#fps').textContent=`${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`;
 }
 
@@ -2175,7 +2177,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.39';
+const APP_VERSION='2.40';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
