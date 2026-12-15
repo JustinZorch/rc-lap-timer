@@ -94,8 +94,33 @@ body.tv .feed{grid-area:feed}
 .stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{display:grid}.stats b{font-family:"Saira Condensed";font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
 textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.carrow .spec{flex:none;width:44px;padding:0;font-size:13px}
+.carrow .spec{flex:none;width:44px;padding:0;font-size:20px;font-weight:400}
 .carsub{font-size:12px;color:var(--mute);margin:-4px 0 4px 60px}
+#setup.on{height:100dvh;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#121317;color:#f2f1ee;flex:none}
+.brand{font-family:"Saira Condensed";font-weight:800;font-size:24px;flex:1;white-space:nowrap}
+.chip.trk{background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px;padding:0 14px;font-size:14px}
+.flag.thin{height:8px;background-size:8px 8px}
+.tabs{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.tabs::-webkit-scrollbar{display:none}
+.pane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;max-width:100%}
+.pane>*{width:100%;max-width:720px;margin-inline:auto}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{border:0;border-radius:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 0 8px;font-size:12px;color:var(--mute);min-height:56px}
+.tabbar button[aria-current=page]{color:var(--acc)}
+.status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.st{display:grid;text-align:left;padding:8px 10px;min-height:56px;align-content:center}
+.st .k{font-size:12px;color:var(--mute);font-weight:400}
+.st b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b.good{color:#14a44d}.st b.bad{color:var(--acc)}
+details.sub summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.qt{display:grid;justify-items:center;gap:2px;padding:8px 4px;font-size:13px;min-height:64px}
+.qt[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.startbar{position:sticky;bottom:0;margin-top:auto;padding-top:6px;background:linear-gradient(transparent,var(--bg) 30%)}
+.startbar .go{width:100%}
+button.quiet{background:none;border-color:transparent;color:var(--mute)}
+.card.first{border:2px solid var(--gold)}
 .rec{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rec b{font-family:"Saira Condensed";font-size:20px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns>*{flex:1}
@@ -183,81 +208,93 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <body>
 
 <section id="setup" class="view on">
-  <div class="hero">
-    <svg class="track" viewBox="0 0 200 140" aria-hidden="true"><path d="M40 30h110a35 35 0 0 1 0 70H120a20 20 0 0 0-20 20v0a15 15 0 0 1-30 0V95a15 15 0 0 0-15-15H40a25 25 0 0 1 0-50z" fill="none" stroke="#3a3d46" stroke-width="22" stroke-linejoin="round"/><path d="M40 30h110a35 35 0 0 1 0 70H120a20 20 0 0 0-20 20v0a15 15 0 0 1-30 0V95a15 15 0 0 0-15-15H40a25 25 0 0 1 0-50z" fill="none" stroke="#f2f1ee" stroke-width="1.5" stroke-dasharray="6 6"/><rect x="88" y="19" width="6" height="22" fill="#f2f1ee"/><rect x="88" y="19" width="3" height="5.5" fill="#121317"/><rect x="91" y="24.5" width="3" height="5.5" fill="#121317"/><rect x="88" y="30" width="3" height="5.5" fill="#121317"/><rect x="91" y="35.5" width="3" height="5.5" fill="#121317"/><circle cx="120" cy="30" r="5" fill="#e8202a"/><circle cx="175" cy="70" r="5" fill="#1e6bff"/><circle cx="62" cy="80" r="5" fill="#f5b800"/><circle cx="20" cy="50" r="5" fill="#f2f1ee"/></svg>
-    <h1>RC lap timer</h1>
-    <p>Point your phone's camera down at the start/finish line. Each car is recognised by its colour, and the voice calls out every lap.</p>
-  </div>
-  <div class="flag"></div>
-  <div class="wrap">
-    <div class="card">
-      <h2>How are laps counted?</h2>
-      <div class="seg" role="group" aria-label="How laps are counted">
-        <button data-src="cam" aria-pressed="true">Camera</button>
-        <button data-src="tap" aria-pressed="false">Tapping</button>
+  <header class="top">
+    <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#e8202a" stroke-width="2.6"/><path d="M12 13V8.5M12 13l3 2" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="2.5" fill="#e8202a"/></svg>
+    <b class="brand">RC lap timer</b>
+    <button class="chip trk" id="trackChip" aria-label="Choose track"></button>
+  </header>
+  <div class="flag thin"></div>
+  <div class="tabs" id="tabs">
+    <div class="pane" data-tab="race">
+      <div class="card first" id="firstRun">
+        <h2>Getting started</h2>
+        <ol class="steps">
+          <li>Put the phone <b>above the track</b>, camera down, about 50–70 cm high.</li>
+          <li><b>Set the finish line</b> on the camera picture.</li>
+          <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
+        </ol>
       </div>
-      <p class="small" style="margin:0" id="srcHelp"></p>
-    </div>
-    <div class="card" id="camBits">
-      <h2>Quick start</h2>
-      <ol class="steps">
-        <li><b>Put the phone above the track</b>, camera facing down, in portrait, on a straight bit. About 50–70 cm high.</li>
-        <li><b>Set the finish line</b> on the camera picture. <span class="ok" id="lineOk"></span>
-          <button id="openCam" class="go" style="font-size:20px;min-height:52px;width:100%;margin-top:8px">Set the finish line</button></li>
-        <li><b>Race.</b> Cars are found automatically the first time they cross the line and named by their colour. You can rename them below.</li>
-      </ol>
-      <label><span class="lbl">Track (records and layouts are kept per track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
-      <button id="openBuilder">Track builder: draw the layout, sizes and direction</button>
-      <datalist id="trackList"></datalist>
-    </div>
-    <div class="card">
-      <h2>Race</h2>
-      <div class="seg" role="group" aria-label="Race type">
-        <button data-mode="laps" aria-pressed="true">Laps</button>
-        <button data-mode="time" aria-pressed="false">Timed</button>
-        <button data-mode="free" aria-pressed="false">Practice</button>
+      <div class="card">
+        <div class="status">
+          <button class="st" id="stLine"><span class="k">Finish line</span><b id="lineOk">Not set</b></button>
+          <button class="st" id="stCars"><span class="k">Cars</span><b id="carsOk">–</b></button>
+          <button class="st" id="stSrc"><span class="k">Counting</span><b id="srcOk">Camera</b></button>
+        </div>
+        <div class="seg" role="group" aria-label="How laps are counted" hidden>
+          <button data-src="cam" aria-pressed="true">Camera</button>
+          <button data-src="tap" aria-pressed="false">Tapping</button>
+        </div>
       </div>
-      <p class="small" style="margin:0" id="modeHelp"></p>
-      <div class="row">
-        <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
-        <label id="timeBox" hidden><span class="lbl">Race length (minutes)</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
-        <label><span class="lbl">Minimum lap time (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
+      <div class="card">
+        <div class="seg" role="group" aria-label="Race type">
+          <button data-mode="laps" aria-pressed="true">Laps</button>
+          <button data-mode="time" aria-pressed="false">Timed</button>
+          <button data-mode="free" aria-pressed="false">Practice</button>
+        </div>
+        <div class="row">
+          <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
+          <label id="timeBox" hidden><span class="lbl">Minutes</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
+          <label><span class="lbl">Min lap time (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
+        </div>
+        <p class="small" style="margin:0" id="modeHelp"></p>
+        <details class="sub"><summary>More race options</summary>
+          <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
+          <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (first crossing only starts the clock)</label>
+          <p class="small" style="margin:0">Min lap time ignores a second crossing that comes too soon, for example after a crash on the line. About two thirds of your fastest lap works well.</p>
+        </details>
       </div>
-      <p class="small" style="margin:0">Minimum lap time ignores a second crossing that comes too soon, for example after a crash on the line. Set it to about two thirds of your fastest lap.</p>
-      <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
-      <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (their first crossing only starts the clock)</label>
-      <button class="go" id="start">Start race</button>
-      <p class="small" style="margin:0">During a race you can also tap a car's pad to add a lap by hand, and Undo removes the last lap.</p>
+      <div class="quick" role="group" aria-label="Quick switches">
+        <button class="qt" data-q="vOn" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Announce</button>
+        <button class="qt" data-q="vc" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>Voice control</button>
+        <button class="qt" data-q="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV layout</button>
+      </div>
+      <p class="small" id="vcState" style="margin:0" hidden></p>
+      <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
-    <div class="card">
-      <h2>Cars</h2>
-      <p class="small" style="margin:0" id="carsHelp"></p>
-      <div class="cars" id="cars"></div>
-      <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
-      <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Find new cars automatically when they cross the line</label>
-      <button id="forgetCars">Forget all cars</button>
+
+    <div class="pane" data-tab="cars">
+      <div class="card">
+        <h2>Cars</h2>
+        <p class="small" style="margin:0" id="carsHelp"></p>
+        <div class="cars" id="cars"></div>
+        <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
+        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Find new cars automatically</label>
+        <button id="forgetCars" class="quiet">Forget all cars</button>
+      </div>
     </div>
-    <div class="card">
-      <h2>Control from the couch</h2>
-      <label class="chk"><input type="checkbox" id="vc"> Listen for voice commands</label>
-      <p class="small" style="margin:0" id="vcState"></p>
-      <details><summary class="small" style="cursor:pointer">What can I say?</summary>
-        <ul class="cmds">
-          <li><b>"Start race"</b>, <b>"Start practice"</b>, <b>"Timed race"</b>, <b>"Race again"</b></li>
-          <li><b>"Pause"</b>, <b>"Resume"</b>, <b>"End race"</b></li>
-          <li><b>"Undo"</b> removes the last lap, <b>"Lap red"</b> adds a lap for Red</li>
-          <li><b>"Who's leading?"</b>, <b>"Best lap"</b>, <b>"Time left"</b>, <b>"How many laps?"</b></li>
-          <li><b>"Five laps"</b> or <b>"Set laps to 12"</b>, <b>"Three minutes"</b></li>
-          <li><b>"TV mode"</b>, <b>"Normal mode"</b>, <b>"Quiet"</b> / <b>"Talk"</b>, <b>"Setup"</b>, <b>"Help"</b></li>
-        </ul>
-      </details>
-      <label class="chk"><input type="checkbox" id="tv"> TV layout during races (big leaderboard, lap feed and track map)</label>
-      <label class="chk"><input type="checkbox" id="land"> Landscape full screen, for a widescreen TV (set the finish line again in landscape)</label>
-      <p class="small" style="margin:0">To show it on your TV, use Smart View on the phone. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = add a lap for that car.</p>
+
+    <div class="pane" data-tab="tracks">
+      <div class="card">
+        <h2>Track</h2>
+        <label><span class="lbl">Track name</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+        <datalist id="trackList"></datalist>
+        <div class="btns"><button id="openCam" class="go" style="font-size:18px;min-height:48px">Finish line</button><button id="openBuilder" style="min-height:48px">Track builder</button></div>
+        <p class="small" style="margin:0">Finish line: where the camera counts laps. Track builder: draw the layout, sizes and direction for the TV map and speeds.</p>
+      </div>
+      <div class="card" id="recCard" hidden>
+        <h2 id="recTitle">Track records</h2>
+        <div id="recs"></div>
+      </div>
+      <div class="card" id="histCard" hidden>
+        <h2>Past races</h2>
+        <div class="list" id="hist"></div>
+      </div>
     </div>
-    <details class="card">
-      <summary><h2>Voice and sounds</h2></summary>
-      <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
+
+    <div class="pane" data-tab="more">
+      <details class="card">
+        <summary><h2>Voice and sounds</h2></summary>
+        <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
       <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
       <label class="chk"><input type="checkbox" id="vPos" checked> Say position changes</label>
       <label class="chk"><input type="checkbox" id="vBest" checked> Call out fastest laps and track records</label>
@@ -269,33 +306,50 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
       </div>
       <button id="testVoice">Test the voice</button>
-    </details>
-    <div class="card" id="recCard" hidden>
-      <h2 id="recTitle">Track records</h2>
-      <div id="recs"></div>
-    </div>
-    <div class="card" id="histCard" hidden>
-      <h2>Past races</h2>
-      <div class="list" id="hist"></div>
-    </div>
-    <details class="card">
-      <summary><h2>Help and tips</h2></summary>
-      <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
+      </details>
+      <details class="card">
+        <summary><h2>Couch and TV</h2></summary>
+        <label class="chk"><input type="checkbox" id="vc"> Listen for voice commands</label>
+        <details><summary class="small" style="cursor:pointer">What can I say?</summary>
+        <ul class="cmds">
+          <li><b>"Start race"</b>, <b>"Start practice"</b>, <b>"Timed race"</b>, <b>"Race again"</b></li>
+          <li><b>"Pause"</b>, <b>"Resume"</b>, <b>"End race"</b></li>
+          <li><b>"Undo"</b> removes the last lap, <b>"Lap red"</b> adds a lap for Red</li>
+          <li><b>"Who's leading?"</b>, <b>"Best lap"</b>, <b>"Time left"</b>, <b>"How many laps?"</b></li>
+          <li><b>"Five laps"</b> or <b>"Set laps to 12"</b>, <b>"Three minutes"</b></li>
+          <li><b>"TV mode"</b>, <b>"Normal mode"</b>, <b>"Quiet"</b> / <b>"Talk"</b>, <b>"Setup"</b>, <b>"Help"</b></li>
+        </ul>
+      </details>
+        <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
+        <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
+        <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
+      </details>
+      <details class="card">
+        <summary><h2>Help and tips</h2></summary>
+        <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
       <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
-      <p><b>A car is missed:</b> in <i>Set the finish line → 3. Tune</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
+      <p><b>A car is missed:</b> in <i>Tracks → Finish line → 3. Tune</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
       <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
-      <p><b>A wrong car was found</b> (a hand, a shoe…): remove it in the Cars list with ✕.</p>
+      <p><b>A wrong car was found</b> (a hand, a shoe…): remove it in the Cars tab with ✕.</p>
       <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
-    </details>
-    <div class="card">
-      <h2>Your data</h2>
-      <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your track records safe or move them to another phone.</p>
-      <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
-      <input type="file" id="importFile" accept=".json,application/json" hidden>
-      <button id="clearHist">Clear race history</button>
+    
+      </details>
+      <details class="card">
+        <summary><h2>Your data</h2></summary>
+        <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your records safe or move them to another phone.</p>
+        <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button id="clearHist" class="quiet">Clear race history</button>
+      </details>
+      <p class="small" id="installTip">Tip: in Chrome tap ⋮ then "Add to Home screen" to install it as an app. It then works without internet.</p>
     </div>
-    <p class="small" id="installTip">Tip: in Chrome tap ⋮ then "Add to Home screen" to install it as an app. It then works without internet.</p>
   </div>
+  <nav class="tabbar" aria-label="Sections">
+    <button data-go="race" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h13l-2 4 2 4H4"/></svg>Race</button>
+    <button data-go="cars"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5h14l2 5v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>Cars</button>
+    <button data-go="tracks"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a5 5 0 0 1 0 10h-3a3 3 0 0 0 0 6H7a5 5 0 0 1 0-10h3a3 3 0 0 0 0-6z"/></svg>Tracks</button>
+    <button data-go="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+  </nav>
 </section>
 
 <section id="cam" class="view">
@@ -433,17 +487,21 @@ function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 
 /* ================= setup ================= */
 function renderCars(){
-  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="spec" data-spec-i="${i}" aria-label="Details of car ${i+1}">Specs</button><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>${specLine(c)?`<div class="carsub">${esc(specLine(c))}</div>`:''}`).join('');
+  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="spec" data-spec-i="${i}" aria-label="Details of car ${i+1}" title="Details">ⓘ</button><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>${specLine(c)?`<div class="carsub">${esc(specLine(c))}</div>`:''}`).join('');
   $('#addCar').hidden=cfg.cars.length>=6;
   camStatus();
 }
 function camStatus(){
   const cam=cfg.src==='cam';
-  $('#lineOk').textContent=tracks[lkey()]?.set?'✓ Done for this track':'';
-  $('#openCam').textContent=tracks[lkey()]?.set?'Check or change the finish line':'Set the finish line';
+  const set=!!tracks[lkey()]?.set, known=cfg.cars.filter(c=>c.key).length;
+  $('#lineOk').textContent=!cam?'Not needed':set?'✓ Set':'Set it';$('#lineOk').className=!cam||set?'good':'bad';
+  $('#carsOk').textContent=cam?(known?`${known} known`:(cfg.autoFind?'Auto':'Teach them')):`${cfg.cars.length} cars`;$('#carsOk').className=cam&&!known&&!cfg.autoFind?'bad':'';
+  $('#srcOk').textContent=cam?'Camera':'Tapping';
+  $('#firstRun').hidden=!cam||set;
+  $('#trackChip').textContent='Track: '+cfg.track;
+  for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);
   $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
   $('#carsHelp').textContent=cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. Rename them or change their pad colour here. The square shows the colour the camera looks for (? = not seen yet).':'Teach each car its colour with Teach colours. The square shows the colour the camera looks for.'):'Each car gets a big pad on the race screen. Tap it when the car crosses the line.';
-  $('#srcHelp').textContent=cam?'The camera spots each car crossing the finish line by its colour. Nothing to tap.':'You tap each car\'s pad as it crosses the line. Works anywhere, no camera needed.';
   const MH={laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.'};
   $('#modeHelp').textContent=MH[cfg.mode];
 }
@@ -455,7 +513,7 @@ function loadForm(){
   setMode(cfg.mode);setSrc(cfg.src);renderTrackList();renderHist();renderRecs();
 }
 function setMode(m){cfg.mode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';save();camStatus()}
-function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));$('#camBits').hidden=s!=='cam';save();camStatus()}
+function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));save();camStatus()}
 function readForm(){
   for(const k of ['laps','mins','minLap','rate']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
   cfg.laps=Math.max(1,Math.round(cfg.laps));
@@ -793,7 +851,7 @@ $('#camBack').onclick=()=>{stopCam();line().set=true;save();keepAwake(false);ren
 
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
-function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));scrollTo(0,0)}
+function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}}
 async function startRace(){
   readForm();audio();await goLandscape();
   const useCam=cfg.src==='cam';
@@ -1007,7 +1065,7 @@ $('#cdClose').onclick=()=>{$('#carDlg').close();renderCars()};
 const scaleOf=c=>{const m=String(c?.specs?.scale||'1:43').match(/1\s*[:/]\s*(\d+)/);return m?+m[1]:43};
 const kmh=(cm,ms)=>cm/100/(ms/1000)*3.6;
 function setTV(on,fromClick){
-  cfg.tv=on;save();$('#tv').checked=on;document.body.classList.toggle('tv',on);$('#tvBtn').setAttribute('aria-pressed',on);
+  cfg.tv=on;save();camStatus();$('#tv').checked=on;document.body.classList.toggle('tv',on);$('#tvBtn').setAttribute('aria-pressed',on);
   if(R)renderPads();updateMap();setTimeout(fitVideo,60);
 }
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
@@ -1117,7 +1175,7 @@ function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').te
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null, recOn=false, recBusyUntil=0;
 const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,fifty:50};
-function vcUI(){const on=recOn;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
+function vcUI(){const on=recOn;$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
   $('#vcState').textContent=!SR?'Voice commands are not supported in this browser. Use Chrome.':cfg.vc?(on?'Listening. Speak clearly towards the phone, or use Bluetooth earbuds as a microphone.':'Starting…'):'Off. Turn on to control the app by voice from across the room.'}
 function startListening(){
   if(!SR||recOn)return vcUI();
@@ -1172,6 +1230,19 @@ function runCmd(t){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cfg.vc&&!recOn)startListening()});
 document.addEventListener('pointerdown',()=>{if(cfg.vc&&!recOn)startListening()},{once:true});
+
+/* ================= home tabs ================= */
+const TABS=['race','cars','tracks','more'];
+function goTab(t,smooth=true){const i=TABS.indexOf(t);const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth?'smooth':'instant'});markTab(i)}
+let curTab=0;
+function markTab(i){curTab=i;$$('[data-go]').forEach((b,k)=>k===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
+$$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
+let tabT;$('#tabs').addEventListener('scroll',()=>{clearTimeout(tabT);tabT=setTimeout(()=>{const el=$('#tabs');markTab(Math.round(el.scrollLeft/el.clientWidth))},60)},{passive:true});
+$('#trackChip').onclick=()=>goTab('tracks');
+$('#stLine').onclick=()=>cfg.src==='cam'?openCam('line'):goTab('tracks');
+$('#stCars').onclick=()=>goTab('cars');
+$('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
+$$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()});
 
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
