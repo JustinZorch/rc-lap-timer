@@ -555,6 +555,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <input type="file" id="importFile" accept=".json,application/json" hidden>
         <button id="clearHist" class="quiet">Clear race history</button>
       </details>
+      <div class="row" style="align-items:center;justify-content:space-between"><span class="small" id="verLine"></span><button id="updBtn" class="quiet" style="min-height:36px">Check for updates</button></div>
       <p class="small" id="installTip">Tip: in Chrome tap ⋮ then "Add to Home screen" to install it as an app. It then works without internet.</p>
     </div>
   </div>
@@ -2081,7 +2082,20 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
+const APP_VERSION='2.34';
+let updPending=false;
+function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
+async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+  if(j.v&&j.v!==APP_VERSION){if(sessionStorage.updTried===j.v&&!manual)return;sessionStorage.updTried=j.v;if(manual)toast('Updating to version '+j.v+'…');
+    try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update()}}catch(e){}
+    const ks=await (window.caches?caches.keys():[]);await Promise.all(ks.map(k=>caches.delete(k)));safeReload()}
+  else if(manual)toast('You have the latest version ('+APP_VERSION+')')}catch(e){if(manual)toast('Could not check for updates: no internet?')}}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(reg=>{try{reg.update()}catch(e){}}).catch(()=>{});
+  let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(navigator.serviceWorker.controller)safeReload()})}
+setTimeout(checkUpdate,1500);setInterval(()=>{if(updPending)safeReload();else checkUpdate()},5*60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
+$('#verLine').textContent='Version '+APP_VERSION;$('#updBtn').onclick=()=>checkUpdate(true);
 window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get R(){return R},get blobs(){return blobs},cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 }

@@ -1,17 +1,21 @@
-// Offline support: serve from cache first, refresh the cache in the background.
-const CACHE = 'rclt-v2-33';
+// Offline support. The page is fetched fresh from the network first (falls back to the cache offline),
+// other files come from the cache and are refreshed in the background.
+const CACHE = 'rclt-v2-34';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/peerjs.min.js'];
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // The page itself: try the network first so updates show up straight away, fall back to the cache offline.
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put('./', c)); return r; })
+  const url = new URL(e.request.url);
+  // version check: always the network
+  if (url.pathname.endsWith('/version.json')) return;
+  // the page itself: network first, skipping the browser's HTTP cache, so updates show straight away
+  if (e.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
+    e.respondWith(fetch(e.request.url, { cache: 'no-store' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put('./', c)); } return r; })
       .catch(() => caches.match('./', { ignoreSearch: true })));
     return;
   }
