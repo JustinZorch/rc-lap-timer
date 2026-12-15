@@ -504,15 +504,20 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button id="testVoice">Test the voice</button>
       </details>
       <details class="card" id="linkCard">
-        <summary><h2>Laptop or tablet as display</h2></summary>
-        <p class="small" style="margin:0">Leave the phone at the track doing the timing, and follow the race on a laptop or tablet next to you. That device shows the leaderboard and map, has the race controls, and can speak and listen for voice commands.</p>
+        <summary><h2>Phone + TV or laptop</h2></summary>
+        <p class="small" style="margin:0">The phone with the camera does the timing. A TV browser, laptop or tablet shows the race, has the controls and can do the talking.</p>
         <div class="linkbox">
-          <div><b>On the phone at the track</b><br><button id="lkHost" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Show pairing code</button>
-            <div class="code" id="lkCode" hidden></div><p class="small" id="lkHostState" style="margin:0"></p></div>
-          <div><b>On the laptop or tablet</b>
+          <div><b>1. On the TV, laptop or tablet</b><br><button id="lkScreen" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Use this as the screen</button>
+            <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p></div>
+          <div><b>2. On the phone with the camera</b><br><span class="small">Type the code shown on the screen.</span>
             <div class="row" style="margin-top:6px"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div>
-            <p class="small" id="lkJoinState" style="margin:0"></p></div>
+            <p class="small" id="lkJoinState" style="margin:0"></p><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
         </div>
+        <details class="sub"><summary>Other way round: show the code on the phone</summary>
+          <button id="lkHost" style="width:100%;margin-top:6px">Show a code on this phone</button>
+          <div class="code" id="lkCode" hidden></div><p class="small" id="lkHostState" style="margin:0"></p>
+          <p class="small" style="margin:6px 0 0">Then type it into the code box on the laptop or tablet. The device that types the code works out its role by itself.</p>
+        </details>
         <p class="small" style="margin:0">Both devices need internet to find each other through a free pairing service (PeerJS). After that they talk directly over your Wi-Fi. Race data is not stored anywhere.</p>
       </details>
       <details class="card">
@@ -1964,7 +1969,7 @@ function snapshot(){
   if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins},grid:R.grid||null,
     pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react}))}});
   return base}
-function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop open this app, then More → Laptop or tablet as display, and type the code.'):''}
+function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Phone + TV or laptop, and type the code.'):''}
 $('#lkHost').onclick=async()=>{
   if(peer&&!RM){$('#lkCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
@@ -1993,16 +1998,39 @@ async function rmConnect(code){
   try{await loadPeer()}catch(e){toast('Could not load pairing');return}
   $('#lkJoinState').textContent='Connecting…';audio();
   const me=new Peer(PEER_OPTS());
-  me.on('error',e=>{$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No phone found with that code. Is "Show pairing code" open on the phone?':'Could not connect: '+e.type});
-  me.on('open',()=>{const c=me.connect('rclt-'+code,{reliable:true});
-    c.on('open',()=>{RM={peer:me,conn:c,code};cfg.lkLast=code;save();document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
-      clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on')){updateBar();updateMap()}},100)});
+  let fails=0;
+  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<2)return;$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No device found with that code. Is the code still showing on the other device? Codes are letters and numbers, no O or I.':'Could not connect: '+e.type});
+  me.on('open',()=>{joinScreen(me,code);const c=me.connect('rclt-'+code,{reliable:true});
+    c.on('open',()=>{RM={peer:me,conn:c,code};cfg.lkLast=code;save();rmEnter()});
     c.on('data',onPhoneMsg);
     c.on('close',()=>{if(RM){$('#rmState').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(RM){const code=RM.code;rmLeave(true);rmConnect(code)}},1500)}});
   });
 }
+function rmEnter(){document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
+  clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on')){updateBar();updateMap()}},100)}
+/* this device is the screen: it shows a code and waits for the camera phone to connect */
+let scrPeer=null;
+$('#lkScreen').onclick=async()=>{if(scrPeer){$('#lkScrCode').hidden=false;return}
+  try{await loadPeer()}catch(e){toast('Could not load pairing');return}audio();
+  cfg.lkScr=cfg.lkScr||newCode();save();
+  const start=()=>{const me=scrPeer=new Peer('rcltd-'+cfg.lkScr,PEER_OPTS());
+    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone with the camera: More → Phone + TV or laptop, type this code and press Connect.'});
+    me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();say('Phone connected',false)});
+      c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
+    me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkScr=newCode();save();start()}else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
+    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+  start()};
+/* this phone joins a screen: it stays the camera and timer, the screen becomes the display */
+let scrLink=null;
+function joinScreen(me,code){const c=me.connect('rcltd-'+code,{reliable:true});
+  c.on('open',()=>{scrLink={peer:me,conn:c,code};cfg.lkScrLast=code;save();lkConns.push(c);c.send(snapshot());
+    $('#lkJoinState').textContent='Connected. This phone is the camera and timer; the screen shows the race and does the talking.';$('#lkDrop').hidden=false;
+    toast('Screen connected');keepAwake(true);clearInterval(lkTimer);lkTimer=setInterval(()=>{if(lkConns.length)lkSend(snapshot())},250)});
+  c.on('data',onRemoteMsg);
+  c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);if(scrLink&&scrLink.conn===c){$('#lkJoinState').textContent='Screen disconnected. Reconnecting…';const cd=scrLink.code;scrLink=null;setTimeout(()=>{if(!scrLink&&!RM)rmConnect(cd)},2000)}})}
+$('#lkDrop').onclick=()=>{const L=scrLink;scrLink=null;if(L){lkConns=lkConns.filter(x=>x!==L.conn);try{L.conn.close();L.peer.destroy()}catch(e){}}$('#lkDrop').hidden=true;$('#lkJoinState').textContent='Disconnected';};
 function rmSend(m){try{RM&&RM.conn.open&&RM.conn.send(m)}catch(e){}}
-function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
+function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}if(RM.screen){scrPeer=null;$('#lkScrCode').hidden=true;$('#lkScrState').textContent=''}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
 $('#rmLeave').onclick=()=>rmLeave();
 let rmCfg={mode:'laps',laps:10,mins:3};
 function rmLobby(){$$('[data-rmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmode===rmCfg.mode));$('#rmLapsBox').hidden=rmCfg.mode!=='laps';$('#rmMinsBox').hidden=rmCfg.mode!=='time';$('#rmLaps').value=rmCfg.laps;$('#rmMins').value=rmCfg.mins;$('#rmLast').hidden=!rmLastRes}
