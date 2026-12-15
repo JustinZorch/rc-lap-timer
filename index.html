@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Saira,system-u
 h1,h2,h3,.num{font-family:"Saira Condensed",Saira,sans-serif;font-weight:800;line-height:1.05;margin:0}
 .num{font-variant-numeric:tabular-nums}
 button,input,select{font:inherit;font-size:16px;color:inherit}
-button{cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line);font-weight:600}
+button{cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;background:var(--panel);border:1px solid var(--line);font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:center;line-height:1.15}
 button:disabled{opacity:.45}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 button.go{background:var(--acc);border-color:var(--acc);color:#fff;font-family:"Saira Condensed";font-size:24px;font-weight:800;min-height:60px}
@@ -45,7 +45,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .carrow .x{flex:none;width:44px;padding:0}
 .sw{flex:none;width:30px;height:30px;border-radius:8px;border:2px dashed var(--line);display:grid;place-items:center;font-size:11px;color:var(--mute)}
 .sw.ok{border:2px solid var(--ink)}
-.chk{display:flex;gap:10px;align-items:center;min-height:36px}
+.chk{display:flex;gap:10px;align-items:flex-start;min-height:36px;padding-top:6px;line-height:1.5}.chk input[type=checkbox]{margin:0}
+details.card p+p{margin-top:8px}
 .small{font-size:13px;color:var(--mute)}
 .list{display:grid;gap:6px}
 .list button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 14px}
@@ -71,8 +72,9 @@ details.card p{margin:0}
 .step h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-family:Saira;font-size:16px;font-weight:700;flex:none}
 details.step summary h2{margin:0}
-.demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .luprow .x{flex:none;width:40px;padding:0;min-height:40px}
+.list button.x{justify-content:center;text-align:center}
 .luprow{display:flex;gap:10px;align-items:center}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
@@ -212,6 +214,7 @@ details.sub summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:3
 .startbar{position:sticky;bottom:0;margin-top:auto;padding-top:6px;background:linear-gradient(transparent,var(--bg) 30%)}
 .startbar .go{width:100%}
 button.quiet{background:none;border-color:transparent;color:var(--mute)}
+button.quiet.danger{color:#e8202a}
 .card.first{border:2px solid var(--gold)}
 .linkbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
 .code{font-family:"Saira Condensed";font-weight:800;font-size:56px;letter-spacing:.12em;text-align:center;margin:8px 0 2px}
@@ -451,6 +454,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <p class="small" style="margin:0">A crossing sooner than this after the last one is ignored, for example a crash on the line. About two thirds of the fastest lap here works well. Each track keeps its own.</p>
         <div class="btns"><button id="openCam" class="go" style="font-size:18px;min-height:48px">Finish line</button><button id="openBuilder" style="min-height:48px">Track builder</button></div>
         <p class="small" style="margin:0">Finish line: where the camera counts laps. Track builder: draw the layout, sizes and direction for the TV map and speeds.</p>
+        <button id="delTrack" class="quiet danger">Delete this track</button>
       </div>
       <div class="card" id="statCard">
         <h2 id="statTitle">Track stats</h2>
@@ -837,7 +841,7 @@ function readForm(){
 }
 function renderTrackList(){$('#trackList').innerHTML=[...new Set([...Object.keys(tracks),...Object.keys(designs)])].filter(t=>!t.endsWith(' (landscape)')).map(t=>`<option value="${esc(t)}">`).join('')}
 $('#cars').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){cfg.cars[t.dataset.i][t.dataset.k]=t.value;save()}});
-$('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp){openSpecs(+sp.dataset.specI);return}const d=e.target.closest('[data-del]');if(d){cfg.cars.splice(+d.dataset.del,1);renderCars();save()}});
+$('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp){openSpecs(+sp.dataset.specI);return}const d=e.target.closest('[data-del]');if(d){const k=+d.dataset.del,c=cfg.cars[k];ask(`Remove ${c?.name||'this car'} from your garage? Its colour and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);renderCars();save()}})}});
 $('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
 $('#teachCars').onclick=()=>openCam('cars');
 $('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save()};
@@ -1088,8 +1092,8 @@ $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
-$('#resetLine').onclick=()=>{tracks[lkey()]={...DEF_LINE};save();syncSliders();trk=[]};
-$('#resetTune').onclick=()=>{Object.assign(cfg,{tol:18,motion:36,minPx:20});save();syncSliders();toast('Settings back to default')};
+$('#resetLine').onclick=()=>ask('Reset the finish line for this track? You will need to place it again.','Reset').then(ok=>{if(ok){tracks[lkey()]={...DEF_LINE};save();syncSliders();trk=[]}});
+$('#resetTune').onclick=()=>ask('Put the detection settings back to default?','Reset').then(ok=>{if(ok){Object.assign(cfg,{tol:18,motion:36,minPx:20});save();syncSliders();toast('Settings back to default')}});
 $('#resetBg').onclick=()=>{bg=null;toast('Background reset. Keep cars out of the zone for a second.')};
 
 let drag=null;
@@ -1305,7 +1309,7 @@ function lap(i,absT,via){
   if(c.start==null){c.start=t;R.undo.push({i,kind:'start'});flash(i);beep(990);buzz();say((c.driver||c.name)+' timing',false);renderPads();return}
   const prev=c.cross.at(-1)??c.start, lt=t-prev;
   if(lt<R.cfg.minLap*1000)return;
-  if(!c.laps.length&&c.start===0&&!bestMode(R.cfg.mode)&&lt<2500)return;
+  if(via!=="tap"&&!c.laps.length&&c.start===0&&!bestMode(R.cfg.mode)&&lt<2500)return;
   const before=standings().map(x=>x.i), prevBest=R.best, myBest=c.laps.length?Math.min(...c.laps):Infinity;
   c.laps.push(lt);c.cross.push(t);
   const rec={i,kind:'lap',prevBest,wasFinishing:R.finishing};
@@ -1644,7 +1648,7 @@ $('#cdClose').onclick=()=>{$('#carDlg').close();renderCars()};
 $('#cdDriver').onchange=e=>{if(specIdx<0)return;cfg.cars[specIdx].driver=e.target.value;save()};
 function renderDrivers(){setTimeout(renderLineup);$('#drivers').innerHTML=cfg.drivers.length?cfg.drivers.map((d,i)=>`<div class="drow"><input value="${esc(d)}" data-dv="${i}" maxlength="20" aria-label="Driver ${i+1} name" placeholder="Name"><button class="x" data-ddel="${i}" aria-label="Remove driver ${i+1}">✕</button></div>`).join(''):'<p class="small" style="margin:0">No drivers yet.</p>'}
 $('#drivers').addEventListener('change',e=>{const t=e.target;if(t.dataset.dv==null)return;const old=cfg.drivers[+t.dataset.dv],v=t.value.trim();cfg.drivers[+t.dataset.dv]=v;cfg.cars.forEach(c=>{if(c.driver===old)c.driver=v});save();renderCars()});
-$('#drivers').addEventListener('click',e=>{const b=e.target.closest('[data-ddel]');if(!b)return;const old=cfg.drivers.splice(+b.dataset.ddel,1)[0];cfg.cars.forEach(c=>{if(c.driver===old)c.driver=''});save();renderDrivers();renderCars()});
+$('#drivers').addEventListener('click',e=>{const b=e.target.closest('[data-ddel]');if(!b)return;const k=+b.dataset.ddel,nm=cfg.drivers[k];const doIt=()=>{if(cfg.drivers[k]!==nm)return;cfg.drivers.splice(k,1);cfg.cars.forEach(c=>{if(c.driver===nm)c.driver=''});save();renderDrivers();renderCars()};if(!nm){doIt();return}ask(`Remove driver ${nm}? Past results are kept.`,'Remove').then(ok=>{if(ok)doIt()})});
 $('#addDriver').onclick=()=>{cfg.drivers.push('');save();renderDrivers();const ins=$$('#drivers input');ins.at(-1)?.focus()};
 const scaleOf=c=>{const m=String(c?.specs?.scale||'1:43').match(/1\s*[:/]\s*(\d+)/);return m?+m[1]:43};
 const kmh=(cm,ms)=>cm/100/(ms/1000)*3.6;
@@ -1740,7 +1744,7 @@ function resultsText(h){const cs=h.cars;return [($('#rTitle').textContent),$('#r
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(resultsText(shown));toast('Results copied')}catch(e){toast('Copy was blocked')}};
 $('#again').onclick=()=>{clearTimeout(demoNext);shown?.demo?startDemo(shown.mode):startRace()};
 $('#gridRace').onclick=()=>{if(!shown?.grid)return;clearTimeout(demoNext);if(shown.demo){demoGrid=shown.grid;startDemo(cfg.lastRaceMode||'laps');return}cfg.grid=shown.grid;cfg.mode=cfg.lastRaceMode||'laps';save();loadForm();startRace()};
-$('#gridClear').onclick=()=>{cfg.grid=null;save();camStatus()};
+$('#gridClear').onclick=()=>ask('Clear the starting grid from qualifying?','Clear').then(ok=>{if(ok){cfg.grid=null;save();camStatus()}});
 $('#home').onclick=()=>{clearTimeout(demoNext);if(RM){show('remote');return}renderHist();renderRecs();renderTrackPick();renderTrackStats();show('setup')};
 
 /* ================= history, records, backup ================= */
@@ -1750,6 +1754,11 @@ function renderHist(){
   $('#hist').innerHTML=(L.length?'':'<p class="small" style="margin:0">No races on this track yet.</p>')+L.map(([h,k])=>{const w=h.cars[h.final[0]];return `<button data-h="${k}"><span><b>${h.mode==='free'?'Practice':h.mode==='quali'?'Qualifying · '+esc((w?.driver||w?.name)||'')+' pole':esc(w?.name||'?')+' won'}</b><br><span class="small">${new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}${h.track?' · '+esc(h.track):''}</span></span><span class="small">${h.cars.length} cars</span></button>`}).join('');
 }
 $('#histAll').onchange=renderHist;
+$('#delTrack').onclick=()=>{const t=cfg.track,n=history.filter(h=>h.track===t).length;
+  ask(`Delete ${t}? Its layout, finish line, minimum lap, records${n?` and ${n} saved race${n>1?'s':''}`:''} are removed. This can't be undone.`,'Delete track').then(ok=>{if(!ok)return;
+    for(const k of [t,t+' (landscape)']){delete tracks[k];delete designs[k]}delete records[t];delete tmeta[t];history=history.filter(h=>h.track!==t);
+    store.set('records',records);store.set('hist',history);store.set('tmeta',tmeta);saveDesigns();
+    cfg.track='';selectTrack(allTracks().filter(x=>x&&x!==t).sort((a,b)=>a.localeCompare(b))[0]||'My track');toast(t+' deleted')})};
 function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...history.map(h=>h.track).filter(Boolean)])]}
 function trackSummary(t){const H=history.filter(h=>h.track===t),laps=H.flatMap(h=>h.cars.flatMap(c=>c.laps)),rec=Object.entries(records[t]||{}).sort((a,b)=>a[1].t-b[1].t)[0];return {races:H.length,laps:laps.length,best:rec?{t:rec[1].t,name:rec[0],driver:rec[1].driver}:null,avg:laps.length?laps.reduce((a,b)=>a+b,0)/laps.length:null,last:H[0]?.date||null,len:designs[t]?trackLen(designs[t]):(H.find(h=>h.len)?.len||0)}}
 function renderTrackSel(){const sel=$('#trackSel');if(!sel)return;sel.innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>`<option${t===cfg.track?' selected':''}>${esc(t)}</option>`).join('')+'<option value="__new">+ New track…</option>';$('#minOk').textContent=(cfg.minLap||0)+' s'}
