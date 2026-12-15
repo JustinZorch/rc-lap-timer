@@ -583,6 +583,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button data-tool="test" aria-pressed="false">4 Tune</button>
     </div>
     <div data-pane="line">
+      <button id="calBtn" class="go" style="font-size:18px;min-height:48px;width:100%">Calibrate (track clear, phone still)</button>
       <div class="msg" id="lineStat">Drive a car over the line.</div>
       <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
       <button id="repBtn" class="quiet" style="width:100%;min-height:36px">Save a test report (send it to get help)</button>
@@ -605,6 +606,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
+      <div class="sl"><span>Max car size</span><input type="range" id="maxPx" min="0" max="4000" step="50"><span id="maxPxV"></span></div>
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
       <label class="chk"><input type="checkbox" id="lowLight"> Low light (indoor lamps, evening): 30 fps for a brighter, calmer picture</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
@@ -812,7 +814,7 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
-let cfg=Object.assign({lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{}); // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
@@ -1068,6 +1070,7 @@ function frame(t){
       if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py;sxx[hit]+=px*px;syy[hit]+=py*py}
       else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h])
     }}
+  if(calib&&!init){for(let k=0;k<64;k++)calib.h[k]+=nh[k];calib.n+=nn;if(++calib.f>=45)finishCalib()}
   if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
   if(auto)autoStep(auto);
   if(disc)discStep(disc);
@@ -1075,13 +1078,27 @@ function frame(t){
   blobs=[];
   for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
-    if(!init&&cnt[c]>=cfg.minPx){const dn=sd[c]/cnt[c]/zw,mx=sx[c]/cnt[c],my=sy[c]/cnt[c],bw=3.46*Math.sqrt(Math.max(1,sxx[c]/cnt[c]-mx*mx)),bh=3.46*Math.sqrt(Math.max(1,syy[c]/cnt[c]-my*my));blobs.push({c,x:mx/W,y:my/H,w:bw/W,h:bh/H,d:dn,n:cnt[c]});track(c,dn,t)}
+    if(!init&&cnt[c]>=cfg.minPx&&!(cfg.maxPx>0&&cnt[c]>cfg.maxPx)){const dn=sd[c]/cnt[c]/zw,mx=sx[c]/cnt[c],my=sy[c]/cnt[c],bw=3.46*Math.sqrt(Math.max(1,sxx[c]/cnt[c]-mx*mx)),bh=3.46*Math.sqrt(Math.max(1,syy[c]/cnt[c]-my*my));blobs.push({c,x:mx/W,y:my/H,w:bw/W,h:bh/H,d:dn,n:cnt[c]});track(c,dn,t)}
     else endTrack(c,t);
   }
   drawOv();
 }
 /* crossing detection: centroid moves from negative to positive side of the line */
-let noiseLvl=0;
+let noiseLvl=0,calib=null;
+/* calibration: learn the empty track, measure the picture noise, then lock focus / brightness / colour */
+$('#calBtn').onclick=()=>{if(!stream){toast('Camera is not on');return}audio();bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
+  $('#calBtn').disabled=true;$('#calBtn').textContent='Keep the track clear…';const st=$('#lineStat');st.textContent='Learning the empty track. Keep cars and hands out of the picture and the phone still.';st.className='msg'};
+async function finishCalib(){const C=calib;calib=null;let k=0,acc=0;while(k<63&&(acc+=C.h[k])<C.n*.995)k++;const p995=k*8+4;
+  cfg.motion=Math.round(Math.min(120,Math.max(14,p995*1.4+8)));noiseLvl=0;save();syncSliders();
+  const locked=await lockCam();bg=null;bgFrames=0;
+  $('#calBtn').disabled=false;$('#calBtn').textContent='Calibrate again';beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
+  const st=$('#lineStat');st.textContent=`✓ Calibrated. Picture noise ${p995} → motion needed set to ${cfg.motion}. `+(locked.length?'Locked: '+locked.join(', ')+'.':'This camera does not allow locking focus or brightness.');st.className='msg ok';lsT=now()+6000}
+async function lockCam(){const tr=stream?.getVideoTracks()[0];if(!tr||!tr.getCapabilities)return [];const caps=tr.getCapabilities(),st=tr.getSettings(),done=[];
+  const tryC=async(c,label)=>{try{await tr.applyConstraints({advanced:[c]});done.push(label)}catch(e){}};
+  if(caps.focusMode&&caps.focusMode.includes('manual')&&st.focusDistance!=null)await tryC({focusMode:'manual',focusDistance:st.focusDistance},'focus');
+  if(caps.exposureMode&&caps.exposureMode.includes('manual')&&st.exposureTime)await tryC({exposureMode:'manual',exposureTime:st.exposureTime},'brightness');
+  if(caps.whiteBalanceMode&&caps.whiteBalanceMode.includes('manual')&&st.colorTemperature)await tryC({whiteBalanceMode:'manual',colorTemperature:st.colorTemperature},'colour');
+  return done}
 const GAP=450, EXTRA=220, lastNeg=[];
 const DBG=[];
 function track(c,d,t){
@@ -1175,11 +1192,11 @@ function renderChips(){
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-teach]');if(b){teachIdx=+b.dataset.teach;renderChips()}});
 function syncSliders(){
   const L=line();$('#zone').value=L.zone;$('#zoneV').textContent=Math.round(L.zone*100);
-  for(const k of ['tol','motion','minPx']){$('#'+k).value=cfg[k];$('#'+k+'V').textContent=cfg[k]}
+  for(const k of ['tol','motion','minPx','maxPx']){$('#'+k).value=cfg[k];$('#'+k+'V').textContent=k==='maxPx'&&!cfg[k]?'off':cfg[k]}
   $('#dbg').checked=cfg.dbg;
 }
 $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
-for(const k of ['tol','motion','minPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
+for(const k of ['tol','motion','minPx','maxPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
 function syncLow(){$('#lowLight').checked=!!cfg.lowLight}
@@ -2177,7 +2194,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.40';
+const APP_VERSION='2.41';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
