@@ -354,6 +354,10 @@ td.b{color:var(--purple);font-weight:700}
 .scroll{overflow-x:auto}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);max-width:420px;width:calc(100% - 32px)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog[open]{position:fixed;top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);margin:0;max-height:85vh;overflow:auto;z-index:1000;display:block}
+dialog.sheet[open]{top:auto;bottom:0;transform:translateX(-50%);max-height:85vh}
+@media(min-width:900px){dialog.sheet[open]{top:50%;bottom:auto;transform:translate(-50%,-50%)}}
+dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 [hidden]{display:none!important}
@@ -592,6 +596,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div data-pane="cars" hidden>
       <div class="msg" id="carMsg">Put one car under the camera and tap it.</div>
       <div class="chips" id="chips"></div>
+      <div class="sl" id="zoomRow" hidden><span>Zoom</span><input type="range" id="zoom"><span id="zoomV"></span></div>
       <div class="sl" id="expoRow2" hidden><span>Brightness</span><input type="range" id="expo2"><span id="expoV2"></span></div>
       <div class="chips" id="chipsHidden" hidden></div>
       <button id="autoBtn" hidden>Learn by driving over the line</button>
@@ -892,6 +897,7 @@ $('#setup').addEventListener('change',readForm);
 let ac=null;
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
 function beep(f=880,d=.08,v=.25){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}catch(e){}}
+if(typeof HTMLDialogElement==='undefined'){for(const d of document.querySelectorAll('dialog')){d.classList.add('nomodal');d.showModal=d.show=function(){this.setAttribute('open','');this.open=true};d.close=function(){this.removeAttribute('open');this.open=false}}}
 const synth=window.speechSynthesis;
 const VRANK=v=>{const n=v.name;let s=0;if(/natural|neural|online|premium|enhanced|wavenet/i.test(n))s+=50;if(/google/i.test(n))s+=20;if(/en[-_]GB/i.test(v.lang))s+=8;else if(/en[-_](US|AU|IE)/i.test(v.lang))s+=4;if(v.localService===false)s+=5;return s};
 const enVoices=()=>synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>VRANK(b)-VRANK(a)):[];
@@ -926,9 +932,11 @@ function fxVisual(kind){if(kind==='win'||kind==='record')confetti(kind==='win'?1
 function confetti(n,force){if(!force&&!document.body.classList.contains('tv')&&!$('#results').classList.contains('on'))return;const box=document.createElement('div');box.className='confetti';const cols=['#e8202a','#f5b800','#14a44d','#1e6bff','#c77dff','#fff'];for(let k=0;k<n;k++){const i=document.createElement('i');i.style.cssText=`left:${Math.random()*100}%;background:${cols[k%cols.length]};animation-delay:${Math.random()*.8}s;animation-duration:${2.2+Math.random()*1.8}s;--dx:${(Math.random()-.5)*30}vw;--r:${Math.random()*720}deg`;box.appendChild(i)}document.body.appendChild(box);setTimeout(()=>box.remove(),5000)}
 if(synth){voices();synth.onvoiceschanged=voices}
 /* one voice at a time: short queue, stale plain calls dropped, highlights kept, waits for a sting to finish */
-let VQ=[],vBusy=false,vTimer=0,stingAt=0;
+let VQ=[],vBusy=false,vTimer=0,stingAt=0,speechOk=null;
+function capSend(){if(RM)rmSend({cap:{speech:!!synth&&speechOk!==false}})}
 const paired=()=>!RM&&lkConns.some(c=>c.open);
-const phoneQuiet=()=>paired()&&!cfg.phoneToo;
+let scrSpeech=null; // null = unknown, true/false as reported by the paired screen
+const phoneQuiet=()=>paired()&&!cfg.phoneToo&&scrSpeech!==false;
 function say(text,urgent,pri){
   pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(!RM)lkSend({say:text,urgent:!!urgent,pri});
@@ -944,7 +952,8 @@ function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=2||now()-x.t<6000);if(!VQ
   const it=VQ.shift();vBusy=true;let done=false;
   const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+700;setTimeout(pump,220)};
   window.__busy=now()+1500+it.text.length*80;clearTimeout(vTimer);vTimer=setTimeout(fin,2500+it.text.length*110);
-  try{const u=utter(it.text);u.onend=u.onerror=fin;synth.speak(u)}catch(e){fin()}}
+  try{const u=utter(it.text);let started=false;u.onstart=()=>{started=true;if(speechOk!==true){speechOk=true;capSend()}};u.onend=fin;u.onerror=()=>{if(!started&&speechOk!==true){speechOk=false;capSend()}fin()};synth.speak(u);
+    setTimeout(()=>{if(!started&&!synth.speaking&&speechOk==null){speechOk=false;capSend()}},4000)}catch(e){speechOk=false;capSend();fin()}}
 const speakingNow=()=>synth&&(synth.speaking||synth.pending||vBusy||VQ.length>0);
 $('#testVoice').onclick=()=>{readForm();audio();say(`${cfg.cars[0]?.driver||cfg.cars[0]?.name||'Red'}, lap 3, 4.27. Fastest lap!`,true)};
 
@@ -983,7 +992,7 @@ async function startCam(){
   video.srcObject=stream;
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
-  fillCamList();keepAwake(true);setupExpo();setupTorch();await maxFps();
+  fillCamList();keepAwake(true);setupExpo();setupTorch();setupZoom();await maxFps();
   bg=null;loopCam();fitVideo();return true;
 }
 /* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
@@ -996,6 +1005,11 @@ function setupExpo(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?
 function setupTorch(){const tr=stream?.getVideoTracks()[0],ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
 function applyTorch(){const tr=stream?.getVideoTracks()[0];if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
 $('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
+/* camera zoom: frame only the part of the track that matters (the camera's own zoom, so cars get more pixels) */
+function setupZoom(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.zoom,row=$('#zoomRow');if(!c||!(c.max>c.min)){row.hidden=true;return}
+  row.hidden=false;const z=$('#zoom');z.min=c.min;z.max=Math.min(c.max,8);z.step=c.step||.1;const v=Math.min(+z.max,Math.max(c.min,cfg.zoom||c.min));z.value=v;$('#zoomV').textContent=(+v).toFixed(1)+'×';if(cfg.zoom)applyZoom()}
+function applyZoom(){const tr=stream?.getVideoTracks()[0];if(!tr||!cfg.zoom)return;tr.applyConstraints({advanced:[{zoom:+cfg.zoom}]}).catch(()=>{})}
+$('#zoom').oninput=e=>{cfg.zoom=+e.target.value;$('#zoomV').textContent=cfg.zoom.toFixed(1)+'×';applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;save()};
 function applyExpo(){const tr=stream?.getVideoTracks()[0];if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=stream?.getVideoTracks()[0];const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
@@ -2145,6 +2159,7 @@ $('#lkHost').onclick=async()=>{
 };
 function onRemoteMsg(m){
   if(!m||typeof m!=='object')return;
+  if(m.cap){scrSpeech=!!m.cap.speech;return}
   if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
   if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
@@ -2167,10 +2182,14 @@ async function rmConnect(code){
     c.on('close',()=>{if(RM){$('#rmState').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(RM){const code=RM.code;rmLeave(true);rmConnect(code)}},1500)}});
   });
 }
-function rmEnter(){document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
+function rmEnter(){setTimeout(capSend,500);document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
   clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on')){updateBar();updateMap()}},100)}
 /* this device is the screen: it shows a code and waits for the camera phone to connect */
 let scrPeer=null;
+/* the big screen (TV browser): go full screen on the first press, since browsers only allow it after a click */
+function goFull(){try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!(document.fullscreenElement||document.webkitFullscreenElement))f.call(d).catch?.(()=>{})}catch(e){}}
+addEventListener('click',()=>{if(document.body.classList.contains('remote')&&scrPeer)goFull()},true);
+$('#lkScreen').addEventListener('click',goFull);
 $('#lkScreen').onclick=async()=>{if(scrPeer){$('#lkScrCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load pairing');return}audio();
   cfg.lkScr=cfg.lkScr||newCode();save();
@@ -2188,7 +2207,7 @@ function joinScreen(me,code){const c=me.connect('rcltd-'+code,{reliable:true});
     $('#lkJoinState').textContent='Connected. This phone is the camera and timer; the screen shows the race and does the talking.';$('#lkDrop').hidden=false;
     toast('Screen connected');keepAwake(true);clearInterval(lkTimer);lkTimer=setInterval(()=>{if(lkConns.length)lkSend(snapshot())},250)});
   c.on('data',onRemoteMsg);
-  c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);if(scrLink&&scrLink.conn===c){$('#lkJoinState').textContent='Screen disconnected. Reconnecting…';const cd=scrLink.code;scrLink=null;setTimeout(()=>{if(!scrLink&&!RM)rmConnect(cd)},2000)}})}
+  c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);scrSpeech=null;if(scrLink&&scrLink.conn===c){$('#lkJoinState').textContent='Screen disconnected. Reconnecting…';const cd=scrLink.code;scrLink=null;setTimeout(()=>{if(!scrLink&&!RM)rmConnect(cd)},2000)}})}
 $('#lkDrop').onclick=()=>{const L=scrLink;scrLink=null;if(L){lkConns=lkConns.filter(x=>x!==L.conn);try{L.conn.close();L.peer.destroy()}catch(e){}}$('#lkDrop').hidden=true;$('#lkJoinState').textContent='Disconnected';};
 function rmSend(m){try{RM&&RM.conn.open&&RM.conn.send(m)}catch(e){}}
 function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}if(RM.screen){scrPeer=null;$('#lkScrCode').hidden=true;$('#lkScrState').textContent=''}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
@@ -2258,7 +2277,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.49';
+const APP_VERSION='2.52';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
