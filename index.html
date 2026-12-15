@@ -257,7 +257,7 @@ body.remote #raceBox{display:none!important}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
-.vflash{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .seen{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:22px;align-items:center}.seen span{display:inline-flex;align-items:center;gap:5px;background:#2a2d35;color:#f2f1ee;border-radius:12px;padding:2px 10px}.seen i{width:10px;height:10px;border-radius:3px;background:var(--c)}.seen .no{opacity:.5}.seen .tap{background:#3a2f00}
 .hint{position:absolute;left:6px;right:6px;top:6px;background:#000a;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none}
 #race .hint{display:none}
@@ -599,7 +599,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="btns"><button id="slotUndo">Remove last slot</button><button id="slotClear">Clear grid slots</button></div>
     </div>
     <div data-pane="test" hidden>
-      <div class="sl"><span>Watch zone</span><input type="range" id="zone" min="0.05" max="1" step="0.01"><span id="zoneV"></span></div>
+      <div class="sl"><span>Watch zone</span><input type="range" id="zone" min="0.1" max="1.5" step="0.01"><span id="zoneV"></span></div>
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
@@ -808,7 +808,7 @@ const hex2rgb=h=>{const n=parseInt(h.slice(1),16);return [n>>16,n>>8&255,n&255]}
 const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');
 const now=()=>performance.now();
 
-const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.35};
+const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
 let cfg=Object.assign({lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{}); // track -> {carName: {t,date}}
@@ -820,7 +820,7 @@ if(!Array.isArray(cfg.drivers))cfg.drivers=[];
 let R=null, tick=null, wake=null, cdTimers=[];
 const camLand=()=>window.__v&&__v.videoWidth?__v.videoWidth>__v.videoHeight:!!cfg.land;
 const lkey=()=>cfg.track+(camLand()?' (landscape)':'');
-const line=()=>tracks[lkey()]||(tracks[lkey()]={...DEF_LINE});
+const line=()=>{const L=tracks[lkey()]||(tracks[lkey()]={...DEF_LINE});if(!L.z2){L.z2=1;if(L.zone<.6)L.zone=.6}return L};
 function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 
 /* ================= setup ================= */
@@ -1073,28 +1073,29 @@ function track(c,d,t){
   const T=trk[c];if(T.last&&t<=T.last.t)return;if(DBG.length<400)DBG.push([c,+d.toFixed(2),Math.round(t)]);
   if(T.last&&t-T.last.t<GAP){
     const p=T.last;
-    // crossing in either direction counts; the arrow only says which way is "normal"
+    // only a crossing in the arrow's direction counts, timed where the car's centre crosses the line
     if(!T.done&&p.d<0&&d>=0&&T.minD<-.04){emit(c,p.t+(-p.d)/(d-p.d)*(t-p.t),false);T.done=true}
-    else if(!T.done&&p.d>0&&d<=0&&T.maxD>.04){emit(c,p.t+(p.d)/(p.d-d)*(t-p.t),true);T.done=true}
-    else if(!T.done&&T.n===1&&Math.sign(p.d)===Math.sign(d)&&Math.abs(d)>Math.abs(p.d)){ // first seen already past the line: extrapolate back
-      const v=Math.abs(d-p.d)/(t-p.t), tc=p.t-Math.abs(p.d)/v;if(p.t-tc<EXTRA&&v>.008)emit(c,tc,p.d<0);T.done=true}
+    else if(!T.done&&p.d>0&&d<=0&&T.maxD>.04){wrongWay(c);T.done=true}
+    else if(!T.done&&T.n===1&&p.d>0&&d>p.d){ // first seen already past the line: extrapolate back
+      const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA&&v>.008)emit(c,tc);T.done=true}
     T.prev=p;T.n++;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d);
   }else{T.n=1;T.done=false;T.prev=null;T.minD=d;T.maxD=d}
   T.last={d,t};
 }
 function endTrack(c,t){
   const T=trk[c];if(!T||!T.last||t-T.last.t<GAP)return;
-  if(!T.done&&T.prev&&Math.sign(T.last.d)===Math.sign(T.prev.d)&&Math.abs(T.last.d)<Math.abs(T.prev.d)){ // vanished just before the line: extrapolate forward
-    const v=Math.abs(T.last.d-T.prev.d)/(T.last.t-T.prev.t), tc=T.last.t+Math.abs(T.last.d)/v;if(tc-T.last.t<EXTRA&&v>.008&&(T.minD<-.04||T.maxD>.04))emit(c,tc,T.last.d>0)}
-  else if(!T.done&&T.n===1&&Math.abs(T.last.d)<.6)emit(c,T.last.t,false); // very fast car seen in one frame only
+  if(!T.done&&T.prev&&T.last.d<0&&T.last.d>T.prev.d){ // vanished just before the line: extrapolate forward
+    const v=(T.last.d-T.prev.d)/(T.last.t-T.prev.t), tc=T.last.t+(-T.last.d)/v;if(tc-T.last.t<EXTRA&&v>.008&&T.minD<-.04)emit(c,tc)}
+  else if(!T.done&&T.n===1&&Math.abs(T.last.d)<.6)emit(c,T.last.t); // very fast car seen in one frame only
   trk[c]={};
 }
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
-function emit(c,t,wrong){
+function wrongWay(c){if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 2 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+function emit(c,t){
   if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
   lastHit[c]=t;
   if(R&&!R.over){lap(c,t,'cam')}
-  else{const car=cfg.cars[c];if(!car)return;beep(990);const prev=car._lt;car._lt=t;if(wrong){const L=line();L.dir*=-1;save();trk=[]}vflash(car,'✓ '+car.name+' crossed'+(prev&&t-prev<120000?' · '+fmt(t-prev):'')+(wrong?' (arrow turned to match)':''));
+  else{const car=cfg.cars[c];if(!car)return;beep(990);const prev=car._lt;car._lt=t;vflash(car,'✓ '+car.name+' crossed'+(prev&&t-prev<120000?' · '+fmt(t-prev):''));
     const li=document.createElement('div');li.innerHTML=`<b style="color:${esc(car.color)}">${esc(car.name)}</b> crossed${prev&&t-prev<120000?' · lap '+fmt(t-prev):''}`;$('#log').prepend(li);
     say((car.driver||car.name)+(prev&&t-prev<120000?', '+sayTime(t-prev):''),false)}
 }
@@ -2153,7 +2154,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.37';
+const APP_VERSION='2.38';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
