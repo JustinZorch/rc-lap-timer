@@ -63,7 +63,8 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .bar button,#cam button,#cam select{background:#2a2d35;border-color:#3a3d46;color:#f2f1ee}
 #cam .seg button[aria-pressed=true]{background:#f2f1ee;color:#121317}
 .bar .ttl{flex:1;font-family:"Saira Condensed";font-weight:800;font-size:22px}
-.tools{padding:10px;display:grid;gap:10px;flex:none;max-height:42dvh;overflow:auto}
+.tools{padding:10px;display:grid;gap:10px;flex:none;max-height:32dvh;overflow:auto}
+#cam.big .tools{display:none}
 .tools .small{color:#b9bbc3}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{display:flex;gap:6px;align-items:center;padding:0 12px}
@@ -71,12 +72,13 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .chip[aria-pressed=true]{outline:3px solid var(--gold)}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
-.hint{position:absolute;left:8px;right:8px;top:8px;background:#000a;color:#fff;font-size:13px;padding:6px 10px;border-radius:8px;pointer-events:none}
+.hint{position:absolute;left:6px;right:6px;top:6px;background:#000a;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;pointer-events:none}
 #race .hint{display:none}
 #fps{font-size:12px;color:#b9bbc3}
 /* race */
 #race{height:100dvh;min-height:0}
-#race .vbox{height:24dvh}
+#race .vbox{height:30dvh;transition:height .2s}
+#race .vbox.big{height:58dvh}
 #race .vbox[hidden]{display:none}
 .bar .clock{font-size:clamp(30px,9vw,44px);flex:1}
 .bar .sub{font-size:13px;color:#b9bbc3;display:block;font-family:Saira;font-weight:400}
@@ -211,7 +213,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </section>
 
 <section id="cam" class="view">
-  <div class="bar"><button id="camBack">Done</button><span class="ttl">Camera setup</span><span id="fps"></span></div>
+  <div class="bar"><button id="camBack">Done</button><span class="ttl">Setup</span><span id="fps"></span><button id="bigBtn" aria-pressed="false">Bigger view</button></div>
   <div class="vbox" id="camBox">
     <div id="vwrap"><video id="video" playsinline muted autoplay></video><canvas id="ov"></canvas><div class="hint" id="hint"></div></div>
   </div>
@@ -227,7 +229,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
     <div data-pane="cars" hidden>
       <div class="chips" id="chips"></div>
-      <p class="small" style="margin:6px 0">Pick a car, place it under the camera, then tap on its colour or sticker in the picture. Or take a top-down photo of the car on white paper.</p>
+      <p class="small" style="margin:6px 0">Easiest: press <b>Learn by driving past</b> and drive each car over the line one at a time, in the order shown. Or pick a car and tap its colour in the picture. A photo is optional.</p>
+      <button id="autoBtn" style="width:100%;margin-bottom:8px">Learn by driving past the line</button>
       <button id="photoBtn" style="width:100%">Learn this car from a photo</button>
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
@@ -365,8 +368,8 @@ const camOn=()=>!!stream;
 async function startCam(){
   if(stream)return true;
   if(!navigator.mediaDevices?.getUserMedia){toast('This browser cannot use the camera here. Open the app from its https link.');return false}
-  const want=w=>({video:{...(cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}}),width:{ideal:w},frameRate:{ideal:60,min:24}},audio:false});
-  try{stream=await navigator.mediaDevices.getUserMedia(want(1280))}
+  const want=w=>({video:{...(cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}}),width:{ideal:w},height:{ideal:Math.round(w*9/16)},frameRate:{ideal:60,min:24}},audio:false});
+  try{stream=await navigator.mediaDevices.getUserMedia(want(1920))}
   catch(e){try{cfg.camId='';stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})}catch(e2){toast('Camera not available: '+(e2.name||e2.message));return false}}
   video.srcObject=stream;
   try{await video.play()}catch(e){}
@@ -407,7 +410,7 @@ function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?
 function frame(t){
   if(!video.videoWidth||t<=lastFrameT)return;
   const dt=t-lastFrameT;lastFrameT=t;if(dt>0&&dt<500)fpsAvg=fpsAvg*.9+(1000/dt)*.1;
-  const W=256,H=Math.round(W*video.videoHeight/video.videoWidth);
+  const W=video.videoWidth>video.videoHeight?384:288,H=Math.round(W*video.videoHeight/video.videoWidth);
   if(W!==PW||H!==PH){PW=W;PH=H;pc.width=W;pc.height=H;bg=null}
   if(!bg){bg=new Float32Array(W*H*3);bgFrames=0}
   pctx.drawImage(video,0,0,W,H);
@@ -421,6 +424,7 @@ function frame(t){
   const init=bgFrames<8, tol=cfg.tol, mot=cfg.motion, dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
+  const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null;
   for(let y=0;y<bh;y++){const py=y0+y;
     for(let x=0;x<bw;x++){const px=x0+x, rx=px-ax, ry=py-ay;
       const along=(rx*ux+ry*uy)/len;if(along<-.03||along>1.03)continue;
@@ -433,14 +437,16 @@ function frame(t){
       if(mask&&!fgPx){mask.data[i+3]=0}
       if(!fgPx)continue;
       const [h,s,v]=rgb2hsv(r,g,b);let hit=-1;
+      if(auto){auto.fg++;if(s>.3&&v>.18){auto.cur.push([r,g,b,h])}else if(auto.grey.length<6000)auto.grey.push([r,g,b])}
       for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
         if(k.s>=.28){ if(s<Math.max(.22,k.s*.45)||v<Math.max(.14,k.v*.4))continue; let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd; if(hd>tol)continue }
         else{ if(s>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue }
         hit=c;break}
-      if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=255}else{mask.data[i]=mask.data[i+1]=mask.data[i+2]=128;mask.data[i+3]=110}}
+      if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
       if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py}
     }}
   if(init){bgFrames++}
+  if(auto)autoStep(auto);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
   for(let c=0;c<n;c++){
@@ -487,7 +493,7 @@ function drawOv(){
   octx.clearRect(0,0,w,h);
   const L=line(), A=[L.ax*w,L.ay*h], B=[L.bx*w,L.by*h];
   const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy*L.dir,ny=ux*L.dir, z=L.zone*w;
-  if(maskBox&&PW){octx.globalAlpha=.85;octx.imageSmoothingEnabled=false;octx.drawImage(mc,maskBox.x0/PW*w,maskBox.y0/PH*h,maskBox.bw/PW*w,maskBox.bh/PH*h);octx.globalAlpha=1}
+  if(maskBox&&PW){octx.globalAlpha=.8;octx.imageSmoothingEnabled=true;octx.drawImage(mc,maskBox.x0/PW*w,maskBox.y0/PH*h,maskBox.bw/PW*w,maskBox.bh/PH*h);octx.globalAlpha=1}
   // zone
   octx.setLineDash([8*d,6*d]);octx.strokeStyle='rgba(255,255,255,.7)';octx.lineWidth=1.5*d;
   octx.beginPath();octx.moveTo(A[0]-nx*z,A[1]-ny*z);octx.lineTo(B[0]-nx*z,B[1]-ny*z);octx.lineTo(B[0]+nx*z,B[1]+ny*z);octx.lineTo(A[0]+nx*z,A[1]+ny*z);octx.closePath();octx.stroke();octx.setLineDash([]);
@@ -503,14 +509,14 @@ function drawOv(){
   // blobs
   const cars=(R&&!R.over?R.cars:cfg.cars);
   for(const b of blobs){const c=cars[b.c];if(!c)continue;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.beginPath();octx.arc(b.x*w,b.y*h,16*d,0,7);octx.stroke();octx.fillStyle='#000a';octx.font=`${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillRect(b.x*w+18*d,b.y*h-9*d,tw+8*d,16*d);octx.fillStyle='#fff';octx.fillText(c.name,b.x*w+22*d,b.y*h+3*d)}
-  if($('#cam').classList.contains('on'))$('#fps').textContent=Math.round(fpsAvg)+' fps';
+  if($('#cam').classList.contains('on'))$('#fps').textContent=`${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`;
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+function setTool(t){tool=t;if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving past the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function hint(){
-  const H={line:'Drag the two white dots, or drag anywhere to draw a new line. The yellow arrow shows the racing direction.',cars:`Tap on ${esc(cfg.cars[teachIdx]?.name||'the car')}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
+  const H={line:'Drag the two white dots, or drag anywhere to draw a new line. The yellow arrow shows the racing direction.',cars:autoArm?`Drive ${cfg.cars[teachIdx]?.name||'the car'} over the line now, on its own.`:`Tap on ${cfg.cars[teachIdx]?.name||'the car'}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){
@@ -560,6 +566,29 @@ function setKey(car,h,s,v,hex){
   if(!clash&&teachIdx<cfg.cars.length-1)teachIdx++;
   save();renderChips();renderCars();
 }
+let autoArm=false, autoBest=null, autoQuiet=0;
+function autoStep(a){
+  const n=a.cur.length+(a.cur.length<a.fg*.25?a.grey.length:0);
+  if(a.fg>Math.max(30,cfg.minPx*2)){if(!autoBest||a.fg>autoBest.fg)autoBest=a;autoQuiet=0;return}
+  if(!autoBest)return;
+  if(++autoQuiet<4)return;
+  const b=autoBest;autoBest=null;const car=cfg.cars[teachIdx];if(!car)return;
+  let px;
+  if(b.cur.length>=b.fg*.25){const hist=new Array(36).fill(0);b.cur.forEach(p=>hist[Math.floor(p[3]/10)%36]++);
+    let bi=0;for(let k=1;k<36;k++)if(hist[k]+hist[(k+35)%36]+hist[(k+1)%36]>hist[bi]+hist[(bi+35)%36]+hist[(bi+1)%36])bi=k;
+    px=b.cur.filter(p=>{let hd=Math.abs(p[3]-(bi*10+5));if(hd>180)hd=360-hd;return hd<=20})}
+  else px=b.grey.filter(p=>Math.max(...p)>140); // white/silver car: ignore dark shadow pixels
+  if(px.length<15){toast('Could not see a clear colour. Try again, a bit slower.');return}
+  const med=k=>px.map(p=>p[k]).sort((x,y)=>x-y)[px.length>>1], rgb=[med(0),med(1),med(2)], [hh,ss,vv]=rgb2hsv(...rgb);
+  const other=cfg.cars.find((o,j)=>j!==teachIdx&&o.key&&(o.key.s>=.28&&ss>=.28?Math.min(Math.abs(o.key.h-hh),360-Math.abs(o.key.h-hh))<cfg.tol*1.3:(o.key.s<.28&&ss<.28&&Math.abs(o.key.v-vv)<.2)));
+  if(other){toast(`That looked like ${other.name}. Waiting for ${car.name}.`);return}
+  const was=teachIdx;setKey(car,hh,ss,vv,rgb2hex(...rgb));beep(1320);
+  if(teachIdx===was||cfg.cars.every(c=>c.key)&&was===cfg.cars.length-1){autoArm=false;$('#autoBtn').textContent='Learn by driving past the line';hint();say('All cars learned',true)}
+  else{hint();say('Now drive '+cfg.cars[teachIdx].name,true)}
+}
+$('#autoBtn').onclick=()=>{autoArm=!autoArm;autoBest=null;$('#autoBtn').textContent=autoArm?'Stop learning':'Learn by driving past the line';audio();if(autoArm){bg=null;say('Drive '+(cfg.cars[teachIdx]?.name||'the car')+' over the line',true)}hint()};
+$('#bigBtn').onclick=e=>{const on=$('#cam').classList.toggle('big');e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'Show controls':'Bigger view';setTimeout(fitVideo,50)};
+$('#raceBox').onclick=()=>{$('#raceBox').classList.toggle('big');setTimeout(fitVideo,250)};
 $('#photoBtn').onclick=()=>$('#photoFile').click();
 $('#photoFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';const car=cfg.cars[teachIdx];if(!f||!car)return;
