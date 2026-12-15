@@ -88,6 +88,10 @@ body.tv .feed{grid-area:feed}
 .brow .n{font-family:"Saira Condensed";font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow .v{text-align:right;font-variant-numeric:tabular-nums}
 .brow .b{color:#c77dff}
+.brow .lp{color:#c77dff;font-weight:700}.brow .lg{color:#22d36b;font-weight:700}.brow .ly{color:#ffd21f}
+.brow .gp{color:#9fb4d9}.brow .ld{color:#f5b800;font-weight:700}
+.brow .stw{display:inline-block;width:.85em;height:.85em;vertical-align:-.1em;margin-left:.3em;color:#c77dff}
+.brow .trb{font-family:Saira;font-weight:700;font-size:.45em;background:#c77dff;color:#111;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
 .brow.done{opacity:.6}
 .brow.flash{animation:bf .6s}
 @keyframes bf{from{background:#3a3d46}}
@@ -112,7 +116,7 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv .brow:nth-child(2) .p{background:#f5b800}
   body.tv .brow i{background:none;display:grid;place-items:center}
   body.tv .brow i svg{width:1.6em;height:1.6em;transform:rotate(-90deg)}
-  body.tv .brow .b{color:#d29bff;font-weight:700}
+  body.tv .brow .b,body.tv .brow .lp{color:#d29bff;font-weight:700}
   body.tv .mapbox{grid-area:map;position:relative;margin:16px 16px 12px 0;padding:14px;background:#111319cc;border:1px solid #262a33;border-radius:16px;display:flex;flex-direction:column;min-height:0}
   body.tv .mapbox svg{flex:1;min-height:0;max-height:none;height:100%}
   body.tv .mapbox .mt{display:flex;justify-content:space-between;gap:10px;font-size:clamp(12px,1.1vw,18px);color:#9a9ca5;text-transform:uppercase;letter-spacing:.1em}
@@ -1096,7 +1100,7 @@ function lap(i,absT,via){
     if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(pos===1?'Takes the lead!':'Up to '+ord(pos));
     if(R.cfg.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)parts.push('Last lap!');else if(left<=3&&left>0&&pos===1)parts.push(left+' to go')}
   }
-  c.tr=trackRecord;
+  c.tr=c.tr||trackRecord;
   pushFeed(c.color,parts.join(' · ').replace(/!/g,''));showPop(c,lt,fin?(R.order.length===1?'Winner':'Finished'):trackRecord?'Track record':fastest&&n>1?'Fastest lap':pb?'Personal best':'');
   say(parts.join('. '),false);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
@@ -1141,7 +1145,9 @@ function renderBoard(){
     const n=c.laps.length,best=n?Math.min(...c.laps):null,isF=R.best&&R.best.i===c.i;
     let gap='';if(R.cfg.mode==='free')gap=n?fmt(c.laps.reduce((a,b)=>a+b,0)/n):'';
     else if(c===lead)gap=c.done?'Winner':'Leader';else if(n){const ld=lead.laps.length-n;gap=ld>0?`+${ld}L`:'+'+fmt(c.cross.at(-1)-lead.cross[n-1])}
-    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v">${fmt(c.laps.at(-1))}</span><span class="v ${isF?'b':''}">${fmt(best)}</span><span class="v">${esc(gap)}</span></button>`}).join('');
+    const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
+    const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
+    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span></button>`}).join('');
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
