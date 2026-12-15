@@ -89,7 +89,8 @@ body.tv .feed{grid-area:feed}
   body.tv .bar .clock{font-size:clamp(34px,5vw,72px)}
   body.tv .brow{font-size:clamp(16px,2.6vw,48px)}
 }
-.bcanvas{background:#121317;border-radius:12px;overflow:hidden;touch-action:none}
+.bseg button{padding:0 2px;font-size:14px}
+.bcanvas{user-select:none;-webkit-user-select:none;background:#121317;border-radius:12px;overflow:hidden;touch-action:none}
 .bcanvas svg{display:block;width:100%;height:auto;max-height:62dvh}
 .stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{display:grid}.stats b{font-family:"Saira Condensed";font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
 textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
@@ -425,14 +426,23 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <label style="flex:0 1 110px"><span class="lbl">Area depth (cm)</span><input id="bH" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
       <label style="flex:0 1 110px"><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
     </div>
-    <div class="seg" role="group" aria-label="Builder tool">
+    <div class="seg bseg" role="group" aria-label="Builder tool">
       <button data-btool="draw" aria-pressed="true">Add</button>
       <button data-btool="move" aria-pressed="false">Move</button>
-      <button data-btool="start" aria-pressed="false">Start line</button>
+      <button data-btool="corner" aria-pressed="false">Corners</button>
+      <button data-btool="bar" aria-pressed="false">Barriers</button>
+      <button data-btool="start" aria-pressed="false">Start</button>
     </div>
     <p class="small" id="bHint" style="margin:0"></p>
+    <div class="row" id="barTools" hidden>
+      <label style="flex:1 1 90px"><span class="lbl">Barrier length (cm)</span><input id="barL" type="number" min="2" max="500" step="1" inputmode="numeric" list="barSizes"></label>
+      <datalist id="barSizes"><option value="10"><option value="20"><option value="25"><option value="30"><option value="50"><option value="100"></datalist>
+      <label style="flex:1 1 90px"><span class="lbl">Thickness (cm)</span><input id="barT" type="number" min="0.5" max="50" step="0.5" inputmode="decimal"></label>
+      <div class="btns" style="flex:1 1 100%"><button id="barRot" disabled>Rotate 15°</button><button id="barDel" disabled>Delete</button></div>
+    </div>
     <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
     <div class="btns"><button id="bUndo">Undo</button><button id="bClear">Clear</button><button id="bDir">Flip direction</button></div>
+    <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
     <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
     <div class="stats" id="bStats"></div>
     <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="3"></textarea></label>
@@ -984,15 +994,17 @@ const PRESETS={
   oval:(w,h)=>ovalPts(w,h),
   kidney:(w,h)=>[[.2,.25],[.5,.2],[.8,.25],[.88,.55],[.75,.82],[.55,.75],[.45,.6],[.3,.8],[.12,.65]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)]),
   eight:(w,h)=>[[.5,.5],[.72,.22],[.9,.35],[.9,.65],[.72,.78],[.5,.5],[.28,.22],[.1,.35],[.1,.65],[.28,.78]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)]),
-  l:(w,h)=>[[.12,.15],[.45,.15],[.5,.5],[.88,.55],[.88,.85],[.12,.85]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)])
+  l:(w,h)=>[[.12,.15],[.45,.15],[.45,.55],[.88,.55],[.88,.85],[.12,.85]].map(([x,y])=>[Math.round(x*w),Math.round(y*h),1])
 };
 function newDesign(){const w=240,h=140;return {w,h,width:20,pts:ovalPts(w,h),sf:0,dir:1,notes:''}}
 function designFor(t){return designs[t]||newDesign()}
 function crPath(P){
-  const n=P.length;if(n<2)return '';if(n<3)return `M${P[0]}L${P[1]}Z`;
-  let d=`M${P[0][0]} ${P[0][1]}`;
+  const n=P.length;if(n<2)return '';if(n<3)return `M${P[0][0]} ${P[0][1]}L${P[1][0]} ${P[1][1]}Z`;
+  const f=v=>v.toFixed(1);let d=`M${P[0][0]} ${P[0][1]}`;
   for(let i=0;i<n;i++){const p0=P[(i-1+n)%n],p1=P[i],p2=P[(i+1)%n],p3=P[(i+2)%n];
-    d+=`C${(p1[0]+(p2[0]-p0[0])/6).toFixed(1)} ${(p1[1]+(p2[1]-p0[1])/6).toFixed(1)} ${(p2[0]-(p3[0]-p1[0])/6).toFixed(1)} ${(p2[1]-(p3[1]-p1[1])/6).toFixed(1)} ${p2[0]} ${p2[1]}`}
+    if(p1[2]&&p2[2]){d+=`L${p2[0]} ${p2[1]}`;continue} // straight between two sharp corners
+    const c1=p1[2]?p1:[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6], c2=p2[2]?p2:[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+    d+=`C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2[0]} ${p2[1]}`}
   return d+'Z'}
 function drawTrack(svg,D,o){
   const m=Math.max(D.width,10);svg.setAttribute('viewBox',`${-m} ${-m} ${D.w+2*m} ${D.h+2*m}`);
@@ -1003,6 +1015,7 @@ function drawTrack(svg,D,o){
     for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${m*.4}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
   if(d){g+=`<path d="${d}" fill="none" stroke="#2c2f38" stroke-width="${D.width}" stroke-linejoin="round"/><path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
+  g+=(D.bars||[]).map((b,i)=>{const t=b.t||3;return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#e8202a" stroke="${o.sel===i?'#f5b800':'#fff'}" stroke-width="${o.sel===i?1.5:.6}" stroke-dasharray="${o.sel===i?'':Math.max(2,t)+' '+Math.max(2,t)}"/></g>`}).join('');
   g+='<g class="deco"></g><g class="dots"></g>';
   svg.innerHTML=g;
   if(D.pts.length>=3){
@@ -1013,19 +1026,20 @@ function drawTrack(svg,D,o){
       deco+=`<path d="M${(p.x+ux*s).toFixed(1)} ${(p.y+uy*s).toFixed(1)}L${(p.x-ux*s-uy*s*.8).toFixed(1)} ${(p.y-uy*s+ux*s*.8).toFixed(1)}L${(p.x-ux*s+uy*s*.8).toFixed(1)} ${(p.y-uy*s-ux*s*.8).toFixed(1)}Z" fill="#f5b800"/>`}
     svg.querySelector('.deco').innerHTML=deco;
   }
-  if(o.edit&&o.handles)svg.querySelector('.dots').innerHTML=D.pts.map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="${Math.max(3,D.width*.22)}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`).join('');
+  if(o.edit&&o.handles){const r=Math.max(3,D.width*.22);svg.querySelector('.dots').innerHTML=D.pts.map((p,i)=>p[2]?`<rect x="${p[0]-r}" y="${p[1]-r}" width="${2*r}" height="${2*r}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`).join('')}
 }
 function trackLen(D){if(!D||D.pts.length<3)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let btool='draw', bdrag=-1;
+let btool='draw', bdrag=-1, barSel=-1, barDrag=null;
 const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
 function saveDesigns(){store.set('designs',designs)}
 function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  drawTrack($('#bsvg'),D,{edit:true,handles:btool!=='start'});
+  drawTrack($('#bsvg'),D,{edit:true,handles:!['start','bar'].includes(btool),sel:btool==='bar'?barSel:-1});
+  $('#barTools').hidden=btool!=='bar';$('#barL').value=cfg.barL||50;$('#barT').value=cfg.barT||3;$('#barRot').disabled=$('#barDel').disabled=barSel<0;
   const L=trackLen(D);
-  $('#bStats').innerHTML=`<div><b>${L?(L/100).toFixed(2)+' m':'–'}</b><span>Lap length (centre line)</span></div><div><b>${D.dir>0?'Clockwise':'Anticlockwise'}</b><span>Direction</span></div><div><b>${D.pts.length}</b><span>Points</span></div><div><b>${(D.w/100).toFixed(1)} × ${(D.h/100).toFixed(1)} m</b><span>Area</span></div>`;
-  $('#bHint').textContent={draw:'Tap on the grid to add corner points in driving order. The track closes into a loop by itself. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
+  $('#bStats').innerHTML=`<div><b>${L?(L/100).toFixed(2)+' m':'–'}</b><span>Lap length (centre line)</span></div><div><b>${D.dir>0?'Clockwise':'Anticlockwise'}</b><span>Direction</span></div><div><b>${D.pts.length}</b><span>Points</span></div><div><b>${(D.bars||[]).length}${(D.bars||[]).length?' · '+((D.bars.reduce((a,b)=>a+b.l,0))/100).toFixed(2)+' m':''}</b><span>Barriers</span></div><div><b>${(D.w/100).toFixed(1)} × ${(D.h/100).toFixed(1)} m</b><span>Area</span></div>`;
+  $('#bHint').textContent={draw:'Tap on the grid to add corner points in driving order. The track closes into a loop by itself. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Tap a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
   $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></button>`).join('')||'<p class="small">No tracks yet.</p>';
 }
 function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
@@ -1033,18 +1047,32 @@ $('#bsvg').addEventListener('pointerdown',e=>{
   const D=bD(),[x,y]=bPt(e);
   if(btool==='draw'){if(x<0||y<0||x>D.w||y>D.h)return;D.pts.push([Math.round(x/5)*5,Math.round(y/5)*5])}
   else if(btool==='move'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});bdrag=bi;if(bi>=0)$('#bsvg').setPointerCapture(e.pointerId);return}
+  else if(btool==='corner'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;D.pts[bi][2]=D.pts[bi][2]?0:1}
+  else if(btool==='bar'){
+    const hit=(D.bars||[]).findIndex(b=>{const a=b.a*Math.PI/180,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return u>-3&&u<b.l+3&&Math.abs(v)<Math.max(5,(b.t||3))});
+    if(hit>=0){barSel=hit;renderBuilder();return}
+    if(x<-D.width||y<-D.width||x>D.w+D.width||y>D.h+D.width)return;
+    (D.bars||(D.bars=[])).push({x:Math.round(x),y:Math.round(y),a:0,l:+(cfg.barL||50),t:+(cfg.barT||3)});barSel=D.bars.length-1;barDrag={i:barSel,x,y};$('#bsvg').setPointerCapture(e.pointerId);drawTrack($('#bsvg'),D,{edit:true,sel:barSel});return}
   else if(btool==='start'){const c=$('#bsvg .ctr');if(D.pts.length<3)return;const L=c.getTotalLength();let bf=0,bd=1e9;for(let k=0;k<400;k++){const p=c.getPointAtLength(k/400*L),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bf=k/400}}D.sf=bf}
   saveDesigns();renderBuilder();
 });
-$('#bsvg').addEventListener('pointermove',e=>{if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,Math.round(x/5)*5)),Math.min(D.h,Math.max(0,Math.round(y/5)*5))];drawTrack($('#bsvg'),D,{edit:true,handles:true})});
-$('#bsvg').addEventListener('pointerup',()=>{if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
-$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
-$('#bUndo').onclick=()=>{bD().pts.pop();saveDesigns();renderBuilder()};
+$('#bsvg').addEventListener('pointermove',e=>{
+  if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
+  if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,Math.round(x/5)*5)),Math.min(D.h,Math.max(0,Math.round(y/5)*5)),D.pts[bdrag][2]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true})});
+$('#bsvg').addEventListener('pointerup',()=>{if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$('#barL').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.barL=v;save();const D=bD();if(barSel>=0&&D.bars[barSel]){D.bars[barSel].l=v;saveDesigns();renderBuilder()}}};
+$('#barT').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.barT=v;save();const D=bD();if(barSel>=0&&D.bars[barSel]){D.bars[barSel].t=v;saveDesigns();renderBuilder()}}};
+$('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;saveDesigns();renderBuilder()}};
+$('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
+$('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
+$('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
+$('#bUndo').onclick=()=>{const D=bD();if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
 $('#bClear').onclick=()=>ask('Clear all points of this track?','Clear').then(ok=>{if(ok){bD().pts=[];btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder()}});
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;saveDesigns();renderBuilder()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
-  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f))}D[k]=v;saveDesigns();renderBuilder()};
+  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
