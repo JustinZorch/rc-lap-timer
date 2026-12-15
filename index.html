@@ -123,6 +123,18 @@ details.sub summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:3
 .startbar .go{width:100%}
 button.quiet{background:none;border-color:transparent;color:var(--mute)}
 .card.first{border:2px solid var(--gold)}
+.linkbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.code{font-family:"Saira Condensed";font-weight:800;font-size:56px;letter-spacing:.12em;text-align:center;margin:8px 0 2px}
+.rmwrap{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1000px;align-items:start}
+body.remote #raceBox{display:none!important}
+@media (min-width:1000px){
+  #setup .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));overflow-y:auto;scroll-snap-type:none;align-items:start;padding:8px 8px 0}
+  #setup .pane{overflow:visible;padding:8px}
+  #setup .tabbar{display:none}
+  .startbar{position:static;background:none}
+  .wrap{max-width:1100px}
+  #builder .wrap{grid-template-columns:minmax(0,1fr)}
+}
 .rec{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rec b{font-family:"Saira Condensed";font-size:20px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns>*{flex:1}
@@ -261,6 +273,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button class="qt" data-q="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV layout</button>
       </div>
       <p class="small" id="vcState" style="margin:0" hidden></p>
+      <button class="quiet" id="goLink">Pair a laptop or tablet as display</button>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
 
@@ -308,6 +321,18 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
       </div>
       <button id="testVoice">Test the voice</button>
+      </details>
+      <details class="card" id="linkCard">
+        <summary><h2>Laptop or tablet as display</h2></summary>
+        <p class="small" style="margin:0">Leave the phone at the track doing the timing, and follow the race on a laptop or tablet next to you. That device shows the leaderboard and map, has the race controls, and can speak and listen for voice commands.</p>
+        <div class="linkbox">
+          <div><b>On the phone at the track</b><br><button id="lkHost" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Show pairing code</button>
+            <div class="code" id="lkCode" hidden></div><p class="small" id="lkHostState" style="margin:0"></p></div>
+          <div><b>On the laptop or tablet</b>
+            <div class="row" style="margin-top:6px"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div>
+            <p class="small" id="lkJoinState" style="margin:0"></p></div>
+        </div>
+        <p class="small" style="margin:0">Both devices need internet to find each other through a free pairing service (PeerJS). After that they talk directly over your Wi-Fi. Race data is not stored anywhere.</p>
       </details>
       <details class="card">
         <summary><h2>Couch and TV</h2></summary>
@@ -415,6 +440,26 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="card"><h2>Lap times</h2><div class="scroll"><table id="lapTable"></table></div></div>
     <div class="btns"><button id="copy">Copy results</button><button id="again" class="go" style="font-size:20px">Race again</button></div>
     <button id="home">Back to setup</button>
+  </div>
+</section>
+
+<section id="remote" class="view">
+  <div class="bar"><button id="rmLeave">Disconnect</button><span class="ttl">Remote</span><span id="rmState" class="small" style="color:#b9bbc3"></span></div>
+  <div class="wrap rmwrap">
+    <div class="card">
+      <h2>Next race</h2>
+      <div class="seg" role="group" aria-label="Race type"><button data-rmode="laps" aria-pressed="true">Laps</button><button data-rmode="time" aria-pressed="false">Timed</button><button data-rmode="free" aria-pressed="false">Practice</button></div>
+      <div class="row"><label id="rmLapsBox"><span class="lbl">Laps to win</span><input id="rmLaps" type="number" min="1" max="999" inputmode="numeric"></label><label id="rmMinsBox" hidden><span class="lbl">Minutes</span><input id="rmMins" type="number" min="0.5" max="120" step="0.5" inputmode="decimal"></label></div>
+      <button class="go" id="rmStart">Start race</button>
+      <p class="small" style="margin:0" id="rmInfo"></p>
+    </div>
+    <div class="card">
+      <h2>This device</h2>
+      <label class="chk"><input type="checkbox" id="rmSpeak" checked> Speak the announcements here</label>
+      <label class="chk"><input type="checkbox" id="rmMute"> Keep the phone quiet</label>
+      <label class="chk"><input type="checkbox" id="rmVc"> Listen for voice commands here</label>
+      <button id="rmLast" hidden>Show last results</button>
+    </div>
   </div>
 </section>
 
@@ -561,6 +606,7 @@ function voices(){if(!synth)return;const vs=synth.getVoices().filter(v=>/^en/i.t
 if(synth){voices();synth.onvoiceschanged=voices}
 let sayQ=0;
 function say(text,urgent){
+  if(!RM)lkSend({say:text,urgent:!!urgent});
   if(!cfg.vOn||!synth)return;
   try{
     if(urgent||sayQ>2){synth.cancel();sayQ=0}
@@ -873,6 +919,7 @@ $('#camBack').onclick=()=>{stopCam();line().set=true;save();keepAwake(false);ren
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}}
 async function startRace(){
+  if(RM){rmSend({cmd:'start race'});return}
   readForm();audio();await goLandscape();
   const useCam=cfg.src==='cam';
   if(useCam&&!cfg.autoFind&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours first, or turn on finding cars automatically');return}
@@ -899,6 +946,7 @@ function loop(){if(!R)return;updateBar();updateMap();
 }
 function standings(){return [...R.cars].sort((a,b)=>b.laps.length-a.laps.length||(a.cross.at(-1)??0)-(b.cross.at(-1)??0)||a.i-b.i)}
 function lap(i,absT,via){
+  if(RM){rmSend({lap:i});return}
   if(!R||R.t0==null||R.over||R.paused)return;
   const c=R.cars[i];if(!c||c.done)return;
   const t=elapsed(absT);if(t<0)return;
@@ -945,6 +993,7 @@ function lap(i,absT,via){
 }
 function buzz(){if(R?.cfg.buzz&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
 function undo(){
+  if(RM){rmSend({cmd:'undo'});return}
   if(!R||R.over)return;const u=R.undo.pop();if(!u){toast('Nothing to undo');return}
   const c=R.cars[u.i];
   if(u.kind==='start'){c.start=null}
@@ -989,7 +1038,7 @@ $('#board').addEventListener('pointerdown',e=>{const r=e.target.closest('.brow[d
 let mapKey='';
 function updateMap(){
   if(!R||!document.body.classList.contains('tv'))return;
-  const D=designFor(R.track), svg=$('#map'), k=R.track+JSON.stringify(D).length;
+  const D=R.design||designFor(R.track), svg=$('#map'), k=R.track+JSON.stringify(D).length;
   if(mapKey!==k){drawTrack(svg,D,{});mapKey=k}
   const ctr=svg.querySelector('.ctr'), L=ctr.getTotalLength();
   const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:4000, r=Math.max(6,D.width*.42);
@@ -1157,16 +1206,17 @@ document.addEventListener('keydown',e=>{
   if((k===' '||k==='enter')&&e.target===document.body&&($('#setup').classList.contains('on')||$('#results').classList.contains('on'))){e.preventDefault();startRace()}
 });
 $('#undo').onclick=undo;
-$('#pause').onclick=()=>{if(!R||R.t0==null)return;if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false;$('#pause').textContent='Pause';say('Race resumed',true)}else{R.paused=true;R.pausedAt=now();$('#pause').textContent='Resume';say('Race paused',true)}updateBar()};
-$('#end').onclick=()=>ask('End the race now and see the results?','End race').then(ok=>{if(ok){if(R?.t0==null)cancelCd();else finish()}});
+$('#pause').onclick=()=>{if(RM){rmSend({cmd:R?.paused?'resume':'pause'});return}if(!R||R.t0==null)return;if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false;$('#pause').textContent='Pause';say('Race resumed',true)}else{R.paused=true;R.pausedAt=now();$('#pause').textContent='Resume';say('Race paused',true)}updateBar()};
+$('#end').onclick=()=>ask('End the race now and see the results?','End race').then(ok=>{if(!ok)return;if(RM){rmSend({cmd:'end race'});return}if(R?.t0==null)cancelCd();else finish()});
 function finish(){
+  if(RM){rmSend({cmd:'end race'});return}
   if(!R||R.over)return;R.over=true;clearInterval(tick);stopCam();keepAwake(false);if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false}
   const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
   const st=R.cfg.mode==='free'?[...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)):[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
   history.unshift({date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,cars:R.cars.map(c=>({name:c.name,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0});
   history=history.slice(0,50);store.set('hist',history);
-  showResults(history[0]);
+  showResults(history[0]);lkSend({results:history[0]});
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
   const msg=`Race over. ${w?.name} wins.`+(fb?` Fastest lap ${fb.name}, ${sayTime(R.best.t)}.`:'');
   if(R.cfg.mode!=='free'&&w)setTimeout(()=>say(msg,true),900);
@@ -1193,7 +1243,7 @@ function showResults(h){
 function resultsText(h){const cs=h.cars;return [($('#rTitle').textContent),$('#rSub').textContent,'',...h.final.map((i,k)=>{const c=cs[i];return `${k+1}. ${c.name}: ${c.laps.length} laps, best ${fmt(Math.min(...c.laps))}, laps ${c.laps.map(fmt).join(', ')}`})].join('\n')}
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(resultsText(shown));toast('Results copied')}catch(e){toast('Copy was blocked')}};
 $('#again').onclick=startRace;
-$('#home').onclick=()=>{renderHist();renderRecs();show('setup')};
+$('#home').onclick=()=>{if(RM){show('remote');return}renderHist();renderRecs();show('setup')};
 
 /* ================= history, records, backup ================= */
 function renderHist(){
@@ -1253,6 +1303,7 @@ $('#micR').onclick=()=>{if(recOn){cfg.vc=false;save();$('#vc').checked=false;sto
 function numIn(t){const m=t.match(/\d+(\.\d+)?/);if(m)return parseFloat(m[0]);for(const [w,n] of Object.entries(NUMS))if(new RegExp('\\b'+w+'\\b').test(t))return n;return null}
 function reply(t){say(t,true);recBusyUntil=now()+400+t.length*70}
 function handleCmd(alts){
+  if(RM){if(synth&&synth.speaking||now()<(window.__busy||0))return;rmSend({cmd:alts[0]});return}
   if(synth&&synth.speaking||now()<recBusyUntil||now()<(window.__busy||0))return; // ignore our own voice
   for(const raw of alts){const t=' '+raw.toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';if(runCmd(t))return}
 }
@@ -1292,6 +1343,87 @@ function runCmd(t){
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&cfg.vc&&!recOn)startListening()});
 document.addEventListener('pointerdown',()=>{if(cfg.vc&&!recOn)startListening()},{once:true});
 
+/* ================= link a laptop / tablet ================= */
+let RM=null, peer=null, lkConns=[], lkTimer=null, rmTick=null, rmLastRes=null, rmLapCount=0;
+const PEER_OPTS=()=>Object.assign({debug:0},store.get('peer',{}));
+function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/peerjs.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
+const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
+function snapshot(){
+  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn},track:cfg.track};
+  if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins},
+    cars:R.cars.map(c=>({i:c.i,name:c.name,color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
+  return base}
+function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop open this app, then More → Laptop or tablet as display, and type the code.'):''}
+$('#lkHost').onclick=async()=>{
+  if(peer&&!RM){$('#lkCode').hidden=false;return}
+  try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
+  cfg.lkCode=cfg.lkCode||newCode();save();
+  const start=()=>{peer=new Peer('rclt-'+cfg.lkCode,PEER_OPTS());
+    peer.on('open',()=>{$('#lkCode').textContent=cfg.lkCode;$('#lkCode').hidden=false;lkHostUI();keepAwake(true)});
+    peer.on('connection',c=>{lkConns.push(c);c.on('open',()=>{lkHostUI();c.send(snapshot());say('Display connected',false)});c.on('data',onRemoteMsg);c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);lkHostUI()})});
+    peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();cfg.lkCode=newCode();save();start()}else{$('#lkHostState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'}});
+    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});};
+  start();
+  clearInterval(lkTimer);lkTimer=setInterval(()=>{if(lkConns.length)lkSend(snapshot())},250);
+};
+function onRemoteMsg(m){
+  if(!m||typeof m!=='object')return;
+  if(m.set){for(const k of ['mode','laps','mins','vOn'])if(k in m.set)cfg[k]=m.set[k];save();loadForm()}
+  if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
+  if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
+    if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
+  lkSend(snapshot());
+}
+/* the laptop / tablet side */
+$('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
+$('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
+async function rmConnect(code){
+  code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
+  try{await loadPeer()}catch(e){toast('Could not load pairing');return}
+  $('#lkJoinState').textContent='Connecting…';audio();
+  const me=new Peer(PEER_OPTS());
+  me.on('error',e=>{$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No phone found with that code. Is "Show pairing code" open on the phone?':'Could not connect: '+e.type});
+  me.on('open',()=>{const c=me.connect('rclt-'+code,{reliable:true});
+    c.on('open',()=>{RM={peer:me,conn:c,code};cfg.lkLast=code;save();document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
+      clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on')){updateBar();updateMap()}},100)});
+    c.on('data',onPhoneMsg);
+    c.on('close',()=>{if(RM){$('#rmState').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(RM){const code=RM.code;rmLeave(true);rmConnect(code)}},1500)}});
+  });
+}
+function rmSend(m){try{RM&&RM.conn.open&&RM.conn.send(m)}catch(e){}}
+function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
+$('#rmLeave').onclick=()=>rmLeave();
+let rmCfg={mode:'laps',laps:10,mins:3};
+function rmLobby(){$$('[data-rmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmode===rmCfg.mode));$('#rmLapsBox').hidden=rmCfg.mode!=='laps';$('#rmMinsBox').hidden=rmCfg.mode!=='time';$('#rmLaps').value=rmCfg.laps;$('#rmMins').value=rmCfg.mins;$('#rmLast').hidden=!rmLastRes}
+$$('[data-rmode]').forEach(b=>b.onclick=()=>{rmCfg.mode=b.dataset.rmode;rmSend({set:{mode:rmCfg.mode}});rmLobby()});
+$('#rmLaps').onchange=e=>{const v=Math.max(1,Math.round(+e.target.value||10));rmCfg.laps=v;rmSend({set:{laps:v}})};
+$('#rmMins').onchange=e=>{const v=+e.target.value||3;rmCfg.mins=v;rmSend({set:{mins:v}})};
+$('#rmStart').onclick=()=>{audio();rmSend({set:{mode:rmCfg.mode,laps:rmCfg.laps,mins:rmCfg.mins}});rmSend({cmd:'start race'})};
+$('#rmMute').onchange=e=>rmSend({set:{vOn:!e.target.checked}});
+$('#rmVc').onchange=e=>{cfg.vc=e.target.checked;save();cfg.vc?startListening():stopListening()};
+$('#rmLast').onclick=()=>rmLastRes&&showResults(rmLastRes);
+function onPhoneMsg(m){
+  if(!m||!RM)return;
+  if(m.say!=null){if($('#rmSpeak').checked&&synth){try{if(m.urgent)synth.cancel();const u=new SpeechSynthesisUtterance(m.say);u.rate=cfg.rate;u.lang='en-GB';const v=synth.getVoices().find(v=>v.name===cfg.voice);if(v)u.voice=v;window.__busy=now()+1500+m.say.length*80;u.onend=()=>{window.__busy=now()+700};synth.speak(u)}catch(e){}}return}
+  if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
+  if(m.type!=='state')return;
+  if(!$('#remote').classList.contains('on')&&!$('#race').classList.contains('on'))return; // looking at results
+  Object.assign(rmCfg,m.cfg);$('#rmMute').checked=!m.cfg.vOn;
+  $('#rmInfo').textContent=`Track: ${m.track}. The phone is on its ${{setup:'home',cam:'camera setup',race:'race',results:'results',builder:'track builder',remote:'remote'}[m.view]||m.view} screen.`;
+  if($('#remote').classList.contains('on'))rmLobby();
+  if(m.race){
+    const r=m.race, t0=now()-r.e;
+    R={cfg:r.cfg,track:r.track,design:r.design,cam:false,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
+    const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
+    if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
+    $('#pause').textContent=r.paused?'Resume':'Pause';
+    renderPads();updateBar();updateMap();
+    if(n>rmLapCount){for(const c of r.cars)if(c.cross.length&&now()-(t0+c.cross.at(-1))<400)flash(c.i)}rmLapCount=n;
+  }else if($('#race').classList.contains('on')){show('remote')}
+}
+if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash))setTimeout(()=>rmConnect(location.hash.slice(6)),300);
+
 /* ================= home tabs ================= */
 const TABS=['race','cars','tracks','more'];
 function goTab(t,smooth=true){const i=TABS.indexOf(t);const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth?'smooth':'instant'});markTab(i)}
@@ -1300,6 +1432,7 @@ function markTab(i){curTab=i;$$('[data-go]').forEach((b,k)=>k===i?b.setAttribute
 $$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 let tabT;$('#tabs').addEventListener('scroll',()=>{clearTimeout(tabT);tabT=setTimeout(()=>{const el=$('#tabs');markTab(Math.round(el.scrollLeft/el.clientWidth))},60)},{passive:true});
 $('#trackChip').onclick=()=>goTab('tracks');
+$('#goLink').onclick=()=>{goTab('more');const d=$('#linkCard');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),350)};
 $('#stLine').onclick=()=>cfg.src==='cam'?openCam('line'):goTab('tracks');
 $('#stCars').onclick=()=>goTab('cars');
 $('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
