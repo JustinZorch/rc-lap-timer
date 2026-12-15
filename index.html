@@ -579,7 +579,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="card">
       <h2>This device</h2>
       <label class="chk"><input type="checkbox" id="rmSpeak" checked> Speak the announcements here</label>
-      <label class="chk"><input type="checkbox" id="rmMute"> Keep the phone quiet</label>
+      <label class="chk"><input type="checkbox" id="rmMute"> Phone speaks too (normally only this device announces while paired)</label>
       <label class="chk"><input type="checkbox" id="rmVc"> Listen for voice commands here</label>
       <button id="rmLast" hidden>Show last results</button>
     </div>
@@ -808,12 +808,14 @@ function playCrowd(kind,len){const a=audio();if(!a)return;try{const t=a.currentT
     o.connect(f).connect(g).connect(out);o.start(st);o.stop(st+d+.05)}
   if(kind==='win'||kind==='cheer'||(kind==='small'&&Math.random()<.5))for(let k=0;k<(kind==='win'?Math.round(rnd(3,6)):kind==='cheer'?Math.round(rnd(1,3)):1);k++){const st=t+.3+Math.random()*dur*.5,o=a.createOscillator(),g=a.createGain(),fq=2200+Math.random()*900;o.type='sine';o.frequency.setValueAtTime(fq,st);o.frequency.linearRampToValueAtTime(fq*1.3,st+.25);o.frequency.linearRampToValueAtTime(fq*.95,st+.5);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.04,st+.04);g.gain.exponentialRampToValueAtTime(.0001,st+.55);o.connect(g).connect(out);o.start(st);o.stop(st+.6)}
 }catch(e){}}
-function crowd(kind,len){if(!RM)lkSend({fx:kind,len});if(cfg.crowd===false||!cfg.vOn)return;playCrowd(kind,len)}
+function crowd(kind,len){if(!RM)lkSend({fx:kind,len});if(cfg.crowd===false||!cfg.vOn||phoneQuiet())return;playCrowd(kind,len)}
 if(synth){voices();synth.onvoiceschanged=voices}
 let sayQ=0;
+const paired=()=>!RM&&lkConns.some(c=>c.open);
+const phoneQuiet=()=>paired()&&!cfg.phoneToo;
 function say(text,urgent){
   if(!RM)lkSend({say:text,urgent:!!urgent});
-  if(!cfg.vOn||!synth)return;
+  if(!cfg.vOn||!synth||phoneQuiet())return;
   try{
     if(urgent||sayQ>2){synth.cancel();sayQ=0}
     const u=utter(text);
@@ -1156,7 +1158,7 @@ function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const orde
   return p.join(' ')}
 function countdown(){
   if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
-    const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth;crowd('ambient',Math.min(20,est/1000+3));
+    const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();crowd('ambient',Math.min(20,est/1000+3));
     const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;countdown()};
     $('#introSkip').onclick=()=>{try{synth&&synth.cancel()}catch(e){}nextStep()};
     const iv=setInterval(()=>{const el=now()-t0i;if((el>(canHear?3000:est)&&!(canHear&&(synth.speaking||synth.pending)))||el>est*2+4000){clearInterval(iv);setTimeout(nextStep,900)}},250);cdTimers.push(iv);return}
@@ -1724,7 +1726,7 @@ function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
 function snapshot(){
-  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false}},track:cfg.track};
+  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins},grid:R.grid||null,
     pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
   return base}
@@ -1743,7 +1745,7 @@ $('#lkHost').onclick=async()=>{
 };
 function onRemoteMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
+  if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
   if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
     if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
@@ -1774,7 +1776,7 @@ $$('[data-rmode]').forEach(b=>b.onclick=()=>{rmCfg.mode=b.dataset.rmode;rmSend({
 $('#rmLaps').onchange=e=>{const v=Math.max(1,Math.round(+e.target.value||10));rmCfg.laps=v;rmSend({set:{laps:v}})};
 $('#rmMins').onchange=e=>{const v=+e.target.value||3;rmCfg.mins=v;rmSend({set:{mins:v}})};
 $('#rmStart').onclick=()=>{audio();rmSend({set:{mode:rmCfg.mode,laps:rmCfg.laps,mins:rmCfg.mins}});rmSend({cmd:'start race'})};
-$('#rmMute').onchange=e=>rmSend({set:{vOn:!e.target.checked}});
+$('#rmMute').onchange=e=>rmSend({set:{phoneToo:e.target.checked}});
 $('#rmVc').onchange=e=>{cfg.vc=e.target.checked;save();cfg.vc?startListening():stopListening()};
 $('#rmLast').onclick=()=>rmLastRes&&showResults(rmLastRes);
 function onPhoneMsg(m){
@@ -1784,7 +1786,7 @@ function onPhoneMsg(m){
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
   if(!$('#remote').classList.contains('on')&&!$('#race').classList.contains('on'))return; // looking at results
-  Object.assign(rmCfg,m.cfg);$('#rmMute').checked=!m.cfg.vOn;
+  Object.assign(rmCfg,m.cfg);$('#rmMute').checked=!!m.cfg.phoneToo;
   $('#rmInfo').textContent=`Track: ${m.track}. The phone is on its ${{setup:'home',cam:'camera setup',race:'race',results:'results',builder:'track builder',remote:'remote'}[m.view]||m.view} screen.`;
   if($('#remote').classList.contains('on'))rmLobby();
   if(m.race){
