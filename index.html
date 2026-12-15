@@ -82,7 +82,7 @@ body.tv .mapbox{grid-area:map;display:block;padding:4px 8px}
 body.tv .mapbox svg{width:100%;max-height:26dvh;display:block}
 .mapbox .mt{display:none}
 body.tv .feed{grid-area:feed}
-.brow{display:grid;grid-template-columns:2.2em 8px minmax(0,1.6fr) repeat(4,minmax(0,1fr));gap:.5em;align-items:center;background:#1a1c22;border-radius:10px;padding:.35em .6em;font-size:clamp(16px,4vw,40px);border:0;color:inherit;text-align:left;min-height:0}
+.brow{display:grid;grid-template-columns:2.2em 8px minmax(0,1.4fr) repeat(5,minmax(0,1fr));gap:.5em;align-items:center;background:#1a1c22;border-radius:10px;padding:.35em .6em;font-size:clamp(16px,4vw,40px);border:0;color:inherit;text-align:left;min-height:0}
 .brow.hd{background:none;font-size:clamp(11px,2vw,18px);color:#9a9ca5;padding-block:0}
 .brow i{align-self:stretch;border-radius:4px;background:var(--c)}
 .brow .p{font-family:"Saira Condensed";font-weight:800;font-size:1.2em}
@@ -116,7 +116,7 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #raceBox{grid-area:map;align-self:end;justify-self:end;width:min(34%,420px);height:auto!important;aspect-ratio:16/9;margin:12px;border-radius:12px;z-index:2;box-shadow:0 6px 30px #000a}
   body.tv #raceBox.camoff{width:1px;margin:0;box-shadow:none}
   body.tv .board{padding:12px 0 16px 20px;gap:8px;align-content:start}
-  body.tv .brow{font-size:clamp(14px,min(1.45vw,3.2vh),34px);grid-template-columns:2.4em 2em minmax(0,2.2fr) minmax(0,.8fr) repeat(2,minmax(0,1fr)) minmax(0,1.5fr);gap:.7em;background:linear-gradient(90deg,#1c1f27,#15171d);border-radius:8px;padding:.55em .9em .55em 0;box-shadow:inset 0 0 0 1px #262a33;overflow:hidden}
+  body.tv .brow{font-size:clamp(14px,min(1.45vw,3.2vh),34px);grid-template-columns:2.4em 2em minmax(0,1.5fr) minmax(0,.7fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.15fr));gap:.6em;background:linear-gradient(90deg,#1c1f27,#15171d);border-radius:8px;padding:.55em .9em .55em 0;box-shadow:inset 0 0 0 1px #262a33;overflow:hidden}
   body.tv .brow.hd{background:none;box-shadow:none;text-transform:uppercase;letter-spacing:.1em;font-size:clamp(10px,.8vw,15px);padding-block:0}
   body.tv .brow .v{white-space:nowrap}
   body.tv .brow .n{font-size:1.15em}
@@ -641,6 +641,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="sheethead"><h2>Announcements</h2><button id="voxClose">Close</button></div>
   <div class="sheetbody">
     <label class="chk"><input type="checkbox" data-vx="vOn"> Speak announcements</label>
+    <div class="row"><label><span class="lbl">Voice (★ = natural sounding)</span><select id="voxVoice"></select></label><button id="voxTest" style="flex:none">Test</button></div>
+    <label class="chk"><input type="checkbox" data-vx="crowd"> Crowd sounds (intro, start, lead changes, the win)</label>
     <span class="lbl">Lap calls</span>
     <div class="seg" role="group" aria-label="Lap calls"><button data-vl="all">Every lap</button><button data-vl="key">Highlights only</button><button data-vl="off">Off</button></div>
     <p class="small" style="margin:0">Highlights only: bests, records, position changes, last laps, finishes and penalties.</p>
@@ -780,7 +782,31 @@ let ac=null;
 function audio(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume()}catch(e){}return ac}
 function beep(f=880,d=.08,v=.25){const a=audio();if(!a)return;try{const o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.connect(g).connect(a.destination);o.start();o.stop(a.currentTime+d+.02)}catch(e){}}
 const synth=window.speechSynthesis;
-function voices(){if(!synth)return;const vs=synth.getVoices().filter(v=>/^en/i.test(v.lang));const sel=$('#voice');sel.innerHTML='<option value="">Phone default</option>'+vs.map(v=>`<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('');sel.value=cfg.voice;if(sel.value!==cfg.voice)sel.value=''}
+const VRANK=v=>{const n=v.name;let s=0;if(/natural|neural|online|premium|enhanced|wavenet/i.test(n))s+=50;if(/google/i.test(n))s+=20;if(/en[-_]GB/i.test(v.lang))s+=8;else if(/en[-_](US|AU|IE)/i.test(v.lang))s+=4;if(v.localService===false)s+=5;return s};
+const enVoices=()=>synth?synth.getVoices().filter(v=>/^en/i.test(v.lang)).sort((a,b)=>VRANK(b)-VRANK(a)):[];
+function pickVoice(){const vs=enVoices();return (cfg.voice&&vs.find(v=>v.name===cfg.voice))||vs[0]||null}
+function voiceOpts(){const vs=enVoices(),best=vs[0];return `<option value="">Best available${best?' ('+esc(best.name)+')':''}</option>`+vs.map(v=>`<option value="${esc(v.name)}">${VRANK(v)>=50?'★ ':''}${esc(v.name)} (${esc(v.lang)})</option>`).join('')}
+function voices(){if(!synth)return;for(const sel of [$('#voice'),$('#voxVoice')]){if(!sel)continue;sel.innerHTML=voiceOpts();sel.value=cfg.voice;if(sel.value!==cfg.voice)sel.value=''}}
+function utter(text){const u=new SpeechSynthesisUtterance(text);u.lang='en-GB';const v=pickVoice();if(v){u.voice=v;u.lang=v.lang}const hot=/!/.test(text);u.rate=cfg.rate*(hot?1.08:1);u.pitch=hot?1.15:1;return u}
+/* crowd sounds, synthesised (no audio files) */
+let noiseB=null;
+function noiseBuf(a){if(noiseB&&noiseB.sampleRate===a.sampleRate)return noiseB;const len=a.sampleRate*3,b=a.createBuffer(1,len,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<len;i++)d[i]=Math.random()*2-1;return noiseB=b}
+function playCrowd(kind,len){const a=audio();if(!a)return;try{const t=a.currentTime+.02;
+  const dur=len||{ambient:8,cheer:3.4,win:6.5,small:1.8}[kind]||3, peak={ambient:.07,cheer:.32,win:.4,small:.16}[kind]||.25, atk=kind==='ambient'?1.4:kind==='small'?.15:.25;
+  const out=a.createGain();out.gain.setValueAtTime(.0001,t);out.gain.exponentialRampToValueAtTime(peak,t+atk);
+  for(let k=atk+.3;k<dur-.9;k+=.3)out.gain.linearRampToValueAtTime(peak*(.7+Math.random()*.4),t+k);
+  out.gain.exponentialRampToValueAtTime(.0001,t+dur);out.connect(a.destination);
+  const src=a.createBufferSource();src.buffer=noiseBuf(a);src.loop=true;src.loopStart=Math.random();
+  const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=850;bp.Q.value=.45;const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+  src.connect(bp).connect(lp).connect(out);src.start(t);src.stop(t+dur+.1);
+  const nV=kind==='ambient'?4:kind==='small'?4:kind==='win'?18:12;
+  for(let k=0;k<nV;k++){const st=t+atk*.5+Math.random()*(dur*.6),d=.4+Math.random()*1.1,f0=220+Math.random()*320,o=a.createOscillator(),g=a.createGain(),f=a.createBiquadFilter();
+    o.type='sawtooth';o.frequency.setValueAtTime(f0,st);o.frequency.linearRampToValueAtTime(f0*(1.25+Math.random()*.5),st+d*.4);o.frequency.linearRampToValueAtTime(f0*.9,st+d);
+    f.type='bandpass';f.frequency.value=700+Math.random()*900;f.Q.value=4;g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.05,st+.08);g.gain.exponentialRampToValueAtTime(.0001,st+d);
+    o.connect(f).connect(g).connect(out);o.start(st);o.stop(st+d+.05)}
+  if(kind==='win'||kind==='cheer')for(let k=0;k<(kind==='win'?4:2);k++){const st=t+.3+Math.random()*dur*.5,o=a.createOscillator(),g=a.createGain(),fq=2200+Math.random()*900;o.type='sine';o.frequency.setValueAtTime(fq,st);o.frequency.linearRampToValueAtTime(fq*1.3,st+.25);o.frequency.linearRampToValueAtTime(fq*.95,st+.5);g.gain.setValueAtTime(.0001,st);g.gain.exponentialRampToValueAtTime(.04,st+.04);g.gain.exponentialRampToValueAtTime(.0001,st+.55);o.connect(g).connect(out);o.start(st);o.stop(st+.6)}
+}catch(e){}}
+function crowd(kind,len){if(!RM)lkSend({fx:kind,len});if(cfg.crowd===false||!cfg.vOn)return;playCrowd(kind,len)}
 if(synth){voices();synth.onvoiceschanged=voices}
 let sayQ=0;
 function say(text,urgent){
@@ -788,8 +814,7 @@ function say(text,urgent){
   if(!cfg.vOn||!synth)return;
   try{
     if(urgent||sayQ>2){synth.cancel();sayQ=0}
-    const u=new SpeechSynthesisUtterance(text);u.rate=cfg.rate;u.lang='en-GB';
-    const v=synth.getVoices().find(v=>v.name===cfg.voice);if(v)u.voice=v;
+    const u=utter(text);
     u.onend=u.onerror=()=>{sayQ=Math.max(0,sayQ-1);window.__busy=performance.now()+700};sayQ++;window.__busy=performance.now()+1500+text.length*80;synth.speak(u);
   }catch(e){}
 }
@@ -1129,15 +1154,16 @@ function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const orde
   return p.join(' ')}
 function countdown(){
   if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
-    const txt=introSpeech();say(txt,true);const ms=Math.max(6000,Math.min(14000,txt.length*75));
+    const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth;crowd('ambient',Math.min(20,est/1000+3));
     const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;countdown()};
-    $('#introSkip').onclick=()=>{try{synth&&synth.cancel()}catch(e){}nextStep()};cdTimers.push(setTimeout(nextStep,ms));return}
+    $('#introSkip').onclick=()=>{try{synth&&synth.cancel()}catch(e){}nextStep()};
+    const iv=setInterval(()=>{const el=now()-t0i;if((el>(canHear?3000:est)&&!(canHear&&(synth.speaking||synth.pending)))||el>est*2+4000){clearInterval(iv);setTimeout(nextStep,900)}},250);cdTimers.push(iv);return}
   $('#intro').hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;
   R.cd=true;const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
   say('Drivers ready',true);
   for(let k=0;k<5;k++)cdTimers.push(setTimeout(()=>{L[k].className='r';beep(440,.15)},1200+k*800));
   const lo=Math.max(.2,+cfg.lightsMin||.5),hi=Math.max(lo,+cfg.lightsMax||3);const goAt=1200+4*800+(lo+Math.random()*(hi-lo))*1000;
-  cdTimers.push(setTimeout(()=>{L.forEach(i=>i.className='g');$('#cdt').textContent='GO!';beep(1320,.5,.35);say('Go!',true);go();setTimeout(()=>$('#cd').classList.remove('on'),600)},goAt));
+  cdTimers.push(setTimeout(()=>{L.forEach(i=>i.className='g');$('#cdt').textContent='GO!';beep(1320,.5,.35);say('Go!',true);crowd('cheer');go();setTimeout(()=>$('#cd').classList.remove('on'),600)},goAt));
 }
 function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
@@ -1180,7 +1206,7 @@ function lap(i,absT,via){
   if((R.cfg.mode==='time'||R.cfg.mode==='quali')&&R.finishing)fin=true;
   if(fin){c.done=true;R.order.push(i);rec.fin=true;const place=R.order.length;
     if(R.cfg.mode==='quali')parts.push('session over. Best '+sayTime(Math.min(...c.laps)));
-    else if(place===1){R.finishing=true;rec.setFinishing=true;parts.push((c.pen?'crosses the line first!':'wins!'));beep(1320,.6,.35)}
+    else if(place===1){R.finishing=true;rec.setFinishing=true;parts.push((c.pen?'crosses the line first!':'wins!'));beep(1320,.6,.35);crowd('win')}
     else parts.push('finishes '+ord(place));
     if(R.cfg.vTime&&R.cfg.mode!=='quali')parts.push('Last lap '+sayTime(lt));
     if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
@@ -1194,9 +1220,9 @@ function lap(i,absT,via){
     if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(R.cfg.mode==='quali'?(pos===1?'Provisional pole!':'Provisional '+ord(pos)):(R.cfg.vOver!==false&&R.cars[before[pos-1]])?`overtakes ${R.cars[before[pos-1]].driver||R.cars[before[pos-1]].name}${pos===1?' for the lead!':' for '+ord(pos)}`:pos===1?'Takes the lead!':'Up to '+ord(pos));
     if(R.cfg.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)parts.push('Last lap!');else if(left<=3&&left>0&&pos===1)parts.push(left+' to go')}
   }
-  c.tr=c.tr||trackRecord;
+  c.tr=c.tr||trackRecord;if(!fin&&(trackRecord||(pos===1&&oldPos!==1&&R.cars.length>1&&!bestMode(R.cfg.mode))))crowd('small');
   pushFeed(c.color,parts.join(' · ').replace(/!/g,''));showPop(c,lt,fin?(R.order.length===1?'Winner':'Finished'):trackRecord?'Track record':fastest&&n>1?'Fastest lap':pb?'Personal best':'');
-  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&parts.length>base))say(vl==='all'||fin?parts.join('. '):parts[0]+' '+parts.slice(base).join('. '),false);
+  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&parts.length>base))say(vl==='all'||fin?parts.join('. '):parts[0]+', '+parts.slice(base).join('. '),false);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
   buzz();flash(i);renderPads();updateBar();
   if(R.cars.every(c=>c.done))finish();
@@ -1237,14 +1263,18 @@ function renderBoard(){
   if(!R)return;const B=$('#board');
   if(!R.cars.length){B.innerHTML='<p style="font-size:24px;text-align:center;margin-top:10vh">Drive the cars over the line.<br><span class="small">Each car appears the first time it crosses.</span></p>';renderFeed();return}
   const st=standings(), lead=st[0];
-  B.innerHTML=`<div class="brow hd"><span>Pos</span><span></span><span>${R.cars.some(c=>c.driver)?'Driver':'Car'}</span><span class="v">Laps</span><span class="v">Last</span><span class="v">Best</span><span class="v">${R.cfg.mode==='free'?'Avg':R.cfg.mode==='quali'?'Gap to pole':'Gap'}</span></div>`+st.map((c,k)=>{
+  B.innerHTML=`<div class="brow hd"><span>Pos</span><span></span><span>${R.cars.some(c=>c.driver)?'Driver':'Car'}</span><span class="v">Laps</span><span class="v">Last</span><span class="v">Best</span><span class="v">${R.cfg.mode==='free'?'Avg':R.cfg.mode==='quali'?'To pole':'Gap'}</span><span class="v">${R.cfg.mode==='free'?'Laps done':'Interval'}</span></div>`+st.map((c,k)=>{
     const n=c.laps.length,best=n?Math.min(...c.laps):null,isF=R.best&&R.best.i===c.i;
     let gap='';if(R.cfg.mode==='free')gap=n?fmt(c.laps.reduce((a,b)=>a+b,0)/n):'';
     else if(R.cfg.mode==='quali')gap=c===lead?(n?'Pole':''):n&&lead.laps.length?'+'+fmt(best-Math.min(...lead.laps)):'';
     else if(c===lead)gap=c.done?'Winner':'Leader';else if(n){const ld=lead.laps.length-n;gap=ld>0?`+${ld}L`:'+'+fmt(c.cross.at(-1)+(c.pen||0)-lead.cross[n-1]-(lead.pen||0))}
+    let iv='';const ah=st[k-1];
+    if(R.cfg.mode==='free')iv='';
+    else if(R.cfg.mode==='quali')iv=ah&&n&&ah.laps.length?'+'+fmt(best-Math.min(...ah.laps)):'';
+    else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span></button>`}).join('');
+    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -1487,14 +1517,16 @@ function setTV(on,fromClick){
   if(R)renderPads();updateMap();setTimeout(fitVideo,60);
 }
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
-function voxUI(){const c=R?.cfg||cfg;$$('[data-vx]').forEach(x=>{const v=(RM?rmVox:c)[x.dataset.vx];x.checked=x.dataset.vx==='vOver'?v!==false:!!v});const vl=(RM?rmVox:c).vLaps||'all';$$('[data-vl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vl===vl))}
+function voxUI(){const c=R?.cfg||cfg;$$('[data-vx]').forEach(x=>{const k=x.dataset.vx,v=k==='crowd'?cfg.crowd:(RM?rmVox:c)[k];x.checked=(k==='vOver'||k==='crowd')?v!==false:!!v});voices();const vl=(RM?rmVox:c).vLaps||'all';$$('[data-vl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vl===vl))}
 let rmVox={};
-function setVox(k,v){if(RM){rmVox[k]=v;rmSend({set:{[k]:v}});voxUI();return}cfg[k]=v;if(R)R.cfg[k]=v;const el=$('#'+k);if(el&&el.type==='checkbox')el.checked=v;save();voxUI()}
+function setVox(k,v){if(k==='crowd'){cfg.crowd=v;save();voxUI();return}if(RM){rmVox[k]=v;rmSend({set:{[k]:v}});voxUI();return}cfg[k]=v;if(R)R.cfg[k]=v;const el=$('#'+k);if(el&&el.type==='checkbox')el.checked=v;save();voxUI()}
 $('#voxBtn').onclick=()=>{if(RM)rmVox=Object.assign({vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,vLaps:'all'},rmCfg.vox||{},rmVox);voxUI();$('#voxDlg').showModal()};
 $('#voxClose').onclick=()=>$('#voxDlg').close();
 $('#voxDlg').addEventListener('click',e=>{if(e.target===$('#voxDlg'))$('#voxDlg').close()});
 $$('[data-vx]').forEach(x=>x.onchange=()=>setVox(x.dataset.vx,x.checked));
 $$('[data-vl]').forEach(b=>b.onclick=()=>setVox('vLaps',b.dataset.vl));
+$('#voxVoice').onchange=e=>{cfg.voice=e.target.value;$('#voice').value=cfg.voice;save()};
+$('#voxTest').onclick=()=>{audio();playCrowd('small');const u=utter('Red takes the lead! Lap 5, 2.61. Fastest lap!');try{synth.cancel();synth.speak(u)}catch(e){}};
 function camView(){const off=cfg.camView===false;$('#raceBox').classList.toggle('camoff',off);$('#camBtn').setAttribute('aria-pressed',!off);$('#camBtn').textContent=off?'Cam off':'Cam';setTimeout(fitVideo,60)}
 $('#camBtn').onclick=()=>{cfg.camView=cfg.camView===false;save();camView()};
 $('#tv').onchange=e=>setTV(e.target.checked,true);
@@ -1540,7 +1572,7 @@ function finish(){
   showResults(H);lkSend({results:H});
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
   const msg=`Race over. ${w?.name} wins.`+(fb?` Fastest lap ${fb.name}, ${sayTime(R.best.t)}.`:'');
-  if(R.cfg.mode==='quali'&&w)setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}.`,true),900);
+  if(R.cfg.mode==='quali'&&w){crowd('cheer');setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}!`,true),900)}
   else if(R.cfg.mode!=='free'&&w)setTimeout(()=>say(msg,true),900);
   R=null;
 }
@@ -1744,7 +1776,8 @@ $('#rmVc').onchange=e=>{cfg.vc=e.target.checked;save();cfg.vc?startListening():s
 $('#rmLast').onclick=()=>rmLastRes&&showResults(rmLastRes);
 function onPhoneMsg(m){
   if(!m||!RM)return;
-  if(m.say!=null){if($('#rmSpeak').checked&&synth){try{if(m.urgent)synth.cancel();const u=new SpeechSynthesisUtterance(m.say);u.rate=cfg.rate;u.lang='en-GB';const v=synth.getVoices().find(v=>v.name===cfg.voice);if(v)u.voice=v;window.__busy=now()+1500+m.say.length*80;u.onend=()=>{window.__busy=now()+700};synth.speak(u)}catch(e){}}return}
+  if(m.fx){if($('#rmSpeak').checked&&cfg.crowd!==false)playCrowd(m.fx,m.len);return}
+  if(m.say!=null){if($('#rmSpeak').checked&&synth){try{if(m.urgent)synth.cancel();const u=utter(m.say);window.__busy=now()+1500+m.say.length*80;u.onend=()=>{window.__busy=now()+700};synth.speak(u)}catch(e){}}return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
   if(!$('#remote').classList.contains('on')&&!$('#race').classList.contains('on'))return; // looking at results
