@@ -89,7 +89,8 @@ body.tv .feed{grid-area:feed}
 .brow .v{text-align:right;font-variant-numeric:tabular-nums}
 .brow .b{color:#c77dff}
 .brow .lp{color:#c77dff;font-weight:700}.brow .lg{color:#22d36b;font-weight:700}.brow .ly{color:#ffd21f}
-.brow .gp{color:#9fb4d9}.brow .ld{color:#f5b800;font-weight:700}
+.brow .gp{color:#9fb4d9}
+.pen{font-family:Saira;font-weight:700;font-size:.45em;background:#e8202a;color:#fff;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}.brow .ld{color:#f5b800;font-weight:700}
 .brow .stw{display:inline-block;width:.85em;height:.85em;vertical-align:-.1em;margin-left:.3em;color:#c77dff}
 .brow .trb{font-family:Saira;font-weight:700;font-size:.45em;background:#c77dff;color:#111;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
 .brow.done{opacity:.6}
@@ -318,17 +319,22 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <div class="seg" role="group" aria-label="Race type">
           <button data-mode="laps" aria-pressed="true">Laps</button>
           <button data-mode="time" aria-pressed="false">Timed</button>
+          <button data-mode="quali" aria-pressed="false">Qualify</button>
           <button data-mode="free" aria-pressed="false">Practice</button>
         </div>
         <div class="row">
           <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
           <label id="timeBox" hidden><span class="lbl">Minutes</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
+          <label id="qBox" hidden><span class="lbl">Qualifying minutes</span><input id="qMins" type="number" min="0.5" max="60" step="0.5" value="5" inputmode="decimal"></label>
           <label><span class="lbl">Min lap time (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
         </div>
         <p class="small" style="margin:0" id="modeHelp"></p>
+        <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
         <details class="sub"><summary>More race options</summary>
           <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
           <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (first crossing only starts the clock)</label>
+          <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
+          <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
           <p class="small" style="margin:0">Min lap time ignores a second crossing that comes too soon, for example after a crash on the line. About two thirds of your fastest lap works well.</p>
         </details>
       </div>
@@ -391,6 +397,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
       <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
       <label class="chk"><input type="checkbox" id="vPos" checked> Say position changes</label>
+      <label class="chk"><input type="checkbox" id="vOver" checked> Name who was overtaken</label>
       <label class="chk"><input type="checkbox" id="vBest" checked> Call out fastest laps and track records</label>
       <label class="chk"><input type="checkbox" id="vLeft" checked> Laps to go and last lap</label>
       <label class="chk"><input type="checkbox" id="beep" checked> Beep on every lap</label>
@@ -500,6 +507,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="clock num" id="clock">0:00.0<span class="sub">Get ready</span></div>
     <button id="camBtn" aria-pressed="true" hidden>Cam</button>
     <button class="mic" id="micR" hidden aria-label="Voice control">Mic</button>
+    <button id="voxBtn" aria-label="Announcement settings">Voice</button>
     <button id="tvBtn" aria-label="TV layout">TV</button>
     <button id="undo" aria-label="Undo last lap">Undo</button>
     <button id="pause">Pause</button>
@@ -519,7 +527,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="podium" id="podium"></div>
     <div class="card"><h2>Lap by lap</h2><p class="small" style="margin:0">Each bar is one lap; shorter is faster. The outlined bar is that car's best.</p><div class="bars" id="bars"></div></div>
     <div class="card"><h2>Lap times</h2><div class="scroll"><table id="lapTable"></table></div></div>
-    <div class="btns"><button id="copy">Copy results</button><button id="again" class="go" style="font-size:20px">Race again</button></div>
+    <div class="btns"><button id="copy">Copy results</button><button id="gridRace" class="go" hidden>Race from this grid</button><button id="again" class="go" style="font-size:20px">Race again</button></div>
     <button id="home">Back to setup</button>
   </div>
 </section>
@@ -595,6 +603,21 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
 </section>
 
+<dialog id="voxDlg" class="sheet">
+  <div class="sheethead"><h2>Announcements</h2><button id="voxClose">Close</button></div>
+  <div class="sheetbody">
+    <label class="chk"><input type="checkbox" data-vx="vOn"> Speak announcements</label>
+    <span class="lbl">Lap calls</span>
+    <div class="seg" role="group" aria-label="Lap calls"><button data-vl="all">Every lap</button><button data-vl="key">Highlights only</button><button data-vl="off">Off</button></div>
+    <p class="small" style="margin:0">Highlights only: bests, records, position changes, last laps, finishes and penalties.</p>
+    <label class="chk"><input type="checkbox" data-vx="vTime"> Say the lap time</label>
+    <label class="chk"><input type="checkbox" data-vx="vPos"> Position changes</label>
+    <label class="chk"><input type="checkbox" data-vx="vOver"> Name who was overtaken ("Red overtakes Blue for 2nd")</label>
+    <label class="chk"><input type="checkbox" data-vx="vBest"> Fastest laps, personal bests and records</label>
+    <label class="chk"><input type="checkbox" data-vx="vLeft"> Laps to go and last lap</label>
+    <label class="chk"><input type="checkbox" data-vx="beep"> Beep on every lap</label>
+  </div>
+</dialog>
 <dialog id="bMenu" class="sheet">
   <div class="sheethead"><h2>Track settings</h2><button id="bMenuClose">Close</button></div>
   <div class="sheetbody">
@@ -651,7 +674,7 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.35};
-let cfg=Object.assign({cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+let cfg=Object.assign({qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{}); // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
@@ -680,22 +703,23 @@ function camStatus(){
   for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);
   $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
   $('#carsHelp').textContent=cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. Rename them or change their pad colour here. The square shows the colour the camera looks for (? = not seen yet).':'Teach each car its colour with Teach colours. The square shows the colour the camera looks for.'):'Each car gets a big pad on the race screen. Tap it when the car crosses the line.';
-  const MH={laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.'};
+  const MH={quali:'Qualifying: each car sets its fastest lap in the time given. The order of best laps becomes the starting grid for the next race.',laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.'};
   $('#modeHelp').textContent=MH[cfg.mode];
+  const G=cfg.grid&&cfg.grid.length&&(cfg.mode==='laps'||cfg.mode==='time');$('#gridRow').hidden=!G;if(G)$('#gridInfo').textContent='Starting grid from qualifying: '+cfg.grid.map((n,k)=>`${k+1}. ${n}`).join('  ');
 }
 function loadForm(){
   renderCars();
-  for(const k of ['laps','mins','minLap','rate'])$('#'+k).value=cfg[k];
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];
+  for(const k of ['laps','mins','minLap','rate','qMins','jumpPen'])$('#'+k).value=cfg[k];
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];$('#vOver').checked=cfg.vOver!==false;
   $('#trackName').value=cfg.track;
   setMode(cfg.mode);setSrc(cfg.src);renderTrackList();renderHist();renderRecs();renderDrivers();renderTrackPick();renderTrackStats();
 }
-function setMode(m){cfg.mode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';save();camStatus()}
+function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';save();camStatus()}
 function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));save();camStatus()}
 function readForm(){
-  for(const k of ['laps','mins','minLap','rate']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
+  for(const k of ['laps','mins','minLap','rate','qMins','jumpPen']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
   cfg.laps=Math.max(1,Math.round(cfg.laps));
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;cfg.vOver=$('#vOver').checked;
   cfg.voice=$('#voice').value;
   const tn=$('#trackName').value.trim();if(tn&&tn!==cfg.track){cfg.track=tn;renderRecs();renderHist();renderTrackPick();renderTrackStats()}
   save();camStatus();
@@ -977,7 +1001,7 @@ function addFoundCar(h,s,v,hex,t){
   toast('New car found: '+car.name);
   if(R&&!R.over){
     let i=R.cars.findIndex(c=>c.src===car);
-    if(i<0){i=R.cars.length;R.cars.push({i,src:car,name:car.name,color:car.color,key,laps:[],cross:[],done:false,start:(R.cfg.firstCross||R.cfg.mode==='free')?null:0})}
+    if(i<0){i=R.cars.length;R.cars.push({i,src:car,name:car.name,color:car.color,key,laps:[],cross:[],done:false,start:(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0})}
     else R.cars[i].key=key;
     renderPads();say('New car, '+car.name,false);lap(i,t,'cam');
   }else{say('New car found, '+car.name,false);if($('#cam').classList.contains('on'))renderChips()}
@@ -1041,6 +1065,7 @@ async function startRace(){
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
+  if(cfg.grid&&(cfg.mode==='laps'||cfg.mode==='time'))R.grid=[...cfg.grid];
   renderPads();show('race');keepAwake(true);updateBar();
   $('#raceBox').hidden=!useCam;
   $('#camBtn').hidden=!useCam;camView();
@@ -1048,7 +1073,7 @@ async function startRace(){
   if(cfg.countdown)countdown();else go();
 }
 function countdown(){
-  const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
+  R.cd=true;const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
   say('Drivers ready',true);
   for(let k=0;k<5;k++)cdTimers.push(setTimeout(()=>{L[k].className='r';beep(440,.15)},1200+k*800));
   const goAt=1200+4*800+700+Math.random()*1200;
@@ -1056,13 +1081,20 @@ function countdown(){
 }
 function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
-function go(){R.t0=now();lastHit=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||R.cfg.mode==='free')?null:0);clearInterval(tick);tick=setInterval(loop,100);loop()}
+function go(){R.cd=false;R.t0=now();lastHit=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop()}
 function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();updateMap();
   if(R.cfg.mode==='time'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.mins*60000){R.finishing=true;beep(660,.4);say('Time is up. Next time across the line is your last.',true);updateBar()}
+  if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
 }
-function standings(){return [...R.cars].sort((a,b)=>b.laps.length-a.laps.length||(a.cross.at(-1)??0)-(b.cross.at(-1)??0)||a.i-b.i)}
+const bestMode=m=>m==='free'||m==='quali';
+const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
+const gridPos=c=>{const g=R.grid?R.grid.indexOf(c.name):-1;return g<0?100+c.i:g};
+function standings(){if(bestMode(R.cfg.mode))return [...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)||gridPos(a)-gridPos(b));
+  return [...R.cars].sort((a,b)=>b.laps.length-a.laps.length||((a.cross.at(-1)??0)+(a.pen||0))-((b.cross.at(-1)??0)+(b.pen||0))||gridPos(a)-gridPos(b))}
 function lap(i,absT,via){
   if(RM){rmSend({lap:i});return}
+  if(R&&R.t0==null&&R.cd&&!R.over&&via!=='tap'&&+R.cfg.jumpPen>0&&(R.cfg.mode==='laps'||R.cfg.mode==='time')){const c=R.cars[i];
+    if(c&&!c.jumped){c.jumped=true;c.pen=(c.pen||0)+R.cfg.jumpPen*1000;say(`${c.driver||c.name}, jump start! ${R.cfg.jumpPen} second penalty.`,false);pushFeed(c.color,`${c.name} · jump start · +${R.cfg.jumpPen} s penalty`);showPop(c,null,'Jump start +'+R.cfg.jumpPen+'s');renderPads()}return}
   if(!R||R.t0==null||R.over||R.paused)return;
   const c=R.cars[i];if(!c||c.done)return;
   const t=elapsed(absT);if(t<0)return;
@@ -1085,24 +1117,26 @@ function lap(i,absT,via){
   const parts=[c.name];
   let fin=false;
   if(R.cfg.mode==='laps'&&(n>=R.cfg.laps||R.finishing))fin=true;
-  if(R.cfg.mode==='time'&&R.finishing)fin=true;
+  if((R.cfg.mode==='time'||R.cfg.mode==='quali')&&R.finishing)fin=true;
   if(fin){c.done=true;R.order.push(i);rec.fin=true;const place=R.order.length;
-    if(place===1){R.finishing=true;rec.setFinishing=true;parts.push('wins!');beep(1320,.6,.35)}
+    if(R.cfg.mode==='quali')parts.push('session over. Best '+sayTime(Math.min(...c.laps)));
+    else if(place===1){R.finishing=true;rec.setFinishing=true;parts.push((c.pen?'crosses the line first!':'wins!'));beep(1320,.6,.35)}
     else parts.push('finishes '+ord(place));
-    if(R.cfg.vTime)parts.push('Last lap '+sayTime(lt));
+    if(R.cfg.vTime&&R.cfg.mode!=='quali')parts.push('Last lap '+sayTime(lt));
     if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
   }else{
     parts.push('lap '+n);
     if(R.cfg.vTime)parts.push(sayTime(lt));
+    var base=parts.length;
     if(R.cfg.vBest&&trackRecord)parts.push('New track record!');
     else if(R.cfg.vBest&&fastest&&R.cars.length>1&&n>1)parts.push('Fastest lap!');
     else if(R.cfg.vBest&&pb)parts.push('Personal best');
-    if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(pos===1?'Takes the lead!':'Up to '+ord(pos));
+    if(R.cfg.vPos&&R.cars.length>1&&pos!==oldPos&&R.cfg.mode!=='free')parts.push(R.cfg.mode==='quali'?(pos===1?'Provisional pole!':'Provisional '+ord(pos)):(R.cfg.vOver!==false&&R.cars[before[pos-1]])?`overtakes ${R.cars[before[pos-1]].driver||R.cars[before[pos-1]].name}${pos===1?' for the lead!':' for '+ord(pos)}`:pos===1?'Takes the lead!':'Up to '+ord(pos));
     if(R.cfg.vLeft&&R.cfg.mode==='laps'){const left=R.cfg.laps-n;if(left===1)parts.push('Last lap!');else if(left<=3&&left>0&&pos===1)parts.push(left+' to go')}
   }
   c.tr=c.tr||trackRecord;
   pushFeed(c.color,parts.join(' · ').replace(/!/g,''));showPop(c,lt,fin?(R.order.length===1?'Winner':'Finished'):trackRecord?'Track record':fastest&&n>1?'Fastest lap':pb?'Personal best':'');
-  say(parts.join('. '),false);
+  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&parts.length>base))say(vl==='all'||fin?parts.join('. '):parts[0]+' '+parts.slice(base).join('. '),false);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
   buzz();flash(i);renderPads();updateBar();
   if(R.cars.every(c=>c.done))finish();
@@ -1128,7 +1162,9 @@ function renderPads(){
     const n=c.laps.length, last=c.laps.at(-1), best=n?Math.min(...c.laps):null, pos=st.indexOf(c)+1;
     const isFast=R.best&&R.best.i===c.i;
     let gap='';
-    if(c!==lead&&n&&R.cfg.mode!=='free'){const ld=lead.laps.length-n;gap=ld>0?`+${ld} lap${ld>1?'s':''}`:'+'+fmt((c.cross.at(-1))-(lead.cross[n-1]))}
+    if(c!==lead&&n&&!bestMode(R.cfg.mode)){const ld=lead.laps.length-n;gap=ld>0?`+${ld} lap${ld>1?'s':''}`:'+'+fmt((c.cross.at(-1)+(c.pen||0))-(lead.cross[n-1]+(lead.pen||0)))}
+    else if(c!==lead&&n&&R.cfg.mode==='quali'&&lead.laps.length)gap='+'+fmt(best-Math.min(...lead.laps));
+    if(c.pen)gap=(gap?gap+' ':'')+`(+${c.pen/1000}s pen)`;
     const waiting=c.start==null?(R.cam?'Waiting for first crossing':'Tap to start'):n?'':'Waiting for lap 1';
     return `<button class="pad${c.done?' done':''}" style="--c:${esc(c.color)};--fg:${fg(c.color)}" data-i="${c.i}" aria-label="${esc(c.name)} lap">
       <div class="top"><span class="nm">${esc(c.name)}${c.driver?`<small style="font-weight:600;opacity:.75"> · ${esc(c.driver)}</small>`:''}</span><span class="pos num">${R.cfg.mode==='free'?'':'P'+pos}</span></div>
@@ -1140,14 +1176,15 @@ function renderPads(){
 function renderBoard(){
   if(!R)return;const B=$('#board');
   if(!R.cars.length){B.innerHTML='<p style="font-size:24px;text-align:center;margin-top:10vh">Drive the cars over the line.<br><span class="small">Each car appears the first time it crosses.</span></p>';renderFeed();return}
-  const st=R.cfg.mode==='free'?[...R.cars].sort((a,b)=>(a.laps.length?Math.min(...a.laps):1e12)-(b.laps.length?Math.min(...b.laps):1e12)):standings(), lead=st[0];
-  B.innerHTML=`<div class="brow hd"><span>Pos</span><span></span><span>${R.cars.some(c=>c.driver)?'Driver':'Car'}</span><span class="v">Laps</span><span class="v">Last</span><span class="v">Best</span><span class="v">${R.cfg.mode==='free'?'Avg':'Gap'}</span></div>`+st.map((c,k)=>{
+  const st=standings(), lead=st[0];
+  B.innerHTML=`<div class="brow hd"><span>Pos</span><span></span><span>${R.cars.some(c=>c.driver)?'Driver':'Car'}</span><span class="v">Laps</span><span class="v">Last</span><span class="v">Best</span><span class="v">${R.cfg.mode==='free'?'Avg':R.cfg.mode==='quali'?'Gap to pole':'Gap'}</span></div>`+st.map((c,k)=>{
     const n=c.laps.length,best=n?Math.min(...c.laps):null,isF=R.best&&R.best.i===c.i;
     let gap='';if(R.cfg.mode==='free')gap=n?fmt(c.laps.reduce((a,b)=>a+b,0)/n):'';
-    else if(c===lead)gap=c.done?'Winner':'Leader';else if(n){const ld=lead.laps.length-n;gap=ld>0?`+${ld}L`:'+'+fmt(c.cross.at(-1)-lead.cross[n-1])}
+    else if(R.cfg.mode==='quali')gap=c===lead?(n?'Pole':''):n&&lead.laps.length?'+'+fmt(best-Math.min(...lead.laps)):'';
+    else if(c===lead)gap=c.done?'Winner':'Leader';else if(n){const ld=lead.laps.length-n;gap=ld>0?`+${ld}L`:'+'+fmt(c.cross.at(-1)+(c.pen||0)-lead.cross[n-1]-(lead.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span></button>`}).join('');
+    return `<button class="brow${c.done?' done':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${R.cfg.mode==='laps'?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span><span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span></button>`}).join('');
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -1185,7 +1222,7 @@ function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=pace
   return own||base||avgAll}
 function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
 function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carShape(col)}</svg>`}
-let popT;function showPop(c,lt,tag){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span><span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>${tag?`<small>${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
+let popT;function showPop(c,lt,tag){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small>${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
 /* ================= demo race ================= */
 function demoStop(){if(R&&R.demo&&!R.over){clearInterval(tick);R=null}}
 async function startDemo(){
@@ -1195,10 +1232,12 @@ async function startDemo(){
   const D=designs[cfg.track], L=D&&D.pts.length>2?trackLen(D):0;
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:false,demo:true,cars:base.map((c,i)=>({i,src:c,name:c.name||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   if(R.cfg.mode==='laps'&&R.cfg.laps>8)R.cfg.laps=8;R.cfg.firstCross=true;
+  if(cfg.grid&&(cfg.mode==='laps'||cfg.mode==='time'))R.grid=[...cfg.grid];
   const avg=L?L/330*1000:3000;R.sim=R.cars.map((c,i)=>({pace:(paceFor(R.track,c.name,c.driver)||avg*(.93+i*.035))*(.98+Math.random()*.04),from:0,next:0}));
   if(innerWidth>=900&&!cfg.tv)setTV(true);
   renderPads();show('race');updateBar();$('#raceBox').hidden=true;$('#camBtn').hidden=true;mapKey='';
   toast('Demo race: simulated cars, nothing is saved');
+  if(cfg.countdown&&+cfg.jumpPen>0&&(cfg.mode==='laps'||cfg.mode==='time')&&Math.random()<.5){const j=Math.floor(Math.random()*R.cars.length),me=R;setTimeout(()=>{if(R===me&&R.t0==null&&R.cd)lap(j,null,'demo')},4300)}
   if(cfg.countdown)countdown();else go();
 }
 function demoLap(s){return s.pace*(1+(Math.random()-.5)*.08)*(Math.random()<.06?1.45:1)}
@@ -1388,6 +1427,14 @@ function setTV(on,fromClick){
   if(R)renderPads();updateMap();setTimeout(fitVideo,60);
 }
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
+function voxUI(){const c=R?.cfg||cfg;$$('[data-vx]').forEach(x=>{const v=(RM?rmVox:c)[x.dataset.vx];x.checked=x.dataset.vx==='vOver'?v!==false:!!v});const vl=(RM?rmVox:c).vLaps||'all';$$('[data-vl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vl===vl))}
+let rmVox={};
+function setVox(k,v){if(RM){rmVox[k]=v;rmSend({set:{[k]:v}});voxUI();return}cfg[k]=v;if(R)R.cfg[k]=v;const el=$('#'+k);if(el&&el.type==='checkbox')el.checked=v;save();voxUI()}
+$('#voxBtn').onclick=()=>{if(RM)rmVox=Object.assign({vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,vLaps:'all'},rmCfg.vox||{},rmVox);voxUI();$('#voxDlg').showModal()};
+$('#voxClose').onclick=()=>$('#voxDlg').close();
+$('#voxDlg').addEventListener('click',e=>{if(e.target===$('#voxDlg'))$('#voxDlg').close()});
+$$('[data-vx]').forEach(x=>x.onchange=()=>setVox(x.dataset.vx,x.checked));
+$$('[data-vl]').forEach(b=>b.onclick=()=>setVox('vLaps',b.dataset.vl));
 function camView(){const off=cfg.camView===false;$('#raceBox').classList.toggle('camoff',off);$('#camBtn').setAttribute('aria-pressed',!off);$('#camBtn').textContent=off?'Cam off':'Cam';setTimeout(fitVideo,60)}
 $('#camBtn').onclick=()=>{cfg.camView=cfg.camView===false;save();camView()};
 $('#tv').onchange=e=>setTV(e.target.checked,true);
@@ -1397,14 +1444,15 @@ async function goLandscape(){
 }
 function updateBar(){
   if(!R)return;const e=elapsed();const m=R.cfg.mode;let main,sub;
-  if(m==='time'){const left=R.cfg.mins*60000-e;main=R.finishing?'Final lap':fmtClock(left);sub=R.finishing?'Time is up, finish your lap':'Time left'}
+  if(m==='quali'){const left=R.cfg.qMins*60000-e;main=R.finishing?'Chequered':fmtClock(left);sub=R.finishing?'Finish your lap':'Qualifying'}
+  else if(m==='time'){const left=R.cfg.mins*60000-e;main=R.finishing?'Final lap':fmtClock(left);sub=R.finishing?'Time is up, finish your lap':'Time left'}
   else{main=fmtClock(e);const ld=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;sub=m==='laps'?(R.finishing?'Chequered flag is out':`Leader on lap ${Math.min(ld+1,R.cfg.laps)} of ${R.cfg.laps}`):'Practice'}
   if(R.t0==null){main=fmtClock(0);sub='Get ready'}
   if(R.paused)sub='Paused';
   $('#clock').innerHTML=`${esc(main)}<span class="sub">${esc(sub)}</span>`;
   $('#tvTrack').innerHTML=esc(R.track||'')+(R.demo?'<span class="demo-tag">DEMO</span>':'');
   const ldr=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;
-  $('#tvMode').textContent=m==='laps'?`Lap ${Math.min(ldr+1,R.cfg.laps)} / ${R.cfg.laps}`:m==='time'?`${R.cfg.mins} minute race`:'Practice session';
+  $('#tvMode').textContent=m==='laps'?`Lap ${Math.min(ldr+1,R.cfg.laps)} / ${R.cfg.laps}`:m==='time'?`${R.cfg.mins} minute race`:m==='quali'?'Qualifying':'Practice session';
 }
 $('#pads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
 $('#pads').addEventListener('keydown',e=>{const p=e.target.closest('.pad');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
@@ -1425,15 +1473,15 @@ $('#end').onclick=()=>ask('End the race now and see the results?','End race').th
 function finish(){
   if(RM){rmSend({cmd:'end race'});return}
   if(!R||R.over)return;R.over=true;clearInterval(tick);stopCam();keepAwake(false);if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false}
-  const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
-  const st=R.cfg.mode==='free'?[...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)):[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
+  const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
+  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null})),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
   const w=R.cars[R.final[0]], fb=R.best&&R.cars[R.best.i];
   const msg=`Race over. ${w?.name} wins.`+(fb?` Fastest lap ${fb.name}, ${sayTime(R.best.t)}.`:'');
-  if(R.cfg.mode!=='free'&&w)setTimeout(()=>say(msg,true),900);
+  if(R.cfg.mode==='quali'&&w)setTimeout(()=>say(`Qualifying over. ${w.driver||w.name} takes pole with ${sayTime(Math.min(...w.laps))}.`,true),900);
+  else if(R.cfg.mode!=='free'&&w)setTimeout(()=>say(msg,true),900);
   R=null;
 }
 
@@ -1443,10 +1491,10 @@ function showResults(h){
   shown=h;const cs=h.cars, best=h.best;
   const total=c=>c.laps.reduce((a,b)=>a+b,0);
   const w=cs[h.final[0]];
-  $('#rTitle').textContent=(h.demo?'Demo: ':'')+(h.mode==='free'?'Practice results':(w?(w.driver||w.name)+' wins':'Results'));
-  $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
+  $('#rTitle').textContent=(h.demo?'Demo: ':'')+(h.mode==='free'?'Practice results':h.mode==='quali'?(w?(w.driver||w.name)+' on pole':'Qualifying'):(w?(w.driver||w.name)+' wins':'Results'));$('#gridRace').hidden=!(h.mode==='quali'&&h.grid&&!RM);
+  $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='quali'?'Qualifying '+(h.qMins||'')+' min':h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
   $('#podium').innerHTML=h.final.map((i,k)=>{const c=cs[i],b=c.laps.length?Math.min(...c.laps):null,avg=c.laps.length?total(c)/c.laps.length:null;
-    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${h.mode==='free'?fmt(b):fmt(total(c))}</div></div>`}).join('');
+    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${bestMode(h.mode)?fmt(b):fmt(total(c)+(c.pen||0))}${c.pen?`<div class="small">incl. +${c.pen/1000}s penalty</div>`:''}</div></div>`}).join('');
   const all=cs.flatMap(c=>c.laps), mx=Math.max(...all,1), mn=Math.min(...all,mx);
   $('#bars').innerHTML=cs.map(c=>{const b=Math.min(...c.laps);return `<div class="br" style="--c:${esc(c.color)}"><b title="${esc(c.name)}">${esc(c.name.slice(0,3))}</b><div>${c.laps.map(l=>`<span class="${l===b?'b':''}" style="height:${(15+85*(l-mn*.8)/(mx-mn*.8||1)).toFixed(0)}%" title="${fmt(l)}"></span>`).join('')||'<small class="small">No laps</small>'}</div></div>`}).join('');
   const maxN=Math.max(0,...cs.map(c=>c.laps.length));
@@ -1456,14 +1504,16 @@ function showResults(h){
 }
 function resultsText(h){const cs=h.cars;return [($('#rTitle').textContent),$('#rSub').textContent,'',...h.final.map((i,k)=>{const c=cs[i];return `${k+1}. ${c.name}: ${c.laps.length} laps, best ${fmt(Math.min(...c.laps))}, laps ${c.laps.map(fmt).join(', ')}`})].join('\n')}
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(resultsText(shown));toast('Results copied')}catch(e){toast('Copy was blocked')}};
-$('#again').onclick=startRace;
+$('#again').onclick=()=>shown?.demo?startDemo():startRace();
+$('#gridRace').onclick=()=>{if(!shown?.grid)return;cfg.grid=shown.grid;cfg.mode=cfg.lastRaceMode||'laps';save();loadForm();shown.demo?startDemo():startRace()};
+$('#gridClear').onclick=()=>{cfg.grid=null;save();camStatus()};
 $('#home').onclick=()=>{if(RM){show('remote');return}renderHist();renderRecs();renderTrackPick();renderTrackStats();show('setup')};
 
 /* ================= history, records, backup ================= */
 function renderHist(){
   const all=$('#histAll').checked, L=history.map((h,k)=>[h,k]).filter(([h])=>all||h.track===cfg.track);
   $('#histCard').hidden=!history.length;
-  $('#hist').innerHTML=(L.length?'':'<p class="small" style="margin:0">No races on this track yet.</p>')+L.map(([h,k])=>{const w=h.cars[h.final[0]];return `<button data-h="${k}"><span><b>${h.mode==='free'?'Practice':esc(w?.name||'?')+' won'}</b><br><span class="small">${new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}${h.track?' · '+esc(h.track):''}</span></span><span class="small">${h.cars.length} cars</span></button>`}).join('');
+  $('#hist').innerHTML=(L.length?'':'<p class="small" style="margin:0">No races on this track yet.</p>')+L.map(([h,k])=>{const w=h.cars[h.final[0]];return `<button data-h="${k}"><span><b>${h.mode==='free'?'Practice':h.mode==='quali'?'Qualifying · '+esc((w?.driver||w?.name)||'')+' pole':esc(w?.name||'?')+' won'}</b><br><span class="small">${new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}${h.track?' · '+esc(h.track):''}</span></span><span class="small">${h.cars.length} cars</span></button>`}).join('');
 }
 $('#histAll').onchange=renderHist;
 function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...history.map(h=>h.track).filter(Boolean)])]}
@@ -1474,7 +1524,7 @@ function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter
   $('#statTitle').textContent='Stats: '+t;
   const kv=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
   $('#tStats').innerHTML=kv(S.races,'Races')+kv(S.laps,'Laps timed')+kv(S.best?fmt(S.best.t):'–','Lap record'+(S.best?' · '+esc(S.best.driver||S.best.name):''))+kv(S.avg?fmt(S.avg):'–','Average lap')+kv(S.len&&S.best?kmh(S.len,S.best.t).toFixed(1):'–','Top km/h')+kv(S.last?new Date(S.last).toLocaleDateString():'–','Last raced');
-  const W={};for(const h of H)h.cars.forEach((c,k)=>{const id=c.driver?c.driver+' · '+c.name:c.name,w=W[id]||(W[id]={id,color:c.color,races:0,wins:0,laps:[]});w.races++;if(h.mode!=='free'&&h.final[0]===k)w.wins++;w.laps.push(...c.laps)});
+  const W={};for(const h of H)h.cars.forEach((c,k)=>{const id=c.driver?c.driver+' · '+c.name:c.name,w=W[id]||(W[id]={id,color:c.color,races:0,wins:0,laps:[]});w.races++;if(h.mode!=='free'&&h.mode!=='quali'&&h.final[0]===k)w.wins++;w.laps.push(...c.laps)});
   const rows=Object.values(W).sort((a,b)=>Math.min(...a.laps,1e12)-Math.min(...b.laps,1e12));
   $('#tWho').innerHTML=rows.length?`<table class="ttable"><thead><tr><th>Driver · car</th><th>Races</th><th>Wins</th><th>Laps</th><th>Best</th><th>Avg</th></tr></thead><tbody>${rows.map(w=>`<tr><td><i style="--c:${esc(w.color)}"></i>${esc(w.id)}</td><td>${w.races}</td><td>${w.wins}</td><td>${w.laps.length}</td><td>${w.laps.length?fmt(Math.min(...w.laps)):'–'}</td><td>${w.laps.length?fmt(w.laps.reduce((a,b)=>a+b,0)/w.laps.length):'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="small" style="margin:0">Race on this track to see stats per driver and car here.</p>';
 }
@@ -1562,6 +1612,7 @@ function runCmd(t){
     if(n&&has('lap','laps')){cfg.laps=Math.max(1,Math.round(n));cfg.mode='laps';$('#laps').value=cfg.laps;setMode('laps');reply(`${cfg.laps} lap race`);return true}
     if(n&&has('minute','minutes')){cfg.mins=n;cfg.mode='time';$('#mins').value=n;setMode('time');reply(`${n} minute race`);return true}
     if(has('practice','practise','training')){setMode('free');reply('Practice');startRace();return true}
+    if(has('qualifying','qualify','quali')){setMode('quali');reply('Qualifying');startRace();return true}
     if(has('timed race','timed')){setMode('time');reply('Timed race');startRace();return true}
     if(has('start race','start','go','race again','again','new race','race')){startRace();return true}
     if(has('setup','set up','home','menu','back')){$('#home').click();show('setup');return true}
@@ -1578,9 +1629,9 @@ function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
 function snapshot(){
-  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn},track:cfg.track};
-  if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins},
-    pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
+  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false}},track:cfg.track};
+  if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins},grid:R.grid||null,
+    pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
   return base}
 function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop open this app, then More → Laptop or tablet as display, and type the code.'):''}
 $('#lkHost').onclick=async()=>{
@@ -1597,7 +1648,7 @@ $('#lkHost').onclick=async()=>{
 };
 function onRemoteMsg(m){
   if(!m||typeof m!=='object')return;
-  if(m.set){for(const k of ['mode','laps','mins','vOn'])if(k in m.set)cfg[k]=m.set[k];save();loadForm()}
+  if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
   if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
     if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
@@ -1642,7 +1693,7 @@ function onPhoneMsg(m){
   if($('#remote').classList.contains('on'))rmLobby();
   if(m.race){
     const r=m.race, t0=now()-r.e;
-    R={cfg:r.cfg,track:r.track,design:r.design,cam:false,pace:r.pace||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
+    R={cfg:r.cfg,track:r.track,design:r.design,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
     $('#pause').textContent=r.paused?'Resume':'Pause';
