@@ -583,7 +583,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button data-tool="test" aria-pressed="false">4 Tune</button>
     </div>
     <div data-pane="line">
+      <div class="msg" id="lineStat">Drive a car over the line.</div>
       <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
+      <button id="repBtn" class="quiet" style="width:100%;min-height:36px">Save a test report (send it to get help)</button>
     </div>
     <div data-pane="cars" hidden>
       <div class="msg" id="carMsg">Put one car under the camera and tap it.</div>
@@ -604,6 +606,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
+      <label class="chk"><input type="checkbox" id="lowLight"> Low light (indoor lamps, evening): 30 fps for a brighter, calmer picture</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
       <div class="btns"><button id="resetBg">Reset background</button><button id="resetTune">Default settings</button></div>
       <div class="log" id="log"></div>
@@ -959,7 +962,8 @@ async function startCam(){
   if(!navigator.mediaDevices?.getUserMedia){toast('This browser cannot use the camera here. Open the app from its https link.');return false}
   /* try the best settings first, then simpler ones: laptop webcams (Edge, Windows) often refuse 1080p / 60 fps */
   const dev=cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}};
-  const tries=[{...dev,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:60}},{...dev,width:{ideal:1280},height:{ideal:720}},dev,{facingMode:{ideal:'environment'}},true];
+  const fr=cfg.lowLight?30:60;
+  const tries=[{...dev,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:fr}},{...dev,width:{ideal:1280},height:{ideal:720}},dev,{facingMode:{ideal:'environment'}},true];
   let err=null;
   for(const v of tries){try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break}catch(e){err=e;if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))break}}
   if(!stream){const n=err&&err.name||'';
@@ -969,6 +973,10 @@ async function startCam(){
       'Camera not available: '+(err&&(err.message||err.name)||'unknown error'),8000);
     return false}
   if(cfg.camId&&stream.getVideoTracks()[0]?.getSettings().deviceId!==cfg.camId)cfg.camId='';
+  /* first time: use the phone's main back camera (camera2 0 on Android), not the ultra-wide or zoom */
+  if(!cfg.camId&&!cfg.camPicked){cfg.camPicked=true;save();try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput'&&/back|rear|environment/i.test(d.label));
+    const idx=d=>{const m=/camera2? ?(\d+)/i.exec(d.label);return m?+m[1]:99},best=ds.sort((a,b)=>idx(a)-idx(b))[0],cur=stream.getVideoTracks()[0]?.getSettings().deviceId;
+    if(best&&best.deviceId&&best.deviceId!==cur&&idx(best)<99){stream.getTracks().forEach(t=>t.stop());stream=null;cfg.camId=best.deviceId;save();return startCam()}}catch(e){}}
   video.srcObject=stream;
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
@@ -979,6 +987,11 @@ async function startCam(){
 function setupExpo(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);$('#expoRow2').hidden=false;applyExpo()}
 function applyExpo(){const tr=stream?.getVideoTracks()[0];if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
+$('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
+  const tr=stream?.getVideoTracks()[0];const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),noise:Math.round(noiseLvl),
+    settings:tr?.getSettings?.()||null,tune:{tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
+$('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
 $('#expo2').oninput=e=>{$('#expo').value=e.target.value;$('#expo').oninput({target:e.target})};
 $('#expo').oninput=e=>{cfg.expo=+e.target.value;$('#expoV').textContent=$('#expoV2').textContent=cfg.expo.toFixed(1);$('#expo2').value=cfg.expo;applyExpo();bg=null;save()};
 function stopCam(){if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null}
@@ -1028,7 +1041,7 @@ function frame(t){
   const img=pctx.getImageData(x0,y0,bw,bh).data;
   const cars=(R&&!R.over?R.cars:cfg.cars), keys=cars.map(c=>c.key);
   const n=keys.length, cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
-  const init=bgFrames<8, tol=cfg.tol, mot=cfg.motion, dbg=cfg.dbg&&$('#cam').classList.contains('on');
+  const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null;
@@ -1040,6 +1053,7 @@ function frame(t){
       const i=(y*bw+x)*4, r=img[i],g=img[i+1],b=img[i+2], bi=(py*W+px)*3;
       if(init){const k=bgFrames?1/(bgFrames+1):1;bg[bi]+=(r-bg[bi])*k;bg[bi+1]+=(g-bg[bi+1])*k;bg[bi+2]+=(b-bg[bi+2])*k;continue}
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
+      nh[Math.min(63,diff>>3)]++;nn++;
       const fgPx=diff>mot, a=fgPx?.004:.04;
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
@@ -1054,7 +1068,7 @@ function frame(t){
       if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py}
       else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h])
     }}
-  if(init){bgFrames++}
+  if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
   if(auto)autoStep(auto);
   if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
@@ -1067,10 +1081,11 @@ function frame(t){
   drawOv();
 }
 /* crossing detection: centroid moves from negative to positive side of the line */
+let noiseLvl=0;
 const GAP=260, EXTRA=180;
 const DBG=[];
 function track(c,d,t){
-  const T=trk[c];if(T.last&&t<=T.last.t)return;if(DBG.length<400)DBG.push([c,+d.toFixed(2),Math.round(t)]);
+  const T=trk[c];if(T.last&&t<=T.last.t)return;DBG.push([c,+d.toFixed(2),Math.round(t)]);if(DBG.length>800)DBG.splice(0,400);
   if(T.last&&t-T.last.t<GAP){
     const p=T.last;
     // only a crossing in the arrow's direction counts, timed where the car's centre crosses the line
@@ -1090,10 +1105,11 @@ function endTrack(c,t){
   trk[c]={};
 }
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
-function wrongWay(c){if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 2 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+const lineEv={};
+function wrongWay(c){lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 2 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 function emit(c,t){
   if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
-  lastHit[c]=t;
+  lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
   if(R&&!R.over){lap(c,t,'cam')}
   else{const car=cfg.cars[c];if(!car)return;beep(990);const prev=car._lt;car._lt=t;vflash(car,'✓ '+car.name+' crossed'+(prev&&t-prev<120000?' · '+fmt(t-prev):''));
     const li=document.createElement('div');li.innerHTML=`<b style="color:${esc(car.color)}">${esc(car.name)}</b> crossed${prev&&t-prev<120000?' · lap '+fmt(t-prev):''}`;$('#log').prepend(li);
@@ -1101,7 +1117,11 @@ function emit(c,t){
 }
 
 /* overlay */
-function drawOv(){
+let lsT=0;function lineStatus(){if(now()-lsT<300||tool!=='line'||!$('#cam').classList.contains('on'))return;lsT=now();
+  const inZone=new Set(blobs.map(b=>b.c)),cars=cfg.cars.map((c,i)=>[c,i]).filter(([c])=>c.key);
+  const txt=!cars.length?'No cars learned yet: go to 1 Cars first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
+  const st=$('#lineStat');if(st.textContent!==txt)st.textContent=txt;st.className='msg'+(/✗/.test(txt)?' warn':/✓/.test(txt)?' ok':'')}
+function drawOv(){lineStatus();
   const w=ov.width,h=ov.height;if(!w)return;const d=devicePixelRatio||1;
   octx.clearRect(0,0,w,h);
   const L=line(), A=[L.ax*w,L.ay*h], B=[L.bx*w,L.by*h];
@@ -1141,7 +1161,7 @@ function drawOv(){
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;if(t==='grid')syncSlot();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+function setTool(t){tool=t;syncLow();if(t==='grid')syncSlot();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function hint(){
   const H={line:'Drag the white dots so the line crosses the track. Drive a car over it to test.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car in the picture to add it.',test:'Fine tuning. Coloured pixels = what matched.'};
@@ -1160,6 +1180,7 @@ $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
+function syncLow(){$('#lowLight').checked=!!cfg.lowLight}
 function syncSlot(){const L=line();$('#slotR').value=L.slotR||.07;$('#slotRV').textContent=Math.round((L.slotR||.07)*100)+'%'}
 $('#slotR').oninput=e=>{line().slotR=+e.target.value;syncSlot();save()};
 $('#slotUndo').onclick=()=>{const L=line();if(L.slots&&L.slots.length){L.slots.pop();save()}};
@@ -2154,7 +2175,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.38';
+const APP_VERSION='2.39';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
