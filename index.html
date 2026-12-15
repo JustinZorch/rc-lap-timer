@@ -1036,6 +1036,7 @@ async function startRace(){
   const raceCars=useCam?cfg.cars.filter(c=>c.key):cfg.cars;
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
+  R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
   renderPads();show('race');keepAwake(true);updateBar();
   $('#raceBox').hidden=!useCam;
   $('#camBtn').hidden=!useCam;camView();
@@ -1152,20 +1153,30 @@ function updateMap(){
   const D=R.design||designFor(R.track), svg=$('#map'), k=R.track+JSON.stringify(D).length;
   if(mapKey!==k){drawTrack(svg,D,{});mapKey=k}
   const ctr=svg.querySelector('.ctr'), L=ctr.getTotalLength();
-  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:4000, r=Math.max(6,D.width*.42);
+  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:(L?L/330*1000:4000), r=Math.max(6,D.width*.42);
   $("#mapT").textContent=R.track+(L?` · ${(L/100).toFixed(2)} m`:"");
   $('#mapB').innerHTML=R.best?`Fastest lap <b>${esc(R.cars[R.best.i]?.driver||R.cars[R.best.i]?.name||'')} ${fmt(R.best.t)}</b>`:'';
   const st=standings();
   svg.querySelector('.dots').innerHTML=R.cars.map((c,k)=>{
     let f=0;if(c.start!=null&&!c.done){const last=c.cross.at(-1)??c.start;
       if(R.demo&&R.sim?.[c.i]){const s=R.sim[c.i];f=Math.min(.995,Math.max(0,(e-s.from)/(s.next-s.from)))}
-      else{const recent=c.laps.slice(-3), exp=recent.length?recent.reduce((a,b)=>a+b,0)/recent.length:avgAll;f=Math.min(.97,Math.max(0,(e-last)/exp))}}
+      else{f=Math.min(.97,Math.max(0,(e-last)/expLap(c,avgAll)))}}
     const pos=((D.sf+D.dir*f)%1+1)%1, pt=ctr.getPointAtLength(pos*L), p2=ctr.getPointAtLength(((pos+.004*D.dir)%1+1)%1*L);
     let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const ang=Math.atan2(uy,ux)*180/Math.PI, off=(k-(R.cars.length-1)/2)*D.width*.22, x=pt.x-uy*off, y=pt.y+ux*off, P=st.indexOf(c)+1;
     const body=c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name)[0]||'')}</text>`
       :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`;
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${c.start==null&&!R.demo||c.done?.5:1}">${body}</g>`}).join('');
 }
+/* expected lap for map positions: this car's (driver's) usual pace on this track, blended with its laps in this race */
+function cleanAvg(L){if(!L.length)return null;const m=[...L].sort((a,b)=>a-b)[L.length>>1],k=L.filter(x=>x<m*1.5);return k.reduce((a,b)=>a+b,0)/k.length}
+function paceFor(track,name,driver){const H=history.filter(h=>h.track===track&&!h.demo);
+  const mine=cleanAvg(H.flatMap(h=>h.cars.filter(c=>c.name===name&&(!driver||!c.driver||c.driver===driver)).flatMap(c=>c.laps)));
+  const all=cleanAvg(H.flatMap(h=>h.cars.flatMap(c=>c.laps)));const rec=Object.values(records[track]||{}).reduce((m,r)=>Math.min(m,r.t),Infinity);
+  return mine||all||(isFinite(rec)?rec*1.12:null)}
+function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=paceFor(R.track,c.name,c.driver);const base=R.pace[c.i];
+  const L=c.laps.filter(x=>!base||x<base*1.5).slice(-4);const own=L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
+  if(own&&base){const w=Math.min(.8,L.length*.25);return own*w+base*(1-w)}
+  return own||base||avgAll}
 function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
 function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carShape(col)}</svg>`}
 let popT;function showPop(c,lt,tag){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span><span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>${tag?`<small>${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
@@ -1178,7 +1189,7 @@ async function startDemo(){
   const D=designs[cfg.track], L=D&&D.pts.length>2?trackLen(D):0;
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:false,demo:true,cars:base.map((c,i)=>({i,src:c,name:c.name||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   if(R.cfg.mode==='laps'&&R.cfg.laps>8)R.cfg.laps=8;R.cfg.firstCross=true;
-  const avg=L?L/330*1000:3000;R.sim=R.cars.map((c,i)=>({pace:avg*(.93+i*.035+Math.random()*.04),from:0,next:0}));
+  const avg=L?L/330*1000:3000;R.sim=R.cars.map((c,i)=>({pace:(paceFor(R.track,c.name,c.driver)||avg*(.93+i*.035))*(.98+Math.random()*.04),from:0,next:0}));
   if(innerWidth>=900&&!cfg.tv)setTV(true);
   renderPads();show('race');updateBar();$('#raceBox').hidden=true;$('#camBtn').hidden=true;mapKey='';
   toast('Demo race: simulated cars, nothing is saved');
@@ -1563,7 +1574,7 @@ function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.op
 function snapshot(){
   const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins},
-    cars:R.cars.map(c=>({i:c.i,name:c.name,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
+    pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr}))}});
   return base}
 function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop open this app, then More → Laptop or tablet as display, and type the code.'):''}
 $('#lkHost').onclick=async()=>{
@@ -1625,7 +1636,7 @@ function onPhoneMsg(m){
   if($('#remote').classList.contains('on'))rmLobby();
   if(m.race){
     const r=m.race, t0=now()-r.e;
-    R={cfg:r.cfg,track:r.track,design:r.design,cam:false,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
+    R={cfg:r.cfg,track:r.track,design:r.design,cam:false,pace:r.pace||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
     $('#pause').textContent=r.paused?'Resume':'Pause';
