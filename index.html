@@ -261,6 +261,15 @@ body.remote #raceBox{display:none!important}
 /* countdown */
 #cd{position:fixed;inset:0;background:rgba(10,10,12,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:9}
 #cd.on{display:flex}
+dialog.helpdlg{width:min(96vw,1100px);max-width:none;max-height:92dvh;margin:auto;overflow:auto;background:#121317;color:#f2f1ee;border:1px solid #2a2d35;border-radius:18px;padding:clamp(14px,2.5vw,32px)}
+.helpdlg .hh{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:3px solid #e8202a;padding-bottom:10px;margin-bottom:14px}
+.helpdlg h2{font-family:"Saira Condensed";font-weight:800;font-size:clamp(24px,3.4vw,44px);text-transform:uppercase}
+.helpdlg .hh button{background:#2a2d35;border-color:#3a3d46;color:#fff}
+.helpdlg .hg{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:clamp(10px,1.6vw,22px)}
+.helpdlg section{background:#1a1c22;border-radius:12px;padding:12px 16px}
+.helpdlg h3{color:#f5b800;text-transform:uppercase;letter-spacing:.1em;font-size:clamp(13px,1.2vw,17px);margin:0 0 6px}
+.helpdlg ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:clamp(15px,1.4vw,21px);font-weight:600}
+.helpdlg small{font-weight:400;color:#9a9ca5;font-size:.7em}
 @media(max-width:520px){#race .bar{gap:5px;padding:8px 6px}#race .bar button{padding:0 8px;font-size:14px}#race .bar .clock{font-size:30px;min-width:0}}
 .intro{color:#f2f1ee;width:min(92vw,900px);display:grid;gap:clamp(8px,1.6vh,18px);animation:inUp .5s}
 @keyframes inUp{from{opacity:0;transform:translateY(20px)}}
@@ -315,6 +324,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <header class="top">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#e8202a" stroke-width="2.6"/><path d="M12 13V8.5M12 13l3 2" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="2.5" fill="#e8202a"/></svg>
     <b class="brand">RC lap timer</b>
+    <button class="chip trk" id="helpBtn" aria-label="Voice commands and shortcuts" style="max-width:none">?</button>
     <button class="chip trk" id="trackChip" aria-label="Choose track"></button>
   </header>
   <div class="flag thin"></div>
@@ -463,7 +473,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <li><b>"Undo"</b> removes the last lap, <b>"Lap red"</b> adds a lap for Red</li>
           <li><b>"Who's leading?"</b>, <b>"Best lap"</b>, <b>"Time left"</b>, <b>"How many laps?"</b></li>
           <li><b>"Five laps"</b> or <b>"Set laps to 12"</b>, <b>"Three minutes"</b></li>
-          <li><b>"TV mode"</b>, <b>"Normal mode"</b>, <b>"Quiet"</b> / <b>"Talk"</b>, <b>"Setup"</b>, <b>"Help"</b></li>
+          <li><b>"TV mode"</b>, <b>"Normal mode"</b>, <b>"Quiet"</b> / <b>"Talk"</b>, <b>"Setup"</b></li>
+          <li><b>"Help"</b> shows every command on screen. <b>"Close"</b> hides it.</li>
         </ul>
       </details>
         <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
@@ -637,6 +648,23 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
 </section>
 
+<dialog id="helpDlg" class="helpdlg">
+  <div class="hh"><h2>Voice commands: just say</h2><button id="helpClose">Close</button></div>
+  <div class="hg">
+    <section><h3>Start</h3><ul>
+      <li>"Start race"</li><li>"Practice"</li><li>"Qualifying"</li><li>"Timed race"</li><li>"Race again"</li><li>"Skip" <small>skip the intro</small></li></ul></section>
+    <section><h3>During the race</h3><ul>
+      <li>"Pause" / "Resume"</li><li>"Undo" <small>removes the last lap</small></li><li>"Lap red" <small>adds a lap for Red</small></li><li>"End race"</li></ul></section>
+    <section><h3>Ask</h3><ul>
+      <li>"Who's leading?"</li><li>"Best lap"</li><li>"Time left"</li><li>"How many laps?"</li></ul></section>
+    <section><h3>Settings</h3><ul>
+      <li>"Five laps" / "Three minutes"</li><li>"Every lap" / "Highlights only" / "Lap calls off"</li><li>"Quiet" / "Talk"</li><li>"Crowd off" / "Crowd on"</li></ul></section>
+    <section><h3>Screen</h3><ul>
+      <li>"TV mode" / "Normal mode"</li><li>"Setup" <small>back to home</small></li><li>"Help" / "Close"</li></ul></section>
+    <section><h3>Keyboard or remote</h3><ul>
+      <li>Space: start / pause</li><li>U: undo · E: end</li><li>T: TV layout · H: help</li><li>1–6: lap for that car</li></ul></section>
+  </div>
+</dialog>
 <dialog id="voxDlg" class="sheet">
   <div class="sheethead"><h2>Announcements</h2><button id="voxClose">Close</button></div>
   <div class="sheetbody">
@@ -1527,6 +1555,9 @@ let rmVox={};
 function setVox(k,v){if(k==='crowd'){cfg.crowd=v;save();voxUI();return}if(RM){rmVox[k]=v;rmSend({set:{[k]:v}});voxUI();return}cfg[k]=v;if(R)R.cfg[k]=v;const el=$('#'+k);if(el&&el.type==='checkbox')el.checked=v;save();voxUI()}
 $('#voxBtn').onclick=()=>{if(RM)rmVox=Object.assign({vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,vLaps:'all'},rmCfg.vox||{},rmVox);voxUI();$('#voxDlg').showModal()};
 $('#voxClose').onclick=()=>$('#voxDlg').close();
+let helpT;function showHelp(){const d=$('#helpDlg');if(!d.open)d.showModal();clearTimeout(helpT);helpT=setTimeout(()=>d.open&&d.close(),45000)}
+$('#helpBtn').onclick=showHelp;$('#helpClose').onclick=()=>$('#helpDlg').close();
+$('#helpDlg').addEventListener('click',e=>{if(e.target===$('#helpDlg'))$('#helpDlg').close()});
 $('#voxDlg').addEventListener('click',e=>{if(e.target===$('#voxDlg'))$('#voxDlg').close()});
 $$('[data-vx]').forEach(x=>x.onchange=()=>setVox(x.dataset.vx,x.checked));
 $$('[data-vl]').forEach(b=>b.onclick=()=>setVox('vLaps',b.dataset.vl));
@@ -1557,6 +1588,7 @@ document.addEventListener('keydown',e=>{
   if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#dlg').open)return;
   const k=e.key.toLowerCase(), inRace=$('#race').classList.contains('on')&&R&&!R.over;
   if(k==='t'){setTV(!cfg.tv);return}
+  if(k==='h'||k==='?'){$('#helpDlg').open?$('#helpDlg').close():showHelp();return}
   if(inRace){const n=parseInt(k);if(n>=1&&n<=R.cars.length)lap(n-1,null,'tap');
     else if(k==='z'||k==='u'||k==='backspace')undo();
     else if(k===' '||k==='p'||k==='mediaplaypause'){e.preventDefault();$('#pause').click()}
@@ -1685,7 +1717,14 @@ function handleCmd(alts){
 function runCmd(t){
   const has=(...w)=>w.some(x=>t.includes(' '+x+' '));
   const racing=R&&!R.over&&$('#race').classList.contains('on');
-  if(has('help','what can i say','commands')){reply('Say: start race, pause, resume, undo, end race, who is leading, best lap, time left, or a number of laps.');return true}
+  if(has('help','what can i say','commands','options')){showHelp();reply('Here are the commands');return true}
+  if(has('close','close help','got it','okay thanks','hide')&&$('#helpDlg').open){$('#helpDlg').close();return true}
+  if(has('skip','skip intro')&&!$('#introSkip').hidden){$('#introSkip').click();return true}
+  if(has('every lap','all laps')){setVox('vLaps','all');reply('Every lap');return true}
+  if(has('highlights','highlights only','only highlights')){setVox('vLaps','key');reply('Highlights only');return true}
+  if(has('lap calls off','no lap calls')){setVox('vLaps','off');reply('Lap calls off');return true}
+  if(has('crowd off','no crowd')){cfg.crowd=false;save();reply('Crowd off');return true}
+  if(has('crowd on','crowd')){cfg.crowd=true;save();reply('Crowd on');crowd('small');return true}
   if(racing){
     if(has('resume','continue','unpause')){if(R.paused)$('#pause').click();return true}
     if(has('pause','hold','wait')){if(!R.paused)$('#pause').click();return true}
