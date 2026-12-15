@@ -460,7 +460,7 @@ function track(c,d,t){
     if(!T.done&&p.d<0&&d>=0&&T.minD<-.15){emit(c,p.t+(-p.d)/(d-p.d)*(t-p.t));T.done=true}
     else if(!T.done&&p.d>=0&&d<0){T.done=true} // wrong way
     else if(!T.done&&T.n===1&&p.d>0&&d>p.d){ // first seen already past the line: extrapolate back
-      const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA)emit(c,tc);T.done=true}
+      const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA&&v>.008)emit(c,tc);T.done=true}
     T.prev=p;T.n++;T.minD=Math.min(T.minD,d);
   }else{T.n=1;T.done=false;T.prev=null;T.minD=d}
   T.last={d,t};
@@ -468,7 +468,7 @@ function track(c,d,t){
 function endTrack(c,t){
   const T=trk[c];if(!T||!T.last||t-T.last.t<GAP)return;
   if(!T.done&&T.prev&&T.last.d<0&&T.last.d>T.prev.d){ // vanished just before the line: extrapolate forward
-    const v=(T.last.d-T.prev.d)/(T.last.t-T.prev.t), tc=T.last.t+(-T.last.d)/v;if(tc-T.last.t<EXTRA)emit(c,tc)}
+    const v=(T.last.d-T.prev.d)/(T.last.t-T.prev.t), tc=T.last.t+(-T.last.d)/v;if(tc-T.last.t<EXTRA&&v>.008&&T.minD<-.15)emit(c,tc)}
   else if(!T.done&&T.n===1&&Math.abs(T.last.d)<.6)emit(c,T.last.t); // very fast car seen in one frame only
   trk[c]={};
 }
