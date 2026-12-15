@@ -98,6 +98,9 @@ body.tv .feed{grid-area:feed}
 .bstats{position:absolute;left:8px;top:8px;background:#000b;border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none}
 .bhint{position:absolute;left:8px;right:8px;bottom:6px;margin:0;background:#000b;border-radius:8px;padding:6px 10px;font-size:13px;color:#d6d8de;pointer-events:none;transition:opacity .4s}
 .bhint.fade{opacity:0}
+.bpos{position:absolute;right:8px;top:8px;background:#000b;border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none;font-variant-numeric:tabular-nums;color:#f5b800}
+.bpos:empty{display:none}
+@media(max-width:600px){.bpos{right:auto;left:8px;top:40px}}
 .bopts{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#17191f;border-top:1px solid #2a2d35}
 .bopts .chip,#builder .chip{min-height:36px;padding:0 10px;background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;border-radius:18px;font-size:14px}
 .bopts .chip[aria-pressed=true]{background:#f2f1ee;color:#121317}
@@ -145,9 +148,14 @@ button.quiet{background:none;border-color:transparent;color:var(--mute)}
 .rmwrap{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1000px;align-items:start}
 body.remote #raceBox{display:none!important}
 @media (min-width:1000px){
-  #setup .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));overflow-y:auto;scroll-snap-type:none;align-items:start;padding:8px 8px 0}
-  #setup .pane{overflow:visible;padding:8px}
-  #setup .tabbar{display:none}
+  #setup .top,#setup .flag{order:-2}
+  #setup .tabbar{order:-1;grid-template-columns:repeat(4,auto);justify-content:center;gap:6px;background:#121317;border-top:0;border-bottom:1px solid #2a2d35;padding:6px 12px}
+  #setup .tabbar button{grid-auto-flow:column;align-items:center;gap:8px;min-height:44px;padding:0 22px;font-size:15px;font-weight:600;color:#9a9ca5;border-radius:10px}
+  #setup .tabbar button:hover{color:#f2f1ee}
+  #setup .tabbar button[aria-current=page]{color:#f5b800;background:#2a2d35}
+  #setup .pane{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));align-content:start;align-items:start;gap:14px;padding:20px max(24px,calc((100% - 1200px)/2))}
+  #setup .pane>*{max-width:none;margin:0}
+  #setup .pane>.startbar,#setup .pane>.small{grid-column:1/-1}
   .startbar{position:static;background:none}
   .wrap{max-width:1100px}
   #builder .wrap{grid-template-columns:minmax(0,1fr)}
@@ -489,7 +497,21 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="bstage">
     <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
     <div class="bstats" id="bStats"></div>
+    <div class="bpos" id="bPos"></div>
     <p class="bhint" id="bHint"></p>
+  </div>
+  <div class="bopts" id="drawTools">
+    <button id="bLoop2" class="chip">Close loop</button>
+    <button id="bReset" class="chip">Reset track</button>
+    <span class="small" id="drawInfo"></span>
+  </div>
+  <div class="bopts" id="ptTools" hidden>
+    <span class="lbl" style="margin:0" id="ptLbl">Point</span>
+    <span class="small">x</span><input id="ptX" type="number" step="1" inputmode="decimal" aria-label="Point x in cm" class="mini">
+    <span class="small">y</span><input id="ptY" type="number" step="1" inputmode="decimal" aria-label="Point y in cm" class="mini"><span class="small">cm</span>
+    <button id="ptCorner" class="chip">Sharp corner</button>
+    <button id="ptDel" class="chip">Delete point</button>
+    <button id="ptDone" class="chip">Done</button>
   </div>
   <div class="bopts" id="wTools" hidden>
     <span class="lbl" style="margin:0">Width</span>
@@ -507,7 +529,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   </div>
   <div class="btools" role="toolbar" aria-label="Builder tools">
     <button data-btool="draw" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
-    <button data-btool="move" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+    <button data-btool="move" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Select</button>
     <button data-btool="corner" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5h14"/></svg>Corner</button>
     <button data-btool="width" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M20 6v12M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3"/></svg>Width</button>
     <button data-btool="bar" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M8 9v6M13 9v6M18 9v6"/></svg>Barrier</button>
@@ -530,7 +552,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <span class="lbl">Start from a shape</span>
     <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
     <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="2"></textarea></label>
-    <div class="btns"><button id="bNew">New track</button><button id="bClear">Clear drawing</button></div>
+    <div class="btns"><button id="bNew">New track</button><button id="bClear">Reset track</button></div>
     <span class="lbl">Saved tracks</span>
     <div class="list" id="bList"></div>
   </div>
@@ -1131,7 +1153,21 @@ function drawTrack(svg,D,o){
 }
 function trackLen(D){if(!D||D.pts.length<2)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts,isClosed(D)));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let btool='draw', bdrag=-1, barSel=-1, barDrag=null;
+let btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
+const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
+function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
+const cm=v=>Math.round(v*10)/10;
+function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remove();const r=Math.max(3,D.width*.22),sw=Math.max(.8,2*bScale());let g='';
+  if(ptSel>=0&&D.pts[ptSel]){const p=D.pts[ptSel];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.9}" fill="none" stroke="#f5b800" stroke-width="${sw*1.5}"/>`}
+  let txt=ptSel>=0&&D.pts[ptSel]?`Point ${ptSel+1} · ${cm(D.pts[ptSel][0])}, ${cm(D.pts[ptSel][1])} cm`:'';
+  if(bcur&&['draw','move'].includes(btool)){const [x,y,h]=bcur;
+    if(h>=0){const p=D.pts[h];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*2.4}" fill="#f5b80033" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`Point ${h+1} · ${cm(p[0])}, ${cm(p[1])} cm`}
+    else if(btool==='draw'){g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/><line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/>`;
+      D.pts.forEach(p=>{if(Math.abs(p[0]-x)<.01||Math.abs(p[1]-y)<.01)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.6}" fill="none" stroke="#f5b800aa" stroke-width="${sw}"/>`});
+      g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#f5b80099" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`x ${cm(x)} · y ${cm(y)} cm`;
+      const l=D.pts.at(-1);if(l)txt+=` · ${cm(Math.hypot(l[0]-x,l[1]-y))} cm from last`}}
+  const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
+function bCursor(e){const D=bD(),[x,y]=bPt(e);if(x<-5||y<-5||x>D.w+5||y>D.h+5){bcur=null;bOverlay();return}const h=hitPt(D,x,y);bcur=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),h];bOverlay()}
 const snapV=v=>{const g=+(cfg.snap??5);return g?Math.round(v/g)*g:Math.round(v*2)/2};
 function barEnd(b){const a=b.a*Math.PI/180;return [b.x+Math.cos(a)*b.l,b.y+Math.sin(a)*b.l]}
 const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
@@ -1140,6 +1176,10 @@ function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
   drawTrack($('#bsvg'),D,{edit:true,handles:!['start','bar'].includes(btool),sel:btool==='bar'?barSel:-1,wl:btool==='width'});
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
+  if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
+  $('#ptTools').hidden=!showPt;$('#drawTools').hidden=showPt||btool!=='draw';
+  if(showPt){const p=D.pts[ptSel];$('#ptLbl').textContent='Point '+(ptSel+1);$('#ptX').value=cm(p[0]);$('#ptY').value=cm(p[1]);$('#ptCorner').textContent=p[2]?'Make smooth':'Make sharp'}
+  $('#bLoop2').textContent=isClosed(D)?'Open loop':'Close loop';$('#bLoop2').disabled=D.pts.length<3;$('#drawInfo').textContent=D.pts.length?D.pts.length+' point'+(D.pts.length>1?'s':''):'';
   $('#wTools').hidden=btool!=='width';
   $$('[data-wv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wv===+(cfg.wVal||Math.round(D.width*1.5))));$$('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===+(cfg.barL||50)));$('#wVal').value=cfg.wVal||Math.round(D.width*1.5);
   $('#bSnap').value=String(cfg.snap??5);$('#bMag').checked=cfg.bMag!==false;
@@ -1147,14 +1187,15 @@ function renderBuilder(){
   const L=trackLen(D);
   const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
   const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
-  hintEl.textContent={draw:'Tap on the grid to add points in driving order. When you are done, tap the first (yellow) point or press Close loop to join the ends. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
+  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap an existing point to select it (move, delete or type its position). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap a point to select it, or drag it to move it. You can also type its exact position or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
   $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></button>`).join('')||'<p class="small">No tracks yet.</p>';
+  bOverlay();
 }
 function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
 $('#bsvg').addEventListener('pointerdown',e=>{
   const D=bD(),[x,y]=bPt(e);
-  if(btool==='draw'){if(x<0||y<0||x>D.w||y>D.h)return;const f0=D.pts[0];if(!isClosed(D)&&D.pts.length>=3&&Math.hypot(f0[0]-x,f0[1]-y)<Math.max(D.w,D.h)*.05){D.closed=true;toast('Loop closed')}else D.pts.push([snapV(x),snapV(y)])}
-  else if(btool==='move'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});bdrag=bi;if(bi>=0)$('#bsvg').setPointerCapture(e.pointerId);return}
+  if(btool==='draw'){if(x<-5||y<-5||x>D.w+5||y>D.h+5)return;bpress=true;$('#bsvg').setPointerCapture(e.pointerId);bCursor(e);return}
+  else if(btool==='move'){const bi=hitPt(D,x,y);bdrag=bi;ptSel=bi;if(bi>=0)$('#bsvg').setPointerCapture(e.pointerId);renderBuilder();return}
   else if(btool==='width'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;const v=+(cfg.wVal||Math.round(D.width*1.5));const p=D.pts[bi];p[2]=p[2]||0;p[3]=p[3]===v?0:v}
   else if(btool==='corner'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;D.pts[bi][2]=D.pts[bi][2]?0:1}
   else if(btool==='bar'){
@@ -1167,11 +1208,25 @@ $('#bsvg').addEventListener('pointerdown',e=>{
   saveDesigns();renderBuilder();
 });
 $('#bsvg').addEventListener('pointermove',e=>{
+  if(btool==='draw'){if(bpress||e.pointerType==='mouse')bCursor(e);return}
   if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
-  if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true})});
-$('#bsvg').addEventListener('pointerup',()=>{if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
-$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
-$('#bLoop').onclick=()=>{const D=bD();D.closed=!isClosed(D);saveDesigns();renderBuilder()};
+  if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
+$('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
+$('#bsvg').addEventListener('pointercancel',()=>{bpress=false;bcur=null;bOverlay()});
+$('#bsvg').addEventListener('pointerup',e=>{
+  if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{D.pts.push([x,y]);ptSel=-1;saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
+  if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$('#bLoop').onclick=$('#bLoop2').onclick=()=>{const D=bD();if(!isClosed(D)&&D.pts.length<3){toast('Add at least 3 points first');return}D.closed=!isClosed(D);toast(D.closed?'Loop closed':'Loop opened');saveDesigns();renderBuilder()};
+function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size and name stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;ptSel=-1;barSel=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
+$('#bReset').onclick=bResetTrack;
+function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
+$('#ptDel').onclick=ptDelete;
+$('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
+$('#ptCorner').onclick=()=>{const p=bD().pts[ptSel];if(p){p[2]=p[2]?0:1;saveDesigns();renderBuilder()}};
+for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
+document.addEventListener('keydown',e=>{if(!$('#builder').classList.contains('on')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#bMenu').open)return;
+  if((e.key==='Delete'||e.key==='Backspace')&&ptSel>=0){e.preventDefault();ptDelete()}else if(e.key==='Escape'&&ptSel>=0){ptSel=-1;renderBuilder()}});
 $('#bMenuBtn').onclick=()=>{renderBuilder();$('#bMenu').showModal()};
 $('#bMenuClose').onclick=()=>$('#bMenu').close();
 $('#bMenu').addEventListener('click',e=>{if(e.target===$('#bMenu'))$('#bMenu').close()});
@@ -1187,8 +1242,8 @@ $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;sav
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
-$('#bUndo').onclick=()=>{const D=bD();if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
-$('#bClear').onclick=()=>{$('#bMenu').close();ask('Clear all points of this track?','Clear').then(ok=>{if(ok){bD().pts=[];bD().closed=false;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder()}});}
+$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
+$('#bClear').onclick=bResetTrack;
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
