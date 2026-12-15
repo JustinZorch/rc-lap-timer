@@ -49,6 +49,14 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .small{font-size:13px;color:var(--mute)}
 .list{display:grid;gap:6px}
 .list button{text-align:left;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 14px}
+.steps{margin:0;padding-left:1.3em;display:grid;gap:10px}
+.ok{color:#14a44d;font-weight:700}
+details.card summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;min-height:32px}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:"+";font-size:26px;font-weight:600;color:var(--mute)}
+details.card[open] summary::after{content:"–"}
+details.card p{margin:0}
+.slh{grid-column:1/-1;font-size:12px;color:#9a9ca5;margin:-6px 0 4px}
 .rec{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
 .rec b{font-family:"Saira Condensed";font-size:20px}
 .btns{display:flex;gap:8px;flex-wrap:wrap}.btns>*{flex:1}
@@ -144,23 +152,23 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="flag"></div>
   <div class="wrap">
     <div class="card">
-      <h2>Timing</h2>
+      <h2>How are laps counted?</h2>
       <div class="seg" role="group" aria-label="How laps are counted">
         <button data-src="cam" aria-pressed="true">Camera</button>
-        <button data-src="tap" aria-pressed="false">Tap only</button>
+        <button data-src="tap" aria-pressed="false">Tapping</button>
       </div>
-      <div id="camBits" class="list">
-        <label><span class="lbl">Track</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
-        <datalist id="trackList"></datalist>
-        <button id="openCam" class="go" style="font-size:20px;min-height:52px">Camera setup: line and car colours</button>
-        <p class="small" id="camStatus" style="margin:0"></p>
-      </div>
-      <p class="small" style="margin:0">You can always tap a car's pad during a race too, for example if the camera misses a lap.</p>
+      <p class="small" style="margin:0" id="srcHelp"></p>
     </div>
-    <div class="card">
-      <h2>Cars</h2>
-      <div class="cars" id="cars"></div>
-      <button id="addCar">Add a car</button>
+    <div class="card" id="camBits">
+      <h2>Quick start</h2>
+      <ol class="steps">
+        <li><b>Put the phone above the track</b>, camera facing down, in portrait, on a straight bit. About 50–70 cm high.</li>
+        <li><b>Set the finish line</b> on the camera picture. <span class="ok" id="lineOk"></span>
+          <button id="openCam" class="go" style="font-size:20px;min-height:52px;width:100%;margin-top:8px">Set the finish line</button></li>
+        <li><b>Race.</b> Cars are found automatically the first time they cross the line and named by their colour. You can rename them below.</li>
+      </ol>
+      <label><span class="lbl">Track name (records are kept per track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+      <datalist id="trackList"></datalist>
     </div>
     <div class="card">
       <h2>Race</h2>
@@ -169,16 +177,28 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button data-mode="time" aria-pressed="false">Timed</button>
         <button data-mode="free" aria-pressed="false">Practice</button>
       </div>
+      <p class="small" style="margin:0" id="modeHelp"></p>
       <div class="row">
         <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
         <label id="timeBox" hidden><span class="lbl">Race length (minutes)</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
         <label><span class="lbl">Minimum lap time (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
       </div>
+      <p class="small" style="margin:0">Minimum lap time ignores a second crossing that comes too soon, for example after a crash on the line. Set it to about two thirds of your fastest lap.</p>
       <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
-      <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (first crossing only starts their timer). Practice always works this way.</label>
+      <label class="chk"><input type="checkbox" id="firstCross"> Cars start behind the line (their first crossing only starts the clock)</label>
+      <button class="go" id="start">Start race</button>
+      <p class="small" style="margin:0">During a race you can also tap a car's pad to add a lap by hand, and Undo removes the last lap.</p>
     </div>
     <div class="card">
-      <h2>Voice</h2>
+      <h2>Cars</h2>
+      <p class="small" style="margin:0" id="carsHelp"></p>
+      <div class="cars" id="cars"></div>
+      <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
+      <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Find new cars automatically when they cross the line</label>
+      <button id="forgetCars">Forget all cars</button>
+    </div>
+    <details class="card">
+      <summary><h2>Voice and sounds</h2></summary>
       <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
       <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
       <label class="chk"><input type="checkbox" id="vPos" checked> Say position changes</label>
@@ -191,8 +211,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
       </div>
       <button id="testVoice">Test the voice</button>
-    </div>
-    <button class="go" id="start">Start race</button>
+    </details>
     <div class="card" id="recCard" hidden>
       <h2 id="recTitle">Track records</h2>
       <div id="recs"></div>
@@ -201,6 +220,15 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <h2>Past races</h2>
       <div class="list" id="hist"></div>
     </div>
+    <details class="card">
+      <summary><h2>Help and tips</h2></summary>
+      <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
+      <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
+      <p><b>A car is missed:</b> in <i>Set the finish line → 3. Tune</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
+      <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
+      <p><b>A wrong car was found</b> (a hand, a shoe…): remove it in the Cars list with ✕.</p>
+      <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
+    </details>
     <div class="card">
       <h2>Your data</h2>
       <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your track records safe or move them to another phone.</p>
@@ -221,11 +249,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="seg" role="group" aria-label="Setup step">
       <button data-tool="line" aria-pressed="true">1. Line</button>
       <button data-tool="cars" aria-pressed="false">2. Cars</button>
-      <button data-tool="test" aria-pressed="false">3. Test</button>
+      <button data-tool="test" aria-pressed="false">3. Tune</button>
     </div>
     <div data-pane="line">
       <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
-      <div class="sl" style="margin-top:10px"><span>Watch zone</span><input type="range" id="zone" min="0.05" max="1" step="0.01"><span id="zoneV"></span></div>
+      <div class="sl" style="margin-top:10px"><span>Watch zone</span><input type="range" id="zone" min="0.05" max="1" step="0.01"><span id="zoneV"></span><span class="slh">How far either side of the line the camera looks. Wider catches fast cars better.</span></div>
     </div>
     <div data-pane="cars" hidden>
       <div class="chips" id="chips"></div>
@@ -235,11 +263,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
     <div data-pane="test" hidden>
-      <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
-      <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
-      <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
+      <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span><span class="slh">Higher catches more shades of each colour, but may mix up similar cars.</span></div>
+      <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span><span class="slh">Higher ignores small flickers and noise; lower picks up dark or dull cars.</span></div>
+      <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span><span class="slh">Higher ignores small specks of colour.</span></div>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
-      <div class="btns"><button id="resetBg">Reset background</button></div>
+      <div class="btns"><button id="resetBg">Reset background</button><button id="resetTune">Default settings</button></div>
       <div class="log" id="log"></div>
     </div>
     <div class="row">
@@ -291,7 +319,7 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.35};
-let cfg=Object.assign({cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:''},store.get('cfg',{}));
+let cfg=Object.assign({cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{}); // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
@@ -301,27 +329,33 @@ function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 
 /* ================= setup ================= */
 function renderCars(){
-  $('#cars').innerHTML=cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="x" data-del="${i}" aria-label="Remove car ${i+1}" ${cfg.cars.length<2?'disabled':''}>✕</button></div>`).join('');
+  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>`).join('');
   $('#addCar').hidden=cfg.cars.length>=6;
   camStatus();
 }
 function camStatus(){
-  const n=cfg.cars.filter(c=>c.key).length;
-  $('#camStatus').textContent=`${n} of ${cfg.cars.length} car colours learned on camera. `+(tracks[cfg.track]?'Line is set for this track.':'Line not set for this track yet.');
+  const cam=cfg.src==='cam';
+  $('#lineOk').textContent=tracks[cfg.track]?.set?'✓ Done for this track':'';
+  $('#openCam').textContent=tracks[cfg.track]?.set?'Check or change the finish line':'Set the finish line';
+  $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
+  $('#carsHelp').textContent=cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. Rename them or change their pad colour here. The square shows the colour the camera looks for (? = not seen yet).':'Teach each car its colour with Teach colours. The square shows the colour the camera looks for.'):'Each car gets a big pad on the race screen. Tap it when the car crosses the line.';
+  $('#srcHelp').textContent=cam?'The camera spots each car crossing the finish line by its colour. Nothing to tap.':'You tap each car\'s pad as it crosses the line. Works anywhere, no camera needed.';
+  const MH={laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.'};
+  $('#modeHelp').textContent=MH[cfg.mode];
 }
 function loadForm(){
   renderCars();
   for(const k of ['laps','mins','minLap','rate'])$('#'+k).value=cfg[k];
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz'])$('#'+k).checked=cfg[k];
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind'])$('#'+k).checked=cfg[k];
   $('#trackName').value=cfg.track;
   setMode(cfg.mode);setSrc(cfg.src);renderTrackList();renderHist();renderRecs();
 }
-function setMode(m){cfg.mode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';save()}
-function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));$('#camBits').hidden=s!=='cam';save()}
+function setMode(m){cfg.mode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=m!=='laps';$('#timeBox').hidden=m!=='time';save();camStatus()}
+function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));$('#camBits').hidden=s!=='cam';save();camStatus()}
 function readForm(){
   for(const k of ['laps','mins','minLap','rate']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
   cfg.laps=Math.max(1,Math.round(cfg.laps));
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz'])cfg[k]=$('#'+k).checked;
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind'])cfg[k]=$('#'+k).checked;
   cfg.voice=$('#voice').value;
   const tn=$('#trackName').value.trim();if(tn&&tn!==cfg.track){cfg.track=tn;renderRecs()}
   save();camStatus();
@@ -329,6 +363,8 @@ function readForm(){
 function renderTrackList(){$('#trackList').innerHTML=Object.keys(tracks).map(t=>`<option value="${esc(t)}">`).join('')}
 $('#cars').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){cfg.cars[t.dataset.i][t.dataset.k]=t.value;save()}});
 $('#cars').addEventListener('click',e=>{const d=e.target.closest('[data-del]');if(d){cfg.cars.splice(+d.dataset.del,1);renderCars();save()}});
+$('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
+$('#teachCars').onclick=()=>openCam('cars');
 $('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save()};
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-src]').forEach(b=>b.onclick=()=>setSrc(b.dataset.src));
@@ -425,6 +461,7 @@ function frame(t){
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null;
+  const disc=!auto&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)?{cur:[],t}:null;
   for(let y=0;y<bh;y++){const py=y0+y;
     for(let x=0;x<bw;x++){const px=x0+x, rx=px-ax, ry=py-ay;
       const along=(rx*ux+ry*uy)/len;if(along<-.03||along>1.03)continue;
@@ -444,9 +481,11 @@ function frame(t){
         hit=c;break}
       if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
       if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py}
+      else if(disc&&s>.35&&v>.2)disc.cur.push([r,g,b,h])
     }}
   if(init){bgFrames++}
   if(auto)autoStep(auto);
+  if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
   for(let c=0;c<n;c++){
@@ -516,7 +555,7 @@ function drawOv(){
 function setTool(t){tool=t;if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving past the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 function hint(){
-  const H={line:'Drag the two white dots, or drag anywhere to draw a new line. The yellow arrow shows the racing direction.',cars:autoArm?`Drive ${cfg.cars[teachIdx]?.name||'the car'} over the line now, on its own.`:`Tap on ${cfg.cars[teachIdx]?.name||'the car'}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
+  const H={line:'Drag the white dots to put the line across the track (or draw a new one). The yellow arrow must point the way the cars drive: use Flip direction if not.',cars:autoArm?`Drive ${cfg.cars[teachIdx]?.name||'the car'} over the line now, on its own.`:`Tap on ${cfg.cars[teachIdx]?.name||'the car'}'s colour in the picture.`,test:'Drive the cars over the line. Coloured pixels show what each car is matched as.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){
@@ -531,8 +570,9 @@ function syncSliders(){
 $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
-$('#flip').onclick=()=>{line().dir*=-1;save();trk=[]};
+$('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
 $('#resetLine').onclick=()=>{tracks[cfg.track]={...DEF_LINE};save();syncSliders();trk=[]};
+$('#resetTune').onclick=()=>{Object.assign(cfg,{tol:18,motion:36,minPx:20});save();syncSliders();toast('Settings back to default')};
 $('#resetBg').onclick=()=>{bg=null;toast('Background reset. Keep cars out of the zone for a second.')};
 
 let drag=null;
@@ -547,7 +587,7 @@ ov.addEventListener('pointerdown',e=>{
   }else if(tool==='cars')teach(x,y);
 });
 ov.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=rel(e).map(v=>Math.min(1,Math.max(0,v)));const L=line();L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
-ov.addEventListener('pointerup',()=>{if(!drag)return;drag=null;const L=line();if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
+ov.addEventListener('pointerup',()=>{if(!drag)return;drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
 
 function teach(x,y){
   if(!PW)return;const car=cfg.cars[teachIdx];if(!car)return;
@@ -566,7 +606,41 @@ function setKey(car,h,s,v,hex){
   if(!clash&&teachIdx<cfg.cars.length-1)teachIdx++;
   save();renderChips();renderCars();
 }
-let autoArm=false, autoBest=null, autoQuiet=0;
+let autoArm=false, autoBest=null, autoQuiet=0, discBest=null, discQuiet=0;
+const CNAMES=[[15,'Red'],[40,'Orange'],[70,'Yellow'],[160,'Green'],[195,'Cyan'],[255,'Blue'],[290,'Purple'],[340,'Pink'],[361,'Red']];
+const PADS={Red:'#e8202a',Orange:'#ff7a00',Yellow:'#f5b800',Green:'#14a44d',Cyan:'#12b5cb',Blue:'#1e6bff',Purple:'#8e44ff',Pink:'#ff4fa3',White:'#f2f1ee',Black:'#2b2d33',Silver:'#a9adb5'};
+function colourName(h,s,v){if(s<.28)return v>.7?'White':v<.3?'Black':'Silver';return CNAMES.find(x=>h<x[0])[1]}
+function hueCluster(arr){const hist=new Array(36).fill(0);arr.forEach(p=>hist[Math.floor(p[3]/10)%36]++);
+  let bi=0;for(let k=1;k<36;k++)if(hist[k]+hist[(k+35)%36]+hist[(k+1)%36]>hist[bi]+hist[(bi+35)%36]+hist[(bi+1)%36])bi=k;
+  return arr.filter(p=>{let hd=Math.abs(p[3]-(bi*10+5));if(hd>180)hd=360-hd;return hd<=20})}
+function similarCar(h,s,v,f){return cfg.cars.find(o=>o.key&&(o.key.s>=.28&&s>=.28?Math.min(Math.abs(o.key.h-h),360-Math.abs(o.key.h-h))<cfg.tol*f:(o.key.s<.28&&s<.28&&Math.abs(o.key.v-v)<.2)))}
+/* automatic discovery: an unknown coloured object passes through the zone -> new car */
+function discStep(a){
+  const thr=Math.max(40,cfg.minPx*3);
+  if(a.cur.length>thr){if(!discBest||a.cur.length>discBest.cur.length)discBest=a;discQuiet=0;return}
+  if(!discBest)return;
+  if(++discQuiet<4)return;
+  const b=discBest;discBest=null;
+  const px=hueCluster(b.cur);if(px.length<thr*.6)return;
+  const med=k=>px.map(p=>p[k]).sort((x,y)=>x-y)[px.length>>1], rgb=[med(0),med(1),med(2)], [h,s,v]=rgb2hsv(...rgb);
+  if(similarCar(h,s,v,1.6))return; // an existing car just outside its colour match
+  addFoundCar(h,s,v,rgb2hex(...rgb),b.t);
+}
+function addFoundCar(h,s,v,hex,t){
+  const base=colourName(h,s,v), key={h,s,v,hex};
+  const defaults=PALETTE.map(p=>p[0]);
+  let car=cfg.cars.find(c=>!c.key&&c.name===base)||cfg.cars.find(c=>!c.key&&defaults.includes(c.name))||cfg.cars.find(c=>!c.key);
+  if(car&&!(car.name===base)&&defaults.includes(car.name)){car.name=base;car.color=PADS[base]}
+  if(!car){if(cfg.cars.length>=6)return;let name=base,k=2;while(cfg.cars.some(c=>c.name===name))name=base+' '+k++;car={name,color:PADS[base],key:null};cfg.cars.push(car)}
+  car.key=key;save();renderCars();
+  toast('New car found: '+car.name);
+  if(R&&!R.over){
+    let i=R.cars.findIndex(c=>c.src===car);
+    if(i<0){i=R.cars.length;R.cars.push({i,src:car,name:car.name,color:car.color,key,laps:[],cross:[],done:false,start:(R.cfg.firstCross||R.cfg.mode==='free')?null:0})}
+    else R.cars[i].key=key;
+    renderPads();say('New car, '+car.name,false);lap(i,t,'cam');
+  }else{say('New car found, '+car.name,false);if($('#cam').classList.contains('on'))renderChips()}
+}
 function autoStep(a){
   const n=a.cur.length+(a.cur.length<a.fg*.25?a.grey.length:0);
   if(a.fg>Math.max(30,cfg.minPx*2)){if(!autoBest||a.fg>autoBest.fg)autoBest=a;autoQuiet=0;return}
@@ -608,20 +682,21 @@ $('#photoFile').onchange=async e=>{
     setKey(car,hh,ss,vv,rgb2hex(...rgb));
   }catch(err){toast('Could not read that photo')}
 };
-$('#openCam').onclick=openCam;
-async function openCam(){readForm();show('cam');placeVideo('#camBox');syncSliders();renderChips();setTool(tool);$('#log').innerHTML='';
+$('#openCam').onclick=()=>openCam('line');
+async function openCam(t){readForm();show('cam');placeVideo('#camBox');syncSliders();renderChips();setTool(typeof t==='string'?t:'line');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
-$('#camBack').onclick=()=>{stopCam();keepAwake(false);renderCars();renderTrackList();show('setup')};
+$('#camBack').onclick=()=>{stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
 
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));scrollTo(0,0)}
 async function startRace(){
   readForm();audio();
-  if(!cfg.cars.length)return;
   const useCam=cfg.src==='cam';
-  if(useCam&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours in Camera setup first, or switch to Tap only');return}
-  R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:cfg.cars.map((c,i)=>({i,name:c.name.trim()||'Car '+(i+1),color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
+  if(useCam&&!cfg.autoFind&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours first, or turn on finding cars automatically');return}
+  const raceCars=useCam?cfg.cars.filter(c=>c.key):cfg.cars;
+  if(!useCam&&!raceCars.length){toast('Add a car first');return}
+  R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,name:c.name.trim()||'Car '+(i+1),color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   renderPads();show('race');keepAwake(true);updateBar();
   $('#raceBox').hidden=!useCam;
   if(useCam){placeVideo('#raceBox');trk=[];lastHit=[];if(!await startCam()){R.cam=false;$('#raceBox').hidden=true}}else stopCam();
@@ -697,7 +772,8 @@ function undo(){
 }
 function flash(i){const p=$$('.pad')[i];if(!p)return;p.classList.remove('flash');void p.offsetWidth;p.classList.add('flash')}
 function renderPads(){
-  const n=R.cars.length, cols=n<=1?1:2, rows=Math.ceil(n/cols);
+  const n=R.cars.length, cols=n<=1?1:2, rows=Math.max(1,Math.ceil(n/cols));
+  if(!n){const P=$('#pads');P.style.gridTemplateColumns='1fr';P.style.gridTemplateRows='1fr';P.innerHTML='<div class="card" style="place-content:center;text-align:center"><h2>Drive the cars over the line</h2><p class="small" style="margin:0">Each car appears here the first time the camera sees it cross.</p></div>';return}
   const P=$('#pads');P.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;P.style.gridTemplateRows=`repeat(${rows},minmax(0,1fr))`;
   const st=standings(), lead=st[0];
   P.innerHTML=R.cars.map(c=>{
