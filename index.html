@@ -39,6 +39,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .row>label{flex:1 1 130px}
 .lbl{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+#torchBtn[aria-pressed=true]{background:#f5b800;color:#121317;border-color:#f5b800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cars{display:grid;gap:8px}
 .carrow{display:flex;gap:8px;align-items:center}
@@ -571,7 +572,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </section>
 
 <section id="cam" class="view">
-  <div class="bar"><button id="camBack">Done</button><span class="ttl">Setup</span><span id="fps"></span><button id="bigBtn" aria-pressed="false">Bigger view</button></div>
+  <div class="bar"><button id="camBack">Done</button><span class="ttl">Setup</span><span id="fps"></span><button id="torchBtn" aria-pressed="false" hidden>Light</button><button id="bigBtn" aria-pressed="false">Bigger view</button></div>
   <div class="vbox" id="camBox">
     <div id="vwrap"><video id="video" playsinline muted autoplay></video><canvas id="ov"></canvas><div class="hint" id="hint"></div><div class="vflash" id="vflash"></div></div>
   </div>
@@ -982,7 +983,7 @@ async function startCam(){
   video.srcObject=stream;
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
-  fillCamList();keepAwake(true);setupExpo();await maxFps();
+  fillCamList();keepAwake(true);setupExpo();setupTorch();await maxFps();
   bg=null;loopCam();fitVideo();return true;
 }
 /* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
@@ -991,9 +992,13 @@ async function maxFps(){if(cfg.lowLight)return;const tr=stream?.getVideoTracks()
 /* brightness: lower it if bright cars look washed out (white) to the camera */
 function setupExpo(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);$('#expoRow2').hidden=false;applyExpo()}
+/* phone light (torch): stays on while the camera runs, remembered for next time */
+function setupTorch(){const tr=stream?.getVideoTracks()[0],ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
+function applyTorch(){const tr=stream?.getVideoTracks()[0];if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
+$('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
 function applyExpo(){const tr=stream?.getVideoTracks()[0];if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
-  const tr=stream?.getVideoTracks()[0];const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),noise:Math.round(noiseLvl),
+  const tr=stream?.getVideoTracks()[0];const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
     settings:tr?.getSettings?.()||null,tune:{tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
 $('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
@@ -1025,11 +1030,34 @@ function loopCam(id){
   if(video.requestVideoFrameCallback)video.requestVideoFrameCallback((n,m)=>{if(id===loopId)frame(m.captureTime||m.expectedDisplayTime||n);loopCam(id)});
   else requestAnimationFrame(()=>{if(id===loopId)frame(now());loopCam(id)});
 }
+/* does a pixel match a car? uses the hue spread and the darkest / palest shades of the whole car, learned when it was tapped */
+function km(k,h,s,v,tol){if(!k)return false;
+  if(k.s>=.28){const t=k.hr?Math.min(tol+12,Math.max(tol,k.hr)):tol;if(s<Math.max(.16,k.smin!=null?k.smin*.85:k.s*.45)||v<Math.max(.07,k.vmin!=null?k.vmin*.8:k.v*.4))return false;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<=t}
+  return s<=.22+tol/300&&Math.abs(v-k.v)<=.1+tol/150}
 function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?g:b), d=mx-mn;let h=0;
   if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
   return [h,mx?d/mx:0,mx/255]}
 
-function frame(t){
+/* car-shaped blobs: group matching pixels into touching clumps and keep the biggest clump that has the size and shape of a car.
+   P is a flat list: x,y followed by (st-2) extra values that are averaged over the chosen clump */
+let lenLearn=null;
+function carRange(W){const c=line().carLen;return c&&!(lenLearn&&now()<lenLearn.until)?[c*.45*W,c*2*W]:[.025*W,.45*W]}
+function blobPick(P,st,W,H){if(!P||!P.length)return null;
+  const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
+  for(let k=0;k<P.length;k+=st)G[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]++;
+  const lab=new Int32Array(gw*gh),q=[],[lo,hi]=carRange(W);let id=0,best=null;
+  for(let s0=0;s0<G.length;s0++){if(!G[s0]||lab[s0])continue;id++;lab[s0]=id;q.length=0;q.push(s0);let n=0,cells=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
+    while(q.length){const u=q.pop();cells++;n+=G[u];const ux=u%gw,uy=(u/gw)|0;if(ux<x0)x0=ux;if(ux>x1)x1=ux;if(uy<y0)y0=uy;if(uy>y1)y1=uy;
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;const v=vy*gw+vx;if(G[v]&&!lab[v]){lab[v]=id;q.push(v)}}}
+    const w=(x1-x0+1)*cs,h=(y1-y0+1)*cs,lg=Math.max(w,h),sh=Math.min(w,h),fill=cells/((x1-x0+1)*(y1-y0+1));
+    if(lg>=lo&&lg<=hi*2.2&&sh<=hi*.75&&sh>=lg*.1&&fill>=.2&&(!best||n>best.n))best={id,n,w,h}}
+  if(!best)return null;
+  const ex=new Float64Array(Math.max(0,st-2));let n=0,sx=0,sy=0;
+  for(let k=0;k<P.length;k+=st){if(lab[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]!==best.id)continue;n++;sx+=P[k];sy+=P[k+1];for(let e=2;e<st;e++)ex[e-2]+=P[k+e]}
+  return {n,x:sx/n,y:sy/n,ex:[...ex].map(v=>v/n),w:best.w,h:best.h,lg:Math.max(best.w,best.h)}}
+let procMs=0;
+function frame(t){const t0p=performance.now();try{frame1(t)}finally{procMs=procMs*.9+(performance.now()-t0p)*.1}}
+function frame1(t){
   if(!video.videoWidth||t<=lastFrameT)return;
   const dt=t-lastFrameT;lastFrameT=t;if(dt>0&&dt<500)fpsAvg=fpsAvg*.9+(1000/dt)*.1;
   const W=video.videoWidth>video.videoHeight?640:480,H=Math.round(W*video.videoHeight/video.videoWidth);
@@ -1045,14 +1073,15 @@ function frame(t){
   const bw=x1-x0,bh=y1-y0;if(bw<2||bh<2)return;
   const img=pctx.getImageData(x0,y0,bw,bh).data;
   const cars=(R&&!R.over?R.cars:cfg.cars), keys=cars.map(c=>c.key);
-  const n=keys.length, cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
+  const n=keys.length, PP=keys.map(()=>[]), cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null;
-  const disc=!auto&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)?{cur:[],t}:null;
-  for(let y=0;y<bh;y++){const py=y0+y;
-    for(let x=0;x<bw;x++){const px=x0+x, rx=px-ax, ry=py-ay;
+  const disc=!auto&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
+  const S=W>=480?2:1;
+  for(let y=0;y<bh;y+=S){const py=y0+y;
+    for(let x=0;x<bw;x+=S){const px=x0+x, rx=px-ax, ry=py-ay;
       const along=(rx*ux+ry*uy)/len;if(along<-.03||along>1.03)continue;
       const d=rx*nx+ry*ny;if(d>zw||d<-zw)continue;
       const i=(y*bw+x)*4, r=img[i],g=img[i+1],b=img[i+2], bi=(py*W+px)*3;
@@ -1066,12 +1095,11 @@ function frame(t){
       const [h,s,v]=rgb2hsv(r,g,b);let hit=-1;
       if(auto){auto.fg++;if(s>.3&&v>.18){auto.cur.push([r,g,b,h])}else if(auto.grey.length<6000)auto.grey.push([r,g,b])}
       for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
-        if(k.s>=.28){ if(s<Math.max(.22,k.s*.45)||v<Math.max(.14,k.v*.4))continue; let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd; if(hd>tol)continue }
-        else{ if(s>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue }
+        if(!km(k,h,s,v,tol))continue;
         hit=c;break}
       if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
-      if(hit>=0){cnt[hit]++;sd[hit]+=d;sx[hit]+=px;sy[hit]+=py;sxx[hit]+=px*px;syy[hit]+=py*py}
-      else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h])
+      if(hit>=0)PP[hit].push(px,py,d);
+      else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h,px,py])
     }}
   if(calib&&!init){for(let k=0;k<64;k++)calib.h[k]+=nh[k];calib.n+=nn;if(++calib.f>=45)finishCalib()}
   if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
@@ -1081,7 +1109,8 @@ function frame(t){
   blobs=[];
   for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
-    if(!init&&cnt[c]>=cfg.minPx&&!(cfg.maxPx>0&&cnt[c]>cfg.maxPx)){const dn=sd[c]/cnt[c]/zw,mx=sx[c]/cnt[c],my=sy[c]/cnt[c],bw=3.46*Math.sqrt(Math.max(1,sxx[c]/cnt[c]-mx*mx)),bh=3.46*Math.sqrt(Math.max(1,syy[c]/cnt[c]-my*my));blobs.push({c,x:mx/W,y:my/H,w:bw/W,h:bh/H,d:dn,n:cnt[c]});track(c,dn,t)}
+    const bb=init?null:blobPick(PP[c],3,W,H);
+    if(bb&&bb.n>=cfg.minPx&&!(cfg.maxPx>0&&bb.n>cfg.maxPx)){const dn=bb.ex[0]/zw;blobs.push({c,x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,d:dn,n:bb.n});track(c,dn,t)}
     else endTrack(c,t);
   }
   drawOv();
@@ -1236,11 +1265,21 @@ ov.addEventListener('pointerup',()=>{if(!drag)return;if(drag[0]==='s'){drag=null
 function nearHandle(x,y){const L=line(),r=ov.getBoundingClientRect();return Math.hypot((x-L.ax)*r.width,(y-L.ay)*r.height)<36||Math.hypot((x-L.bx)*r.width,(y-L.by)*r.height)<36}
 let lastWeak=null;
 function carMsg(t,cls){const m=$('#carMsg');m.textContent=t;m.className='msg'+(cls?' '+cls:'')}
+function learnCar(car,cx,cy){const k=car&&car.key;if(!k||!PW)return false;
+  const img=pctx.getImageData(0,0,PW,PH).data,seen=new Uint8Array(PW*PH),q=[cy*PW+cx],hs=[],ss=[],vs=[];let x0=cx,x1=cx,y0=cy,y1=cy;seen[q[0]]=1;
+  const like=(h,s,v)=>{if(k.s>=.28){let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<30&&s>.15&&v>.06}return s<.3&&Math.abs(v-k.v)<.2};
+  while(q.length&&hs.length<PW*PH*.25){const u=q.pop(),ux=u%PW,uy=(u/PW)|0,i=u*4,[h,s,v]=rgb2hsv(img[i],img[i+1],img[i+2]);if(!like(h,s,v))continue;
+    let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;hs.push(hd);ss.push(s);vs.push(v);if(ux<x0)x0=ux;if(ux>x1)x1=ux;if(uy<y0)y0=uy;if(uy>y1)y1=uy;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=PW||vy>=PH)continue;const w=vy*PW+vx;if(!seen[w]){seen[w]=1;q.push(w)}}}
+  const lg=Math.max(x1-x0+1,y1-y0+1);if(hs.length<20||lg>PW*.5)return false;
+  const qt=(a,f)=>a.slice().sort((a1,b1)=>a1-b1)[Math.floor(a.length*f)];
+  if(k.s>=.28){k.hr=Math.round(Math.min(30,Math.max(8,qt(hs,.9)+4)));k.smin=+qt(ss,.08).toFixed(2);k.vmin=+qt(vs,.08).toFixed(2)}
+  line().carLen=+(lg/PW).toFixed(3);lenLearn=null;save();return true}
 function tapAdd(x,y){if(!PW)return;audio();const cx=Math.round(x*PW),cy=Math.round(y*PH),r=4,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
   const med=k=>px.map(p=>p[k]).sort((a,b)=>a-b)[px.length>>1],rgb=[med(0),med(1),med(2)],[h,sv,v]=rgb2hsv(...rgb),hex=rgb2hex(...rgb);
   const m=cfg.cars.find(c=>keyMatch(c.key,h,sv,v,cfg.tol));
-  if(m){carMsg(`✓ That is ${m.name}. It is learned and the camera sees it.`,'ok');beep(1320,.1);return}
+  if(m){if(!learnCar(m,cx,cy))lenLearn={c:cfg.cars.indexOf(m),until:now()+2500};carMsg(`✓ That is ${m.name}. It is learned and the camera sees it.`,'ok');beep(1320,.1);return}
   const weak=sv<.22;
   if(weak&&!(lastWeak&&now()-lastWeak.t<8000&&Math.hypot(lastWeak.x-x,lastWeak.y-y)<.08)){lastWeak={t:now(),x,y};beep(440,.15);
     carMsg(v>.8?'This spot looks almost white to the camera (washed out). Slide Brightness to the left, then tap the car again. Or tap it again to add it anyway.':v<.2?'This spot is very dark. Tap the middle of the car, or tap again to add it anyway.':'This spot has almost no colour (grey). Tap the middle of the car, or tap again to add it anyway.','warn');
@@ -1248,6 +1287,7 @@ function tapAdd(x,y){if(!PW)return;audio();const cx=Math.round(x*PW),cy=Math.rou
   lastWeak=null;
   const before=cfg.cars.filter(c=>c.key).length;addFoundCar(h,sv,v,hex,now());const car=cfg.cars.find(c=>c.key&&c.key.hex===hex);
   if(cfg.cars.filter(c=>c.key).length===before){carMsg('Six cars is the most. Remove one in the Cars tab first.','warn');return}
+  if(car&&!learnCar(car,cx,cy))lenLearn={c:cfg.cars.indexOf(car),until:now()+2500};
   beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
   carMsg(`✓ ${car?car.name:'Car'} added. Put the next car in view and tap it, or go to 2 Line.`,'ok');renderChips()}
 function tapRead(x,y){if(!PW)return;const cx=Math.round(x*PW),cy=Math.round(y*PH),r=3,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
@@ -1288,7 +1328,9 @@ function discStep(a){
   if(!discBest)return;
   if(++discQuiet<4)return;
   const b=discBest;discBest=null;
-  const px=hueCluster(b.cur);if(px.length<thr*.6)return;
+  let px=hueCluster(b.cur);if(px.length<thr*.6)return;
+  {const P=[];px.forEach(q=>P.push(q[4],q[5]));const bb=blobPick(P,2,PW,PH);if(!bb||bb.n<thr*.6)return;
+   const cs=Math.max(4,Math.round(PW/100)),inB=q=>Math.abs(q[4]-bb.x)<=bb.w/2+cs&&Math.abs(q[5]-bb.y)<=bb.h/2+cs;px=px.filter(inB);if(px.length<thr*.5)return}
   const med=k=>px.map(p=>p[k]).sort((x,y)=>x-y)[px.length>>1], rgb=[med(0),med(1),med(2)], [h,s,v]=rgb2hsv(...rgb);
   if(similarCar(h,s,v,1.6))return; // an existing car just outside its colour match
   addFoundCar(h,s,v,rgb2hex(...rgb),b.t);
@@ -1432,28 +1474,32 @@ function announceJumps(){const pen=+R.cfg.jumpPen||0,J=R.jumps.map(i=>R.cars[i])
   crowd('jump');const names=J.map(c=>c.driver||c.name);
   say(`Jump start! ${names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]} moved before the lights went out. ${pen} second penalty${names.length>1?' each':''}.`,false,3);
   showPop(J[0],null,'Jump start +'+pen+'s','r');renderPads();updateBar()}
-function centroids(W,H,keys){const n=keys.length,tol=cfg.tol,img=pctx.getImageData(0,0,W,H).data, cnt=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n);
+function centroids(W,H,keys){const n=keys.length,tol=cfg.tol,img=pctx.getImageData(0,0,W,H).data, cnt=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), PP=keys.map(()=>[]);
   for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const i=(y*W+x)*4,[h,sv,v]=rgb2hsv(img[i],img[i+1],img[i+2]);
     for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
-      if(k.s>=.28){if(sv<Math.max(.22,k.s*.45)||v<Math.max(.14,k.v*.4))continue;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;if(hd>tol)continue}
-      else{if(sv>.22+tol/300||Math.abs(v-k.v)>.1+tol/150)continue}
-      cnt[c]++;sx[c]+=x;sy[c]+=y;break}}
+      if(!km(k,h,sv,v,tol))continue;
+      PP[c].push(x,y);break}}
+  for(let c=0;c<n;c++){const bb=blobPick(PP[c],2,W,H);if(bb){cnt[c]=bb.n;sx[c]=bb.x*bb.n;sy[c]=bb.y*bb.n}}
   return {cnt,sx,sy}}
 /* setup screen: find every known car in the whole picture (moving or not) and spot new colours */
-let setupDet=null,seenBefore={},tapInfo=null;
-const keyMatch=(k,h,sv,v,tol)=>{if(!k)return false;if(k.s>=.28){if(sv<Math.max(.2,k.s*.4)||v<Math.max(.14,k.v*.4))return false;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<=tol}return sv<=.22+tol/300&&Math.abs(v-k.v)<=.1+tol/150};
+let setupDet=null,seenBefore={},tapInfo=null,candMove={};
+const keyMatch=km;
 function setupScan(W,H,t){if(t-(setupDet?.t||0)<160)return;
   const cars=cfg.cars,keys=cars.map(c=>c.key),n=keys.length,tol=cfg.tol,img=pctx.getImageData(0,0,W,H).data;
-  const A=()=>({n:0,x:0,y:0,xx:0,yy:0,r:0,g:0,b:0}),acc=keys.map(A),bins=Array.from({length:12},A);
+  const A=()=>({n:0,P:[]}),acc=keys.map(A),bins=Array.from({length:12},A);
   for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2){const i=(y*W+x)*4,r=img[i],g=img[i+1],b=img[i+2],[h,sv,v]=rgb2hsv(r,g,b);let hit=-1;
     for(let c=0;c<n;c++)if(keyMatch(keys[c],h,sv,v,tol)){hit=c;break}
     const a=hit>=0?acc[hit]:((sv>.38&&v>.3)||(sv>.22&&v>.8)?bins[Math.round(h/30)%12]:null);if(!a)continue;
-    a.n++;a.x+=x;a.y+=y;a.xx+=x*x;a.yy+=y*y;a.r+=r;a.g+=g;a.b+=b}
-  const box=a=>{const mx=a.x/a.n,my=a.y/a.n,sx=Math.sqrt(Math.max(1,a.xx/a.n-mx*mx)),sy=Math.sqrt(Math.max(1,a.yy/a.n-my*my));return {x:mx/W,y:my/H,w:Math.min(.5,4*sx/W),h:Math.min(.5,4*sy/H),n:a.n}};
+    a.n++;a.P.push(x,y,r,g,b)}
+  const box=a=>{const bb=blobPick(a.P,5,W,H);return bb?{x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,n:bb.n,lg:bb.lg/W,rgb:bb.ex}:null};
   const minN=Math.max(6,cfg.minPx/4);
-  const found=acc.map((a,c)=>a.n>=minN?{c,...box(a)}:null);
-  let cand=null;for(const a of bins)if(a.n>=Math.max(15,minN*2)&&(!cand||a.n>cand.a.n)){const bx=box(a);if(bx.w<.3&&bx.h<.3)cand={a,...bx}}
-  if(cand){const rgb=[cand.a.r/cand.a.n,cand.a.g/cand.a.n,cand.a.b/cand.a.n].map(Math.round),[h,sv,v]=rgb2hsv(...rgb);cand.rgb=rgb;cand.hsv=[h,sv,v];cand.name=colourName(h,sv,v);delete cand.a;if(similarCar(h,sv,v,1.6))cand=null}
+  const found=acc.map((a,c)=>{if(a.n<minN)return null;const bx=box(a);return bx&&bx.n>=minN?{c,...bx}:null});
+  if(lenLearn&&now()<lenLearn.until){const f=found[lenLearn.c];if(f){line().carLen=f.lg;lenLearn=null;save()}}
+  let cand=null;for(let k=0;k<12;k++){const a=bins[k];if(a.n<Math.max(15,minN*2))continue;const bx=box(a);if(bx&&bx.n>=Math.max(15,minN*2)&&(!cand||bx.n>cand.n))cand={k,...bx}}
+  if(cand){const M=candMove[cand.k];if(!M||Math.hypot(M.x-cand.x,M.y-cand.y)>Math.max(.03,cand.lg*.5))candMove[cand.k]={x:cand.x,y:cand.y,t:M?t:0};
+    if(!(candMove[cand.k].t&&t-candMove[cand.k].t<4000))cand=null}
+  if(tool!=='cars')cand=null;
+  if(cand){const rgb=cand.rgb.map(Math.round),[h,sv,v]=rgb2hsv(...rgb);cand.rgb=rgb;cand.hsv=[h,sv,v];cand.name=colourName(h,sv,v);if(similarCar(h,sv,v,1.6))cand=null}
   setupDet={t,found,cand};
   // sound feedback: a chime when a car comes into view, a different one for a new colour
   found.forEach((f,c)=>{const was=seenBefore[c]||0;if(f&&t-was>3000&&tool==='cars')setupSeen(cars[c]);if(f)seenBefore[c]=t});
@@ -2212,7 +2258,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.46';
+const APP_VERSION='2.49';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
