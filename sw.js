@@ -1,6 +1,6 @@
 // Offline support. The page is fetched fresh from the network first (falls back to the cache offline),
 // other files come from the cache and are refreshed in the background.
-const CACHE = 'rclt-v2-41';
+const CACHE = 'rclt-v2-42';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/peerjs.min.js'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
