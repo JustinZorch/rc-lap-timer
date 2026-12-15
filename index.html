@@ -89,10 +89,27 @@ body.tv .feed{grid-area:feed}
   body.tv .bar .clock{font-size:clamp(34px,5vw,72px)}
   body.tv .brow{font-size:clamp(16px,2.6vw,48px)}
 }
-.bseg{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
-.bseg button{padding:0 2px;font-size:14px}
-.bcanvas{user-select:none;-webkit-user-select:none;background:#121317;border-radius:12px;overflow:hidden;touch-action:none}
-.bcanvas svg{display:block;width:100%;height:auto;max-height:62dvh}
+#builder.on{height:100dvh;min-height:0;background:#0d0e12;color:#f2f1ee}
+#builder .bar button{background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;display:grid;place-items:center}
+.bname{flex:1;background:#1d1f25;border-color:#3a3d46;color:#f2f1ee;font-family:"Saira Condensed";font-weight:800;font-size:20px;min-height:40px}
+.bstage{flex:1;min-height:0;position:relative}
+.bcanvas{position:absolute;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
+.bcanvas svg{display:block;width:100%;height:100%}
+.bstats{position:absolute;left:8px;top:8px;background:#000b;border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none}
+.bhint{position:absolute;left:8px;right:8px;bottom:6px;margin:0;background:#000b;border-radius:8px;padding:6px 10px;font-size:13px;color:#d6d8de;pointer-events:none;transition:opacity .4s}
+.bhint.fade{opacity:0}
+.bopts{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#17191f;border-top:1px solid #2a2d35}
+.bopts .chip,#builder .chip{min-height:36px;padding:0 10px;background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;border-radius:18px;font-size:14px}
+.bopts .chip[aria-pressed=true]{background:#f2f1ee;color:#121317}
+.bopts .mini{width:70px;min-height:36px;padding:0 8px;background:#1d1f25;border-color:#3a3d46;color:#f2f1ee}
+.bopts .chk{color:#d6d8de;font-size:14px}
+.btools{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#121317;border-top:1px solid #2a2d35;max-width:760px;width:100%;margin:0 auto}
+.btools button{display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:12px;min-height:56px;background:none;border:0;color:#9a9ca5;border-radius:10px}
+.btools button[aria-pressed=true]{background:#2a2d35;color:#f5b800}
+dialog.sheet{margin:auto auto 0;max-width:640px;width:100%;border-radius:16px 16px 0 0;padding:0;max-height:85dvh}
+@media(min-width:900px){dialog.sheet{margin:auto;border-radius:16px}}
+.sheethead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;position:sticky;top:0;background:var(--panel)}
+.sheetbody{padding:0 16px 16px;display:grid;gap:12px;overflow:auto}
 .stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{display:grid}.stats b{font-family:"Saira Condensed";font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
 textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -464,46 +481,60 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </section>
 
 <section id="builder" class="view">
-  <div class="bar"><button id="bBack">Done</button><span class="ttl">Track builder</span><button id="bNew">New track</button></div>
-  <div class="wrap" style="gap:14px;padding-top:12px">
-    <div class="row">
-      <label><span class="lbl">Track name</span><input id="bName" maxlength="30"></label>
-      <label style="flex:0 1 110px"><span class="lbl">Area width (cm)</span><input id="bW" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
-      <label style="flex:0 1 110px"><span class="lbl">Area depth (cm)</span><input id="bH" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
-      <label style="flex:0 1 110px"><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
-    </div>
-    <div class="seg bseg" role="group" aria-label="Builder tool">
-      <button data-btool="draw" aria-pressed="true">Add</button>
-      <button data-btool="move" aria-pressed="false">Move</button>
-      <button data-btool="corner" aria-pressed="false">Corners</button>
-      <button data-btool="width" aria-pressed="false">Width</button>
-      <button data-btool="bar" aria-pressed="false">Barriers</button>
-      <button data-btool="start" aria-pressed="false">Start</button>
-    </div>
-    <div class="row" style="align-items:center">
-      <label style="flex:1 1 140px"><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
-      <label class="chk" style="flex:1 1 160px;margin-top:18px"><input type="checkbox" id="bMag" checked> Join barrier ends</label>
-    </div>
-    <p class="small" id="bHint" style="margin:0"></p>
-    <div class="row" id="wTools" hidden>
-      <label style="flex:1 1 120px"><span class="lbl">Width at a tapped point (cm)</span><input id="wVal" type="number" min="5" max="300" step="1" inputmode="numeric"></label>
-      <button id="wReset" style="flex:1 1 120px">Same width everywhere</button>
-    </div>
-    <div class="row" id="barTools" hidden>
-      <label style="flex:1 1 90px"><span class="lbl">Barrier length (cm)</span><input id="barL" type="number" min="2" max="500" step="1" inputmode="numeric" list="barSizes"></label>
-      <datalist id="barSizes"><option value="10"><option value="20"><option value="25"><option value="30"><option value="50"><option value="100"></datalist>
-      <label style="flex:1 1 90px"><span class="lbl">Thickness (cm)</span><input id="barT" type="number" min="0.5" max="50" step="0.5" inputmode="decimal"></label>
-      <div class="btns" style="flex:1 1 100%"><button id="barRot" disabled>Rotate 15°</button><button id="barDel" disabled>Delete</button></div>
-    </div>
+  <div class="bar">
+    <button id="bBack">Done</button>
+    <input id="bName" maxlength="30" aria-label="Track name" class="bname">
+    <button id="bMenuBtn" aria-label="Track settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
+  </div>
+  <div class="bstage">
     <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
-    <div class="btns"><button id="bUndo">Undo</button><button id="bClear">Clear</button><button id="bDir">Flip direction</button><button id="bLoop">Close loop</button></div>
-    <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
-    <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
-    <div class="stats" id="bStats"></div>
-    <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="3"></textarea></label>
-    <div class="card"><h2>Saved tracks</h2><div class="list" id="bList"></div></div>
+    <div class="bstats" id="bStats"></div>
+    <p class="bhint" id="bHint"></p>
+  </div>
+  <div class="bopts" id="wTools" hidden>
+    <span class="lbl" style="margin:0">Width</span>
+    <div class="chips"><button class="chip" data-wv="15">15</button><button class="chip" data-wv="20">20</button><button class="chip" data-wv="30">30</button><button class="chip" data-wv="40">40</button><button class="chip" data-wv="60">60</button></div>
+    <input id="wVal" type="number" min="5" max="300" step="1" inputmode="numeric" aria-label="Width in cm" class="mini"><span class="small">cm</span>
+    <button id="wReset" class="chip">Reset</button>
+  </div>
+  <div class="bopts" id="barTools" hidden>
+    <span class="lbl" style="margin:0">Length</span>
+    <div class="chips"><button class="chip" data-bl="10">10</button><button class="chip" data-bl="25">25</button><button class="chip" data-bl="50">50</button><button class="chip" data-bl="100">100</button></div>
+    <input id="barL" type="number" min="2" max="500" step="1" inputmode="numeric" aria-label="Barrier length in cm" class="mini">
+    <span class="lbl" style="margin:0">Thick</span><input id="barT" type="number" min="0.5" max="50" step="0.5" inputmode="decimal" aria-label="Barrier thickness in cm" class="mini">
+    <button id="barRot" class="chip" disabled>⟳ 15°</button><button id="barDel" class="chip" disabled>Delete</button>
+    <label class="chk" style="min-height:0"><input type="checkbox" id="bMag" checked> Join ends</label>
+  </div>
+  <div class="btools" role="toolbar" aria-label="Builder tools">
+    <button data-btool="draw" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    <button data-btool="move" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Move</button>
+    <button data-btool="corner" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19V5h14"/></svg>Corner</button>
+    <button data-btool="width" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M20 6v12M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3"/></svg>Width</button>
+    <button data-btool="bar" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M8 9v6M13 9v6M18 9v6"/></svg>Barrier</button>
+    <button data-btool="start" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Start</button>
+    <button id="bUndo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
   </div>
 </section>
+
+<dialog id="bMenu" class="sheet">
+  <div class="sheethead"><h2>Track settings</h2><button id="bMenuClose">Close</button></div>
+  <div class="sheetbody">
+    <div class="row">
+      <label><span class="lbl">Area width (cm)</span><input id="bW" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
+      <label><span class="lbl">Area depth (cm)</span><input id="bH" type="number" min="50" max="2000" step="10" inputmode="numeric"></label>
+      <label><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
+      <label><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
+    </div>
+    <div class="btns"><button id="bDir">Flip direction</button><button id="bLoop">Close loop</button></div>
+    <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
+    <span class="lbl">Start from a shape</span>
+    <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
+    <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="2"></textarea></label>
+    <div class="btns"><button id="bNew">New track</button><button id="bClear">Clear drawing</button></div>
+    <span class="lbl">Saved tracks</span>
+    <div class="list" id="bList"></div>
+  </div>
+</dialog>
 
 <dialog id="carDlg"><h2 id="cdTitle" style="margin-bottom:10px">Car details</h2>
   <div class="specs">
@@ -1109,12 +1140,14 @@ function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
   drawTrack($('#bsvg'),D,{edit:true,handles:!['start','bar'].includes(btool),sel:btool==='bar'?barSel:-1,wl:btool==='width'});
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
-  $('#wTools').hidden=btool!=='width';$('#wVal').value=cfg.wVal||Math.round(D.width*1.5);
-  $('#bSnap').value=String(cfg.snap??5);$('#bMag').checked=cfg.bMag!==false;$('#bMag').closest('label').hidden=btool!=='bar';
+  $('#wTools').hidden=btool!=='width';
+  $$('[data-wv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wv===+(cfg.wVal||Math.round(D.width*1.5))));$$('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===+(cfg.barL||50)));$('#wVal').value=cfg.wVal||Math.round(D.width*1.5);
+  $('#bSnap').value=String(cfg.snap??5);$('#bMag').checked=cfg.bMag!==false;
   $('#barTools').hidden=btool!=='bar';$('#barL').value=cfg.barL||50;$('#barT').value=cfg.barT||3;$('#barRot').disabled=$('#barDel').disabled=barSel<0;
   const L=trackLen(D);
-  $('#bStats').innerHTML=`<div><b>${L?(L/100).toFixed(2)+' m':'–'}</b><span>Lap length (centre line)</span></div><div><b>${D.dir>0?'Clockwise':'Anticlockwise'}</b><span>Direction</span></div><div><b>${D.pts.length}</b><span>Points</span></div><div><b>${(D.bars||[]).length}${(D.bars||[]).length?' · '+((D.bars.reduce((a,b)=>a+b.l,0))/100).toFixed(2)+' m':''}</b><span>Barriers</span></div><div><b>${(D.w/100).toFixed(1)} × ${(D.h/100).toFixed(1)} m</b><span>Area</span></div>`;
-  $('#bHint').textContent={draw:'Tap on the grid to add points in driving order. When you are done, tap the first (yellow) point or press Close loop to join the ends. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
+  const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
+  const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
+  hintEl.textContent={draw:'Tap on the grid to add points in driving order. When you are done, tap the first (yellow) point or press Close loop to join the ends. Each small square is 10 cm.',move:'Drag a point to move it. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.'}[btool];
   $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></button>`).join('')||'<p class="small">No tracks yet.</p>';
 }
 function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
@@ -1139,6 +1172,11 @@ $('#bsvg').addEventListener('pointermove',e=>{
 $('#bsvg').addEventListener('pointerup',()=>{if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
 $$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
 $('#bLoop').onclick=()=>{const D=bD();D.closed=!isClosed(D);saveDesigns();renderBuilder()};
+$('#bMenuBtn').onclick=()=>{renderBuilder();$('#bMenu').showModal()};
+$('#bMenuClose').onclick=()=>$('#bMenu').close();
+$('#bMenu').addEventListener('click',e=>{if(e.target===$('#bMenu'))$('#bMenu').close()});
+$$('[data-wv]').forEach(b=>b.onclick=()=>{$('#wVal').value=b.dataset.wv;$('#wVal').dispatchEvent(new Event('change'))});
+$$('[data-bl]').forEach(b=>b.onclick=()=>{$('#barL').value=b.dataset.bl;$('#barL').dispatchEvent(new Event('change'))});
 $('#wVal').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.wVal=v;save()}};
 $('#wReset').onclick=()=>{bD().pts.forEach(p=>{if(p.length>3)p[3]=0});saveDesigns();renderBuilder()};
 $('#bSnap').onchange=e=>{cfg.snap=+e.target.value;save()};
@@ -1150,9 +1188,9 @@ $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);bar
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
 $('#bUndo').onclick=()=>{const D=bD();if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
-$('#bClear').onclick=()=>ask('Clear all points of this track?','Clear').then(ok=>{if(ok){bD().pts=[];bD().closed=false;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder()}});
+$('#bClear').onclick=()=>{$('#bMenu').close();ask('Clear all points of this track?','Clear').then(ok=>{if(ok){bD().pts=[];bD().closed=false;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder()}});}
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
-$$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder()});
+$$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
   if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
@@ -1162,8 +1200,8 @@ $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)retu
   cfg.track=n;save();saveDesigns();store.set('records',records);renderBuilder();toast('Track renamed')};
 $('#bList').addEventListener('click',e=>{const del=e.target.closest('[data-bdel]');
   if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
-  const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder()}});
-$('#bNew').onclick=()=>{let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
+  const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder();$('#bMenu').close()}});
+$('#bNew').onclick=()=>{$('#bMenu').close();let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
 $('#openBuilder').onclick=()=>{readForm();bD();saveDesigns();show('builder');renderBuilder()};
 $('#bBack').onclick=()=>{$('#trackName').value=cfg.track;renderTrackList();renderRecs();camStatus();show('setup')};
 /* garage */
