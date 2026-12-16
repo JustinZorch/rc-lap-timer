@@ -952,7 +952,7 @@ function speak(text,urgent,pri){if(!synth)return;pri=pri??(urgent?3:/!/.test(tex
 function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=2||now()-x.t<6000);if(!VQ.length)return;
   const wait=stingAt-now();if(wait>0){clearTimeout(vTimer);vTimer=setTimeout(pump,wait);return}
   const it=VQ.shift();vBusy=true;let done=false;
-  const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+700;setTimeout(pump,220)};
+  const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+1300;setTimeout(pump,220)};
   window.__busy=now()+1500+it.text.length*80;clearTimeout(vTimer);vTimer=setTimeout(fin,2500+it.text.length*110);
   try{const u=utter(it.text);let started=false;u.onstart=()=>{started=true;if(speechOk!==true){speechOk=true;capSend()}};u.onend=fin;u.onerror=()=>{if(!started&&speechOk!==true){speechOk=false;capSend()}fin()};synth.speak(u);
     setTimeout(()=>{if(!started&&!synth.speaking&&speechOk==null){speechOk=false;capSend()}},4000)}catch(e){speechOk=false;capSend();fin()}}
@@ -961,7 +961,7 @@ $('#testVoice').onclick=()=>{readForm();audio();say(`${cfg.cars[0]?.driver||cfg.
 
 /* ================= wake lock ================= */
 async function keepAwake(on){try{if(on&&'wakeLock' in navigator){wake=await navigator.wakeLock.request('screen')}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(R&&!R.over||camOn()))keepAwake(true)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(R&&!R.over||camOn())keepAwake(true);if(cfg.vc&&typeof SR!=='undefined'&&SR){try{rec&&rec.abort()}catch(e){}recOn=false;setTimeout(startListening,300)}}});
 
 /* ================= camera ================= */
 window.__v=document.getElementById('video');const video=__v, ov=$('#ov'), octx=ov.getContext('2d');
@@ -2067,7 +2067,7 @@ function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').te
 
 /* ================= voice control ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null, recOn=false, recBusyUntil=0;
+let rec=null, recOn=false, recBusyUntil=0, recFail=0;
 const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,fifty:50};
 function vcUI(){const on=recOn;$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
   $('#vcState').textContent=!SR?'Voice commands are not supported in this browser. Use Chrome.':cfg.vc?(on?'Listening. Speak clearly towards the phone, or use Bluetooth earbuds as a microphone.':'Starting…'):'Off. Turn on to control the app by voice from across the room.'}
@@ -2075,8 +2075,11 @@ function startListening(){
   if(!SR||recOn)return vcUI();
   try{rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
     rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const alts=[...e.results[i]].map(a=>a.transcript);handleCmd(alts)}};
-    rec.onend=()=>{if(cfg.vc){setTimeout(()=>{try{rec.start()}catch(x){}},250)}else{recOn=false;vcUI()}};
-    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){cfg.vc=false;save();$('#vc').checked=false;recOn=false;toast('Microphone permission was refused');vcUI()}};
+    rec.onend=()=>{if(cfg.vc){const r=rec;setTimeout(()=>{try{r&&r.start()}catch(x){}},recFail>2?2000:250)}else{recOn=false;vcUI()}};
+    rec.onresult0=rec.onresult;rec.onresult=e=>{recFail=0;rec.onresult0(e)};
+    rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){cfg.vc=false;save();$('#vc').checked=false;recOn=false;toast('Microphone permission was refused');vcUI();return}
+      if(e.error==='no-speech'||e.error==='aborted')return;recFail++;
+      if(recFail===3)toast(e.error==='audio-capture'?'Voice commands: another app is using the microphone (screen sharing or a call?).':e.error==='network'?'Voice commands need internet for speech recognition.':'Voice commands stopped: '+e.error,7000)};
     rec.start();recOn=true}catch(e){recOn=false}
   vcUI();
 }
@@ -2291,7 +2294,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.53';
+const APP_VERSION='2.54';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
