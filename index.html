@@ -600,7 +600,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
     <div data-pane="cars" hidden>
       <div class="msg" id="carMsg">Put one car under the camera and tap it.</div>
       <div class="chips" id="chips"></div>
-      <div class="sl" id="zoomRow" hidden><span>Zoom</span><input type="range" id="zoom"><span id="zoomV"></span></div>
+      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
       <div class="sl" id="expoRow2" hidden><span>Brightness</span><input type="range" id="expo2"><span id="expoV2"></span></div>
       <div class="chips" id="chipsHidden" hidden></div>
       <button id="autoBtn" hidden>Learn by driving over the line</button>
@@ -617,6 +617,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
       <div class="sl"><span>Max car size</span><input type="range" id="maxPx" min="0" max="4000" step="50"><span id="maxPxV"></span></div>
+      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
       <label class="chk"><input type="checkbox" id="lowLight"> Low light (indoor lamps, evening): 30 fps for a brighter, calmer picture</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
@@ -1019,10 +1020,11 @@ function setupTorch(){const tr=camTrack(),ok=!!tr?.getCapabilities?.()?.torch,b=
 function applyTorch(){const tr=camTrack();if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
 $('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
 /* camera zoom: frame only the part of the track that matters (the camera's own zoom, so cars get more pixels) */
-function setupZoom(){const tr=camTrack(),c=tr?.getCapabilities?.()?.zoom,row=$('#zoomRow');if(!c||!(c.max>c.min)){row.hidden=true;return}
-  row.hidden=false;const z=$('#zoom');z.min=c.min;z.max=Math.min(c.max,8);z.step=c.step||.1;const v=Math.min(+z.max,Math.max(c.min,cfg.zoom||c.min));z.value=v;$('#zoomV').textContent=(+v).toFixed(1)+'×';if(cfg.zoom)applyZoom()}
+function setupZoom(){const tr=camTrack(),c=tr?.getCapabilities?.()?.zoom,ok=!!(c&&c.max>c.min);$$('.zoomRow').forEach(r=>r.hidden=!tr);
+  $$('.zoomIn').forEach(z=>{z.disabled=!ok;if(ok){z.min=c.min;z.max=Math.min(c.max,8);z.step=c.step||.1;z.value=Math.min(+z.max,Math.max(c.min,cfg.zoom||c.min))}});
+  $$('.zoomV').forEach(e=>e.textContent=ok?(+$('.zoomIn').value).toFixed(1)+'×':'not on this camera');if(ok&&cfg.zoom)applyZoom()}
 function applyZoom(){const tr=camTrack();if(!tr||!cfg.zoom)return;tr.applyConstraints({advanced:[{zoom:+cfg.zoom}]}).catch(()=>{})}
-$('#zoom').oninput=e=>{cfg.zoom=+e.target.value;$('#zoomV').textContent=cfg.zoom.toFixed(1)+'×';applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;delete line().carArea;save()};
+$$('.zoomIn').forEach(z=>z.oninput=e=>{cfg.zoom=+e.target.value;$$('.zoomIn').forEach(o=>o.value=cfg.zoom);$$('.zoomV').forEach(o=>o.textContent=cfg.zoom.toFixed(1)+'×');applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;delete line().carArea;save()});
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
@@ -2365,7 +2367,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.58';
+const APP_VERSION='2.59';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
