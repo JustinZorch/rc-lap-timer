@@ -21,3 +21,10 @@ A separate race mode with its own name (rename it in the Race tab), trophies, st
 - Bonus spots appear at random places where the cars drive: ⚡ boost −1 s, 💧 oil +1 s, ❓ mystery box ±1–2 s. The first car over a spot takes it.
 - Penalty calls the camera checks: freeze (stop in view at the next pass), stop-and-go and drive-through (need a pit box: Tracks → Finish line → 6 Pit) and a slow zone with a speed check. Missed ones add time. Calls come at random, or by voice: "freeze red", "stop and go red", "drive through red", "slow zone".
 - Spectator: on the race phone tap *Let a spectator join*; on a second phone open More → Phone + TV or laptop → Spectator and type the code. It shows the live camera; tap a car as it passes to hit it (+1 s, 6 throws per race).
+
+## Second camera: sector times (optional)
+With one camera nothing changes. A second phone can watch another part of the track, so each lap is split into sector 1 and sector 2.
+- On the timing device: More → Phone + TV or laptop → *Add a second camera*. On the second phone: More → Phone + TV or laptop, type that code under *On the phone with the camera* and press Connect.
+- The second phone has its own setup (area, cars, line, calibrate), stored per track. It sends each car's crossing time; the two clocks are synced automatically.
+- In the track builder the *Sector* tool marks where the second camera watches, for the TV map.
+- Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes the second camera. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
