@@ -608,7 +608,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
     <div data-pane="grid" hidden>
-      <div class="sl"><span>Slot size</span><input type="range" id="slotR" min="0.03" max="0.2" step="0.005"><span id="slotRV"></span></div>
+      <div class="sl"><span>Slot size</span><input type="range" id="slotR" min="0.03" max="0.3" step="0.005"><span id="slotRV"></span></div>
       <div class="btns"><button id="slotUndo">Remove last slot</button><button id="slotClear">Clear grid slots</button></div>
     </div>
     <div data-pane="test" hidden>
@@ -1022,7 +1022,7 @@ $('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
 function setupZoom(){const tr=camTrack(),c=tr?.getCapabilities?.()?.zoom,row=$('#zoomRow');if(!c||!(c.max>c.min)){row.hidden=true;return}
   row.hidden=false;const z=$('#zoom');z.min=c.min;z.max=Math.min(c.max,8);z.step=c.step||.1;const v=Math.min(+z.max,Math.max(c.min,cfg.zoom||c.min));z.value=v;$('#zoomV').textContent=(+v).toFixed(1)+'×';if(cfg.zoom)applyZoom()}
 function applyZoom(){const tr=camTrack();if(!tr||!cfg.zoom)return;tr.applyConstraints({advanced:[{zoom:+cfg.zoom}]}).catch(()=>{})}
-$('#zoom').oninput=e=>{cfg.zoom=+e.target.value;$('#zoomV').textContent=cfg.zoom.toFixed(1)+'×';applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;save()};
+$('#zoom').oninput=e=>{cfg.zoom=+e.target.value;$('#zoomV').textContent=cfg.zoom.toFixed(1)+'×';applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;delete line().carArea;save()};
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
@@ -1073,15 +1073,17 @@ function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?
    P is a flat list: x,y followed by (st-2) extra values that are averaged over the chosen clump */
 let lenLearn=null;
 function carRange(W){const c=line().carLen;return c&&!(lenLearn&&now()<lenLearn.until)?[c*.45*W,c*2*W]:[.025*W,.45*W]}
-function blobPick(P,st,W,H){if(!P||!P.length)return null;
+function blobPick(P,st,W,H,pp=4){if(!P||!P.length)return null;
   const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
   for(let k=0;k<P.length;k+=st)G[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]++;
+  const cmin=Math.max(1,Math.round(cs*cs/pp*.3));for(let u=0;u<G.length;u++)if(G[u]<cmin)G[u]=0;
+  const ca=line().carArea,amin=ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0;
   const lab=new Int32Array(gw*gh),q=[],[lo,hi]=carRange(W);let id=0,best=null;
   for(let s0=0;s0<G.length;s0++){if(!G[s0]||lab[s0])continue;id++;lab[s0]=id;q.length=0;q.push(s0);let n=0,cells=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
     while(q.length){const u=q.pop();cells++;n+=G[u];const ux=u%gw,uy=(u/gw)|0;if(ux<x0)x0=ux;if(ux>x1)x1=ux;if(uy<y0)y0=uy;if(uy>y1)y1=uy;
-      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;const v=vy*gw+vx;if(G[v]&&!lab[v]){lab[v]=id;q.push(v)}}}
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;const v=vy*gw+vx;if(G[v]&&!lab[v]){lab[v]=id;q.push(v)}}}
     const w=(x1-x0+1)*cs,h=(y1-y0+1)*cs,lg=Math.max(w,h),sh=Math.min(w,h),fill=cells/((x1-x0+1)*(y1-y0+1));
-    if(lg>=lo&&lg<=hi*2.2&&sh<=hi*.75&&sh>=lg*.1&&fill>=.2&&(!best||n>best.n))best={id,n,w,h}}
+    const cov=n*pp/(w*h);if(lg>=lo&&lg<=hi*2.2&&sh<=hi*.75&&sh>=lg*.1&&fill>=.35&&cov>=.3&&n*pp>=amin&&(!best||n>best.n))best={id,n,w,h}}
   if(!best)return null;
   const ex=new Float64Array(Math.max(0,st-2));let n=0,sx=0,sy=0;
   for(let k=0;k<P.length;k+=st){if(lab[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]!==best.id)continue;n++;sx+=P[k];sy+=P[k+1];for(let e=2;e<st;e++)ex[e-2]+=P[k+e]}
@@ -1141,7 +1143,7 @@ function frame1(t){
   blobs=[];
   for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
-    const bb=init?null:blobPick(PP[c],3,W,H);
+    const bb=init?null:blobPick(PP[c],3,W,H,S*S);
     if(bb&&bb.n>=cfg.minPx&&!(cfg.maxPx>0&&bb.n>cfg.maxPx)){const dn=bb.ex[0]/zw;blobs.push({c,x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,d:dn,n:bb.n});track(c,dn,t)}
     else endTrack(c,t);
   }
@@ -1234,7 +1236,7 @@ function drawOv(){lineStatus();
   const stg=R&&R.stage, showS=stg||($('#cam').classList.contains('on')&&tool==='grid');
   if(showS&&L.slots&&L.slots.length){const rad=(L.slotR||.07)*w;
     L.slots.forEach((q,k)=>{const X=q[0]*w,Y=q[1]*h,st=stg?R.stage.st[k]:null,col=!stg?'#f5b800':st&&st.ok?'#22d36b':'#ff5a5f';
-      octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.arc(X,Y,rad,0,7);octx.fill();octx.stroke();octx.setLineDash([]);
+      octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.rect(X-rad,Y-rad,rad*2,rad*2);octx.fill();octx.stroke();octx.setLineDash([]);
       const lab='P'+(k+1)+(st&&st.car?' '+(st.car.driver||st.car.name):'');octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(lab).width;
       octx.fillStyle='#000c';octx.fillRect(X-tw/2-5*d,Y-rad-20*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,X-tw/2,Y-rad-7*d)})}
   // blobs
@@ -1287,7 +1289,7 @@ ov.addEventListener('pointerdown',e=>{
     ov.setPointerCapture(e.pointerId);
   }else if(tool==='cars')teach(x,y);
   else if(tool==='grid'){const S=L.slots||(L.slots=[]),r=ov.getBoundingClientRect(),rad=(L.slotR||.07)*r.width;
-    const k=S.findIndex(q=>Math.hypot((q[0]-x)*r.width,(q[1]-y)*r.height)<rad);
+    const k=S.findIndex(q=>Math.max(Math.abs((q[0]-x)*r.width),Math.abs((q[1]-y)*r.height))<rad);
     if(k>=0)drag='s'+k;else if(S.length<6){S.push([x,y]);drag='s'+(S.length-1)}else toast('Six slots at most');
     ov.setPointerCapture(e.pointerId)}
 });
@@ -1306,7 +1308,7 @@ function learnCar(car,cx,cy){const k=car&&car.key;if(!k||!PW)return false;
   const lg=Math.max(x1-x0+1,y1-y0+1);if(hs.length<20||lg>PW*.5)return false;
   const qt=(a,f)=>a.slice().sort((a1,b1)=>a1-b1)[Math.floor(a.length*f)];
   if(k.s>=.28){k.hr=Math.round(Math.min(30,Math.max(8,qt(hs,.9)+4)));k.smin=+qt(ss,.15).toFixed(2);k.vmin=+qt(vs,.1).toFixed(2)}
-  line().carLen=+(lg/PW).toFixed(3);lenLearn=null;save();return true}
+  line().carLen=+(lg/PW).toFixed(3);line().carArea=+(hs.length/(PW*PW)).toFixed(5);lenLearn=null;save();return true}
 function tapAdd(x,y){if(!PW)return;audio();const cx=Math.round(x*PW),cy=Math.round(y*PH),r=4,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
   const med=k=>px.map(p=>p[k]).sort((a,b)=>a-b)[px.length>>1],rgb=[med(0),med(1),med(2)],[h,sv,v]=rgb2hsv(...rgb),hex=rgb2hex(...rgb);
@@ -1361,7 +1363,7 @@ function discStep(a){
   if(++discQuiet<4)return;
   const b=discBest;discBest=null;
   let px=hueCluster(b.cur);if(px.length<thr*.6)return;
-  {const P=[];px.forEach(q=>P.push(q[4],q[5]));const bb=blobPick(P,2,PW,PH);if(!bb||bb.n<thr*.6)return;
+  {const P=[];px.forEach(q=>P.push(q[4],q[5]));const bb=blobPick(P,2,PW,PH,PW>=480?4:1);if(!bb||bb.n<thr*.6)return;
    const cs=Math.max(4,Math.round(PW/100)),inB=q=>Math.abs(q[4]-bb.x)<=bb.w/2+cs&&Math.abs(q[5]-bb.y)<=bb.h/2+cs;px=px.filter(inB);if(px.length<thr*.5)return}
   const med=k=>px.map(p=>p[k]).sort((x,y)=>x-y)[px.length>>1], rgb=[med(0),med(1),med(2)], [h,s,v]=rgb2hsv(...rgb);
   if(similarCar(h,s,v,1.6))return; // an existing car just outside its colour match
@@ -1542,7 +1544,7 @@ function renderSeen(){if(tool==='cars'&&$('#cam').classList.contains('on'))rende
 function stageTick(W,H,t){const S=R.stage;if(t-(S.lastT||0)<200)return;S.lastT=t;
   const cars=R.cars,keys=cars.map(c=>c.key),{cnt,sx,sy}=centroids(W,H,keys),L=line(),slots=L.slots||[],rad=(L.slotR||.07)*W;
   const pos=cars.map((c,i)=>cnt[i]>=Math.max(3,cfg.minPx/4)?[sx[i]/cnt[i],sy[i]/cnt[i]]:null);
-  const inSlot=p=>p?slots.findIndex(q=>Math.hypot(q[0]*W-p[0],q[1]*H-p[1])<rad):-1;
+  const inSlot=p=>p?slots.findIndex(q=>Math.max(Math.abs(q[0]*W-p[0]),Math.abs(q[1]*H-p[1]))<rad):-1;
   S.st=slots.map((q,k)=>{const car=S.order[k];if(!car)return {car:null,ok:true};const p=pos[car.i],at=inSlot(p);return {car,ok:at===k,seen:!!p,at}});
   S.extra=S.order.slice(slots.length).map(car=>({car,ok:!!pos[car.i],seen:!!pos[car.i]}));
   renderStage()}
@@ -2361,7 +2363,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.56';
+const APP_VERSION='2.57';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
