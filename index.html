@@ -290,13 +290,14 @@ body.remote #raceBox{display:none!important}
 /* countdown */
 #cd{position:fixed;inset:0;background:rgba(10,10,12,.92);display:none;flex-direction:column;align-items:center;justify-content:center;gap:24px;z-index:9}
 #cd.on{display:flex}
-.stage{width:min(96vw,1200px);display:grid;gap:12px;color:#f2f1ee;max-height:calc(100dvh - 110px)}
+.stage{width:100vw;height:100vh;height:100dvh;box-sizing:border-box;padding:10px 14px;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:8px;color:#f2f1ee}
+#cd:has(.stage:not([hidden])){gap:0;background:#0a0a0c}
 .stage .sh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid #e8202a;padding-bottom:6px}
 .stage h2{font-family:"Saira Condensed";font-weight:800;font-size:clamp(26px,4vw,48px);text-transform:uppercase;line-height:1}
 #stageMsg{color:#9a9ca5;font-size:clamp(13px,1.4vw,18px)}#stageMsg.ok{color:#22d36b;font-weight:700}
-.sgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:12px;min-height:0}
-@media(max-width:700px),(orientation:portrait){.sgrid{grid-template-columns:1fr}}
-#stageBox{height:min(52dvh,560px);border-radius:12px}
+.sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(200px,22vw);gap:10px;min-height:0;height:100%}
+@media(max-width:700px),(orientation:portrait){.sgrid{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.slist{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+#stageBox{height:100%;min-height:0;border-radius:10px}
 .slist{display:grid;gap:6px;align-content:start;overflow:auto}
 .slist div{display:grid;grid-template-columns:2.6em 10px minmax(0,1fr) auto;gap:10px;align-items:center;background:#17191f;border-radius:8px;padding:8px 12px;font-size:clamp(15px,1.6vw,22px)}
 .slist i{align-self:stretch;border-radius:3px;background:var(--c)}
@@ -442,10 +443,10 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
         </details>
         <button class="quiet" id="goLink">Pair a laptop or tablet as display</button>
       </details>
-      <div class="card step">
-        <h2>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2>
-        <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend" class="go" style="font-size:16px;min-height:44px">Full weekend</button></div>
-      </div>
+      <details class="card step demo">
+        <summary><h2><span class="sn">5</span>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2></summary>
+        <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button></div>
+      </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
 
@@ -831,7 +832,7 @@ const now=()=>performance.now();
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
 let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
-let records=store.get('records',{}); // track -> {carName: {t,date}}
+let records=store.get('records',{});let srecs=store.get('srecs',{}); // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
 let designs=store.get('designs',{}); // track -> layout drawn in the track builder (units: cm)
 let tmeta=store.get('tmeta',{}); // track -> {minLap}
@@ -1062,7 +1063,7 @@ function loopCam(id){
 }
 /* does a pixel match a car? uses the hue spread and the darkest / palest shades of the whole car, learned when it was tapped */
 function km(k,h,s,v,tol){if(!k)return false;
-  if(k.s>=.28){const t=k.hr?Math.min(tol+12,Math.max(tol,k.hr)):tol;if(s<Math.max(.16,k.smin!=null?k.smin*.85:k.s*.45)||v<Math.max(.07,k.vmin!=null?k.vmin*.8:k.v*.4))return false;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<=t}
+  if(k.s>=.28){const t=k.hr?Math.min(tol+12,Math.max(tol,k.hr)):tol;if(s<Math.max(.16,k.s*.5,k.smin!=null?k.smin*.85:k.s*.45)||v<Math.max(.07,k.vmin!=null?k.vmin*.8:k.v*.4))return false;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<=t}
   return s<=.22+tol/300&&Math.abs(v-k.v)<=.1+tol/150}
 function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?g:b), d=mx-mn;let h=0;
   if(d){if(mx===r)h=((g-b)/d)%6;else if(mx===g)h=(b-r)/d+2;else h=(r-g)/d+4;h*=60;if(h<0)h+=360}
@@ -1234,7 +1235,7 @@ function drawOv(){lineStatus();
   if(showS&&L.slots&&L.slots.length){const rad=(L.slotR||.07)*w;
     L.slots.forEach((q,k)=>{const X=q[0]*w,Y=q[1]*h,st=stg?R.stage.st[k]:null,col=!stg?'#f5b800':st&&st.ok?'#22d36b':'#ff5a5f';
       octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.arc(X,Y,rad,0,7);octx.fill();octx.stroke();octx.setLineDash([]);
-      const lab='P'+(k+1)+(st&&st.car?' '+st.car.name:'');octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(lab).width;
+      const lab='P'+(k+1)+(st&&st.car?' '+(st.car.driver||st.car.name):'');octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(lab).width;
       octx.fillStyle='#000c';octx.fillRect(X-tw/2-5*d,Y-rad-20*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,X-tw/2,Y-rad-7*d)})}
   // blobs
   const cars=(R&&!R.over?R.cars:cfg.cars);
@@ -1304,7 +1305,7 @@ function learnCar(car,cx,cy){const k=car&&car.key;if(!k||!PW)return false;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=PW||vy>=PH)continue;const w=vy*PW+vx;if(!seen[w]){seen[w]=1;q.push(w)}}}
   const lg=Math.max(x1-x0+1,y1-y0+1);if(hs.length<20||lg>PW*.5)return false;
   const qt=(a,f)=>a.slice().sort((a1,b1)=>a1-b1)[Math.floor(a.length*f)];
-  if(k.s>=.28){k.hr=Math.round(Math.min(30,Math.max(8,qt(hs,.9)+4)));k.smin=+qt(ss,.08).toFixed(2);k.vmin=+qt(vs,.08).toFixed(2)}
+  if(k.s>=.28){k.hr=Math.round(Math.min(30,Math.max(8,qt(hs,.9)+4)));k.smin=+qt(ss,.15).toFixed(2);k.vmin=+qt(vs,.1).toFixed(2)}
   line().carLen=+(lg/PW).toFixed(3);lenLearn=null;save();return true}
 function tapAdd(x,y){if(!PW)return;audio();const cx=Math.round(x*PW),cy=Math.round(y*PH),r=4,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
@@ -1566,6 +1567,7 @@ function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();updat
   if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
 }
 const bestMode=m=>m==='free'||m==='quali';
+const sessKind=m=>m==='free'?'practice':m==='quali'?'qualifying':'race',SKN={practice:'practice',qualifying:'qualifying',race:'race'};
 const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
 const gridPos=c=>{const g=R.grid?R.grid.indexOf(c.name):-1;return g<0?100+c.i:g};
 function standings(){if(bestMode(R.cfg.mode))return [...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)||gridPos(a)-gridPos(b));
@@ -1594,6 +1596,9 @@ function lap(i,absT,via){
   if(!R.demo&&lt<prevTR&&isFinite(prevTR))trackRecord=true;
   if(R.demo&&c.laps.length>0&&lt<R.demoTR){trackRecord=true;R.demoTR=lt}
   rec.tr={name:c.name,old:carRec||null};
+  const sk=sessKind(R.cfg.mode),SR=srecs[R.track]||(srecs[R.track]={}),sOld=SR[sk];let sessRec=false;
+  if(!R.demo&&c.laps.length>0&&(!sOld||lt<sOld.t)){if(sOld)sessRec=true;SR[sk]={t:Math.round(lt),name:c.name,driver:c.driver||'',date:Date.now()};store.set('srecs',srecs);rec.sr={k:sk,old:sOld||null}}
+  const kn=SKN[sk];
   const n=c.laps.length, after=standings(), pos=after.findIndex(x=>x.i===i)+1, oldPos=before.indexOf(i)+1;
   const nm=c.driver||c.name, bm=bestMode(R.cfg.mode), V=R.cfg, multi=R.cars.length>1, T=V.vTime?sayTime(lt):'';
   let line='',keys=[],tag='',tk='';
@@ -1606,18 +1611,20 @@ function lap(i,absT,via){
       if(c.pen)line=`${nm} crosses the line first! But with a ${c.pen/1000} second penalty.`;
       else{line=`Chequered flag! ${whoCar(c.driver,c.name)} wins the race!`;R.celebrated=i;celebrate({title:'Winner',name:nm,sub:c.driver?c.name:'',color:c.color,info:`${n} laps · ${fmt(c.laps.reduce((a,b)=>a+b,0))}`})}}
     else{line=`${nm} finishes ${ord(place)}.`;tag='Finished'}
-    if(V.vBest&&trackRecord)keys.push('And a new track record!');
+    if(V.vBest&&trackRecord)keys.push('And a new track record!');else if(V.vBest&&sessRec)keys.push(`And a new ${kn} best!`);
     line+=keys.length?' '+keys.join(' '):'';
   }else if(bm){
     if(V.vBest&&trackRecord){keys.push('new track record!');tag='Track record';tk='p'}
+    else if(V.vBest&&sessRec){keys.push(`new ${kn} best!`);tag=kn[0].toUpperCase()+kn.slice(1)+' best';tk='p'}
     if(R.cfg.mode==='quali'&&multi&&pos!==oldPos&&V.vPos){if(pos===1){keys.unshift('provisional pole!');tag=tag||'Provisional pole';tk=tk||'p'}else keys.push('up to '+ord(pos))}
-    else if(R.cfg.mode==='free'&&multi&&pos===1&&oldPos!==1&&n>0&&V.vBest&&!trackRecord){keys.unshift('fastest of the session!');tag='Fastest';tk='p'}
+    else if(R.cfg.mode==='free'&&multi&&pos===1&&oldPos!==1&&n>0&&V.vBest&&!trackRecord&&!sessRec){keys.unshift('fastest of the session!');tag='Fastest';tk='p'}
     if(!tag&&V.vBest&&pb){keys.unshift('personal best');tag='Personal best';tk='g'}
     line=nm;keys.forEach((k,j)=>{line+=j&&/!$/.test(keys[j-1])?' '+k[0].toUpperCase()+k.slice(1):', '+k});
     if(T)line+=(/!$/.test(line)?' ':keys.length?'. ':', ')+T;if(!/[.!]$/.test(line))line+='.';
   }else{
     line=`${nm}, lap ${n}.`+(T?` ${T}.`:'');
     if(V.vBest&&trackRecord){keys.push('New track record!');tag='Track record';tk='p'}
+    else if(V.vBest&&sessRec){keys.push(`New ${kn} best!`);tag=kn[0].toUpperCase()+kn.slice(1)+' best';tk='p'}
     else if(V.vBest&&fastest&&multi&&n>1){keys.push('Fastest lap!');tag='Fastest lap';tk='p'}
     else if(V.vBest&&pb){keys.push('Personal best.');tag='Personal best';tk='g'}
     if(V.vPos&&multi&&pos<oldPos){const ov=R.cars[before[pos-1]];keys.push(V.vOver!==false&&ov?`Overtakes ${ov.driver||ov.name}${pos===1?' for the lead!':' for '+ord(pos)+'.'}`:pos===1?'Takes the lead!':'Up to '+ord(pos)+'.');if(!tag){tag=pos===1?'Takes the lead':'Up to P'+pos;tk='g'}}
@@ -1641,7 +1648,8 @@ function undo(){
   const c=R.cars[u.i];
   if(u.kind==='start'){c.start=null}
   else{c.laps.pop();c.cross.pop();R.best=u.prevBest;c.tr=false;if(u.fin){c.done=false;R.order.pop()}if(u.setFinishing)R.finishing=u.wasFinishing;
-    const tr=records[R.track];if(tr){if(u.tr.old)tr[u.tr.name]=u.tr.old;else delete tr[u.tr.name];store.set('records',records)}}
+    const tr=records[R.track];if(tr){if(u.tr.old)tr[u.tr.name]=u.tr.old;else delete tr[u.tr.name];store.set('records',records)}
+    if(u.sr){const SR=srecs[R.track]||{};if(u.sr.old)SR[u.sr.k]=u.sr.old;else delete SR[u.sr.k];store.set('srecs',srecs)}}
   lastHit[u.i]=0;
   toast('Removed last lap for '+c.name);pushFeed(c.color,'Lap removed for '+c.name);renderPads();updateBar();
 }
@@ -1903,7 +1911,7 @@ for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
-  for(const store_ of [designs,tracks,records]){for(const suf of ['',' (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
+  for(const store_ of [designs,tracks,records,srecs]){for(const suf of ['',' (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
   cfg.track=n;save();saveDesigns();store.set('records',records);renderBuilder();toast('Track renamed')};
 $('#bList').addEventListener('click',e=>{const del=e.target.closest('[data-bdel]');
   if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
@@ -2029,7 +2037,7 @@ function renderHist(){
 $('#histAll').onchange=renderHist;
 $('#delTrack').onclick=()=>{const t=cfg.track,n=history.filter(h=>h.track===t).length;
   ask(`Delete ${t}? Its layout, finish line, minimum lap, records${n?` and ${n} saved race${n>1?'s':''}`:''} are removed. This can't be undone.`,'Delete track').then(ok=>{if(!ok)return;
-    for(const k of [t,t+' (landscape)']){delete tracks[k];delete designs[k]}delete records[t];delete tmeta[t];history=history.filter(h=>h.track!==t);
+    for(const k of [t,t+' (landscape)']){delete tracks[k];delete designs[k]}delete records[t];delete srecs[t];store.set('srecs',srecs);delete tmeta[t];history=history.filter(h=>h.track!==t);
     store.set('records',records);store.set('hist',history);store.set('tmeta',tmeta);saveDesigns();
     cfg.track='';selectTrack(allTracks().filter(x=>x&&x!==t).sort((a,b)=>a.localeCompare(b))[0]||'My track');toast(t+' deleted')})};
 function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...history.map(h=>h.track).filter(Boolean)])]}
@@ -2049,11 +2057,12 @@ function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter
   $('#tWho').innerHTML=rows.length?`<table class="ttable"><thead><tr><th>Driver · car</th><th>Races</th><th>Wins</th><th>Laps</th><th>Best</th><th>Avg</th></tr></thead><tbody>${rows.map(w=>`<tr><td><i style="--c:${esc(w.color)}"></i>${esc(w.id)}</td><td>${w.races}</td><td>${w.wins}</td><td>${w.laps.length}</td><td>${w.laps.length?fmt(Math.min(...w.laps)):'–'}</td><td>${w.laps.length?fmt(w.laps.reduce((a,b)=>a+b,0)/w.laps.length):'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="small" style="margin:0">Race on this track to see stats per driver and car here.</p>';
 }
 function renderRecs(){
-  const tr=records[cfg.track]||{}, rows=Object.entries(tr).sort((a,b)=>a[1].t-b[1].t);
-  $('#recCard').hidden=!rows.length;$('#recTitle').textContent='Track records: '+cfg.track;
-  $('#recs').innerHTML=rows.map(([n,r],k)=>`<div class="rec"><span>${k===0?'🏁 ':''}${esc(n)}${r.driver?' · '+esc(r.driver):''}<br><span class="small">${new Date(r.date).toLocaleDateString()}</span></span><b class="num">${fmt(r.t)}</b></div>`).join('')+'<button id="clearRecs" style="margin-top:10px;width:100%">Reset records for this track</button>';
+  const tr=records[cfg.track]||{}, rows=Object.entries(tr).sort((a,b)=>a[1].t-b[1].t),SR=srecs[cfg.track]||{};
+  const sess=['practice','qualifying','race'].filter(k=>SR[k]).map(k=>`<div class="rec"><span>${k[0].toUpperCase()+k.slice(1)} best · ${esc(SR[k].driver||SR[k].name)}${SR[k].driver?' · '+esc(SR[k].name):''}<br><span class="small">${new Date(SR[k].date).toLocaleDateString()}</span></span><b class="num">${fmt(SR[k].t)}</b></div>`).join('');
+  $('#recCard').hidden=!rows.length&&!sess;$('#recTitle').textContent='Track records: '+cfg.track;
+  $('#recs').innerHTML=sess+(sess&&rows.length?'<h3 class="small" style="margin:10px 0 4px">Best lap per car</h3>':'')+rows.map(([n,r],k)=>`<div class="rec"><span>${k===0?'🏁 ':''}${esc(n)}${r.driver?' · '+esc(r.driver):''}<br><span class="small">${new Date(r.date).toLocaleDateString()}</span></span><b class="num">${fmt(r.t)}</b></div>`).join('')+'<button id="clearRecs" style="margin-top:10px;width:100%">Reset records for this track</button>';
 }
-$('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset all records for ${cfg.track}?`,'Reset').then(ok=>{if(ok){delete records[cfg.track];store.set('records',records);renderRecs()}})});
+$('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset all records for ${cfg.track}?`,'Reset').then(ok=>{if(ok){delete records[cfg.track];delete srecs[cfg.track];store.set('records',records);store.set('srecs',srecs);renderRecs()}})});
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 $('#export').onclick=async()=>{
@@ -2352,7 +2361,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.55';
+const APP_VERSION='2.56';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
