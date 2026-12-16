@@ -663,7 +663,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 </section>
 
 <section id="camsend" class="view">
-  <div class="bar"><button id="csStop">Stop</button><span class="ttl">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
+  <div class="bar"><button id="csStop">Stop</button><span class="ttl">Camera</span><button class="mic" id="csMic" aria-label="Voice commands">Mic</button><span id="csState" class="small" style="color:#b9bbc3"></span></div>
   <div class="vbox" id="csBox" style="height:calc(100dvh - 64px)"></div>
 </section>
 
@@ -2095,7 +2095,7 @@ function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').te
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null, recOn=false, recBusyUntil=0, recFail=0;
 const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,fifty:50};
-function vcUI(){const on=recOn;$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
+function vcUI(){const on=recOn;{const b=$('#csMic');if(b){b.classList.toggle('on',on);b.textContent=on?'Mic on':'Mic'}}$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
   $('#vcState').textContent=!SR?'Voice commands are not supported in this browser. Use Chrome.':cfg.vc?(on?'Listening. Speak clearly towards the phone, or use Bluetooth earbuds as a microphone.':'Starting…'):'Off. Turn on to control the app by voice from across the room.'}
 function startListening(){
   if(!SR||recOn)return vcUI();
@@ -2111,10 +2111,12 @@ function startListening(){
 }
 function stopListening(){recOn=false;try{rec&&rec.abort()}catch(e){}rec=null;vcUI()}
 $('#vc').onchange=e=>{cfg.vc=e.target.checked;save();cfg.vc?startListening():stopListening();if(cfg.vc)say('Voice control on. Say help for commands.',true)};
+$('#csMic').onclick=()=>{if(recOn){cfg.vc=false;save();$('#vc').checked=false;stopListening()}else{cfg.vc=true;save();$('#vc').checked=true;startListening();toast('Listening on this phone. Commands go to the laptop.')}};
 $('#micR').onclick=()=>{if(recOn){cfg.vc=false;save();$('#vc').checked=false;stopListening()}else{cfg.vc=true;save();$('#vc').checked=true;startListening()}};
 function numIn(t){const m=t.match(/\d+(\.\d+)?/);if(m)return parseFloat(m[0]);for(const [w,n] of Object.entries(NUMS))if(new RegExp('\\b'+w+'\\b').test(t))return n;return null}
 function reply(t){say(t,true);recBusyUntil=now()+400+t.length*70}
 function handleCmd(alts){
+  if(camSend){try{camSend.conn.open&&camSend.conn.send({cmds:alts})}catch(e){}return}
   if(RM){if(synth&&synth.speaking||now()<(window.__busy||0))return;rmSend({cmd:alts[0]});return}
   if(synth&&synth.speaking||now()<recBusyUntil||now()<(window.__busy||0))return; // ignore our own voice
   for(const raw of alts){const t=' '+raw.toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';if(runCmd(t))return}
@@ -2251,7 +2253,7 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
     me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Phone + TV or laptop, type this code and press Connect.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
-      c.on('data',m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m)});
+      c.on('data',m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m);if(Array.isArray(m.cmds))handleCmd(m.cmds.map(String).slice(0,5))});
       c.on('close',()=>{if(camLink&&camLink.conn===c){const was=stream&&stream===camLink.stream;camLink=null;$('#lkCamState').textContent='Phone camera disconnected. It reconnects by itself when the phone app is open.';toast('Phone camera disconnected');if(was){stopCam()}}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{if(!camLink)return;camLink.stream=st;camLink.call=call;$('#lkCamState').textContent='Phone camera connected.';toast('Phone camera connected');say('Camera connected',false);
       if($('#cam').classList.contains('on')||(R&&R.cam)){stopCam();startCam()}})});
@@ -2363,7 +2365,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.57';
+const APP_VERSION='2.58';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
