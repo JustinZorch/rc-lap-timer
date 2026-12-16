@@ -370,6 +370,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
   <header class="top">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#e8202a" stroke-width="2.6"/><path d="M12 13V8.5M12 13l3 2" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="2.5" fill="#e8202a"/></svg>
     <b class="brand">RC lap timer</b>
+    <button class="chip trk fsBtn" aria-label="Full screen" title="Full screen" style="max-width:none">⛶</button>
     <button class="chip trk" id="helpBtn" aria-label="Voice commands and shortcuts" style="max-width:none">?</button>
     <button class="chip trk" id="trackChip" aria-label="Choose track"></button>
   </header>
@@ -516,7 +517,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
         <p class="small" style="margin:0">The phone with the camera does the timing. A TV browser, laptop or tablet shows the race, has the controls and can do the talking.</p>
         <div class="linkbox">
           <div><b>1. On the TV, laptop or tablet</b><br><button id="lkScreen" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Use this as the screen</button>
-            <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p></div>
+            <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p><button id="lkScrNew" class="quiet" hidden>New code</button></div>
           <div><b>2. On the phone with the camera</b><br><span class="small">Type the code shown on the screen.</span>
             <div class="row" style="margin-top:6px"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div>
             <p class="small" id="lkJoinState" style="margin:0"></p><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
@@ -633,6 +634,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
     <button class="mic" id="micR" hidden aria-label="Voice control">Mic</button>
     <button id="voxBtn" aria-label="Announcement settings">Voice</button>
     <button id="tvBtn" aria-label="TV layout">TV</button>
+    <button class="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
     <button id="undo" aria-label="Undo last lap">Undo</button>
     <button id="pause">Pause</button>
     <button id="end">End</button>
@@ -658,7 +660,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 </section>
 
 <section id="remote" class="view">
-  <div class="bar"><button id="rmLeave">Disconnect</button><span class="ttl">Remote</span><span id="rmState" class="small" style="color:#b9bbc3"></span></div>
+  <div class="bar"><button id="rmLeave">Disconnect</button><span class="ttl">Remote</span><span id="rmState" class="small" style="color:#b9bbc3"></span><button class="fsBtn" aria-label="Full screen" title="Full screen">⛶</button></div>
   <div class="wrap rmwrap">
     <div class="card">
       <h2>Next race</h2>
@@ -2168,6 +2170,7 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
+setTimeout(()=>{if(cfg.scrOn)startScreen(true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -2188,18 +2191,23 @@ function rmEnter(){setTimeout(capSend,500);document.body.classList.add('remote')
 let scrPeer=null;
 /* the big screen (TV browser): go full screen on the first press, since browsers only allow it after a click */
 function goFull(){try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!(document.fullscreenElement||document.webkitFullscreenElement))f.call(d).catch?.(()=>{})}catch(e){}}
-addEventListener('click',()=>{if(document.body.classList.contains('remote')&&scrPeer)goFull()},true);
+let fsAuto=false;addEventListener('click',()=>{if(!fsAuto&&document.body.classList.contains('remote')&&scrPeer){fsAuto=true;goFull()}},true);
+const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+function toggleFull(){if(isFull()){try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}else goFull()}
+$$('.fsBtn').forEach(b=>{b.hidden=!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);b.onclick=toggleFull});
 $('#lkScreen').addEventListener('click',goFull);
-$('#lkScreen').onclick=async()=>{if(scrPeer){$('#lkScrCode').hidden=false;return}
-  try{await loadPeer()}catch(e){toast('Could not load pairing');return}audio();
-  cfg.lkScr=cfg.lkScr||newCode();save();
+$('#lkScreen').onclick=()=>startScreen();
+async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return}
+  try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
+  cfg.lkScr=cfg.lkScr||newCode();cfg.scrOn=true;save();$('#lkScrNew').hidden=false;
   const start=()=>{const me=scrPeer=new Peer('rcltd-'+cfg.lkScr,PEER_OPTS());
     me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone with the camera: More → Phone + TV or laptop, type this code and press Connect.'});
     me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();say('Phone connected',false)});
       c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkScr=newCode();save();start()}else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
-  start()};
+  start()}
+$('#lkScrNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;if(RM&&RM.screen)rmLeave(true);try{scrPeer&&scrPeer.destroy()}catch(e){}scrPeer=null;cfg.lkScr=newCode();save();startScreen()});
 /* this phone joins a screen: it stays the camera and timer, the screen becomes the display */
 let scrLink=null;
 function joinScreen(me,code){const c=me.connect('rcltd-'+code,{reliable:true});
@@ -2207,10 +2215,16 @@ function joinScreen(me,code){const c=me.connect('rcltd-'+code,{reliable:true});
     $('#lkJoinState').textContent='Connected. This phone is the camera and timer; the screen shows the race and does the talking.';$('#lkDrop').hidden=false;
     toast('Screen connected');keepAwake(true);clearInterval(lkTimer);lkTimer=setInterval(()=>{if(lkConns.length)lkSend(snapshot())},250)});
   c.on('data',onRemoteMsg);
-  c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);scrSpeech=null;if(scrLink&&scrLink.conn===c){$('#lkJoinState').textContent='Screen disconnected. Reconnecting…';const cd=scrLink.code;scrLink=null;setTimeout(()=>{if(!scrLink&&!RM)rmConnect(cd)},2000)}})}
-$('#lkDrop').onclick=()=>{const L=scrLink;scrLink=null;if(L){lkConns=lkConns.filter(x=>x!==L.conn);try{L.conn.close();L.peer.destroy()}catch(e){}}$('#lkDrop').hidden=true;$('#lkJoinState').textContent='Disconnected';};
+  c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);scrSpeech=null;if(scrLink&&scrLink.conn===c){$('#lkJoinState').textContent='Screen disconnected. Reconnecting…';const cd=scrLink.code;scrLink=null;setTimeout(()=>autoJoin(cd),2000)}})}
+/* phone side: reconnect to the last screen by itself (after either side closed the app), every 5 s for up to 30 min */
+let ajT=null,ajUntil=0;
+async function autoJoin(code,fresh){if(!code||scrLink||RM||cfg.scrOn)return;if(fresh||!ajUntil)ajUntil=now()+30*60000;if(now()>ajUntil){ajUntil=0;$('#lkJoinState').textContent='Screen not found. Type the code to connect.';return}
+  try{await loadPeer()}catch(e){ajT=setTimeout(()=>autoJoin(code),5000);return}
+  $('#lkJoinState').textContent='Looking for the screen ('+code+')…';const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(ajT);ajT=setTimeout(()=>autoJoin(code),5000)};
+  me.on('error',again);me.on('open',()=>{joinScreen(me,code);setTimeout(()=>{if(!scrLink)again();else{done=true;ajUntil=0}},6000)})}
+$('#lkDrop').onclick=()=>{clearTimeout(ajT);ajUntil=0;cfg.lkScrLast='';save();const L=scrLink;scrLink=null;if(L){lkConns=lkConns.filter(x=>x!==L.conn);try{L.conn.close();L.peer.destroy()}catch(e){}}$('#lkDrop').hidden=true;$('#lkJoinState').textContent='Disconnected';};
 function rmSend(m){try{RM&&RM.conn.open&&RM.conn.send(m)}catch(e){}}
-function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}if(RM.screen){scrPeer=null;$('#lkScrCode').hidden=true;$('#lkScrState').textContent=''}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
+function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}if(RM.screen){scrPeer=null;$('#lkScrCode').hidden=true;$('#lkScrState').textContent=''}if(RM.screen&&!quiet){cfg.scrOn=false;save()}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
 $('#rmLeave').onclick=()=>rmLeave();
 let rmCfg={mode:'laps',laps:10,mins:3};
 function rmLobby(){$$('[data-rmode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.rmode===rmCfg.mode));$('#rmLapsBox').hidden=rmCfg.mode!=='laps';$('#rmMinsBox').hidden=rmCfg.mode!=='time';$('#rmLaps').value=rmCfg.laps;$('#rmMins').value=rmCfg.mins;$('#rmLast').hidden=!rmLastRes}
@@ -2277,7 +2291,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.52';
+const APP_VERSION='2.53';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
