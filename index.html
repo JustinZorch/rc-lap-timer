@@ -518,6 +518,8 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
         <div class="linkbox">
           <div><b>1. On the TV, laptop or tablet</b><br><button id="lkScreen" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Use this as the screen</button>
             <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p><button id="lkScrNew" class="quiet" hidden>New code</button></div>
+          <div><b>Laptop as the main app</b><br><span class="small">Set up and race on the laptop; the phone is only the camera.</span><button id="lkCamHost" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Use a phone as the camera</button>
+            <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><button id="lkCamNew" class="quiet" hidden>New code</button></div>
           <div><b>2. On the phone with the camera</b><br><span class="small">Type the code shown on the screen.</span>
             <div class="row" style="margin-top:6px"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div>
             <p class="small" id="lkJoinState" style="margin:0"></p><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
@@ -657,6 +659,11 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
     <div class="btns"><button id="copy">Copy results</button><button id="gridRace" class="go" hidden>Race from this grid</button><button id="again" class="go" style="font-size:20px">Race again</button></div>
     <button id="home">Back to setup</button>
   </div>
+</section>
+
+<section id="camsend" class="view">
+  <div class="bar"><button id="csStop">Stop</button><span class="ttl">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
+  <div class="vbox" id="csBox" style="height:calc(100dvh - 64px)"></div>
 </section>
 
 <section id="remote" class="view">
@@ -973,6 +980,9 @@ const camOn=()=>!!stream;
 
 async function startCam(){
   if(stream)return true;
+  if(camLink&&camLink.stream){stream=camLink.stream;rtpOff=null;video.srcObject=stream;try{await video.play()}catch(e){}
+    await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
+    keepAwake(true);setupExpo();setupTorch();setupZoom();bg=null;loopCam();fitVideo();return true}
   if(!navigator.mediaDevices?.getUserMedia){toast('This browser cannot use the camera here. Open the app from its https link.');return false}
   /* try the best settings first, then simpler ones: laptop webcams (Edge, Windows) often refuse 1080p / 60 fps */
   const dev=cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}};
@@ -998,29 +1008,29 @@ async function startCam(){
   bg=null;loopCam();fitVideo();return true;
 }
 /* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
-async function maxFps(){if(cfg.lowLight)return;const tr=stream?.getVideoTracks()[0],mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
+async function maxFps(){if(cfg.lowLight)return;const tr=camTrack(),mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
   const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f<=cur)return;try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
 /* brightness: lower it if bright cars look washed out (white) to the camera */
-function setupExpo(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
+function setupExpo(){const tr=camTrack(),c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);$('#expoRow2').hidden=false;applyExpo()}
 /* phone light (torch): stays on while the camera runs, remembered for next time */
-function setupTorch(){const tr=stream?.getVideoTracks()[0],ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
-function applyTorch(){const tr=stream?.getVideoTracks()[0];if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
+function setupTorch(){const tr=camTrack(),ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
+function applyTorch(){const tr=camTrack();if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
 $('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
 /* camera zoom: frame only the part of the track that matters (the camera's own zoom, so cars get more pixels) */
-function setupZoom(){const tr=stream?.getVideoTracks()[0],c=tr?.getCapabilities?.()?.zoom,row=$('#zoomRow');if(!c||!(c.max>c.min)){row.hidden=true;return}
+function setupZoom(){const tr=camTrack(),c=tr?.getCapabilities?.()?.zoom,row=$('#zoomRow');if(!c||!(c.max>c.min)){row.hidden=true;return}
   row.hidden=false;const z=$('#zoom');z.min=c.min;z.max=Math.min(c.max,8);z.step=c.step||.1;const v=Math.min(+z.max,Math.max(c.min,cfg.zoom||c.min));z.value=v;$('#zoomV').textContent=(+v).toFixed(1)+'×';if(cfg.zoom)applyZoom()}
-function applyZoom(){const tr=stream?.getVideoTracks()[0];if(!tr||!cfg.zoom)return;tr.applyConstraints({advanced:[{zoom:+cfg.zoom}]}).catch(()=>{})}
+function applyZoom(){const tr=camTrack();if(!tr||!cfg.zoom)return;tr.applyConstraints({advanced:[{zoom:+cfg.zoom}]}).catch(()=>{})}
 $('#zoom').oninput=e=>{cfg.zoom=+e.target.value;$('#zoomV').textContent=cfg.zoom.toFixed(1)+'×';applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;save()};
-function applyExpo(){const tr=stream?.getVideoTracks()[0];if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
+function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
-  const tr=stream?.getVideoTracks()[0];const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
+  const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
     settings:tr?.getSettings?.()||null,tune:{tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
 $('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
 $('#expo2').oninput=e=>{$('#expo').value=e.target.value;$('#expo').oninput({target:e.target})};
 $('#expo').oninput=e=>{cfg.expo=+e.target.value;$('#expoV').textContent=$('#expoV2').textContent=cfg.expo.toFixed(1);$('#expo2').value=cfg.expo;applyExpo();bg=null;save()};
-function stopCam(){if(!stream)return;stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null}
+function stopCam(){if(!stream)return;if(!(camLink&&stream===camLink.stream))stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;rtpOff=null}
 async function fillCamList(){
   try{const ds=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
     const cur=stream?.getVideoTracks()[0]?.getSettings().deviceId||'';
@@ -1039,11 +1049,15 @@ function fitVideo(){
 const roFit=new ResizeObserver(fitVideo);roFit.observe($('#camBox'));roFit.observe($('#raceBox'));roFit.observe($('#stageBox'));
 function placeVideo(where){$(where).appendChild($('#vwrap'));fitVideo()}
 
-let loopId=0;
+let loopId=0,rtpOff=null,rtpLast=0,rtpWrap=0;
+function frameTime(n,m){if(camLink&&stream===camLink.stream&&m.rtpTimestamp!=null&&m.receiveTime){
+    if(rtpLast&&m.rtpTimestamp<rtpLast-2147483648)rtpWrap+=4294967296;rtpLast=m.rtpTimestamp;const ms=(m.rtpTimestamp+rtpWrap)/90,o=m.receiveTime-ms;
+    rtpOff=rtpOff==null?o:Math.min(o,rtpOff+.02);return ms+rtpOff}
+  return m.captureTime||m.expectedDisplayTime||n}
 function loopCam(id){
   if(id==null)id=++loopId;
   if(!stream||id!==loopId)return;
-  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback((n,m)=>{if(id===loopId)frame(m.captureTime||m.expectedDisplayTime||n);loopCam(id)});
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback((n,m)=>{if(id===loopId)frame(frameTime(n,m));loopCam(id)});
   else requestAnimationFrame(()=>{if(id===loopId)frame(now());loopCam(id)});
 }
 /* does a pixel match a car? uses the hue spread and the darkest / palest shades of the whole car, learned when it was tapped */
@@ -1076,6 +1090,7 @@ function frame(t){const t0p=performance.now();try{frame1(t)}finally{procMs=procM
 function frame1(t){
   if(!video.videoWidth||t<=lastFrameT)return;
   const dt=t-lastFrameT;lastFrameT=t;if(dt>0&&dt<500)fpsAvg=fpsAvg*.9+(1000/dt)*.1;
+  if(camSend){csTick();return}
   const W=video.videoWidth>video.videoHeight?640:480,H=Math.round(W*video.videoHeight/video.videoWidth);
   if(W!==PW||H!==PH){PW=W;PH=H;pc.width=W;pc.height=H;bg=null}
   if(!bg){bg=new Float32Array(W*H*3);bgFrames=0}
@@ -1141,7 +1156,7 @@ async function finishCalib(){const C=calib;calib=null;let k=0,acc=0;while(k<63&&
   const locked=await lockCam();bg=null;bgFrames=0;
   $('#calBtn').disabled=false;$('#calBtn').textContent='Calibrate again';beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
   const st=$('#lineStat');st.textContent=`✓ Calibrated. Picture noise ${p995} → motion needed set to ${cfg.motion}. `+(locked.length?'Locked: '+locked.join(', ')+'.':'This camera does not allow locking focus or brightness.');st.className='msg ok';lsT=now()+6000}
-async function lockCam(){const tr=stream?.getVideoTracks()[0];if(!tr||!tr.getCapabilities)return [];const caps=tr.getCapabilities(),st=tr.getSettings(),done=[];
+async function lockCam(){const tr=camTrack();if(!tr||!tr.getCapabilities)return [];const caps=tr.getCapabilities(),st=tr.getSettings(),done=[];
   const tryC=async(c,label)=>{try{await tr.applyConstraints({advanced:[c]});done.push(label)}catch(e){}};
   if(caps.focusMode&&caps.focusMode.includes('manual')&&st.focusDistance!=null)await tryC({focusMode:'manual',focusDistance:st.focusDistance},'focus');
   if(caps.exposureMode&&caps.exposureMode.includes('manual')&&st.exposureTime)await tryC({exposureMode:'manual',exposureTime:st.exposureTime},'brightness');
@@ -2173,7 +2188,7 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-setTimeout(()=>{if(cfg.scrOn)startScreen(true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
+setTimeout(()=>{if(cfg.camHostOn)startCamHost(true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -2181,8 +2196,8 @@ async function rmConnect(code){
   $('#lkJoinState').textContent='Connecting…';audio();
   const me=new Peer(PEER_OPTS());
   let fails=0;
-  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<2)return;$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No device found with that code. Is the code still showing on the other device? Codes are letters and numbers, no O or I.':'Could not connect: '+e.type});
-  me.on('open',()=>{joinScreen(me,code);const c=me.connect('rclt-'+code,{reliable:true});
+  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<3)return;if(camSend)return;$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No device found with that code. Is the code still showing on the other device? Codes are letters and numbers, no O or I.':'Could not connect: '+e.type});
+  me.on('open',()=>{joinScreen(me,code);{const c3=me.connect('rcltc-'+code,{reliable:true});c3.on('open',()=>{$('#lkJoinState').textContent='';enterCamSend(me,c3,code)})}const c=me.connect('rclt-'+code,{reliable:true});
     c.on('open',()=>{RM={peer:me,conn:c,code};cfg.lkLast=code;save();rmEnter()});
     c.on('data',onPhoneMsg);
     c.on('close',()=>{if(RM){$('#rmState').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(RM){const code=RM.code;rmLeave(true);rmConnect(code)}},1500)}});
@@ -2211,6 +2226,49 @@ async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
   start()}
 $('#lkScrNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;if(RM&&RM.screen)rmLeave(true);try{scrPeer&&scrPeer.destroy()}catch(e){}scrPeer=null;cfg.lkScr=newCode();save();startScreen()});
+/* ===== phone as the camera of the laptop: the laptop runs the whole app, the phone only sends its video ===== */
+let camLink=null,camHost=null,camSend=null;
+function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.proxy;return stream?.getVideoTracks()[0]}
+function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
+  return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
+/* laptop side */
+$('#lkCamHost').onclick=()=>startCamHost();
+async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;return}
+  try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
+  cfg.lkCam=cfg.lkCam||newCode();cfg.camHostOn=true;save();$('#lkCamNew').hidden=false;
+  const start=()=>{const me=camHost=new Peer('rcltc-'+cfg.lkCam,PEER_OPTS());
+    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Phone + TV or laptop, type this code and press Connect.'});
+    me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
+        const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
+      c.on('data',m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m)});
+      c.on('close',()=>{if(camLink&&camLink.conn===c){const was=stream&&stream===camLink.stream;camLink=null;$('#lkCamState').textContent='Phone camera disconnected. It reconnects by itself when the phone app is open.';toast('Phone camera disconnected');if(was){stopCam()}}})});
+    me.on('call',call=>{call.answer();call.on('stream',st=>{if(!camLink)return;camLink.stream=st;camLink.call=call;$('#lkCamState').textContent='Phone camera connected.';toast('Phone camera connected');say('Camera connected',false);
+      if($('#cam').classList.contains('on')||(R&&R.cam)){stopCam();startCam()}})});
+    me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkCam=newCode();save();start()}else $('#lkCamState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
+    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+  start()}
+$('#lkCamNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;try{camLink&&camLink.conn.close();camHost&&camHost.destroy()}catch(e){}camHost=null;camLink=null;cfg.lkCam=newCode();save();startCamHost()});
+/* phone side */
+async function enterCamSend(me,c,code){
+  if(camSend)return;camSend={peer:me,conn:c,code};cfg.camLast=code;save();show('camsend');placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
+  if(!await startCam()){$('#csState').textContent='Camera could not start';return}
+  const tr=stream.getVideoTracks()[0];
+  const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}};
+  sendCaps();camSend.capT=setInterval(()=>{try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}},3000);
+  c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
+  const call=me.call('rcltc-'+code,stream);camSend.call=call;
+  /* best picture over Wi-Fi: high bitrate, keep the frame rate */
+  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=12e6;e.maxFramerate=60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  setTimeout(tune,800);setTimeout(tune,3000);
+  c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);$('#csState').textContent='';toast('Laptop disconnected. Reconnecting…');setTimeout(()=>camJoin(code),2000)}})}
+function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now();$('#csState').textContent=`Sending to the laptop · ${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`}
+function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);if(!keep){cfg.camLast='';save()}show('setup')}
+$('#csStop').onclick=()=>ask('Stop sending the camera to the laptop?','Stop').then(ok=>{if(ok)leaveCamSend()});
+let cjT=null,cjUntil=0;
+async function camJoin(code,fresh){if(!code||camSend||RM||scrLink)return;if(fresh||!cjUntil)cjUntil=now()+30*60000;if(now()>cjUntil){cjUntil=0;return}
+  try{await loadPeer()}catch(e){cjT=setTimeout(()=>camJoin(code),5000);return}
+  const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),5000)};
+  me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const c=me.connect('rcltc-'+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code)});setTimeout(()=>{if(!camSend)again()},6000)})}
 /* this phone joins a screen: it stays the camera and timer, the screen becomes the display */
 let scrLink=null;
 function joinScreen(me,code){const c=me.connect('rcltd-'+code,{reliable:true});
@@ -2294,7 +2352,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.54';
+const APP_VERSION='2.55';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
