@@ -20,6 +20,7 @@ A separate race mode with its own name (rename it in the Race tab), trophies, st
 - Every car drives all the laps. The lowest total time after bonuses and penalties wins.
 - Bonus spots appear at random places where the cars drive: ⚡ boost −1 s, 💧 oil +1 s, ❓ mystery box ±1–2 s. The first car over a spot takes it.
 - Penalty calls the camera checks: freeze (stop in view at the next pass), stop-and-go and drive-through (need a pit box: Tracks → Finish line → 6 Pit) and a slow zone with a speed check. Missed ones add time. Calls come at random, or by voice: "freeze red", "stop and go red", "drive through red", "slow zone".
+- Track direction: Normal, Reversed (the whole race runs against the arrow, the grid is mirrored and the line-up order flips) or Surprise flips (the direction flips mid-race; say "reverse" to flip it yourself).
 - Spectator: on the race phone tap *Let a spectator join*; on a second phone open More → Phone + TV or laptop → Spectator and type the code. It shows the live camera; tap a car as it passes to hit it (+1 s, 6 throws per race).
 
 ## Second camera: sector times (optional)
