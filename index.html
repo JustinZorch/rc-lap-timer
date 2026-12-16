@@ -608,7 +608,8 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
     <div data-pane="grid" hidden>
-      <div class="sl"><span>Slot size</span><input type="range" id="slotR" min="0.03" max="0.3" step="0.005"><span id="slotRV"></span></div>
+      <div class="sl"><span>Slot width ↔</span><input type="range" id="slotW" min="0.02" max="0.3" step="0.005"><span id="slotWV"></span></div>
+      <div class="sl"><span>Slot length ↕</span><input type="range" id="slotH" min="0.02" max="0.4" step="0.005"><span id="slotHV"></span></div>
       <div class="btns"><button id="slotUndo">Remove last slot</button><button id="slotClear">Clear grid slots</button></div>
     </div>
     <div data-pane="test" hidden>
@@ -1236,9 +1237,9 @@ function drawOv(){lineStatus();
       const lab='New: '+C.name+'? Tap';octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(lab).width;octx.fillStyle='#000c';octx.fillRect(X,Y-17*d,tw+10*d,17*d);octx.fillStyle='#fff';octx.fillText(lab,X+5*d,Y-5*d)}}
   // grid slots (setup, or the line-up screen before a race)
   const stg=R&&R.stage, showS=stg||($('#cam').classList.contains('on')&&tool==='grid');
-  if(showS&&L.slots&&L.slots.length){const rad=(L.slotR||.07)*w;
+  if(showS&&L.slots&&L.slots.length){const [sw,sh]=slotWH(L),rad=sh*w,rw=sw*w;
     L.slots.forEach((q,k)=>{const X=q[0]*w,Y=q[1]*h,st=stg?R.stage.st[k]:null,col=!stg?'#f5b800':st&&st.ok?'#22d36b':'#ff5a5f';
-      octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.rect(X-rad,Y-rad,rad*2,rad*2);octx.fill();octx.stroke();octx.setLineDash([]);
+      octx.setLineDash(st&&st.ok?[]:[7*d,5*d]);octx.lineWidth=3*d;octx.strokeStyle=col;octx.fillStyle=col+'33';octx.beginPath();octx.rect(X-rw,Y-rad,rw*2,rad*2);octx.fill();octx.stroke();octx.setLineDash([]);
       const lab='P'+(k+1)+(st&&st.car?' '+(st.car.driver||st.car.name):'');octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(lab).width;
       octx.fillStyle='#000c';octx.fillRect(X-tw/2-5*d,Y-rad-20*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,X-tw/2,Y-rad-7*d)})}
   // blobs
@@ -1268,8 +1269,10 @@ for(const k of ['tol','motion','minPx','maxPx'])$('#'+k).oninput=e=>{cfg[k]=+e.t
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
 function syncLow(){$('#lowLight').checked=!!cfg.lowLight}
-function syncSlot(){const L=line();$('#slotR').value=L.slotR||.07;$('#slotRV').textContent=Math.round((L.slotR||.07)*100)+'%'}
-$('#slotR').oninput=e=>{line().slotR=+e.target.value;syncSlot();save()};
+const slotWH=L=>[L.slotW||L.slotR||.05,L.slotH||(L.slotR||.05)*1.8];
+function syncSlot(){const [a,b]=slotWH(line());$('#slotW').value=a;$('#slotH').value=b;$('#slotWV').textContent=Math.round(a*200)+'%';$('#slotHV').textContent=Math.round(b*200)+'%'}
+$('#slotW').oninput=e=>{const L=line();L.slotH=slotWH(L)[1];L.slotW=+e.target.value;syncSlot();save()};
+$('#slotH').oninput=e=>{const L=line();L.slotW=slotWH(L)[0];L.slotH=+e.target.value;syncSlot();save()};
 $('#slotUndo').onclick=()=>{const L=line();if(L.slots&&L.slots.length){L.slots.pop();save()}};
 $('#slotClear').onclick=()=>{const L=line();if(!L.slots||!L.slots.length)return;ask('Remove all grid slots for this track?','Clear').then(ok=>{if(ok){L.slots=[];save()}})};
 $('#resetLine').onclick=()=>ask('Reset the finish line for this track? You will need to place it again.','Reset').then(ok=>{if(ok){tracks[lkey()]={...DEF_LINE};save();syncSliders();trk=[]}});
@@ -1290,8 +1293,8 @@ ov.addEventListener('pointerdown',e=>{
     if(da<36)drag='a';else if(db<36)drag='b';else{drag='b';L.ax=x;L.ay=y;L.bx=x;L.by=y}
     ov.setPointerCapture(e.pointerId);
   }else if(tool==='cars')teach(x,y);
-  else if(tool==='grid'){const S=L.slots||(L.slots=[]),r=ov.getBoundingClientRect(),rad=(L.slotR||.07)*r.width;
-    const k=S.findIndex(q=>Math.max(Math.abs((q[0]-x)*r.width),Math.abs((q[1]-y)*r.height))<rad);
+  else if(tool==='grid'){const S=L.slots||(L.slots=[]),r=ov.getBoundingClientRect(),[sw,sh]=slotWH(L);
+    const k=S.findIndex(q=>Math.abs((q[0]-x)*r.width)<sw*r.width&&Math.abs((q[1]-y)*r.height)<sh*r.width);
     if(k>=0)drag='s'+k;else if(S.length<6){S.push([x,y]);drag='s'+(S.length-1)}else toast('Six slots at most');
     ov.setPointerCapture(e.pointerId)}
 });
@@ -1544,9 +1547,9 @@ function setupSeen(car){beep(990,.07);setTimeout(()=>beep(1320,.1),90)}
 function renderSeen(){if(tool==='cars'&&$('#cam').classList.contains('on'))renderChips()}
 /* line-up screen: is each car in its grid slot? */
 function stageTick(W,H,t){const S=R.stage;if(t-(S.lastT||0)<200)return;S.lastT=t;
-  const cars=R.cars,keys=cars.map(c=>c.key),{cnt,sx,sy}=centroids(W,H,keys),L=line(),slots=L.slots||[],rad=(L.slotR||.07)*W;
+  const cars=R.cars,keys=cars.map(c=>c.key),{cnt,sx,sy}=centroids(W,H,keys),L=line(),slots=L.slots||[],[sw,sh]=slotWH(L);
   const pos=cars.map((c,i)=>cnt[i]>=Math.max(3,cfg.minPx/4)?[sx[i]/cnt[i],sy[i]/cnt[i]]:null);
-  const inSlot=p=>p?slots.findIndex(q=>Math.max(Math.abs(q[0]*W-p[0]),Math.abs(q[1]*H-p[1]))<rad):-1;
+  const inSlot=p=>p?slots.findIndex(q=>Math.abs(q[0]*W-p[0])<sw*W&&Math.abs(q[1]*H-p[1])<sh*W):-1;
   S.st=slots.map((q,k)=>{const car=S.order[k];if(!car)return {car:null,ok:true};const p=pos[car.i],at=inSlot(p);return {car,ok:at===k,seen:!!p,at}});
   S.extra=S.order.slice(slots.length).map(car=>({car,ok:!!pos[car.i],seen:!!pos[car.i]}));
   renderStage()}
@@ -2367,7 +2370,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.59';
+const APP_VERSION='2.60';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
