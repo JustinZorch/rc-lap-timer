@@ -76,7 +76,7 @@ details.step summary h2{margin:0}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .luprow .x{flex:none;width:40px;padding:0;min-height:40px}
 .list button.x{justify-content:center;text-align:center}
-.luprow{display:flex;gap:10px;align-items:center}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px}
+.luprow{display:flex;gap:10px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
 .demo-tag{background:#c77dff;color:#111;border-radius:6px;padding:2px 8px;font-size:.5em;vertical-align:middle;margin-left:.4em;font-family:Saira;font-weight:700}
@@ -845,7 +845,8 @@ const now=()=>performance.now();
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
 let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
-let records=store.get('records',{});let srecs=store.get('srecs',{}); // track -> {carName: {t,date}}
+let records=store.get('records',{});let srecs=store.get('srecs',{});let drecs=store.get('drecs',{});
+const tyreCls=c=>/drift/i.test(c?.specs?.tyres||'')?'drift':'grip';const recStore=cl=>cl==='drift'?[drecs,'drecs']:[records,'records']; // track -> {carName: {t,date}}
 let history=store.get('hist',[]);
 let designs=store.get('designs',{}); // track -> layout drawn in the track builder (units: cm)
 let tmeta=store.get('tmeta',{}); // track -> {minLap}
@@ -860,10 +861,10 @@ function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
 /* ================= setup ================= */
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
   $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
-  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}"><i></i><b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
+  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}"><i></i><b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
   $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
   $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a new colour crossing the line is added by itself.':'Pick a driver for each car. Cars taken out stay in your garage.'}
-$('#lineup').addEventListener('click',e=>{const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
+$('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup();return}const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
 $('#lineupAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='new'){$('#addCar').click();return}if(v!==''){cfg.cars[+v].out=false;save();renderCars()}};
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
 $('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;const car=cfg.cars[+s.dataset.lu];
@@ -1472,7 +1473,7 @@ async function startRace(){if($('#helpDlg').open)$('#helpDlg').close();
   if(useCam&&!cfg.autoFind&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours first, or turn on finding cars automatically');return}
   const raceCars=(useCam?cfg.cars.filter(c=>c.key):cfg.cars).filter(c=>!c.out);
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
-  R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
+  R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,tyre:tyreCls(c),name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
   if(cfg.grid&&(cfg.mode==='laps'||cfg.mode==='time'))R.grid=[...cfg.grid];
   renderPads();show('race');keepAwake(true);updateBar();
@@ -1623,15 +1624,16 @@ function lap(i,absT,via){
   let fastest=false;if(!R.best||lt<R.best.t){R.best={i,t:lt,lap:c.laps.length};fastest=true}
   const pb=lt<myBest&&c.laps.length>1;
   // track record
-  const tr=records[R.track]||(records[R.track]={});const prevTR=Object.values(tr).reduce((m,r)=>Math.min(m,r.t),Infinity);
+  const drift=c.tyre==='drift',[RS,RSN]=recStore(c.tyre);
+  const tr=RS[R.track]||(RS[R.track]={});const prevTR=Object.values(tr).reduce((m,r)=>Math.min(m,r.t),Infinity);
   const carRec=tr[c.name];let trackRecord=false;
-  if(!R.demo&&(!carRec||lt<carRec.t)){tr[c.name]={t:Math.round(lt),date:Date.now(),driver:c.driver||''};store.set('records',records)}
+  if(!R.demo&&(!carRec||lt<carRec.t)){tr[c.name]={t:Math.round(lt),date:Date.now(),driver:c.driver||''};store.set(RSN,RS)}
   if(!R.demo&&lt<prevTR&&isFinite(prevTR))trackRecord=true;
   if(R.demo&&c.laps.length>0&&lt<R.demoTR){trackRecord=true;R.demoTR=lt}
-  rec.tr={name:c.name,old:carRec||null};
-  const sk=sessKind(R.cfg.mode),SR=srecs[R.track]||(srecs[R.track]={}),sOld=SR[sk];let sessRec=false;
+  rec.tr={name:c.name,old:carRec||null,cl:c.tyre};
+  const sk=sessKind(R.cfg.mode)+(drift?'_drift':''),SR=srecs[R.track]||(srecs[R.track]={}),sOld=SR[sk];let sessRec=false;
   if(!R.demo&&c.laps.length>0&&(!sOld||lt<sOld.t)){if(sOld)sessRec=true;SR[sk]={t:Math.round(lt),name:c.name,driver:c.driver||'',date:Date.now()};store.set('srecs',srecs);rec.sr={k:sk,old:sOld||null}}
-  const kn=SKN[sk];
+  const kn=(drift?'drift ':'')+SKN[sk.replace('_drift','')];
   const n=c.laps.length, after=standings(), pos=after.findIndex(x=>x.i===i)+1, oldPos=before.indexOf(i)+1;
   const nm=c.driver||c.name, bm=bestMode(R.cfg.mode), V=R.cfg, multi=R.cars.length>1, T=V.vTime?sayTime(lt):'';
   let line='',keys=[],tag='',tk='';
@@ -1644,10 +1646,10 @@ function lap(i,absT,via){
       if(c.pen)line=`${nm} crosses the line first! But with a ${c.pen/1000} second penalty.`;
       else{line=`Chequered flag! ${whoCar(c.driver,c.name)} wins the race!`;R.celebrated=i;celebrate({title:'Winner',name:nm,sub:c.driver?c.name:'',color:c.color,info:`${n} laps · ${fmt(c.laps.reduce((a,b)=>a+b,0))}`})}}
     else{line=`${nm} finishes ${ord(place)}.`;tag='Finished'}
-    if(V.vBest&&trackRecord)keys.push('And a new track record!');else if(V.vBest&&sessRec)keys.push(`And a new ${kn} best!`);
+    if(V.vBest&&trackRecord)keys.push(drift?'And a new drift track record!':'And a new track record!');else if(V.vBest&&sessRec)keys.push(`And a new ${kn} best!`);
     line+=keys.length?' '+keys.join(' '):'';
   }else if(bm){
-    if(V.vBest&&trackRecord){keys.push('new track record!');tag='Track record';tk='p'}
+    if(V.vBest&&trackRecord){keys.push(drift?'new drift track record!':'new track record!');tag=drift?'Drift record':'Track record';tk='p'}
     else if(V.vBest&&sessRec){keys.push(`new ${kn} best!`);tag=kn[0].toUpperCase()+kn.slice(1)+' best';tk='p'}
     if(R.cfg.mode==='quali'&&multi&&pos!==oldPos&&V.vPos){if(pos===1){keys.unshift('provisional pole!');tag=tag||'Provisional pole';tk=tk||'p'}else keys.push('up to '+ord(pos))}
     else if(R.cfg.mode==='free'&&multi&&pos===1&&oldPos!==1&&n>0&&V.vBest&&!trackRecord&&!sessRec){keys.unshift('fastest of the session!');tag='Fastest';tk='p'}
@@ -1656,7 +1658,7 @@ function lap(i,absT,via){
     if(T)line+=(/!$/.test(line)?' ':keys.length?'. ':', ')+T;if(!/[.!]$/.test(line))line+='.';
   }else{
     line=`${nm}, lap ${n}.`+(T?` ${T}.`:'');
-    if(V.vBest&&trackRecord){keys.push('New track record!');tag='Track record';tk='p'}
+    if(V.vBest&&trackRecord){keys.push(drift?'New drift track record!':'New track record!');tag=drift?'Drift record':'Track record';tk='p'}
     else if(V.vBest&&sessRec){keys.push(`New ${kn} best!`);tag=kn[0].toUpperCase()+kn.slice(1)+' best';tk='p'}
     else if(V.vBest&&fastest&&multi&&n>1){keys.push('Fastest lap!');tag='Fastest lap';tk='p'}
     else if(V.vBest&&pb){keys.push('Personal best.');tag='Personal best';tk='g'}
@@ -1681,7 +1683,7 @@ function undo(){
   const c=R.cars[u.i];
   if(u.kind==='start'){c.start=null}
   else{c.laps.pop();c.cross.pop();R.best=u.prevBest;c.tr=false;if(u.fin){c.done=false;R.order.pop()}if(u.setFinishing)R.finishing=u.wasFinishing;
-    const tr=records[R.track];if(tr){if(u.tr.old)tr[u.tr.name]=u.tr.old;else delete tr[u.tr.name];store.set('records',records)}
+    {const [RS,RSN]=recStore(u.tr.cl);const tr=RS[R.track];if(tr){if(u.tr.old)tr[u.tr.name]=u.tr.old;else delete tr[u.tr.name];store.set(RSN,RS)}}
     if(u.sr){const SR=srecs[R.track]||{};if(u.sr.old)SR[u.sr.k]=u.sr.old;else delete SR[u.sr.k];store.set('srecs',srecs)}}
   lastHit[u.i]=0;
   toast('Removed last lap for '+c.name);pushFeed(c.color,'Lap removed for '+c.name);renderPads();updateBar();
@@ -1944,8 +1946,8 @@ for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
-  for(const store_ of [designs,tracks,records,srecs]){for(const suf of ['',' (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
-  cfg.track=n;save();saveDesigns();store.set('records',records);renderBuilder();toast('Track renamed')};
+  for(const store_ of [designs,tracks,records,srecs,drecs]){for(const suf of ['',' (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
+  cfg.track=n;save();saveDesigns();store.set('records',records);store.set('drecs',drecs);store.set('srecs',srecs);renderBuilder();toast('Track renamed')};
 $('#bList').addEventListener('click',e=>{const del=e.target.closest('[data-bdel]');
   if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
   const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder();$('#bMenu').close()}});
@@ -2070,10 +2072,10 @@ function renderHist(){
 $('#histAll').onchange=renderHist;
 $('#delTrack').onclick=()=>{const t=cfg.track,n=history.filter(h=>h.track===t).length;
   ask(`Delete ${t}? Its layout, finish line, minimum lap, records${n?` and ${n} saved race${n>1?'s':''}`:''} are removed. This can't be undone.`,'Delete track').then(ok=>{if(!ok)return;
-    for(const k of [t,t+' (landscape)']){delete tracks[k];delete designs[k]}delete records[t];delete srecs[t];store.set('srecs',srecs);delete tmeta[t];history=history.filter(h=>h.track!==t);
+    for(const k of [t,t+' (landscape)']){delete tracks[k];delete designs[k]}delete records[t];delete drecs[t];store.set('drecs',drecs);delete srecs[t];store.set('srecs',srecs);delete tmeta[t];history=history.filter(h=>h.track!==t);
     store.set('records',records);store.set('hist',history);store.set('tmeta',tmeta);saveDesigns();
     cfg.track='';selectTrack(allTracks().filter(x=>x&&x!==t).sort((a,b)=>a.localeCompare(b))[0]||'My track');toast(t+' deleted')})};
-function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...history.map(h=>h.track).filter(Boolean)])]}
+function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/ \(landscape\)$/,'')),...Object.keys(designs),...Object.keys(records),...Object.keys(drecs),...history.map(h=>h.track).filter(Boolean)])]}
 function trackSummary(t){const H=history.filter(h=>h.track===t),laps=H.flatMap(h=>h.cars.flatMap(c=>c.laps)),rec=Object.entries(records[t]||{}).sort((a,b)=>a[1].t-b[1].t)[0];return {races:H.length,laps:laps.length,best:rec?{t:rec[1].t,name:rec[0],driver:rec[1].driver}:null,avg:laps.length?laps.reduce((a,b)=>a+b,0)/laps.length:null,last:H[0]?.date||null,len:designs[t]?trackLen(designs[t]):(H.find(h=>h.len)?.len||0)}}
 function renderTrackSel(){const sel=$('#trackSel');if(!sel)return;sel.innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>`<option${t===cfg.track?' selected':''}>${esc(t)}</option>`).join('')+'<option value="__new">+ New track…</option>';$('#minOk').textContent=(cfg.minLap||0)+' s'}
 function selectTrack(t){cfg.track=t;$('#trackName').value=t;useTrackMeta();save();camStatus();renderTrackPick();renderTrackStats();renderRecs();renderHist();renderTrackSel()}
@@ -2090,19 +2092,22 @@ function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter
   $('#tWho').innerHTML=rows.length?`<table class="ttable"><thead><tr><th>Driver · car</th><th>Races</th><th>Wins</th><th>Laps</th><th>Best</th><th>Avg</th></tr></thead><tbody>${rows.map(w=>`<tr><td><i style="--c:${esc(w.color)}"></i>${esc(w.id)}</td><td>${w.races}</td><td>${w.wins}</td><td>${w.laps.length}</td><td>${w.laps.length?fmt(Math.min(...w.laps)):'–'}</td><td>${w.laps.length?fmt(w.laps.reduce((a,b)=>a+b,0)/w.laps.length):'–'}</td></tr>`).join('')}</tbody></table>`:'<p class="small" style="margin:0">Race on this track to see stats per driver and car here.</p>';
 }
 function renderRecs(){
-  const tr=records[cfg.track]||{}, rows=Object.entries(tr).sort((a,b)=>a[1].t-b[1].t),SR=srecs[cfg.track]||{};
-  const sess=['practice','qualifying','race'].filter(k=>SR[k]).map(k=>`<div class="rec"><span>${k[0].toUpperCase()+k.slice(1)} best · ${esc(SR[k].driver||SR[k].name)}${SR[k].driver?' · '+esc(SR[k].name):''}<br><span class="small">${new Date(SR[k].date).toLocaleDateString()}</span></span><b class="num">${fmt(SR[k].t)}</b></div>`).join('');
-  $('#recCard').hidden=!rows.length&&!sess;$('#recTitle').textContent='Track records: '+cfg.track;
-  $('#recs').innerHTML=sess+(sess&&rows.length?'<h3 class="small" style="margin:10px 0 4px">Best lap per car</h3>':'')+rows.map(([n,r],k)=>`<div class="rec"><span>${k===0?'🏁 ':''}${esc(n)}${r.driver?' · '+esc(r.driver):''}<br><span class="small">${new Date(r.date).toLocaleDateString()}</span></span><b class="num">${fmt(r.t)}</b></div>`).join('')+'<button id="clearRecs" style="margin-top:10px;width:100%">Reset records for this track</button>';
+  const SR=srecs[cfg.track]||{},recRow=([n,r],k)=>`<div class="rec"><span>${k===0?'🏁 ':''}${esc(n)}${r.driver?' · '+esc(r.driver):''}<br><span class="small">${new Date(r.date).toLocaleDateString()}</span></span><b class="num">${fmt(r.t)}</b></div>`;
+  const part=(cl,title)=>{const RS=recStore(cl)[0],rows=Object.entries(RS[cfg.track]||{}).sort((a,b)=>a[1].t-b[1].t),suf=cl==='drift'?'_drift':'';
+    const sess=['practice','qualifying','race'].filter(k=>SR[k+suf]).map(k=>{const x=SR[k+suf];return `<div class="rec"><span>${k[0].toUpperCase()+k.slice(1)} best · ${esc(x.driver||x.name)}${x.driver?' · '+esc(x.name):''}<br><span class="small">${new Date(x.date).toLocaleDateString()}</span></span><b class="num">${fmt(x.t)}</b></div>`}).join('');
+    return sess||rows.length?`<h3 style="margin:10px 0 4px">${title}</h3>`+sess+(sess&&rows.length?'<h3 class="small" style="margin:8px 0 4px">Best lap per car</h3>':'')+rows.map(recRow).join(''):''};
+  const grip=part('grip','Rubber (grip) tyres'),dr=part('drift','Drift tyres');
+  $('#recCard').hidden=!grip&&!dr;$('#recTitle').textContent='Track records: '+cfg.track;
+  $('#recs').innerHTML=grip+dr+'<button id="clearRecs" style="margin-top:10px;width:100%">Reset records for this track</button>';
 }
-$('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset all records for ${cfg.track}?`,'Reset').then(ok=>{if(ok){delete records[cfg.track];delete srecs[cfg.track];store.set('records',records);store.set('srecs',srecs);renderRecs()}})});
+$('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset all records for ${cfg.track}?`,'Reset').then(ok=>{if(ok){delete records[cfg.track];delete drecs[cfg.track];delete srecs[cfg.track];store.set('records',records);store.set('drecs',drecs);store.set('srecs',srecs);renderRecs()}})});
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
 const DEVICE_KEYS=['camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','lowLight','land'];
 $('#export').onclick=async()=>{
   const c2={...cfg};for(const k of DEVICE_KEYS)delete c2[k];
-  const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,srecs,history,designs,tmeta},null,1);
+  const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,drecs,srecs,history,designs,tmeta},null,1);
   const d=new Date(), name=`rc-lap-timer-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'RC lap timer backup'});return}catch(e){if(e.name==='AbortError')return}}
@@ -2116,6 +2121,7 @@ $('#importFile').onchange=async e=>{
     if(d.cfg){const c2={...d.cfg};for(const k of DEVICE_KEYS)delete c2[k];cfg=Object.assign(cfg,c2)}
     Object.assign(tracks,d.tracks||{});Object.assign(designs,d.designs||{});store.set('designs',designs);Object.assign(tmeta,d.tmeta||{});store.set('tmeta',tmeta);
     for(const [t,rs] of Object.entries(d.records||{})){const mine=records[t]||(records[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}
+    for(const [t,rs] of Object.entries(d.drecs||{})){const mine=drecs[t]||(drecs[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}store.set('drecs',drecs);
     for(const [t,rs] of Object.entries(d.srecs||{})){const mine=srecs[t]||(srecs[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}store.set('srecs',srecs);
     const seen=new Set(history.map(h=>h.date));history=[...history,...(d.history||[]).filter(h=>!seen.has(h.date))].sort((a,b)=>b.date-a.date).slice(0,200);
     save();store.set('records',records);store.set('hist',history);loadForm();try{renderCars();renderTrackList();renderRecs();renderTrackStats()}catch(e){}toast('Backup imported');
@@ -2413,7 +2419,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.65';
+const APP_VERSION='2.67';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
