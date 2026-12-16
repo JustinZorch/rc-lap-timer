@@ -14,3 +14,10 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 - All data (cars, tracks, records, history) stays in the phone's browser. Use *Export* / *Import* for backups.
 - You can still tap a car's pad during a race if the camera misses a lap, and *Undo* removes the last lap.
 - Timing is interpolated between camera frames, so it is finer than the frame rate.
+
+## Party race (Mini Mayhem)
+A separate race mode with its own name (rename it in the Race tab), trophies, stars and records, kept apart from the normal records.
+- Every car drives all the laps. The lowest total time after bonuses and penalties wins.
+- Bonus spots appear at random places where the cars drive: ⚡ boost −1 s, 💧 oil +1 s, ❓ mystery box ±1–2 s. The first car over a spot takes it.
+- Penalty calls the camera checks: freeze (stop in view at the next pass), stop-and-go and drive-through (need a pit box: Tracks → Finish line → 6 Pit) and a slow zone with a speed check. Missed ones add time. Calls come at random, or by voice: "freeze red", "stop and go red", "drive through red", "slow zone".
+- Spectator: on the race phone tap *Let a spectator join*; on a second phone open More → Phone + TV or laptop → Spectator and type the code. It shows the live camera; tap a car as it passes to hit it (+1 s, 6 throws per race).
