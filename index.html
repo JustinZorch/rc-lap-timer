@@ -959,7 +959,7 @@ function say(text,urgent,pri){
   if(!RM)lkSend({say:text,urgent:!!urgent,pri});
   if(!cfg.vOn||!synth||phoneQuiet())return;
   speak(text,urgent,pri)}
-function speak(text,urgent,pri){if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
+function speak(text,urgent,pri){saidLog.push({t:now(),s:normT(text)});if(saidLog.length>12)saidLog.shift();if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(urgent){VQ=[];clearTimeout(vTimer);vBusy=false;try{synth.cancel()}catch(e){}}
   VQ.push({text,pri,t:now()});
   while(VQ.length>2){let k=0;for(let j=1;j<VQ.length;j++)if(VQ[j].pri<VQ[k].pri)k=j;VQ.splice(k,1)}
@@ -1458,7 +1458,7 @@ $('#camBack').onclick=()=>{stopCam();line().set=true;save();keepAwake(false);ren
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}}
-async function startRace(){
+async function startRace(){if($('#helpDlg').open)$('#helpDlg').close();
   if(RM){rmSend({cmd:'start race'});return}
   demoStop();
   readForm();audio();await goLandscape();
@@ -2144,19 +2144,24 @@ $('#vc').onchange=e=>{cfg.vc=e.target.checked;save();if(cfg.vc&&isEdge)toast('Ed
 $('#micR').onclick=()=>{if(recOn){cfg.vc=false;save();$('#vc').checked=false;stopListening()}else{cfg.vc=true;save();$('#vc').checked=true;startListening()}};
 function numIn(t){const m=t.match(/\d+(\.\d+)?/);if(m)return parseFloat(m[0]);for(const [w,n] of Object.entries(NUMS))if(new RegExp('\\b'+w+'\\b').test(t))return n;return null}
 function reply(t){say(t,true);recBusyUntil=now()+400+t.length*70}
+/* what the app said in the last few seconds, to tell its own voice apart from the user's */
+const saidLog=[];const normT=t=>' '+String(t).toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()+' ';
+function isEcho(a){const t=normT(a);if(t.trim().length<2)return true;const busy=(synth&&synth.speaking)||now()<(window.__busy||0);
+  const one=t.trim().split(' ').length<2; // a single word is an echo only if the app said just that word
+  return saidLog.some(x=>now()-x.t<(busy?15000:3000)&&(one?x.s===t:x.s.includes(t)))}
 function handleCmd(alts){
   if(camSend)return;
-  if(RM){if(synth&&synth.speaking||now()<(window.__busy||0))return;rmSend({cmd:alts[0]});return}
-  if(synth&&synth.speaking||now()<recBusyUntil||now()<(window.__busy||0))return; // ignore our own voice
+  alts=alts.filter(a=>!isEcho(a));if(!alts.length)return; // the mic heard the app's own voice
+  if(RM){rmSend({cmd:alts[0]});return}
   for(const raw of alts){const t=' '+raw.toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';if(runCmd(t))return}
 }
 function runCmd(t){
   const has=(...w)=>w.some(x=>t.includes(' '+x+' '));
   const racing=R&&!R.over&&$('#race').classList.contains('on');
-  if(has('help','what can i say','commands','options')){showHelp();reply('Here are the commands');return true}
-  if(has('close','close help','got it','okay thanks','hide')&&$('#helpDlg').open){$('#helpDlg').close();return true}
+  if(has('close','close help','got it','okay','ok','thanks','hide','back')&&$('#helpDlg').open){$('#helpDlg').close();return true}
+  if(has('help','help me','show help','what can i say','what can i do','commands','show commands','options','voice commands')){showHelp();reply('Here are the commands');return true}
   if(R&&R.stage&&has('start','go','start race','ready','lights','start the lights')){stageGo();return true}
-  if(has('skip','skip intro')&&!$('#introSkip').hidden){$('#introSkip').click();return true}
+  if(has('skip','skip intro','start','go','ready','start race','lets go')&&!$('#introSkip').hidden){$('#introSkip').click();return true}
   if(has('every lap','all laps')){setVox('vLaps','all');reply('Every lap');return true}
   if(has('highlights','highlights only','only highlights')){setVox('vLaps','key');reply('Highlights only');return true}
   if(has('lap calls off','no lap calls')){setVox('vLaps','off');reply('Lap calls off');return true}
@@ -2395,7 +2400,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.63';
+const APP_VERSION='2.64';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
