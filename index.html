@@ -535,6 +535,7 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
       <details class="card">
         <summary><h2>Couch and TV</h2></summary>
         <label class="chk"><input type="checkbox" id="vc"> Listen for voice commands</label>
+        <div id="earBox" class="msg" hidden>Edge cannot listen (its speech recognition is broken), but it has the best voices. Keep this app for the voice and let Chrome do the listening:<br><button id="earBtn" class="go" style="margin-top:8px;width:100%">Listen with Chrome</button><div class="code" id="earCode" hidden></div><p class="small" id="earState" style="margin:4px 0 0"></p></div>
         <details><summary class="small" style="cursor:pointer">What can I say?</summary>
         <ul class="cmds">
           <li><b>"Start race"</b>, <b>"Start practice"</b>, <b>"Timed race"</b>, <b>"Race again"</b></li>
@@ -672,6 +673,11 @@ dialog.nomodal[open]{box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
 <section id="camsend" class="view">
   <div class="bar"><button id="csStop">Stop</button><span class="ttl">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
   <div class="vbox" id="csBox" style="height:calc(100dvh - 64px)"></div>
+</section>
+
+<section id="earview" class="view">
+  <div class="bar"><button id="earLeave">Stop</button><span class="ttl">Voice commands</span></div>
+  <div class="wrap" style="text-align:center;padding-top:40px"><h2 id="earTitle">Listening for the lap timer</h2><p class="small">Keep this Chrome window open (it can be minimised). The other app does the talking.</p><p id="earHeard" style="font-size:22px;margin-top:24px"></p></div>
 </section>
 
 <section id="remote" class="view">
@@ -953,7 +959,7 @@ let VQ=[],vBusy=false,vTimer=0,stingAt=0,speechOk=null;
 function capSend(){if(RM)rmSend({cap:{speech:!!synth&&speechOk!==false}})}
 const paired=()=>!RM&&lkConns.some(c=>c.open);
 let scrSpeech=null; // null = unknown, true/false as reported by the paired screen
-const phoneQuiet=()=>paired()&&!cfg.phoneToo&&scrSpeech!==false;
+const phoneQuiet=()=>paired()&&!cfg.phoneToo&&scrSpeech!==false&&!(cfg.earOn&&isEdge);
 function say(text,urgent,pri){
   pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(!RM)lkSend({say:text,urgent:!!urgent,pri});
@@ -1512,7 +1518,7 @@ function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidd
 $('#stageGo').onclick=stageGo;
 function beginSession(){if(bestMode(R.cfg.mode)){if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(openSession)}else openSession()}else if(R.cfg.countdown)countdown();else go()}
 function openSession(){if(!R)return;$('#cd').classList.remove('on');go();const q=R.cfg.qMins;say(R.cfg.mode==='quali'?`Qualifying is live. ${q<1?Math.round(q*60)+' seconds':q+' minutes'}. Go!`:'Practice is open. Timing starts when you cross the line.',true)}
-function countdown(){
+function countdown(){if(!R||R.over)return;
   if(R.cfg.intro!==false&&!R.introDone){R.introDone=true;introThen(countdown);return}
   if(R.cam&&R.cfg.stageOn!==false&&!R.staged){R.staged=true;stageThen(countdown);return}
   $('#intro').hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;
@@ -2122,6 +2128,7 @@ function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').te
 
 /* ================= voice control ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,isEdge=/Edg\//.test(navigator.userAgent);
+setTimeout(()=>{$('#earBox').hidden=!isEdge;if(isEdge&&cfg.earOn)$('#earBtn').click()},1500);
 let rec=null, recOn=false, recBusyUntil=0, recFail=0;
 const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,fifteen:15,twenty:20,thirty:30,fifty:50};
 function vcUI(){const on=recOn;$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
@@ -2152,7 +2159,7 @@ function isEcho(a){const t=normT(a);if(t.trim().length<2)return true;const busy=
 function handleCmd(alts){
   if(camSend)return;
   alts=alts.filter(a=>!isEcho(a));if(!alts.length)return; // the mic heard the app's own voice
-  if(RM){rmSend({cmd:alts[0]});return}
+  if(RM){rmSend({cmd:alts[0]});if(RM.ear)$('#earHeard').textContent='Heard: “'+alts[0]+'”';return}
   for(const raw of alts){const t=' '+raw.toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';if(runCmd(t))return}
 }
 function runCmd(t){
@@ -2207,11 +2214,12 @@ function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>
 const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
 function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
 function snapshot(){
-  const base={type:'state',view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
+  const base={type:'state',ear:!!(cfg.earOn&&isEdge),view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins},grid:R.grid||null,
     pace:R.pace||null,cars:R.cars.map(c=>({i:c.i,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react}))}});
   return base}
 function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Phone + TV or laptop, and type the code.'):''}
+$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to More → Phone + TV or laptop, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
 $('#lkHost').onclick=async()=>{
   if(peer&&!RM){$('#lkCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
@@ -2229,13 +2237,14 @@ function onRemoteMsg(m){
   if(m.cap){scrSpeech=!!m.cap.speech;return}
   if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
   if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
+  if(m.cmd&&isEcho(m.cmd))return;
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
     if(t.includes(' start race ')&&R&&R.stage){stageGo()}else if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
   lkSend(snapshot());
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-setTimeout(()=>{if(cfg.camHostOn)startCamHost(true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
+setTimeout(()=>{if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -2332,6 +2341,8 @@ async function autoJoin(code,fresh){if(!code||scrLink||RM||cfg.scrOn)return;if(f
   $('#lkJoinState').textContent='Looking for the screen ('+code+')…';const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(ajT);ajT=setTimeout(()=>autoJoin(code),5000)};
   me.on('error',again);me.on('open',()=>{joinScreen(me,code);setTimeout(()=>{if(!scrLink)again();else{done=true;ajUntil=0}},6000)})}
 $('#lkDrop').onclick=()=>{clearTimeout(ajT);ajUntil=0;cfg.lkScrLast='';save();const L=scrLink;scrLink=null;if(L){lkConns=lkConns.filter(x=>x!==L.conn);try{L.conn.close();L.peer.destroy()}catch(e){}}$('#lkDrop').hidden=true;$('#lkJoinState').textContent='Disconnected';};
+function enterEar(){RM.ear=true;cfg.earLast=RM.code;save();show('earview');cfg.vc=true;save();startListening();$('#earTitle').textContent=SR?'Listening for the lap timer':'This browser cannot listen. Use Google Chrome.'}
+$('#earLeave').onclick=()=>ask('Stop listening for voice commands?','Stop').then(ok=>{if(!ok)return;cfg.earLast='';cfg.vc=false;save();stopListening();rmLeave()});
 function rmSend(m){try{RM&&RM.conn.open&&RM.conn.send(m)}catch(e){}}
 function rmLeave(quiet){if(!RM)return;try{RM.conn.close();RM.peer.destroy()}catch(e){}if(RM.screen){scrPeer=null;$('#lkScrCode').hidden=true;$('#lkScrState').textContent=''}if(RM.screen&&!quiet){cfg.scrOn=false;save()}RM=null;R=null;clearInterval(rmTick);document.body.classList.remove('remote');if(!quiet){show('setup');toast('Disconnected')}}
 $('#rmLeave').onclick=()=>rmLeave();
@@ -2346,6 +2357,8 @@ $('#rmVc').onchange=e=>{cfg.vc=e.target.checked;save();cfg.vc?startListening():s
 $('#rmLast').onclick=()=>rmLastRes&&showResults(rmLastRes);
 function onPhoneMsg(m){
   if(!m||!RM)return;
+  if(m.ear&&!RM.ear)enterEar();
+  if(RM.ear){if(m.say!=null){saidLog.push({t:now(),s:normT(m.say)});if(saidLog.length>12)saidLog.shift();window.__busy=now()+1500+String(m.say).length*80}return}
   if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&cfg.crowd!==false)playCrowd(m.fx);return}
   if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri);return}
   if(m.celeb){celebrate(m.celeb);return}
@@ -2400,7 +2413,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.64';
+const APP_VERSION='2.65';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
