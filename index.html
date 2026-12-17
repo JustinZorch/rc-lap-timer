@@ -259,6 +259,9 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
 #builder.prev .btools{opacity:.35;pointer-events:none}
 .bprevt{display:none}
 #builder.prev .bprevt{display:flex;position:absolute;left:12px;right:12px;top:8px;justify-content:space-between;gap:10px;font-size:13px;color:#9a9ca5;text-transform:uppercase;letter-spacing:.1em;pointer-events:none;z-index:2}
+#builder.prev .bcarsz{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;text-transform:none;letter-spacing:0;color:#d6d8de}
+#builder.prev .bcarsz button{min-height:30px;min-width:30px;padding:0 8px;background:#2a2d35;border:1px solid #3a3d46;color:#f2f1ee;border-radius:15px;font-size:14px}
+#builder.prev .bcarsz input{width:64px;min-height:30px;padding:0 6px;background:#1d1f25;border:1px solid #3a3d46;color:#f2f1ee;border-radius:8px}
 #builder.prev .bprevt b{color:#d29bff;letter-spacing:0;text-transform:none}
 @media(max-width:600px){.bpos{right:auto;left:8px;top:40px}}
 .bopts{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#17191f;border-top:1px solid #2a2d35}
@@ -933,13 +936,20 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
     <div class="bstats" id="bStats"></div>
     <div class="bpos" id="bPos"></div>
-    <div class="bprevt"><span id="bPrevT"></span><span>Preview · as on the TV</span></div>
+    <div class="bprevt"><span id="bPrevT"></span><span class="bcarsz">Car length <button data-carl="-1" aria-label="Smaller cars">−</button><input id="bCarL" type="number" min="2" max="100" step="0.5" inputmode="decimal" aria-label="Car length in cm"><span>cm</span><button data-carl="1" aria-label="Bigger cars">+</button><button data-carl="0">Auto</button></span><span>Preview · as on the TV</span></div>
     <p class="bhint" id="bHint"></p>
   <div class="bopts" id="drawTools">
     <button class="chip" data-lockpts>Lock points</button>
     <button id="bLoop2" class="chip">Close loop</button>
     <button id="bReset" class="chip">Reset track</button>
     <span class="small" id="drawInfo"></span>
+  </div>
+  <div class="bopts" id="carTools" hidden>
+    <span class="lbl" style="margin:0">Cars</span><span class="small">length</span>
+    <button class="chip" data-carl="-1" aria-label="Smaller cars">−</button><input id="bCarL2" type="number" min="2" max="100" step="0.5" inputmode="decimal" aria-label="Car length in cm" class="mini"><span class="small">cm</span><button class="chip" data-carl="1" aria-label="Bigger cars">+</button>
+    <button class="chip" data-carl="12">Real 1:43 (12 cm)</button><button class="chip" data-carl="0">Auto</button>
+    <span class="small">Same size on the TV map</span>
+    <button class="chip" id="carDone">Done</button>
   </div>
   <div class="bopts" id="trkTools" hidden>
     <span class="lbl" style="margin:0">Whole track</span>
@@ -2046,7 +2056,7 @@ function updateMap(){
   const D0=R.design||designFor(R.track), D=R.rev?{...D0,dir:-D0.dir}:D0, svg=$('#map'), k=R.track+JSON.stringify(D).length+(R.rev?'r':'');
   if(mapKey!==k){drawTrack(svg,D,{});mapKey=k}
   const ctr=svg.querySelector('.ctr'), L=ctr.getTotalLength();
-  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:(L?L/330*1000:4000), r=Math.max(6,D.width*.42);
+  const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:(L?L/330*1000:4000), r=carR(D);
   $("#mapT").textContent=R.track+(L?` · ${(L/100).toFixed(2)} m`:"");
   $('#mapB').innerHTML=R.best?`Fastest lap <b>${esc(R.cars[R.best.i]?.driver||R.cars[R.best.i]?.name||'')} ${fmt(R.best.t)}</b>`:'';
   const st=standings();
@@ -2073,6 +2083,8 @@ function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=pace
   const L=c.laps.filter(x=>!base||x<base*1.5).slice(-4);const own=L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
   if(own&&base){const w=Math.min(.8,L.length*.25);return own*w+base*(1-w)}
   return own||base||avgAll}
+/* car size on the map: D.carL = real car length in cm (the drawn car is 2.2 r long); unset = auto from the track width */
+function carR(D){const L=+D.carL;return L>0?L/2.2:Math.max(6,D.width*.42)}
 function mapCar(c,ang,r,P){return c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name||'')[0]||'')}</text>`
       :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`}
 function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
@@ -2542,7 +2554,7 @@ function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.so
 let bPrevOn=false;
 function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrevStop();return}
   const D=bD(),svg=$('#bsvg'),c=svg.querySelector('.ctr');if(!c||D.pts.length<3){bPrevStop();toast('Draw a track first');return}
-  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=2?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,2-cars.length).map(([n,col])=>({color:col}))],r=Math.max(6,D.width*.42),look=[],SP=[170,260,330,215];
+  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=2?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,2-cars.length).map(([n,col])=>({color:col}))],r=carR(D),look=[],SP=[170,260,330,215];
   let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
   const dist=list.map((cc,k)=>t*SP[k%4]/L+k/list.length+Math.sin(t*(.7+k*.23)+k*2)*.03),ord=dist.map((v,k)=>k).sort((a,b)=>dist[b]-dist[a]);
   g.innerHTML=list.map((cc,k)=>{const fr=((D.sf+D.dir*dist[k])%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
@@ -2641,6 +2653,9 @@ function drawTrack(svg,D,o){
     const CN=(D.items||[]).filter(it=>it.k==='cnum'&&+it.w>0&&+it.h>0);
     if(D.cn!==false&&CN.length)deco+=CN.map(it=>{const w=+it.w,h=+it.h,m=Math.min(w,h),c=okCol(it.c,'cnum'),t=esc(String(it.t??'').slice(0,3));return `<g transform="translate(${(+it.x).toFixed(1)} ${(+it.y).toFixed(1)}) rotate(${(+it.a||0).toFixed(1)})"><ellipse rx="${(w/2).toFixed(1)}" ry="${(h/2).toFixed(1)}" fill="${c}" fill-opacity=".85" stroke="#fff" stroke-width="${(m*.06).toFixed(2)}"/><text y="${(m*.21).toFixed(1)}" text-anchor="middle" font-size="${(m*(t.length>1?.5:.6)).toFixed(1)}" font-weight="800" fill="${fg(c)}" font-family="Saira">${t}</text></g>`}).join('');
     else if(D.cn!==false&&D.pts.length>=3){const r=Math.max(4,D.width*.4);cornerMarks(c,D).forEach((m,i)=>{deco+=`<g transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="#000c" stroke="#fff" stroke-width="${(r*.12).toFixed(2)}"/><text y="${(r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*(i>8?.95:1.15)).toFixed(1)}" font-weight="800" fill="#fff" font-family="Saira">${i+1}</text></g>`})}
+    if(o.edit&&D.pts.length>=3){const r=carR(D),cs=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cs.length?cs:PALETTE.slice(0,2).map(([n,col])=>({color:col})),gap=r*3;bCarsPos=[];
+      list.forEach((cc,k)=>{const q=at(D.sf-D.dir*((k+1)*gap)/L),ux=q.ux*D.dir,uy=q.uy*D.dir,off=(k%2?1:-1)*D.width*.22,x=q.x-uy*off,y=q.y+ux*off;bCarsPos.push([x,y,r]);
+        deco+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${carSel?1:.9}">${mapCar(cc,Math.atan2(uy,ux)*180/Math.PI,r,k+1)}${carSel?`<circle r="${(r*1.6).toFixed(1)}" fill="none" stroke="#f5b800" stroke-width="${Math.max(.6,r*.12).toFixed(2)}"/>`:''}</g>`})}
     svg.querySelector('.deco').innerHTML=deco;
   }
   if(o.edit){const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,null);const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,(cfg.cars||[]).filter(c=>!c.out).map(c=>({c:c.color})))
@@ -2649,7 +2664,7 @@ function drawTrack(svg,D,o){
 }
 function trackLen(D){if(!D||D.pts.length<2)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts,isClosed(D)));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let aDrag=null,trkSel=false,tDrag=null,rmMulti=new Set(), bmv=null, bGap=-1, rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
+let carSel=false,bCarsPos=[],aDrag=null,trkSel=false,tDrag=null,rmMulti=new Set(), bmv=null, bGap=-1, rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
 const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
@@ -2677,6 +2692,7 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
   if(btool==='move'&&D.bars?.[barSel]){const b=D.bars[barSel],[ex,ey]=barEnd(b),hs=9*bScale();g+=`<rect x="${ex-hs}" y="${ey-hs}" width="${2*hs}" height="${2*hs}" fill="#fff" stroke="#000" stroke-width="${sw*.5}"/>`;txt=`Barrier · ${Math.round(b.l)} cm · ${Math.round(b.a)}°`}
   if(aDrag)txt=`Area ${cm(aDrag.r[2]-aDrag.r[0])} × ${cm(aDrag.r[3]-aDrag.r[1])} cm · nothing inside moves`;
   else if(ML.length)txt=ML.length+' selected · drag one to move them all';
+  else if(carSel)txt=`Cars · ${cm(carR(D)*2.2)} cm long${D.carL?'':' (auto)'}`;
   else if(trkSel&&D.pts[0])txt=`Whole track · point 1 at ${cm(D.pts[0][0])}, ${cm(D.pts[0][1])} cm · drag to move`;
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel];txt=`${ROOM[it.k].n} · ${Math.round(it.w)} × ${Math.round(it.h)} cm · ${Math.round(it.a)}°`}
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
@@ -2705,7 +2721,7 @@ function renderBuilder(){if(bHT!==cfg.track)histPush();
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
-  if(trkSel&&(btool!=='move'||D.pts.length<2))trkSel=false;$('#trkTools').hidden=!trkSel;
+  if(trkSel&&(btool!=='move'||D.pts.length<2))trkSel=false;$('#trkTools').hidden=!trkSel;if(carSel&&btool!=='move')carSel=false;$('#carTools').hidden=!carSel;$('#bCarL2').value=(carR(D)*2.2).toFixed(1).replace(/\.0$/,'');
   $('#ptTools').hidden=!showPt;$('#drawTools').hidden=showPt||btool!=='draw';
   if(showPt){const p=D.pts[ptSel];$('#ptLbl').textContent='Point '+(ptSel+1);$('#ptX').value=cm(p[0]);$('#ptY').value=cm(p[1]);$('#ptCorner').textContent=p[2]?'Make smooth':'Make sharp';$('#ptRound').hidden=!p[2]||!!D.rc;$('#ptRound').textContent=p[5]?'Square outside':'Round outside';$('#ptLock').textContent=p[4]?'🔓 Unlock point':'🔒 Lock point';$('#ptDel').disabled=$('#ptX').disabled=$('#ptY').disabled=!!p[4];$('#ptOpen').hidden=!isClosed(D)}
   $('#bLoop2').textContent=isClosed(D)?'Open loop':'Close loop';$('#bLoop2').disabled=D.pts.length<3;$('#drawInfo').textContent=D.pts.length?D.pts.length+' point'+(D.pts.length>1?'s':''):'';
@@ -2717,7 +2733,7 @@ function renderBuilder(){if(bHT!==cfg.track)histPush();
   const L=trackLen(D);
   const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
   const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
-  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap anything to select it: a point, a barrier, furniture, or the track itself to move the whole track. Drag the blue handles on the area edges to resize the area without moving anything inside. Drag it to move it. Drag the white square to resize it and the yellow dot to turn furniture. Type exact values or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',room:'Pick a thing below to add it, then drag it into place. Drag the white square to change its size and the yellow dot to turn it. Tap a thing to select it and type its size, angle or colour.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
+  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap anything to select it: a point, a barrier, furniture, a car on the grid to size the cars, or the track itself to move the whole track. Drag the blue handles on the area edges to resize the area without moving anything inside. Drag it to move it. Drag the white square to resize it and the yellow dot to turn furniture. Type exact values or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',room:'Pick a thing below to add it, then drag it into place. Drag the white square to change its size and the yellow dot to turn it. Tap a thing to select it and type its size, angle or colour.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
   $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span style="display:flex"><span class="small" data-bcopy="${esc(t)}" role="button" aria-label="Copy ${esc(t)}" style="padding:10px">Copy</span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></span></button>`).join('')||'<p class="small">No tracks yet.</p>';
   bOverlay();
 }
@@ -2730,16 +2746,17 @@ $('#bsvg').addEventListener('pointerdown',e=>{
   else if(btool==='move'){const cap=()=>$('#bsvg').setPointerCapture(e.pointerId),hr=16*bScale(),I=D.items||[];
     rmDrag=D.items?.[rmSel]?.lk||mSel().length?null:rmHandle(D,x,y);if(rmDrag){cap();return}
     const sb=D.bars?.[barSel];if(sb&&!sb.lk){const en=barEnd(sb);if(Math.hypot(en[0]-x,en[1]-y)<hr){bmv={m:'end',i:barSel};cap();return}}
-    const bi=hitPt(D,x,y);if(bi>=0){bdrag=D.pts[bi][4]?-1:bi;ptSel=bi;barSel=-1;rmSel=-1;trkSel=false;cap();renderBuilder();return}
+    const bi=hitPt(D,x,y);if(bi>=0){bdrag=D.pts[bi][4]?-1:bi;ptSel=bi;barSel=-1;rmSel=-1;trkSel=false;carSel=false;cap();renderBuilder();return}
+    if(bCarsPos.some(([cx,cy,r])=>Math.hypot(cx-x,cy-y)<Math.max(r*1.3,12*bScale()))){carSel=true;trkSel=false;ptSel=-1;barSel=-1;rmSel=-1;renderBuilder();return}
     {const hh=14*bScale(),mx=D.w/2,my=D.h/2,e=[['br',D.w,D.h],['l',0,my],['r',D.w,my],['t',mx,0],['b',mx,D.h]].find(([e,hx,hy])=>Math.hypot(hx-x,hy-y)<hh*(e==='br'?1.2:1.6));if(e){aDrag={e:e[0],r:[0,0,D.w,D.h]};cap();bOverlay();return}}
     if(D.cn!==false&&!(D.items||[]).some(it=>it.k==='cnum')&&D.pts.length>=3){const c=$('#bsvg .ctr'),M=c?cornerMarks(c,D):[],r=Math.max(4,D.width*.4),j=M.findIndex(m=>Math.hypot(m.x-x,m.y-y)<Math.max(r*1.3,14*bScale()));
       if(j>=0){const It=D.items||(D.items=[]);M.forEach((m,i)=>It.push({k:'cnum',x:Math.round(m.x),y:Math.round(m.y),w:Math.round(r*2),h:Math.round(r*2),a:0,t:String(i+1)}));D.ord=1;rmSel=It.length-M.length+j;ptSel=-1;barSel=-1;saveDesigns();renderBuilder();toast('Corner numbers can now be moved, resized, renumbered or deleted');return}}
     const bh=(D.bars||[]).findIndex(b=>{const a=b.a*Math.PI/180,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return u>-3&&u<b.l+3&&Math.abs(v)<Math.max(6*bScale()*2,(b.t||3))});
-    if(bh>=0){barSel=bh;ptSel=-1;rmSel=-1;trkSel=false;bmv=D.bars[bh].lk?null:{m:'move',i:bh,sx:null,ox:D.bars[bh].x,oy:D.bars[bh].y,mv:false};cap();renderBuilder();return}
-    const th=rmHit(D,x,y);if(onTrack(D,x,y)&&!(th>=0&&(I[th].ab||mSel().includes(th)))){trkSel=true;ptSel=-1;barSel=-1;rmSel=-1;rmMulti=new Set();tDrag=D.pts.some(p=>p[4])?null:{sx:x,sy:y,ax:0,ay:0};if(!tDrag)toast('The track has locked points, so it can\'t be dragged. Use the arrows below or unlock the points.');cap();renderBuilder();return}
+    if(bh>=0){barSel=bh;ptSel=-1;rmSel=-1;trkSel=false;carSel=false;bmv=D.bars[bh].lk?null:{m:'move',i:bh,sx:null,ox:D.bars[bh].x,oy:D.bars[bh].y,mv:false};cap();renderBuilder();return}
+    carSel=false;const th=rmHit(D,x,y);if(onTrack(D,x,y)&&!(th>=0&&(I[th].ab||mSel().includes(th)))){trkSel=true;ptSel=-1;barSel=-1;rmSel=-1;rmMulti=new Set();tDrag=D.pts.some(p=>p[4])?null:{sx:x,sy:y,ax:0,ay:0};if(!tDrag)toast('The track has locked points, so it can\'t be dragged. Use the arrows below or unlock the points.');cap();renderBuilder();return}
     const hit=rmHit(D,x,y);if(hit>=0&&mSel().includes(hit)){rmSel=hit;rmDrag={m:'multi',i:hit,sx:null,o:mSel().filter(j=>!I[j].lk).map(j=>[j,I[j].x,I[j].y]),mv:false};cap();return}
     if(hit>=0){rmMulti=new Set([hit]);rmSel=hit;ptSel=-1;barSel=-1;trkSel=false;rmDrag=I[hit].lk?null:{m:'move',i:hit,sx:null,ox:I[hit].x,oy:I[hit].y,mv:false};cap();renderBuilder();return}
-    ptSel=-1;barSel=-1;rmSel=-1;trkSel=false;renderBuilder();return}
+    ptSel=-1;barSel=-1;rmSel=-1;trkSel=false;carSel=false;renderBuilder();return}
   else if(btool==='width'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;const v=+(cfg.wVal||Math.round(D.width*1.5));const p=D.pts[bi];p[2]=p[2]||0;p[3]=p[3]===v?0:v}
   else if(btool==='corner'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;D.pts[bi][2]=D.pts[bi][2]?0:1}
   else if(btool==='bar'){
@@ -2785,7 +2802,7 @@ $('#bsvg').addEventListener('pointerup',e=>{
   if(tDrag){const mv=tDrag.ax||tDrag.ay;tDrag=null;if(mv)saveDesigns();renderBuilder();return}
   if(bmv){bmv=null;saveDesigns();renderBuilder();return}
   if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
-$$('[data-btool]').forEach(b=>b.onclick=()=>{bGap=-1;trkSel=false;btool=b.dataset.btool;barSel=-1;rmSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{bGap=-1;trkSel=false;carSel=false;btool=b.dataset.btool;barSel=-1;rmSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
 $('#bLoop').onclick=$('#bLoop2').onclick=()=>{const D=bD();if(!isClosed(D)&&D.pts.length<3){toast('Add at least 3 points first');return}D.closed=!isClosed(D);toast(D.closed?'Loop closed':'Loop opened');saveDesigns();renderBuilder()};
 function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size, name and room furniture stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;bGap=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
 $('#bReset').onclick=bResetTrack;
@@ -2843,6 +2860,10 @@ $$('[data-nudge]').forEach(b=>b.onclick=()=>{const [a,c]=b.dataset.nudge.split('
 $('#bCentre').onclick=()=>{const D=bD();if(!D.pts.length)return;const xs=D.pts.map(p=>p[0]),ys=D.pts.map(p=>p[1]),m=Math.max(D.width,...D.pts.map(p=>p[3]||0))/2;trackMove(D.w/2-(Math.min(...xs)+Math.max(...xs))/2,D.h/2-(Math.min(...ys)+Math.max(...ys))/2)};
 $('#bScaleGo').onclick=()=>{const f=(+$('#bScaleP').value||100)/100,D=bD();if(!(f>0)||f===1||!D.pts[0])return;const [ox,oy]=D.pts[0];trackXf((x,y)=>[ox+(x-ox)*f,oy+(y-oy)*f]);$('#bScaleP').value=100};
 $('#bDims').onclick=()=>{cfg.showDims=!cfg.showDims;save();$('#bDims').setAttribute('aria-pressed',!!cfg.showDims);toast(cfg.showDims?'Sizes shown: track lengths edge to edge, furniture width × depth in cm':'Sizes hidden');bOverlay()};
+function setCarL(v){const D=bD();if(v>0)D.carL=Math.max(2,Math.min(100,Math.round(v*2)/2));else delete D.carL;saveDesigns();$('#bCarL').value=$('#bCarL2').value=(carR(D)*2.2).toFixed(1).replace(/\.0$/,'');if(bPrevOn)$('#bsvg .prevc')?.remove();else renderBuilder()}
+$$('[data-carl]').forEach(b=>b.onclick=()=>{const d=+b.dataset.carl,cur=carR(bD())*2.2;setCarL(d===12?12:d?cur+d:0)});
+$('#bCarL').onchange=$('#bCarL2').onchange=e=>{const v=parseFloat(e.target.value);setCarL(v>0?v:0)};
+$('#carDone').onclick=()=>{carSel=false;renderBuilder()};
 $('#trkDone').onclick=()=>{trkSel=false;renderBuilder()};
 function onTrack(D,x,y){if(D.pts.length<2)return false;const S=trackSamples(D);for(let i=0;i<S.length;i++){const a=S[i],b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)break;const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/L));if(Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y)<=Math.max(a[2],b[2])/2)return true}return false}
 $('#bStretch').onchange=e=>{cfg.bStretch=e.target.checked;save()};
@@ -2912,7 +2933,7 @@ $('#rmT').onchange=e=>rmSet(it=>it.t=e.target.value.trim().slice(0,3));
 $('#rmLock').onchange=e=>rmSet(it=>{if(e.target.checked)it.lk=1;else delete it.lk});
 $('#rmAb').onchange=e=>rmSet(it=>{if(e.target.checked)it.ab=1;else delete it.ab});
 $('#barLock').onchange=e=>{const b=bD().bars?.[barSel];if(!b)return;if(e.target.checked)b.lk=1;else delete b.lk;saveDesigns();renderBuilder()};
-$('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}const D=bD();if(D.pts.length<3){toast('Draw a track first');return}bPrevOn=true;$('#builder').classList.add('prev');bcur=null;drawTrack($('#bsvg'),D,{});{const L=$('#bsvg .ctr').getTotalLength();$('#bPrevT').textContent=cfg.track+(L?` · ${(L/100).toFixed(2)} m`:'')}const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
+$('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}const D=bD();if(D.pts.length<3){toast('Draw a track first');return}bPrevOn=true;$('#bCarL').value=(+carR(D)*2.2).toFixed(1).replace(/\.0$/,'');$('#builder').classList.add('prev');bcur=null;drawTrack($('#bsvg'),D,{});{const L=$('#bsvg .ctr').getTotalLength();$('#bPrevT').textContent=cfg.track+(L?` · ${(L/100).toFixed(2)} m`:'')}const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
 $('#bCnAuto').onclick=()=>{const D=bD();if(D.items)D.items=D.items.filter(it=>it.k!=='cnum');rmSel=-1;D.cn=true;saveDesigns();renderBuilder();$('#bMenu').close();toast('Corner numbers set automatically again. Tap one to edit them.')};
 $('#bGridTop').onchange=e=>{cfg.gridTop=e.target.value==='1';save();renderBuilder()};
 $('#bRulerSz').onchange=e=>{cfg.rulerSz=e.target.value;save();renderBuilder()};
@@ -3491,7 +3512,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.97';
+const APP_VERSION='2.98';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
