@@ -515,6 +515,21 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 .spboard{display:flex;gap:6px;padding:8px;overflow-x:auto;flex:none}
 .spboard div{display:flex;gap:6px;align-items:center;background:#ffffff18;border-radius:12px;padding:4px 10px;font-family:"Saira Condensed";font-weight:800;font-size:18px;white-space:nowrap}
 .spboard i{width:12px;height:22px;border-radius:4px;background:var(--c)}
+/* spectators mostly use a phone: a slim bar, the picture as big as possible and the standings in two columns under it */
+@media (max-width:700px) and (orientation:portrait){
+  #spect .bar{padding:6px 10px;gap:8px;min-height:0}
+  #spect .bar button{min-height:36px;padding:4px 12px;font-size:15px}
+  #spect .ttl{font-size:20px}
+  .spboard{display:grid;grid-template-columns:1fr 1fr;gap:5px;max-height:32dvh;overflow-y:auto;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+  .spboard div{font-size:16px;padding:4px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spwait{font-size:22px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  #spect .bar{padding:4px 10px;min-height:0}
+  #spect .bar button{min-height:32px;padding:2px 10px;font-size:14px}
+  .spboard{padding:4px 6px}
+  .spboard div{font-size:15px;padding:2px 8px}
+}
 </style>
 </head>
 <body>
@@ -1052,7 +1067,11 @@ let R=null, tick=null, wake=null, cdTimers=[];
 const camLand=()=>window.__v&&__v.videoWidth?__v.videoWidth>__v.videoHeight:!!cfg.land;
 const lkey=()=>(secSend?(secSend.track||cfg.track)+' (cam 2)':cfg.track)+(camLand()?' (landscape)':'');
 const line=()=>{const L=tracks[lkey()]||(tracks[lkey()]={...DEF_LINE});if(!L.z2){L.z2=1;if(L.zone<.6)L.zone=.6}return L};
-function save(){store.set('cfg',cfg);store.set('tracks',tracks)}
+/* a spectator is only a viewer. In the same browser as the main app it shares the saved settings, so it must not write them */
+let SPJ=null;
+function save(){if(SPJ)return;store.set('cfg',cfg);store.set('tracks',tracks)}
+/* the app open twice in one browser: only the first window pairs, hosts codes and listens for voice by itself */
+let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAvailable:true},l=>{if(!l){SECOND=true;return}return new Promise(()=>{})})}catch(e){}
 
 /* ================= setup ================= */
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
@@ -1671,7 +1690,7 @@ $('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');pl
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
 function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('party',id==='race'&&!!R&&R.cfg?.mode==='party');scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}}
-async function startRace(){if($('#helpDlg').open)$('#helpDlg').close();
+async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').close();
   if(RM){rmSend({cmd:'start race'});return}
   demoStop();
   readForm();audio();await goLandscape();
@@ -2260,7 +2279,7 @@ function onSpecMsg(c,m){if(!m||!m.shot)return;const r=R&&R.P&&!R.over&&R.t0!=nul
   else{pAnim(x,y,'💨','#fff');ans({hit:false})}
   specSend(c)}
 /* spectator side */
-let SPJ=null,spAnims=[],spRaf=0;
+let spAnims=[],spRaf=0;
 $('#spJoin').onclick=()=>specJoin($('#spIn').value);
 $('#spIn').onkeydown=e=>{if(e.key==='Enter')specJoin(e.target.value)};
 async function specJoin(code){code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the spectator code shown on the race phone');return}
@@ -2269,7 +2288,7 @@ async function specJoin(code){code=String(code||'').trim().toUpperCase();if(code
   const me=new Peer(PEER_OPTS());let fails=0;
   me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<3)return;if(SPJ&&SPJ.peer===me){$('#spWait').hidden=false;$('#spWait').textContent='Connection problem: '+e.type;return}$('#spJoinState').textContent=e.type==='peer-unavailable'?'No race phone found with that code. Is it still showing?':'Could not connect: '+e.type});
   me.on('open',()=>{const c=me.connect('rcltv-'+code,{reliable:true});
-    c.on('open',()=>{SPJ={peer:me,conn:c,code,st:null};$('#spJoinState').textContent='';show('spect');keepAwake(true);spWaitUI();cancelAnimationFrame(spRaf);spRaf=requestAnimationFrame(spLoop)});
+    c.on('open',()=>{SPJ={peer:me,conn:c,code,st:null};stopListening();$('#spJoinState').textContent='';show('spect');keepAwake(true);spWaitUI();cancelAnimationFrame(spRaf);spRaf=requestAnimationFrame(spLoop)});
     c.on('data',onSpecData);
     c.on('close',()=>{if(SPJ&&SPJ.conn===c){$('#spWait').hidden=false;$('#spWait').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(SPJ&&SPJ.conn===c){specLeave(true);specJoin(code)}},2000)}})});
   me.on('call',call=>{call.answer();call.on('stream',st=>{const v=$('#spVid');v.srcObject=st;v.play().catch(()=>{});if(SPJ)SPJ.call=call;spWaitUI()})})}
@@ -2545,7 +2564,7 @@ function updateBar(){
 $('#pads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
 $('#pads').addEventListener('keydown',e=>{const p=e.target.closest('.pad');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
 document.addEventListener('keydown',e=>{
-  if(['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#dlg').open)return;
+  if(SPJ||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#dlg').open)return;
   const k=e.key.toLowerCase(), inRace=$('#race').classList.contains('on')&&R&&!R.over;
   if(R&&R.stage&&(k===' '||k==='enter'||k==='s')){e.preventDefault();stageGo();return}
   if(k==='t'){setTV(!cfg.tv);return}
@@ -2699,7 +2718,7 @@ const NUMS={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:1
 function vcUI(){const on=recOn;$('#vcState').hidden=!cfg.vc;$('#micR').hidden=!cfg.vc;$('#micR').classList.toggle('on',on);$('#micR').textContent=on?'Mic on':'Mic';
   $('#vcState').textContent=isEdge&&cfg.vc?'Microsoft Edge\'s speech recognition is currently broken (a known Edge problem). Open the app in Google Chrome on this laptop for voice commands.':!SR?'Voice commands are not supported in this browser. Use Chrome.':cfg.vc?(on?'Listening. Speak clearly towards the phone, or use Bluetooth earbuds as a microphone.':'Starting…'):'Off. Turn on to control the app by voice from across the room.'}
 function startListening(){
-  if(camSend){vcUI();return}
+  if(camSend||SPJ||SECOND){vcUI();return}
   if(!SR||recOn)return vcUI();
   try{rec=new SR();rec.lang='en-GB';rec.continuous=true;rec.interimResults=false;rec.maxAlternatives=3;
     rec.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal){const alts=[...e.results[i]].map(a=>a.transcript);handleCmd(alts)}};
@@ -2722,7 +2741,7 @@ function isEcho(a){const t=normT(a);if(t.trim().length<2)return true;const busy=
   const one=t.trim().split(' ').length<2; // a single word is an echo only if the app said just that word
   return saidLog.some(x=>now()-x.t<(busy?15000:3000)&&(one?x.s===t:x.s.includes(t)))}
 function handleCmd(alts){
-  if(camSend)return;
+  if(camSend||SPJ)return;
   alts=alts.filter(a=>!isEcho(a));if(!alts.length)return; // the mic heard the app's own voice
   if(RM){rmSend({cmd:alts[0]});if(RM.ear)$('#earHeard').textContent='Heard: “'+alts[0]+'”';return}
   for(const raw of alts){const t=' '+raw.toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';if(runCmd(t))return}
@@ -2818,7 +2837,7 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-setTimeout(()=>{if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.secLast&&!cfg.scrOn)secJoin(cfg.secLast,true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
+setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.secLast&&!cfg.scrOn)secJoin(cfg.secLast,true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -3056,7 +3075,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.71';
+const APP_VERSION='2.72';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
