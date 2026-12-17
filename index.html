@@ -241,12 +241,20 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
 @media (orientation:landscape){
   /* TV layouts: cards = track on top, driver cards below; tower = full track with a movable, resizable standings tower */
   body.tv #race.lay-cards,body.tv #race.lay-tower{grid-template-columns:minmax(0,1fr);gap:0;position:relative}
-  body.tv #race.lay-cards{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"bar" "map" "board" "feed"}
-  body.tv #race.lay-tower{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "map" "feed"}
+  body.tv #race.lay-cards{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "map" "board"}
+  body.tv #race.lay-tower{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar" "map"}
   body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{display:block}
   body.tv #race.lay-cards .tvclock,body.tv #race.lay-tower .tvclock{display:none}
-  body.tv #race.lay-cards .mapbox,body.tv #race.lay-tower .mapbox{margin:6px 12px;padding:4px 6px;background:none;border:0}
-  body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 12px 10px;gap:10px;overflow:hidden}
+  body.tv #race.lay-cards .mapbox,body.tv #race.lay-tower .mapbox{margin:4px 0 0;padding:0;background:none;border:0;border-radius:0}
+  body.tv #race.lay-cards .mapbox svg,body.tv #race.lay-tower .mapbox svg{overflow:visible}
+  body.tv #race.lay-cards .mapbox .mt,body.tv #race.lay-tower .mapbox .mt{display:none}
+  /* slimmer top bar; the event ticker sits inside it so the track gets the height */
+  body.tv #race.lay-cards .bar,body.tv #race.lay-tower .bar{padding-block:4px;min-height:0}
+  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{font-size:clamp(28px,min(3.2vw,6vh),60px);line-height:1}
+  body.tv #race.lay-cards .bar .clock .sub,body.tv #race.lay-tower .bar .clock .sub{font-size:max(10px,.2em)}
+  body.tv #race.lay-cards .tvinfo .tk,body.tv #race.lay-tower .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
+  body.tv #race.lay-cards .feed,body.tv #race.lay-tower .feed{grid-area:bar;align-self:center;justify-self:start;margin-left:24vw;max-width:30vw;background:none;border:0;padding:0;gap:18px;font-size:clamp(12px,1vw,19px);pointer-events:none;z-index:1}
+  body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
   body.tv #race.lay-cards .brow.hd{display:none}
   body.tv #race.lay-cards .brow{font-size:clamp(12px,min(1.05vw,2.3vh),26px);grid-template-columns:2.4em repeat(5,minmax(0,1fr));row-gap:.2em;column-gap:.5em;padding:.5em .7em .55em 0;border-top:.3em solid var(--c);border-radius:8px;align-content:center}
   body.tv #race.lay-cards #board.sec .brow{grid-template-columns:2.4em repeat(7,minmax(0,1fr))}
@@ -2682,7 +2690,7 @@ function cornerMarks(c,D){
   out.sort((a,b)=>(((a.f-D.sf)*D.dir)%1+1)%1-((((b.f-D.sf)*D.dir)%1+1)%1));
   return out}
 function drawTrack(svg,D,o){
-  const m=Math.max(D.width,10,...D.pts.map(p=>p[3]||0)),rfs=Math.max(D.w,D.h)*.024*({s:.75,m:1,l:1.4}[cfg.rulerSz]||1),RL=o.edit?rfs*2.6:0;svg.setAttribute('viewBox',`${-m-RL} ${-m-RL} ${D.w+2*m+RL} ${D.h+2*m+RL}`);
+  const m=Math.max(D.width,10,...D.pts.map(p=>p[3]||0)),rfs=Math.max(D.w,D.h)*.024*({s:.75,m:1,l:1.4}[cfg.rulerSz]||1),RL=o.edit?rfs*2.6:0;if(o.edit)svg.setAttribute('viewBox',`${-m-RL} ${-m-RL} ${D.w+2*m+RL} ${D.h+2*m+RL}`);else{/* race map: crop tight to the room (grown only where the track pokes out), so it fills the screen */const hw=D.width*.6,xs=D.pts.map(q=>q[0]),ys=D.pts.map(q=>q[1]),x0=Math.min(0,...xs.map(v=>v-hw)),y0=Math.min(0,...ys.map(v=>v-hw)),x1=Math.max(D.w,...xs.map(v=>v+hw)),y1=Math.max(D.h,...ys.map(v=>v+hw));svg.setAttribute('viewBox',`${x0} ${y0} ${x1-x0} ${y1-y0}`)}
   const d=crPath(D.pts,isClosed(D));let g='';
   const FL=floorSvg(D);
   let GRt='',RUL='';
@@ -3619,7 +3627,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.06';
+const APP_VERSION='3.07';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
