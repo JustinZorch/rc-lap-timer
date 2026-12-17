@@ -325,6 +325,8 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-custom .feed{display:flex;align-items:center;z-index:4;padding:0 .8em;border:0}
   body.tv #race.lay-custom #raceBox{z-index:5;aspect-ratio:auto}
   body.tv #race.lay-custom [data-off]{display:none!important}
+  body.tv #race.lay-custom>#tvPop{position:absolute;transform:translateY(24px);justify-content:center;box-sizing:border-box;z-index:6;white-space:nowrap;overflow:hidden}
+  body.tv #race.lay-custom>#tvPop.on,body.tv #race.lay-custom.ed>#tvPop{opacity:1;transform:none}
   body.tv #race.lay-custom.ed #layOv{display:block}
   body.tv #race.lay-custom.ed .layed{display:grid}
 }
@@ -1029,7 +1031,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div id="layOv"></div>
   <div id="layEd" class="layed">
     <div class="lr"><b>Layout editor</b><span>Start from</span><button data-lp="cards">Cards</button><button data-lp="tower">Tower</button><button data-lp="classic">Side by side</button><span id="layTpls"></span><span>Standings</span><button data-ls="table">Table</button><button data-ls="cards">Cards</button><input id="layName" maxlength="24" placeholder="Template name" aria-label="Template name" style="width:9em;min-height:30px;padding:0 6px;background:#1d1f25;border:1px solid #3a3d46;color:#f2f1ee;border-radius:6px"><button id="laySave">Save template</button><label><input type="checkbox" id="laySnap" checked> Snap</label><button id="layMv" title="Move this bar to the other edge">⇅</button><button id="layDone" class="go">Done</button></div>
-    <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
+    <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><label><input type="checkbox" data-lv="pop"> Pop-ups</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
   </div>
   <div id="pboard" class="pboard"></div>
 </section>
@@ -2296,7 +2298,7 @@ async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').clo
   R.sec=!!(secLink&&secLink.conn.open&&useCam&&!R.P);R.cars.forEach(c=>{c.s1=[];c.s2=[];c.sp=null});secCfg();
   renderPads();show('race');keepAwake(true);updateBar();
   $('#raceBox').hidden=!useCam;
-  $('#camBtn').hidden=!useCam||!!R.P;camView();
+  $('#camBtn').hidden=!useCam||!!R.P;camView();placePanels();
   if(useCam){placeVideo('#raceBox');trk=[];lastHit=[];if(!await startCam()){R.cam=false;$('#raceBox').hidden=true;$('#camBtn').hidden=true}}else stopCam();
   if(!R)return;$('#race').classList.toggle('pnocam',!R.cam);if(R.P)spConns.forEach(c=>{c.ammo=SP_AMMO;c.next=0;specCall(c)});
   beginSession();
@@ -2341,7 +2343,7 @@ function renderStage(){const S=R&&R.stage;if(!S)return;const slots=slotsNow(line
     return `<div style="--c:${esc(c.color)}"><b>P${k+1}</b><i></i><span>${esc(c.driver||c.name)}${c.driver?` <small style="opacity:.6">${esc(c.name)}</small>`:''}</span><span class="s${st&&st.ok?' ok':''}">${txt}</span></div>`}).join('');
   $('#stageList').innerHTML=rows;
   const all=S.order.length>0&&S.order.some(c=>c.key)&&S.order.every((c,k)=>{if(!c.key)return true;const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
-  const m=$('#stageMsg');m.textContent=!slots.length?'No grid slots set: add them in the camera setup, 4 Grid':slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':'Waiting for cars to line up';m.classList.toggle('ok',all);
+  const m=$('#stageMsg');m.textContent=!slots.length?'No grid spots set: add them in Camera setup → More → Starting grid spots':slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':'Waiting for cars to line up';m.classList.toggle('ok',all);
   $('#stageGo').classList.toggle('ready',all);$('#stageGo').textContent=all?'All set: start the lights':'Start the lights';
   if(all&&!S.all){S.all=true;beep(880,.15);say('All cars in position. Say start.',false,3)}else if(!all&&S.all&&S.st.some(x=>x.seen))S.all=false}
 function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidden=true;$('#lights').hidden=false;placeVideo('#raceBox');setTimeout(fitVideo,80);S.next()}
@@ -3600,16 +3602,16 @@ $('#layTpls').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(b.dataset.ltd!=null){const i=+b.dataset.ltd,t=T[i];if(t)ask(`Delete the template "${t.n}"?`,'Delete').then(ok=>{if(!ok||T[i]!==t)return;T.splice(i,1);if(cfg.tvTplCur===t.n)delete cfg.tvTplCur;save();tplUI()})}});
 $('#layName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#laySave').click()});
 /* ---- layout editor: the race screen as panels you select, drag, resize, show or hide (stored in cfg.tvC, fractions of the area under the top bar) ---- */
-const PANELS=['map','board','clock','feed','cam'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox'};
+const PANELS=['map','board','clock','feed','cam','pop'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera',pop:'Pop-ups'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox',pop:'#tvPop'};
 const TVP={
-  cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27}}},
-  tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27}}},
-  classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28}}}};
+  cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27},pop:{x:.3,y:.72,w:.4,h:.09}}},
+  tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27},pop:{x:.3,y:.84,w:.4,h:.09}}},
+  classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28},pop:{x:.55,y:.84,w:.4,h:.09}}}};
 function tvC(){if(!cfg.tvC||!cfg.tvC.p)cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]&&cfg.tvLay!=='custom'?cfg.tvLay:'cards']));for(const k of PANELS)if(!cfg.tvC.p[k])cfg.tvC.p[k]={...TVP.cards.p[k]};if(!cfg.tvC.bc){cfg.tvC.bc=1;cfg.tvC.p.clock.off=1}return cfg.tvC}
 let laySel='map';
 function placePanels(){if(document.body.classList.contains('tv')&&$('#race').classList.contains('lay-custom'))placeCustom();else{unplaceCustom();placeTower()}}
-function unplaceCustom(){for(const k of PANELS){const el=$(PEL[k]);if(!el)continue;delete el.dataset.off;if(k==='board')continue;for(const pr of ['left','top','width','height','font-size','align-items'])el.style.removeProperty(pr)}$('#layOv').innerHTML=''}
-function placeCustom(){const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeight,W=r.clientWidth||innerWidth,H=(r.clientHeight||innerHeight)-top;
+function unplaceCustom(){{const P=$('#tvPop');if(P&&P.parentNode!==$('#mapBox'))$('#mapBox').appendChild(P)}for(const k of PANELS){const el=$(PEL[k]);if(!el)continue;delete el.dataset.off;if(k==='board')continue;for(const pr of ['left','top','width','height','font-size','align-items'])el.style.removeProperty(pr)}$('#layOv').innerHTML=''}
+function placeCustom(){{const P=$('#tvPop');if(P&&P.parentNode!==$('#race'))$('#race').appendChild(P);if($('#race').classList.contains('ed')&&!P.textContent.trim())P.innerHTML='<span>Driver</span><span>LAP 3</span><span class="num">3.41</span><small>Personal best</small>';P.style.setProperty('--c',P.style.getPropertyValue('--c')||'#f5b800')}const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeight,W=r.clientWidth||innerWidth,H=(r.clientHeight||innerHeight)-top;
   for(const k of PANELS){const el=$(PEL[k]),q=C.p[k];if(!el)continue;
     if(q.off){el.dataset.off=1;continue}delete el.dataset.off;
     if(k==='cam'&&(el.hidden||el.classList.contains('camoff')))continue;
@@ -3618,7 +3620,8 @@ function placeCustom(){const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeig
     if(k==='board'&&C.st!=='cards')el.style.removeProperty('height');else S('height',h+'px');
     if(k==='board')S('font-size',(C.st!=='cards'?w/(el.classList.contains('sec')?36:27):Math.min(w/Math.max(1,R?.cars?.length||4)/24,h/4.8)).toFixed(1)+'px');
     if(k==='clock'){S('font-size',Math.min(h*.66,w/4.6).toFixed(1)+'px');el.style.alignItems=q.x+q.w/2<.5?'flex-start':'flex-end'}
-    if(k==='feed')S('font-size',Math.max(10,h*.48).toFixed(1)+'px')}
+    if(k==='feed')S('font-size',Math.max(10,h*.48).toFixed(1)+'px');
+    if(k==='pop')S('font-size',Math.max(12,Math.min(h*.6,w/9)).toFixed(1)+'px')}
   layFrames()}
 function layFrames(){const o=$('#layOv'),r=$('#race');if(!r.classList.contains('ed')){o.innerHTML='';return}
   const top=$('#race .bar').offsetHeight;o.style.top=top+'px';const C=tvC();
@@ -3665,7 +3668,7 @@ $$('[data-vx]').forEach(x=>x.onchange=()=>setVox(x.dataset.vx,x.checked));
 $$('[data-vl]').forEach(b=>b.onclick=()=>setVox('vLaps',b.dataset.vl));
 $('#voxVoice').onchange=e=>{cfg.voice=e.target.value;$('#voice').value=cfg.voice;save()};
 $('#voxTest').onclick=()=>{audio();playCrowd('lead');const u=utter('Red takes the lead! Lap 5, 2.61. Fastest lap!');try{synth.cancel();synth.speak(u)}catch(e){}};
-function camView(){const off=cfg.camView===false;$('#raceBox').classList.toggle('camoff',off);$('#camBtn').setAttribute('aria-pressed',!off);$('#camBtn').textContent=off?'Cam off':'Cam';setTimeout(fitVideo,60)}
+function camView(){const off=cfg.camView===false;$('#raceBox').classList.toggle('camoff',off);if(typeof placePanels==='function')setTimeout(placePanels,0);$('#camBtn').setAttribute('aria-pressed',!off);$('#camBtn').textContent=off?'Cam off':'Cam';setTimeout(fitVideo,60)}
 $('#camBtn').onclick=()=>{cfg.camView=cfg.camView===false;save();camView()};
 $('#tv').onchange=e=>setTV(e.target.checked,true);
 async function goLandscape(){
@@ -4236,7 +4239,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.25';
+const APP_VERSION='3.26';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
