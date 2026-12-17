@@ -255,10 +255,11 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
 .bopts .chip[aria-pressed=true]{background:#f2f1ee;color:#121317}
 .bopts .mini{width:70px;min-height:36px;padding:0 8px;background:#1d1f25;border-color:#3a3d46;color:#f2f1ee}
 .bopts .chk{color:#d6d8de;font-size:14px}
-.btools{flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#121317;border-top:1px solid #2a2d35;max-width:760px;width:100%;margin:0 auto}
+.bopts input[type=color]{width:40px;min-height:36px;padding:2px;background:#1d1f25;border-color:#3a3d46}
+.btools{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#121317;border-top:1px solid #2a2d35;max-width:760px;width:100%;margin:0 auto}
 .btools button{display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:12px;min-height:56px;background:none;border:0;color:#9a9ca5;border-radius:10px}
 .btools button[aria-pressed=true]{background:#2a2d35;color:#f5b800}
-.btools:has(#bSecTool:not([hidden])){grid-template-columns:repeat(8,minmax(0,1fr))}
+.btools:has(#bSecTool:not([hidden])){grid-template-columns:repeat(9,minmax(0,1fr))}
 dialog.sheet{margin:auto auto 0;max-width:640px;width:100%;border-radius:16px 16px 0 0;padding:0;max-height:85dvh}
 @media(min-width:900px){dialog.sheet{margin:auto;border-radius:16px}}
 .sheethead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;position:sticky;top:0;background:var(--panel)}
@@ -947,6 +948,18 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <button id="barRot" class="chip" disabled>⟳ 15°</button><button id="barDel" class="chip" disabled>Delete</button>
     <label class="chk" style="min-height:0"><input type="checkbox" id="bMag" checked> Join ends</label>
   </div>
+  <div class="bopts" id="roomAdd" hidden>
+    <span class="lbl" style="margin:0">Add</span><div class="chips" id="roomKinds"></div>
+  </div>
+  <div class="bopts" id="roomSel" hidden>
+    <span class="lbl" style="margin:0" id="rmLbl">Item</span>
+    <input id="rmW" type="number" min="5" max="1000" step="1" inputmode="numeric" aria-label="Width in cm" class="mini"><span class="small">×</span>
+    <input id="rmH" type="number" min="5" max="1000" step="1" inputmode="numeric" aria-label="Depth in cm" class="mini"><span class="small">cm</span>
+    <input id="rmA" type="number" step="1" inputmode="numeric" aria-label="Angle in degrees" class="mini"><span class="small">°</span>
+    <input id="rmC" type="color" aria-label="Colour">
+    <label class="chk" style="min-height:0" id="rmRoundL"><input type="checkbox" id="rmRound"> Round</label>
+    <button id="rmRot" class="chip">⟳ 15°</button><button id="rmDup" class="chip">Copy</button><button id="rmDel" class="chip">Delete</button><button id="rmDone" class="chip">Done</button>
+  </div>
   <div class="btools" role="toolbar" aria-label="Builder tools">
     <button data-btool="draw" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add</button>
     <button data-btool="move" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>Select</button>
@@ -954,6 +967,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <button data-btool="width" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6v12M20 6v12M7 12h10M7 12l3-3M7 12l3 3M17 12l-3-3M17 12l-3 3"/></svg>Width</button>
     <button data-btool="bar" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="9" width="18" height="6" rx="1"/><path d="M8 9v6M13 9v6M18 9v6"/></svg>Barrier</button>
     <button data-btool="start" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4h12l-2 4 2 4H5"/></svg>Start</button>
+    <button data-btool="room" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6H4M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M6 18v2M18 18v2"/></svg>Room</button>
     <button data-btool="sec" id="bSecTool" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 8h4M4 16h4M16 8h4M16 16h4"/></svg>Sector</button>
     <button id="bUndo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
   </div>
@@ -1005,6 +1019,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <label><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
     </div>
     <div class="btns"><button id="bDir">Flip direction</button><button id="bLoop">Close loop</button></div>
+    <label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label>
     <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
     <span class="lbl">Start from a shape</span>
     <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
@@ -2374,6 +2389,50 @@ function trackSamples(D,per=14){
     for(let k=0;k<=(cl||i<n-2?per-1:per);k++){const t=k/per,u=1-t,b0=u*u*u,b1=3*u*u*t,b2=3*u*t*t,b3=t*t*t;
       out.push([b0*p1[0]+b1*c1[0]+b2*c2[0]+b3*p2[0],b0*p1[1]+b1*c1[1]+b2*c2[1]+b3*p2[1],w1+(w2-w1)*(t*t*(3-2*t))])}}
   return out}
+/* room furniture seen from above (units: cm, x/y = centre, a = degrees) */
+const ROOM={carpet:{n:'Carpet',w:200,h:140,c:'#8c3b3b',rd:1},table:{n:'Table',w:120,h:80,c:'#9a6b43',rd:1},chair:{n:'Chair',w:45,h:45,c:'#7a5534'},sofa:{n:'Sofa',w:200,h:90,c:'#4f5d6e'},bookcase:{n:'Bookcase',w:80,h:30,c:'#6b4a2f'},tv:{n:'TV stand',w:150,h:40,c:'#2b2b2e'},litter:{n:'Litter box',w:50,h:38,c:'#5b7fa6'}};
+const okCol=(c,k)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:ROOM[k].c;
+const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),t=f<0?0:255,p=Math.abs(f),m=v=>Math.round(v+(t-v)*p);return '#'+((1<<24)|(m(n>>16)<<16)|(m(n>>8&255)<<8)|m(n&255)).toString(16).slice(1)};
+function roomItem(it){
+  const k=it.k,w=+it.w,h=+it.h,x0=-w/2,y0=-h/2,c=okCol(it.c,k),d=shade(c,-.35),l=shade(c,.3),s=Math.min(w,h),f=v=>(+v).toFixed(1),rd=!!it.r&&ROOM[k].rd;let g='';
+  const R=(x,y,ww,hh,a)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0,ww))}" height="${f(Math.max(0,hh))}" ${a}/>`;
+  if(k==='carpet'){
+    if(rd){for(const [i,fill,st] of [[0,c,''],[.08,'none',`stroke="${l}" stroke-width="${f(s*.035)}"`],[.16,'none',`stroke="${d}" stroke-width="${f(s*.02)}" stroke-dasharray="${f(s*.04)} ${f(s*.03)}"`],[.36,l,'opacity=".45"']])g+=`<ellipse rx="${f(w/2-s*i)}" ry="${f(h/2-s*i)}" fill="${fill}" ${st}/>`}
+    else{const fr=w>=h;for(let t=(fr?y0:x0)+1.5;t<(fr?-y0:-x0);t+=3)for(const e of [-1,1])g+=fr?`<line x1="${f(e*w/2)}" y1="${f(t)}" x2="${f(e*(w/2+Math.min(6,s*.05)))}" y2="${f(t)}" stroke="#e8dcc0" stroke-width=".7"/>`:`<line x1="${f(t)}" y1="${f(e*h/2)}" x2="${f(t)}" y2="${f(e*(h/2+Math.min(6,s*.05)))}" stroke="#e8dcc0" stroke-width=".7"/>`;
+      g+=R(x0,y0,w,h,`fill="${c}"`)+R(x0+s*.08,y0+s*.08,w-s*.16,h-s*.16,`fill="none" stroke="${l}" stroke-width="${f(s*.035)}"`)+R(x0+s*.15,y0+s*.15,w-s*.3,h-s*.3,`fill="none" stroke="${d}" stroke-width="${f(s*.02)}" stroke-dasharray="${f(s*.04)} ${f(s*.03)}"`);
+      const mx=w*.2,my=h*.2;g+=`<path d="M${f(-mx)} 0L0 ${f(-my)}L${f(mx)} 0L0 ${f(my)}Z" fill="${l}" opacity=".45"/>`}}
+  else if(k==='table'){
+    if(rd){g+=`<ellipse rx="${f(w/2)}" ry="${f(h/2)}" fill="${c}" stroke="${d}" stroke-width=".8"/>`;for(const q of [.75,.5,.25])g+=`<ellipse rx="${f(w/2*q)}" ry="${f(h/2*q)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".35"/>`}
+    else{g+=R(x0,y0,w,h,`rx="${f(s*.04)}" fill="${c}" stroke="${d}" stroke-width=".8"`);const al=w>=h;for(let i=1;i<6;i++){const q=i/6;g+=al?`<path d="M${f(x0+2)} ${f(y0+h*q)}Q0 ${f(y0+h*q+h*.04*(i%2?1:-1))} ${f(-x0-2)} ${f(y0+h*q)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".4"/>`:`<path d="M${f(x0+w*q)} ${f(y0+2)}Q${f(x0+w*q+w*.04*(i%2?1:-1))} 0 ${f(x0+w*q)} ${f(-y0-2)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".4"/>`}
+      g+=R(x0+1.2,y0+1.2,w-2.4,h-2.4,`rx="${f(s*.03)}" fill="none" stroke="${l}" stroke-width=".5" opacity=".5"`)}}
+  else if(k==='chair'){const bd=h*.2;g+=R(x0+w*.04,y0+bd*.6,w*.92,h-bd*.6,`rx="${f(s*.12)}" fill="${c}" stroke="${d}" stroke-width=".8"`)+R(x0+w*.14,y0+bd*1.2,w*.72,h*.62,`rx="${f(s*.1)}" fill="${l}" opacity=".35"`)+R(x0,y0,w,bd,`rx="${f(bd*.45)}" fill="${d}"`)}
+  else if(k==='sofa'){const aw=Math.min(w*.12,18),bk=h*.28,n=w>150?3:2,cw=(w-2*aw)/n;g+=R(x0,y0,w,h,`rx="${f(s*.1)}" fill="${d}"`)+R(x0,y0,w,bk,`rx="${f(bk*.4)}" fill="${shade(c,-.15)}"`)+R(x0,y0,aw,h,`rx="${f(aw*.45)}" fill="${shade(c,-.15)}"`)+R(-x0-aw,y0,aw,h,`rx="${f(aw*.45)}" fill="${shade(c,-.15)}"`);
+    for(let i=0;i<n;i++)g+=R(x0+aw+i*cw+.6,y0+bk+.6,cw-1.2,h-bk-1.8,`rx="${f(s*.06)}" fill="${c}" stroke="${d}" stroke-width=".6"`)}
+  else if(k==='bookcase'){const bh=Math.min(h*.4,9),B=['#b23a3a','#2f5e8c','#d9a441','#3f7d4e','#6d4c8c','#e8e1cf','#1f1f1f'];g+=R(x0,y0,w,h,`fill="${c}" stroke="${d}" stroke-width=".8"`);for(let i=1;i<3;i++)g+=`<line x1="${f(x0+1.5)}" y1="${f(y0+(h-bh)*i/3)}" x2="${f(-x0-1.5)}" y2="${f(y0+(h-bh)*i/3)}" stroke="${d}" stroke-width=".4" opacity=".5"/>`;
+    let bx=x0+1.5,j=0;while(bx<-x0-2){const bw=Math.min(2+(j*7%5)*.4,-x0-1.5-bx);g+=R(bx,h/2-bh-.5,bw-.2,bh-(j*3%4)*.5,`fill="${B[j%B.length]}"`);bx+=bw;j++}}
+  else if(k==='litter'){g+=R(x0,y0,w,h,`rx="${f(s*.15)}" fill="${c}" stroke="${d}" stroke-width=".8"`)+R(x0+s*.1,y0+s*.1,w-s*.2,h-s*.2,`rx="${f(s*.1)}" fill="#d8c69c"`);for(let i=0;i<9;i++)g+=`<circle cx="${f(x0+s*.16+((i*37)%100)/100*(w-s*.32))}" cy="${f(y0+s*.16+((i*61)%100)/100*(h-s*.32))}" r="${f(Math.max(.6,s*.025))}" fill="#bfa974"/>`}
+  else if(k==='tv'){const tvD=Math.min(6,h*.25),tw=w*.82;g+=R(x0,y0,w,h,`rx="1.5" fill="${c}" stroke="${shade(c,.2)}" stroke-width=".6"`);for(const q of [1/3,2/3])g+=`<line x1="${f(x0+w*q)}" y1="${f(y0+2)}" x2="${f(x0+w*q)}" y2="${f(-y0-2)}" stroke="${shade(c,.2)}" stroke-width=".4" opacity=".6"/>`;
+    g+=R(-tw*.15,y0+h*.18+tvD,tw*.3,Math.min(h*.3,tvD*1.4),`rx="1" fill="#3a3a3e"`)+R(-tw/2,y0+h*.18,tw,tvD,`rx=".8" fill="#0b0b0c" stroke="#55575d" stroke-width=".5"`)}
+  return g}
+function roomSvg(D){const I=(D.items||[]).filter(it=>ROOM[it.k]&&+it.w>0&&+it.h>0);if(!I.length)return '';const f=v=>(+v).toFixed(1);
+  return [...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')].map(it=>{const tr=`rotate(${f(+it.a||0)})`,sh=Math.min(4,Math.max(1,Math.min(it.w,it.h)*.04)),rd=it.r&&ROOM[it.k].rd;
+    return (it.k==='carpet'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh)}) ${tr}" opacity=".35">${rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it)}</g>`}).join('')}
+/* corners: bends that turn 30° or more, numbered in driving order from the start line */
+function cornerMarks(c,D){
+  const L=c.getTotalLength(),N=Math.max(120,Math.min(800,Math.round(L/2))),ds=L/N,cl=isClosed(D),P=[];
+  for(let k=0;k<=N;k++){const q=c.getPointAtLength(Math.min(L,k*ds));P.push([q.x,q.y])}
+  const th=[];for(let k=0;k<N;k++)th.push(Math.atan2(P[k+1][1]-P[k][1],P[k+1][0]-P[k][0]));
+  const raw=th.map((t,k)=>{if(!cl&&k===N-1)return 0;let d=th[(k+1)%N]-t;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d});
+  const win=Math.max(1,Math.round(D.width*.4/ds)),sm=raw.map((_,k)=>{let a=0;for(let j=-win;j<=win;j++){const i=k+j;if(cl)a+=raw[(i%N+N)%N];else if(i>=0&&i<N)a+=raw[i]}return a/(2*win+1)});
+  const lim=ds/Math.max(D.width*4,70),on=sm.map(v=>Math.abs(v)>lim?Math.sign(v):0);
+  let st=0;if(cl){st=on.findIndex(v=>v===0);if(st<0)return []}
+  const out=[];let k=0;
+  while(k<N){const i=(st+k)%N;if(!on[i]){k++;continue}const sg=on[i];let tot=0,idx=[];while(k<N&&on[(st+k)%N]===sg){const j=(st+k)%N;tot+=raw[j];idx.push(j);k++}
+    if(Math.abs(tot)>=Math.PI/6){let acc=0,mid=idx[0];for(const j of idx){acc+=raw[j];if(Math.abs(acc)>=Math.abs(tot)/2){mid=j;break}}
+      const p=P[mid],q=P[mid+1],n=Math.hypot(q[0]-p[0],q[1]-p[1])||1,ux=(q[0]-p[0])/n,uy=(q[1]-p[1])/n,o=D.width*1.15;
+      out.push({f:mid/N,x:p[0]+sg*uy*o,y:p[1]-sg*ux*o})}}
+  out.sort((a,b)=>(((a.f-D.sf)*D.dir)%1+1)%1-((((b.f-D.sf)*D.dir)%1+1)%1));
+  return out}
 function drawTrack(svg,D,o){
   const m=Math.max(D.width,10,...D.pts.map(p=>p[3]||0));svg.setAttribute('viewBox',`${-m} ${-m} ${D.w+2*m} ${D.h+2*m}`);
   const d=crPath(D.pts,isClosed(D));let g='';
@@ -2381,6 +2440,8 @@ function drawTrack(svg,D,o){
     for(let x=10;x<D.w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="${x%50?'#23262e':'#323642'}" stroke-width="${x%50?.5:1}"/>`;
     for(let y=10;y<D.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="${y%50?'#23262e':'#323642'}" stroke-width="${y%50?.5:1}"/>`;
     for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${(Math.max(D.w,D.h)*.03).toFixed(1)}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
+  else if(D.items?.length)g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#ffffff0a" rx="2"/>`;
+  g+=roomSvg(D);
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3;return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#e8202a" stroke="${o.sel===i?'#f5b800':'#fff'}" stroke-width="${o.sel===i?1.5:.6}" stroke-dasharray="${o.sel===i?'':Math.max(2,t)+' '+Math.max(2,t)}"/></g>`}).join('');
@@ -2393,18 +2454,22 @@ function drawTrack(svg,D,o){
     for(const f of [.2,.45,.7]){const p=at(D.sf+D.dir*f),ux=p.ux*D.dir,uy=p.uy*D.dir,s=D.width*.28;
       deco+=`<path d="M${(p.x+ux*s).toFixed(1)} ${(p.y+uy*s).toFixed(1)}L${(p.x-ux*s-uy*s*.8).toFixed(1)} ${(p.y-uy*s+ux*s*.8).toFixed(1)}L${(p.x-ux*s+uy*s*.8).toFixed(1)} ${(p.y-uy*s-ux*s*.8).toFixed(1)}Z" fill="#f5b800"/>`}
     if(D.sec!=null){const q=at(D.sec),w=D.width*.75;deco+=`<line x1="${(q.x-q.uy*w).toFixed(1)}" y1="${(q.y+q.ux*w).toFixed(1)}" x2="${(q.x+q.uy*w).toFixed(1)}" y2="${(q.y-q.ux*w).toFixed(1)}" stroke="#c77dff" stroke-width="${(D.width*.12).toFixed(1)}" stroke-linecap="round"/><text x="${(q.x+q.uy*w*1.35).toFixed(1)}" y="${(q.y-q.ux*w*1.35+D.width*.2).toFixed(1)}" text-anchor="middle" font-size="${(D.width*.55).toFixed(1)}" font-weight="800" fill="#c77dff" font-family="Saira">S2</text>`}
+    if(D.cn!==false&&D.pts.length>=3){const r=Math.max(4,D.width*.4);cornerMarks(c,D).forEach((m,i)=>{deco+=`<g transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="#000c" stroke="#fff" stroke-width="${(r*.12).toFixed(2)}"/><text y="${(r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*(i>8?.95:1.15)).toFixed(1)}" font-weight="800" fill="#fff" font-family="Saira">${i+1}</text></g>`})}
     svg.querySelector('.deco').innerHTML=deco;
   }
   if(o.edit&&o.handles){const r=Math.max(3,D.width*.22);svg.querySelector('.dots').innerHTML=(o.wl?D.pts.map(p=>p[3]?`<text x="${p[0]+r*1.4}" y="${p[1]-r*1.2}" font-size="${Math.max(6,D.width*.45)}" fill="#f5b800" font-family="Saira" font-weight="700">${p[3]} cm</text>`:'').join(''):'')+D.pts.map((p,i)=>p[2]?`<rect x="${p[0]-r}" y="${p[1]-r}" width="${2*r}" height="${2*r}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`:`<circle cx="${p[0]}" cy="${p[1]}" r="${r}" fill="${i===0?'#f5b800':'#fff'}" stroke="#000" stroke-width="1"/>`).join('')}
 }
 function trackLen(D){if(!D||D.pts.length<2)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts,isClosed(D)));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
+let rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
 const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
 function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remove();const r=Math.max(3,D.width*.22),sw=Math.max(.8,2*bScale());let g='';
   if(ptSel>=0&&D.pts[ptSel]){const p=D.pts[ptSel];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.9}" fill="none" stroke="#f5b800" stroke-width="${sw*1.5}"/>`}
+  if(btool==='room'&&D.items?.[rmSel]){const it=D.items[rmSel],hs=9*bScale(),rh=rmRotH(it),[sx,sy]=rmLocal2W(it,it.w/2,it.h/2);
+    g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/><line x1="0" y1="${-it.h/2}" x2="0" y2="${-it.h/2-22*bScale()}" stroke="#f5b800" stroke-width="${sw}"/></g>`;
+    g+=`<circle cx="${rh[0]}" cy="${rh[1]}" r="${hs}" fill="#f5b800" stroke="#000" stroke-width="${sw*.5}"/><rect x="${sx-hs}" y="${sy-hs}" width="${2*hs}" height="${2*hs}" fill="#fff" stroke="#000" stroke-width="${sw*.5}"/>`}
   let txt=ptSel>=0&&D.pts[ptSel]?`Point ${ptSel+1} · ${cm(D.pts[ptSel][0])}, ${cm(D.pts[ptSel][1])} cm`:'';
   if(bcur&&['draw','move'].includes(btool)){const [x,y,h]=bcur;
     if(h>=0){const p=D.pts[h];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*2.4}" fill="#f5b80033" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`Point ${h+1} · ${cm(p[0])}, ${cm(p[1])} cm`}
@@ -2413,6 +2478,7 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
       g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#f5b80099" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`x ${cm(x)} · y ${cm(y)} cm`;
       const ins=bcur[3];if(ins>=0){const a=D.pts[ins],b=D.pts[(ins+1)%D.pts.length];g+=`<path d="M${a[0]} ${a[1]}L${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=` · insert between ${ins+1} and ${(ins+1)%D.pts.length+1}`}
       else{const l=D.pts.at(-1);if(l)txt+=` · ${cm(Math.hypot(l[0]-x,l[1]-y))} cm from last`}}}
+  if(btool==='room'&&D.items?.[rmSel]){const it=D.items[rmSel];txt=`${ROOM[it.k].n} · ${Math.round(it.w)} × ${Math.round(it.h)} cm · ${Math.round(it.a)}°`}
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
 function bCursor(e){const D=bD(),[x,y]=bPt(e);if(x<-5||y<-5||x>D.w+5||y>D.h+5){bcur=null;bOverlay();return}const h=hitPt(D,x,y);bcur=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),h,h<0?insSeg(D,x,y):-1];bOverlay()}
 function insSeg(D,x,y){const n=D.pts.length;if(n<2)return -1;let bi=-1,bd=Math.max(D.width*.6,16*bScale());for(let i=0;i<(isClosed(D)?n:n-1);i++){const a=D.pts[i],b=D.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=((x-a[0])*dx+(y-a[1])*dy)/L;if(t<.08||t>.92)continue;const d=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y);if(d<bd){bd=d;bi=i}}return bi}
@@ -2424,22 +2490,23 @@ const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
 function saveDesigns(){store.set('designs',designs)}
 function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  drawTrack($('#bsvg'),D,{edit:true,handles:!['start','bar','sec'].includes(btool),sel:btool==='bar'?barSel:-1,wl:btool==='width'});
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{})}));if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;
+  drawTrack($('#bsvg'),D,{edit:true,handles:!['start','bar','sec','room'].includes(btool),sel:btool==='bar'?barSel:-1,wl:btool==='width'});
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
   $('#ptTools').hidden=!showPt;$('#drawTools').hidden=showPt||btool!=='draw';
   if(showPt){const p=D.pts[ptSel];$('#ptLbl').textContent='Point '+(ptSel+1);$('#ptX').value=cm(p[0]);$('#ptY').value=cm(p[1]);$('#ptCorner').textContent=p[2]?'Make smooth':'Make sharp';$('#ptOpen').hidden=!isClosed(D)}
   $('#bLoop2').textContent=isClosed(D)?'Open loop':'Close loop';$('#bLoop2').disabled=D.pts.length<3;$('#drawInfo').textContent=D.pts.length?D.pts.length+' point'+(D.pts.length>1?'s':''):'';
   $('#bSecTool').hidden=!(cfg.secEver||D.sec!=null);
-  $('#wTools').hidden=btool!=='width';
+  $('#wTools').hidden=btool!=='width';rmSync();
   $$('[data-wv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wv===+(cfg.wVal||Math.round(D.width*1.5))));$$('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===+(cfg.barL||50)));$('#wVal').value=cfg.wVal||Math.round(D.width*1.5);
   $('#bSnap').value=String(cfg.snap??5);$('#bMag').checked=cfg.bMag!==false;
   $('#barTools').hidden=btool!=='bar';$('#barL').value=cfg.barL||50;$('#barT').value=cfg.barT||3;$('#barRot').disabled=$('#barDel').disabled=barSel<0;
   const L=trackLen(D);
   const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
   const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
-  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap a point to select it, or drag it to move it. You can also type its exact position or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
-  $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></button>`).join('')||'<p class="small">No tracks yet.</p>';
+  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap a point to select it, or drag it to move it. You can also type its exact position or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',room:'Pick a thing below to add it, then drag it into place. Drag the white square to change its size and the yellow dot to turn it. Tap a thing to select it and type its size, angle or colour.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
+  $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span style="display:flex"><span class="small" data-bcopy="${esc(t)}" role="button" aria-label="Copy ${esc(t)}" style="padding:10px">Copy</span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></span></button>`).join('')||'<p class="small">No tracks yet.</p>';
   bOverlay();
 }
 function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
@@ -2455,21 +2522,35 @@ $('#bsvg').addEventListener('pointerdown',e=>{
     if(x<-D.width||y<-D.width||x>D.w+D.width||y>D.h+D.width)return;
     let bx=snapV(x),by=snapV(y);if(cfg.bMag!==false){let bd=Math.max(4,D.width*.3);for(const o of D.bars||[])for(const [ex,ey] of [[o.x,o.y],barEnd(o)]){const d=Math.hypot(ex-x,ey-y);if(d<bd){bd=d;bx=+ex.toFixed(1);by=+ey.toFixed(1)}}}
     (D.bars||(D.bars=[])).push({x:bx,y:by,a:0,l:+(cfg.barL||50),t:+(cfg.barT||3)});barSel=D.bars.length-1;barDrag={i:barSel,x,y};$('#bsvg').setPointerCapture(e.pointerId);drawTrack($('#bsvg'),D,{edit:true,sel:barSel});return}
+  else if(btool==='room'){const I=D.items||(D.items=[]),it=I[rmSel],hr=16*bScale();
+    if(it){const rh=rmRotH(it),sh=rmLocal2W(it,it.w/2,it.h/2);
+      if(Math.hypot(rh[0]-x,rh[1]-y)<hr){rmDrag={m:'rot',i:rmSel}}
+      else if(Math.hypot(sh[0]-x,sh[1]-y)<hr){rmDrag={m:'size',i:rmSel,o:rmLocal2W(it,-it.w/2,-it.h/2)}}}
+    if(!rmDrag){const hit=rmHit(D,x,y);
+      if(hit>=0){rmSel=hit;rmDrag={m:'move',i:hit,sx:x,sy:y,ox:I[hit].x,oy:I[hit].y,mv:false}}
+      else{if(rmSel>=0){rmSel=-1;renderBuilder()}return}}
+    $('#bsvg').setPointerCapture(e.pointerId);renderBuilder();return}
   else if(btool==='start'||btool==='sec'){const c=$('#bsvg .ctr');if(D.pts.length<3)return;const L=c.getTotalLength();let bf=0,bd=1e9;for(let k=0;k<400;k++){const p=c.getPointAtLength(k/400*L),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bf=k/400}}if(btool==='sec')D.sec=bf;else D.sf=bf}
   saveDesigns();renderBuilder();
 });
 $('#bsvg').addEventListener('pointermove',e=>{
   if(btool==='draw'){if(bpress||e.pointerType==='mouse')bCursor(e);return}
+  if(rmDrag){const D=bD(),[x,y]=bPt(e),it=D.items[rmDrag.i];if(!it)return;
+    if(rmDrag.m==='move'){const dx=x-rmDrag.sx,dy=y-rmDrag.sy;if(!rmDrag.mv&&Math.hypot(dx,dy)<1.5)return;rmDrag.mv=true;it.x=Math.round(snapV(rmDrag.ox+dx));it.y=Math.round(snapV(rmDrag.oy+dy))}
+    else if(rmDrag.m==='rot'){const ang=Math.atan2(y-it.y,x-it.x)*180/Math.PI+90;it.a=((Math.round(ang/5)*5)%360+360)%360}
+    else{const o=rmDrag.o,a=it.a*Math.PI/180,dx=x-o[0],dy=y-o[1],u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);it.w=Math.max(5,Math.round(u));it.h=Math.max(5,Math.round(v));const c=[o[0]+(it.w/2)*Math.cos(a)-(it.h/2)*Math.sin(a),o[1]+(it.w/2)*Math.sin(a)+(it.h/2)*Math.cos(a)];it.x=+c[0].toFixed(1);it.y=+c[1].toFixed(1)}
+    drawTrack($('#bsvg'),D,{edit:true});bOverlay();rmSync();return}
   if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
   if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
 $('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
-$('#bsvg').addEventListener('pointercancel',()=>{bpress=false;bcur=null;bOverlay()});
+$('#bsvg').addEventListener('pointercancel',()=>{if(rmDrag){rmDrag=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
 $('#bsvg').addEventListener('pointerup',e=>{
   if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=ins+1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
+  if(rmDrag){rmDrag=null;saveDesigns();renderBuilder();return}
   if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
-$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;rmSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
 $('#bLoop').onclick=$('#bLoop2').onclick=()=>{const D=bD();if(!isClosed(D)&&D.pts.length<3){toast('Add at least 3 points first');return}D.closed=!isClosed(D);toast(D.closed?'Loop closed':'Loop opened');saveDesigns();renderBuilder()};
-function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size and name stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
+function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size, name and room furniture stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
 $('#bReset').onclick=bResetTrack;
 function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
 $('#ptDel').onclick=ptDelete;
@@ -2478,7 +2559,8 @@ $('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
 $('#ptCorner').onclick=()=>{const p=bD().pts[ptSel];if(p){p[2]=p[2]?0:1;saveDesigns();renderBuilder()}};
 for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
 document.addEventListener('keydown',e=>{if(!$('#builder').classList.contains('on')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#bMenu').open)return;
-  if((e.key==='Delete'||e.key==='Backspace')&&ptSel>=0){e.preventDefault();ptDelete()}else if(e.key==='Escape'&&ptSel>=0){ptSel=-1;renderBuilder()}});
+  if((e.key==='Delete'||e.key==='Backspace')&&btool==='room'&&rmSel>=0){e.preventDefault();$('#rmDel').click()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&ptSel>=0){e.preventDefault();ptDelete()}else if(e.key==='Escape'&&ptSel>=0){ptSel=-1;renderBuilder()}});
 $('#bMenuBtn').onclick=()=>{renderBuilder();$('#bMenu').showModal()};
 $('#bMenuClose').onclick=()=>$('#bMenu').close();
 $('#bMenu').addEventListener('click',e=>{if(e.target===$('#bMenu'))$('#bMenu').close()});
@@ -2494,23 +2576,49 @@ $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;sav
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
-$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
+$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
 $('#bClear').onclick=bResetTrack;
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
-  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
+  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f));(D.items||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
   for(const store_ of [designs,tracks,records,srecs,drecs,xrecs]){for(const suf of ['',' (landscape)',' (cam 2)',' (cam 2) (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
   cfg.track=n;save();saveDesigns();store.set('records',records);store.set('drecs',drecs);store.set('srecs',srecs);renderBuilder();toast('Track renamed')};
-$('#bList').addEventListener('click',e=>{const del=e.target.closest('[data-bdel]');
+$('#bList').addEventListener('click',e=>{const cp=e.target.closest('[data-bcopy]');
+  if(cp){const t=cp.dataset.bcopy;if(!designs[t])return;let n=t+' copy',k=2;while(designs[n]||tracks[n])n=t+' copy '+k++;designs[n]=JSON.parse(JSON.stringify(designs[t]));cfg.track=n;rmSel=-1;ptSel=-1;barSel=-1;save();saveDesigns();renderBuilder();$('#bMenu').close();toast(`Copied ${t}. Rename it at the top`);return}
+  const del=e.target.closest('[data-bdel]');
   if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
   const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder();$('#bMenu').close()}});
 $('#bNew').onclick=()=>{$('#bMenu').close();let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
 $('#openBuilder').onclick=()=>{readForm();bD();saveDesigns();show('builder');renderBuilder()};
 $('#bBack').onclick=()=>{$('#trackName').value=cfg.track;renderTrackList();renderRecs();camStatus();show('setup')};
+function rmLocal2W(it,u,v){const a=it.a*Math.PI/180;return [it.x+u*Math.cos(a)-v*Math.sin(a),it.y+u*Math.sin(a)+v*Math.cos(a)]}
+function rmRotH(it){return rmLocal2W(it,0,-it.h/2-22*bScale())}
+function rmHit(D,x,y){const I=D.items||[],ins=i=>{const it=I[i],a=it.a*Math.PI/180,dx=x-it.x,dy=y-it.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(u)<=it.w/2&&Math.abs(v)<=it.h/2};
+  for(const c of [false,true])for(let i=I.length-1;i>=0;i--)if((I[i].k==='carpet')===c&&ins(i))return i;return -1}
+function rmSync(){const D=bD(),it=btool==='room'?D.items?.[rmSel]:null;$('#roomAdd').hidden=btool!=='room'||!!it;$('#roomSel').hidden=!it;
+  if(!it)return;const ae=document.activeElement;$('#rmLbl').textContent=ROOM[it.k].n;
+  for(const [id,v] of [['rmW',Math.round(it.w)],['rmH',Math.round(it.h)],['rmA',Math.round(it.a)]])if(ae!==$('#'+id))$('#'+id).value=v;
+  $('#rmC').value=okCol(it.c,it.k);$('#rmRoundL').hidden=!ROOM[it.k].rd;$('#rmRound').checked=!!it.r}
+$('#roomKinds').innerHTML=Object.entries(ROOM).map(([k,r])=>`<button class="chip" data-rk="${k}">${r.n}</button>`).join('');
+$$('[data-rk]').forEach(b=>b.onclick=()=>{const D=bD(),I=D.items||(D.items=[]),k=b.dataset.rk,R0=ROOM[k];let x=Math.round(D.w/2),y=Math.round(D.h/2);while(I.some(it=>it.x===x&&it.y===y)){x+=10;y+=10}
+  I.push({k,x,y,w:Math.min(R0.w,D.w),h:Math.min(R0.h,D.h),a:0});rmSel=I.length-1;saveDesigns();renderBuilder();toast(R0.n+' added in the middle. Drag it into place')});
+const rmIt=()=>bD().items?.[rmSel];
+const rmSet=fn=>{const it=rmIt();if(!it)return;fn(it);saveDesigns();renderBuilder()};
+$('#rmW').onchange=e=>{const v=parseFloat(e.target.value);if(v>=1)rmSet(it=>it.w=v)};
+$('#rmH').onchange=e=>{const v=parseFloat(e.target.value);if(v>=1)rmSet(it=>it.h=v)};
+$('#rmA').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))rmSet(it=>it.a=(v%360+360)%360)};
+$('#rmC').oninput=e=>{const it=rmIt();if(!it)return;it.c=e.target.value;drawTrack($('#bsvg'),bD(),{edit:true});bOverlay()};
+$('#rmC').onchange=e=>rmSet(it=>it.c=e.target.value);
+$('#rmRound').onchange=e=>rmSet(it=>it.r=e.target.checked?1:0);
+$('#rmRot').onclick=()=>rmSet(it=>it.a=(Math.round(it.a/15)*15+15)%360);
+$('#rmDup').onclick=()=>{const D=bD(),it=rmIt();if(!it)return;D.items.push({...it,x:Math.min(D.w,it.x+10),y:Math.min(D.h,it.y+10)});rmSel=D.items.length-1;saveDesigns();renderBuilder()};
+$('#rmDel').onclick=()=>{const D=bD();if(rmSel<0)return;D.items.splice(rmSel,1);rmSel=-1;saveDesigns();renderBuilder()};
+$('#rmDone').onclick=()=>{rmSel=-1;renderBuilder()};
+$('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 /* garage */
 let specIdx=-1;
 function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s.model,s.scale,s.weight&&s.weight+' g',s.tyres&&s.tyres+' tyres',s.motor,s.battery].filter(Boolean).join(' · ')}
@@ -3075,7 +3183,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.72';
+const APP_VERSION='2.73';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
