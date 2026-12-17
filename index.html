@@ -1941,7 +1941,7 @@ function setReact(i,ms){const c=R.cars[i];if(!c||c.jumped||c.react!=null)return;
   const rs=R.cars.filter(x=>x.react!=null);if(rs.length===R.cars.filter(x=>!x.jumped).length){const b=rs.reduce((a,x)=>x.react<a.react?x:a);pushFeed(b.color,`Best start: ${b.driver||b.name} · reaction ${(b.react/1000).toFixed(2)} s`)}
   renderPads()}
 
-function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();updateMap();
+function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();
   if(R.sec&&!R.P){const sig=R.cars.map(c=>secView(c).map(x=>x.c+x.v).join()).join('|');if(sig!==R.secSig){R.secSig=sig;renderPads()}}if(R.P)partyTick();if(!R)return;
   if(R.cfg.mode==='time'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.mins*60000){R.finishing=true;beep(660,.4);say('Time is up. Next time across the line is your last.',true);updateBar()}
   if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
@@ -3397,7 +3397,10 @@ async function rmConnect(code){
   });
 }
 function rmEnter(){setTimeout(capSend,500);document.body.classList.add('remote');setTV(true);$('#lkJoinState').textContent='';$('#rmState').textContent='Connected to the phone';show('remote');rmLobby();
-  clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on')){updateBar();updateMap()}},100)}
+  clearInterval(rmTick);rmTick=setInterval(()=>{if(R&&$('#race').classList.contains('on'))updateBar()},100)}
+/* the TV map draws every screen frame (like the builder preview), not with the 10-per-second race tick, so cars glide instead of stepping */
+function mapLoop(){requestAnimationFrame(mapLoop);if(R&&!document.hidden&&document.body.classList.contains('tv')&&$('#race').classList.contains('on'))updateMap()}
+requestAnimationFrame(mapLoop);
 /* this device is the screen: it shows a code and waits for the camera phone to connect */
 let scrPeer=null;
 /* the big screen (TV browser): go full screen on the first press, since browsers only allow it after a click */
@@ -3619,7 +3622,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.06';
+const APP_VERSION='3.07';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
