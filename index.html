@@ -2539,10 +2539,11 @@ function roomItem(it,pid){
 function sofaLay(w,h){const aw=Math.min(w*.08,16),bk=Math.min(h*.2,22),md=Math.min(h,Math.max(bk+30,h*.6)),cw=Math.min(w*.3,85),cx=w/2-aw-cw,n=Math.max(1,Math.round((cx+w/2-aw)/60));return {aw,bk,md,cw,cx,n,sw:(cx+w/2-aw)/n}}
 /* people on the first sofa, one per player (max 4); heads in the car colour, turned towards their car */
 function seatSpots(it){const w=+it.w,h=+it.h,L=sofaLay(w,h),x0=-w/2,y0=-h/2,a=it.a*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),y=y0+L.bk+(L.md-L.bk)*.42,x1=x0+L.aw+12,x2=w/2-L.aw-L.cw/2;
-  const m=it.r?-1:1;return [0,1,2,3].map(i=>{const u=m*(x1+(x2-x1)*i/3);return [+it.x+u*ca-y*sa,+it.y+u*sa+y*ca]})}
-function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.sofa&&+it.w>0);if(!so||!ppl.length)return '';const sp=seatSpots(so),a0=(+so.a||0)+90,sc=Math.min(1.35,Math.max(.6,Math.min(+so.w/230,+so.h/125))),f=v=>v.toFixed(1),tm=performance.now();
+  const m=it.r?-1:1,x3=x2+L.cw*.12,y3=y0+L.bk+(h/2-y0-L.bk)*.32;return [0,1,2,3].map(i=>{const u=m*(i===3?x3:x1+(x2-x1)*i/3),v=i===3?y3:y;return [+it.x+u*ca-v*sa,+it.y+u*sa+v*ca]})}
+function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.sofa&&+it.w>0);if(!so||!ppl.length)return '';const sp=seatSpots(so),A0=(+so.a||0)+90,sc=Math.min(1.35,Math.max(.6,Math.min(+so.w/230,+so.h/125))),f=v=>v.toFixed(1),tm=performance.now();
   const SH=['#3b4f7a','#7a3b3b','#2f5f4f','#5b4a78'],SK='#e2b48c';
-  return ppl.slice(0,4).map((p,i)=>{const [x,y]=sp[i];let d=0;if(p.t){d=Math.atan2(p.t[1]-y,p.t[0]-x)*180/Math.PI-a0;d=((d+540)%360)-180;d=Math.max(-110,Math.min(110,d))}
+  const tc=D.pts?.length?[D.pts.reduce((t,q)=>t+q[0],0)/D.pts.length,D.pts.reduce((t,q)=>t+q[1],0)/D.pts.length]:null;
+  return ppl.slice(0,4).map((p,i)=>{const [x,y]=sp[i],a0=i===3&&tc?Math.atan2(tc[1]-y,tc[0]-x)*180/Math.PI:A0;let d=0;if(p.t){d=Math.atan2(p.t[1]-y,p.t[0]-x)*180/Math.PI-a0;d=((d+540)%360)-180;d=Math.max(-110,Math.min(110,d))}
     const col=/^#[0-9a-f]{6}$/i.test(p.c||'')?p.c:'#cccccc',sh=SH[i%4],sd=shade(sh,-.35),lean=d*.12,jig=p.t?Math.sin(tm/170+i*1.7)*5+Math.sin(tm/53+i)*2:0,ctr=Math.max(-14,Math.min(14,d*.25))+jig,ld=f(lean*.15);
     const legs=[-1,1].map(s=>`<path d="M${s*9} 6Q${s*10} 20 ${s*9} 32" fill="none" stroke="#33415c" stroke-width="11" stroke-linecap="round"/><path d="M${s*9} 6Q${s*10} 20 ${s*9} 32" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4" stroke-linecap="round" transform="translate(${-s*2} 0)"/><ellipse cx="${s*9}" cy="35" rx="5" ry="6.5" fill="#f2f2f2" stroke="#999" stroke-width=".6"/>`).join('');
     const tx=`<g transform="translate(0 21) rotate(${f(ctr)})"><rect x="-10" y="-5.5" width="20" height="11" rx="4" fill="#2a2c33" stroke="#0e0f12" stroke-width=".8"/><rect x="-7.5" y="-3.5" width="9" height="6" rx="1.5" fill="#15161a"/><rect x="-6.8" y="-2.8" width="7.6" height="4.6" rx="1" fill="${col}" opacity=".55"/><circle cx="7.5" cy="0" r="4.2" fill="#4a4d55" stroke="#0e0f12" stroke-width=".7"/><path d="M7.5 -4.2v8.4M3.3 0h8.4" stroke="#2a2c33" stroke-width=".9" transform="rotate(${f(ctr*3)} 7.5 0)"/><circle cx="-8" cy="-4.5" r="1.4" fill="#111"/></g>`;
@@ -2554,7 +2555,7 @@ function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.so
 let bPrevOn=false;
 function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrevStop();return}
   const D=bD(),svg=$('#bsvg'),c=svg.querySelector('.ctr');if(!c||D.pts.length<3){bPrevStop();toast('Draw a track first');return}
-  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=2?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,2-cars.length).map(([n,col])=>({color:col}))],r=carR(D),look=[],SP=[170,260,330,215];
+  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=4?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,4-cars.length).map(([n,col])=>({color:col}))],r=carR(D),look=[],SP=[170,260,330,215];
   let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
   const dist=list.map((cc,k)=>t*SP[k%4]/L+k/list.length+Math.sin(t*(.7+k*.23)+k*2)*.03),ord=dist.map((v,k)=>k).sort((a,b)=>dist[b]-dist[a]);
   g.innerHTML=list.map((cc,k)=>{const fr=((D.sf+D.dir*dist[k])%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
@@ -3512,7 +3513,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.98';
+const APP_VERSION='2.99';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
