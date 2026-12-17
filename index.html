@@ -307,6 +307,7 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-tower .board:hover .twgrip{opacity:1}
   /* custom layout: every panel sits where you put it in the layout editor */
   body.tv #race.lay-custom{display:block;position:relative;overflow:hidden}
+  body.tv #race.lay-custom:not(.on){display:none}
   body.tv #race.lay-custom .bar{padding-block:4px;min-height:0}
   body.tv #race.lay-custom .bar .clock{display:none}
   body.tv #race.lay-custom .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
@@ -4136,7 +4137,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.19';
+const APP_VERSION='3.20';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
