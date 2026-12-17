@@ -8,9 +8,84 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Saira:wght@400;600&display=swap" rel="stylesheet">
 <style>
+/* fonts are served from this site, so no visitor data goes to a font service */
+/* latin-ext */
+@font-face {
+  font-family: 'Saira';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(vendor/fonts/saira-latin-ext-b46f78.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Saira';
+  font-style: normal;
+  font-weight: 400;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(vendor/fonts/saira-latin-7068a3.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Saira';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(vendor/fonts/saira-latin-ext-b46f78.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Saira';
+  font-style: normal;
+  font-weight: 600;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url(vendor/fonts/saira-latin-7068a3.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Saira Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(vendor/fonts/saira-cond-latin-ext-67318a.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Saira Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(vendor/fonts/saira-cond-latin-baab28.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+/* latin-ext */
+@font-face {
+  font-family: 'Saira Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(vendor/fonts/saira-cond-latin-ext-4f27ba.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+/* latin */
+@font-face {
+  font-family: 'Saira Condensed';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url(vendor/fonts/saira-cond-latin-7e4b16.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 :root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#121317);--panel:light-dark(#fff,#1d1f25);--ink:light-dark(#121317,#f2f1ee);--mute:light-dark(#5d6069,#9a9ca5);--line:light-dark(#d9d8d3,#30333b);--acc:#e8202a;--gold:#f5b800;--purple:#a020f0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -484,7 +559,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <div><span class="lbl">Penalty calls</span><div class="seg" role="group" aria-label="Penalty calls"><button data-ppen="0">Off</button><button data-ppen="1">Some</button><button data-ppen="2">Lots</button></div></div>
           <div><span class="lbl">Track direction</span><div class="seg" role="group" aria-label="Track direction"><button data-prev="0">Normal</button><button data-prev="1">Reversed</button><button data-prev="2">Surprise flips</button></div></div>
           <p class="small" style="margin:0" id="pPitInfo"></p>
-          <div class="sprow"><button id="spHostBtn">Let a spectator join</button><div class="code" id="spCode" hidden></div><p class="small" id="spState" style="margin:0"></p></div>
+          <div class="sprow"><button id="spHostBtn">Let a spectator join</button><button id="spStop" hidden>Stop</button><div class="code" id="spCode" hidden></div><p class="small" id="spState" style="margin:0"></p></div>
         </div>
         <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
       </div>
@@ -2148,18 +2223,20 @@ $('#pitW').oninput=e=>{const p=line().pit;if(!p){toast('Tap the picture to place
 $('#pitH').oninput=e=>{const p=line().pit;if(!p){toast('Tap the picture to place the pit box first');return}p.h=+e.target.value;syncPit();save()};
 $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
-let spHost=null,spConns=[];
+let spHost=null,spConns=[],spT=0;
 $('#spHostBtn').onclick=()=>startSpecHost();
 async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();return}
   try{await loadPeer()}catch(e){toast('Could not load pairing');return}
-  cfg.spCode=cfg.spCode||newCode();save();
-  const start=()=>{const me=spHost=new Peer('rclts-'+cfg.spCode,PEER_OPTS());
+  cfg.spCode=newCode();save();
+  const start=()=>{const me=spHost=new Peer('rcltv-'+cfg.spCode,PEER_OPTS());
     me.on('open',()=>{$('#spCode').textContent=cfg.spCode;$('#spCode').hidden=false;spUI()});
     me.on('connection',c=>{c.ammo=SP_AMMO;c.on('open',()=>{spConns.push(c);spUI();pFeed(null,'👀 A spectator joined');if(!R)say('A spectator joined',false);specSend(c);specCall(c)});c.on('data',m=>onSpecMsg(c,m));c.on('close',()=>{spConns=spConns.filter(x=>x!==c);try{c.call&&c.call.close()}catch(e){}spUI()})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.spCode=newCode();save();start()}else if(e.type!=='peer-unavailable')$('#spState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
-  start();setInterval(()=>{if(!(R&&R.P))spConns.forEach(specSend)},1000)}
-function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Phone + TV or laptop → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join'}
+  start();clearInterval(spT);spT=setInterval(()=>{if(!(R&&R.P))spConns.forEach(specSend)},1000)}
+function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
+$('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
+function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Phone + TV or laptop → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
 function specCall(c){if(!spHost||!c.open||!stream||!(R&&R.P&&R.cam&&!R.over))return;if(c.call&&c.callStream===stream)return;try{c.call&&c.call.close()}catch(e){}
   try{const call=spHost.call(c.peer,stream);c.call=call;c.callStream=stream;
     const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const Pm=snd.getParameters();(Pm.encodings||(Pm.encodings=[{}])).forEach(x=>{x.maxBitrate=1.5e6;x.maxFramerate=30;x.scaleResolutionDownBy=2});snd.setParameters(Pm).catch(()=>{})}}catch(e){}};
@@ -2191,7 +2268,7 @@ async function specJoin(code){code=String(code||'').trim().toUpperCase();if(code
   $('#spJoinState').textContent='Connecting…';audio();
   const me=new Peer(PEER_OPTS());let fails=0;
   me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<3)return;if(SPJ&&SPJ.peer===me){$('#spWait').hidden=false;$('#spWait').textContent='Connection problem: '+e.type;return}$('#spJoinState').textContent=e.type==='peer-unavailable'?'No race phone found with that code. Is it still showing?':'Could not connect: '+e.type});
-  me.on('open',()=>{const c=me.connect('rclts-'+code,{reliable:true});
+  me.on('open',()=>{const c=me.connect('rcltv-'+code,{reliable:true});
     c.on('open',()=>{SPJ={peer:me,conn:c,code,st:null};$('#spJoinState').textContent='';show('spect');keepAwake(true);spWaitUI();cancelAnimationFrame(spRaf);spRaf=requestAnimationFrame(spLoop)});
     c.on('data',onSpecData);
     c.on('close',()=>{if(SPJ&&SPJ.conn===c){$('#spWait').hidden=false;$('#spWait').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(SPJ&&SPJ.conn===c){specLeave(true);specJoin(code)}},2000)}})});
@@ -2584,7 +2661,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['lkSec','secHostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','lowLight','land'];
+const DEVICE_KEYS=['camKey','camTrusted','lkSec','secHostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','lowLight','land'];
 $('#export').onclick=async()=>{
   const c2={...cfg};for(const k of DEVICE_KEYS)delete c2[k];
   const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,drecs,srecs,xrecs,history,designs,tmeta,phist},null,1);
@@ -2707,7 +2784,8 @@ document.addEventListener('pointerdown',()=>{if(cfg.vc&&!recOn)startListening()}
 let RM=null, peer=null, lkConns=[], lkTimer=null, rmTick=null, rmLastRes=null, rmLapCount=0;
 const PEER_OPTS=()=>Object.assign({debug:0},store.get('peer',{}));
 function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/peerjs.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
-const newCode=()=>Array.from({length:5},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join('');
+const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b&31]).join('');
+const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
 function snapshot(){
   const base={type:'state',ear:!!(cfg.earOn&&isEdge),view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
@@ -2792,17 +2870,31 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
     me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Phone + TV or laptop, type this code and press Connect.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
-      c.on('data',m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m);});
+      c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;
+        if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return}
+        if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return}if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m);});
       c.on('close',()=>{if(camLink&&camLink.conn===c){const was=stream&&stream===camLink.stream;camLink=null;$('#lkCamState').textContent='Phone camera disconnected. It reconnects by itself when the phone app is open.';toast('Phone camera disconnected');if(was){stopCam()}}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{if(!camLink)return;camLink.stream=st;camLink.call=call;$('#lkCamState').textContent='Phone camera connected.';toast('Phone camera connected');say('Camera connected',false);
       if($('#cam').classList.contains('on')||(R&&R.cam)){stopCam();startCam()}})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkCam=newCode();save();start()}else $('#lkCamState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
   start()}
-$('#lkCamNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;try{camLink&&camLink.conn.close();camHost&&camHost.destroy()}catch(e){}camHost=null;camLink=null;cfg.lkCam=newCode();save();startCamHost()});
+$('#lkCamNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;try{camLink&&camLink.conn.close();camHost&&camHost.destroy()}catch(e){}camHost=null;camLink=null;cfg.lkCam=newCode();cfg.camTrusted=[];save();startCamHost()});
 /* phone side */
-async function enterCamSend(me,c,code){
-  if(camSend)return;camSend={peer:me,conn:c,code};cfg.camLast=code;save();show('camsend');placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
+/* pairing safety: when the code is typed, the phone gives the laptop a secret. When the phone reconnects by itself it only sends its
+   picture after the laptop proves it holds that secret, so someone who takes over the code while the laptop is off gets nothing */
+const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
+async function sha(t){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}
+async function hmac(k,t){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t)))}
+async function camVerify(c,code){const K=cfg.camKey;if(!K||K.code!==code||!K.s)return false;const n=newKey(),want=await hmac(K.s,n);
+  return new Promise(res=>{const f=m=>{if(m&&m.camProof){c.off('data',f);res(m.camProof===want)}};c.on('data',f);
+    sha('id:'+K.s).then(id=>{try{c.send({camAuth:{id,n}})}catch(e){}});setTimeout(()=>{c.off('data',f);res(false)},5000)})}
+async function enterCamSend(me,c,code,auto){
+  if(camSend)return;
+  if(auto){camSend={peer:me,conn:c,code,checking:true};const ok=await camVerify(c,code);camSend=null;
+    if(!ok){try{c.close();me.destroy()}catch(e){}cfg.camLast='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
+  else{const S=newKey();cfg.camKey={code,s:S};save();try{c.send({camPair:S})}catch(e){}}
+  camSend={peer:me,conn:c,code};cfg.camLast=code;save();show('camsend');placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
@@ -2818,10 +2910,10 @@ function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now(
 function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);if(!keep){cfg.camLast='';save()}show('setup')}
 $('#csStop').onclick=()=>ask('Stop sending the camera to the laptop?','Stop').then(ok=>{if(ok)leaveCamSend()});
 let cjT=null,cjUntil=0;
-async function camJoin(code,fresh){if(!code||camSend||RM||scrLink)return;if(fresh||!cjUntil)cjUntil=now()+30*60000;if(now()>cjUntil){cjUntil=0;return}
+async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||scrLink)return;if(fresh||!cjUntil)cjUntil=now()+30*60000;if(now()>cjUntil){cjUntil=0;return}
   try{await loadPeer()}catch(e){cjT=setTimeout(()=>camJoin(code),5000);return}
   const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),5000)};
-  me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const c=me.connect('rcltc-'+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code)});setTimeout(()=>{if(!camSend)again()},6000)})}
+  me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const c=me.connect('rcltc-'+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code,true)});setTimeout(()=>{if(!camSend)again()},6000)})}
 /* ===== second camera: another phone runs its own detection on its own line and sends each car's crossing time; this device turns them into sectors ===== */
 let secHost=null,secLink=null,secSend=null;
 function secUI(){const L=secLink;$('#secBtns').hidden=!secHost;$('#secHostBtn').textContent=secHost?'Show the code':'Add a second camera';
@@ -2929,7 +3021,8 @@ function onPhoneMsg(m){
     $('#raceBox').hidden=true;$('#camBtn').hidden=true;
   }else if($('#race').classList.contains('on')){show('remote')}
 }
-if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash))setTimeout(()=>rmConnect(location.hash.slice(6)),300);
+/* a #link-CODE address only fills in the code: connecting stays a tap, so a link can never start the camera */
+if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash)){$('#lkIn').value=location.hash.slice(6).toUpperCase();history.replaceState(null,'',location.pathname+location.search)}
 
 /* ================= home tabs ================= */
 const TABS=['race','cars','tracks','more'];
@@ -2963,7 +3056,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.70';
+const APP_VERSION='2.71';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

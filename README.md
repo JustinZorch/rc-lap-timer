@@ -29,3 +29,11 @@ With one camera nothing changes. A second phone can watch another part of the tr
 - The second phone has its own setup (area, cars, line, calibrate), stored per track. It sends each car's crossing time; the two clocks are synced automatically.
 - In the track builder the *Sector* tool marks where the second camera watches, for the TV map.
 - Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes the second camera. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
+
+## Privacy and safety
+- No accounts, no cookies, no tracking. Fonts and all code are served from this site; the app talks to nothing else except the pairing service below.
+- The camera picture is processed on the phone and never recorded or uploaded. It only leaves the phone when you choose to: to a spectator (during a party race) or to your own laptop in "phone as the camera" mode.
+- Pairing uses the public PeerJS service only to introduce the two devices; the video and data then go directly between them, encrypted (WebRTC).
+- Spectator codes are new every time and the race phone can stop spectators at any moment. When a phone reconnects to its laptop by itself, the laptop must first prove it is the same one the code was typed on.
+- A link can fill in a pairing code but never connects by itself.
+- Voice commands use the browser's speech recognition. In Chrome this sends microphone audio to Google while listening; turn voice commands off when you don't need them.
