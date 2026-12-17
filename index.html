@@ -117,8 +117,25 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 #torchBtn[aria-pressed=true]{background:#f5b800;color:#121317;border-color:#f5b800}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cars{display:grid;gap:8px}
-.carrow{display:flex;gap:8px;align-items:center}
-.carrow .x{flex:none;width:44px;padding:0}
+.carrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:8px 10px 8px 8px;min-height:64px;font-weight:400}
+.cthumb{flex:none;width:64px;height:48px;border-radius:8px;background:var(--c);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -5px 0 var(--c)}
+.cthumb img{width:100%;height:100%;object-fit:cover}
+.cthumb svg{width:34px;height:34px;color:#fff;opacity:.9;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.cthumb.ph{border:3px solid var(--c);box-shadow:none}
+.cinfo{flex:1;min-width:0;display:grid;gap:2px}
+.cinfo b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cinfo span{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cinfo em{font-style:normal;color:var(--acc)}
+.cgo{flex:none;font-size:24px;color:var(--mute)}
+.cdtop{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:start}
+.cdphoto{width:132px;height:99px;padding:0;border:2px dashed var(--line);overflow:hidden;font-size:13px;color:var(--mute);font-weight:600;line-height:1.4}
+.cdphoto img{width:100%;height:100%;object-fit:cover}
+.cdphoto.has{border-style:solid}
+.cdname{display:grid;gap:8px}
+.cdcol{display:flex;gap:8px;align-items:center}.cdcol input{width:44px;height:32px;padding:0;flex:none}
+details.cdmore{margin-top:12px}details.cdmore summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:36px;display:flex;align-items:center}
+details.cdmore .specs{margin-top:6px}
+#cdDel{margin-right:auto;flex:none}
 .sw{flex:none;width:30px;height:30px;border-radius:8px;border:2px dashed var(--line);display:grid;place-items:center;font-size:11px;color:var(--mute)}
 .sw.ok{border:2px solid var(--ink)}
 .chk{display:flex;gap:10px;align-items:flex-start;min-height:36px;padding-top:6px;line-height:1.5}.chk input[type=checkbox]{margin:0}
@@ -151,7 +168,7 @@ details.step summary h2{margin:0}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.demos .pbtn{grid-column:1/-1}
 .luprow .x{flex:none;width:40px;padding:0;min-height:40px}
 .list button.x{justify-content:center;text-align:center}
-.luprow{display:flex;gap:10px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}
+.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:24px;height:24px;border-radius:50%;box-shadow:none}.luprow .cthumb svg{display:none}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
 .demo-tag{background:#c77dff;color:#111;border-radius:6px;padding:2px 8px;font-size:.5em;vertical-align:middle;margin-left:.4em;font-family:Saira;font-weight:700}
@@ -369,7 +386,6 @@ dialog.sheet{margin:auto auto 0;max-width:640px;width:100%;border-radius:16px 16
 .stats{display:flex;gap:18px;flex-wrap:wrap}.stats div{display:grid}.stats b{font-family:"Saira Condensed";font-size:26px;line-height:1.1}.stats span{font-size:13px;color:var(--mute)}
 textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 12px;width:100%}
 .specs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.carrow .spec{flex:none;width:44px;padding:0;font-size:20px;font-weight:400}
 .carsub{font-size:12px;color:var(--mute);margin:-4px 0 4px 60px}
 #setup.on{height:100dvh;min-height:0}
 .top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#121317;color:#f2f1ee;flex:none}
@@ -741,16 +757,16 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 
     <div class="pane" data-tab="cars">
       <div class="card">
-        <h2>Cars</h2>
-        <p class="small" style="margin:0" id="carsHelp"></p>
+        <h2>Cars <span class="small" id="carsN" style="font-family:Saira;font-weight:400"></span></h2>
         <div class="cars" id="cars"></div>
+        <p class="small" style="margin:0" id="carsHelp"></p>
         <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
         <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Find new cars automatically</label>
         <button id="forgetCars" class="quiet">Forget all cars</button>
       </div>
       <div class="card">
         <h2>Drivers</h2>
-        <p class="small" style="margin:0">Add the people who race. Pick a driver for each car with ⓘ. Results and track stats then show who drove.</p>
+        <p class="small" style="margin:0">Add the people who race. Pick a driver for each car by tapping the car above. Results and track stats then show who drove.</p>
         <div class="list" id="drivers"></div>
         <button id="addDriver">Add a driver</button>
       </div>
@@ -853,7 +869,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
       <p><b>A car is missed:</b> in <i>Tracks → Finish line → 3. Tune</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
       <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
-      <p><b>A wrong car was found</b> (a hand, a shoe…): remove it in the Cars tab with ✕.</p>
+      <p><b>A wrong car was found</b> (a hand, a shoe…): tap it in the Cars tab, then Remove car.</p>
       <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
     
       </details>
@@ -1214,21 +1230,35 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   </div>
 </dialog>
 
-<dialog id="carDlg"><h2 id="cdTitle" style="margin-bottom:10px">Car details</h2>
+<dialog id="carDlg">
+  <div class="cdtop">
+    <button class="cdphoto" id="cdPhoto" aria-label="Add a photo of this car"><img id="cdImg" alt="" hidden><span id="cdPhHint">📷<br>Add a photo</span></button>
+    <input type="file" id="cdFile" accept="image/*" hidden>
+    <div class="cdname">
+      <label><span class="lbl">Name</span><input id="cdName" maxlength="16" placeholder="e.g. Supra" autocomplete="off"></label>
+      <label class="cdcol"><input type="color" id="cdColor" aria-label="Pad colour"><span class="small">Pad colour</span></label>
+      <button class="quiet" id="cdPhDel" hidden style="min-height:32px;padding:0;justify-self:start;font-size:14px">Remove photo</button>
+    </div>
+  </div>
+  <p class="small" id="cdCam" style="margin:10px 0 0"></p>
+  <div class="specs" style="margin-top:12px">
+    <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
+    <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
+  </div>
+  <details class="cdmore"><summary>More details</summary>
   <div class="specs">
-    <label><span class="lbl">Model</span><input data-spec="model" maxlength="40" placeholder="e.g. a mini GT"></label>
+    <label><span class="lbl">Model</span><input data-spec="model" maxlength="40" placeholder="e.g. Toyota Supra"></label>
     <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
     <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
     <label><span class="lbl">Length × width (mm)</span><input data-spec="size" maxlength="20" placeholder="120 × 70"></label>
     <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
     <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
-    <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
-    <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
     <label><span class="lbl">Map icon</span><select data-spec="icon"><option value="">Car</option><option value="dot">Dot with letter</option></select></label>
     <label><span class="lbl">Gearing / setup</span><input data-spec="setup" maxlength="60"></label>
     <label style="grid-column:1/-1"><span class="lbl">Notes</span><textarea data-spec="notes" rows="2"></textarea></label>
   </div>
-  <div class="btns" style="margin-top:12px"><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
+  </details>
+  <div class="btns" style="margin-top:12px"><button id="cdDel" class="quiet danger">Remove car</button><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
 </dialog>
 <div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="stage" id="stage" hidden><div class="sh"><h2>Line up on the grid</h2><span id="stageMsg"></span></div><div class="sgrid"><div class="vbox" id="stageBox"></div><div class="slist" id="stageList"></div></div><button id="stageGo" class="go">Start the lights</button><p class="small" style="margin:0;color:#9a9ca5;text-align:center">Or say "start", or press Space on a keyboard.</p></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
@@ -1276,7 +1306,7 @@ let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAva
 /* ================= setup ================= */
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
   $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
-  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}"><i></i><b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
+  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
   $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
   $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a new colour crossing the line is added by itself.':'Pick a driver for each car. Cars taken out stay in your garage.'}
 $('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup();return}const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
@@ -1285,8 +1315,16 @@ $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if
 $('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;const car=cfg.cars[+s.dataset.lu];
   if(s.value==='__new'){const n=(prompt('Driver name')||'').trim().slice(0,20);if(n){if(!cfg.drivers.includes(n))cfg.drivers.push(n);car.driver=n;renderDrivers()}save();renderCars();return}
   car.driver=s.value;save();renderCars()});
+const CAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5h14l2 5v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>';
+const carThumb=c=>`<span class="cthumb${c.photo?' ph':''}" style="--c:${esc(c.color)}">${c.photo?`<img src="${esc(c.photo)}" alt="">`:CAR_SVG}</span>`;
+const isColourName=n=>/^(red|blue|yellow|green|white|orange|black|silver|purple|pink|grey|gray)( \d+)?$/i.test(n||'');
 function renderCars(){
-  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>`<div class="carrow"><input type="color" value="${esc(c.color)}" data-i="${i}" data-k="color" aria-label="Pad colour of car ${i+1}"><input value="${esc(c.name)}" data-i="${i}" data-k="name" maxlength="16" aria-label="Name of car ${i+1}"><span class="sw ${c.key?'ok':''}" style="${c.key?'background:'+esc(c.key.hex):''}" title="${c.key?'Camera colour learned':'Camera colour not learned yet'}">${c.key?'':'?'}</span><button class="spec" data-spec-i="${i}" aria-label="Details of car ${i+1}" title="Details">ⓘ</button><button class="x" data-del="${i}" aria-label="Remove car ${i+1}">✕</button></div>${specLine(c)?`<div class="carsub">${esc(specLine(c))}</div>`:''}`).join('');
+  const cam=cfg.src==='cam';
+  $('#carsN').textContent=cfg.cars.length?`${cfg.cars.length} of 6`:'';
+  $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>{const s=c.specs||{},bits=[c.driver,s.model,s.tyres&&(tyreCls(c)==='drift'?'Drift':s.tyres)].filter(Boolean);
+    const camBit=cam&&!c.key?'<em>Colour not seen yet</em>':'';
+    const sub=[...bits.map(esc),camBit].filter(Boolean).join(' · ')||(isColourName(c.name)?'Tap to give it a name and photo':'Tap to add details');
+    return `<button class="carrow" data-spec-i="${i}" aria-label="Edit ${esc(c.name)}">${carThumb(c)}<span class="cinfo"><b>${esc(c.name||'Car '+(i+1))}</b><span>${sub}</span></span><span class="cgo" aria-hidden="true">›</span></button>`}).join('');
   $('#addCar').hidden=cfg.cars.length>=6;renderLineup();
   camStatus();
 }
@@ -1300,7 +1338,7 @@ function camStatus(){
   $('#trackChip').textContent='Track: '+cfg.track;
   for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);
   $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
-  $('#carsHelp').textContent=cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. Rename them or change their pad colour here. The square shows the colour the camera looks for (? = not seen yet).':'Teach each car its colour with Teach colours. The square shows the colour the camera looks for.'):'Each car gets a big pad on the race screen. Tap it when the car crosses the line.';
+  $('#carsHelp').textContent=(cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. ':'Teach each car its colour with Teach colours. '):'Each car gets a big pad on the race screen to tap. ')+'Tap a car to name it, add a photo or change its details.';
   const MH={quali:'Qualifying: each car sets its fastest lap in the time given. The order of best laps becomes the starting grid for the next race.',laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.',party:`${pName()}: every car drives all the laps. Grab ⚡ boosts (−1 s) and ❓ mystery boxes, dodge 💧 oil (+1 s), and do the penalty calls the camera checks. Lowest total after the pluses and minuses wins. Its trophies, stars and records stay apart from your normal ones.`};
   $('#modeHelp').textContent=MH[cfg.mode];
   const G=cfg.grid&&cfg.grid.length&&(cfg.mode==='laps'||cfg.mode==='time');$('#gridRow').hidden=!G;if(G)$('#gridInfo').textContent='Starting grid from qualifying: '+cfg.grid.map((n,k)=>`${k+1}. ${n}`).join('  ');
@@ -1323,11 +1361,10 @@ function readForm(){
   save();camStatus();
 }
 function renderTrackList(){$('#trackList').innerHTML=[...new Set([...Object.keys(tracks),...Object.keys(designs)])].filter(t=>!/ \((landscape|cam 2)\)$/.test(t)).map(t=>`<option value="${esc(t)}">`).join('')}
-$('#cars').addEventListener('input',e=>{const t=e.target;if(t.dataset.k){cfg.cars[t.dataset.i][t.dataset.k]=t.value;save()}});
-$('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp){openSpecs(+sp.dataset.specI);return}const d=e.target.closest('[data-del]');if(d){const k=+d.dataset.del,c=cfg.cars[k];ask(`Remove ${c?.name||'this car'} from your garage? Its colour and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);renderCars();save()}})}});
+$('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp)openSpecs(+sp.dataset.specI)});
 $('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
 $('#teachCars').onclick=()=>openCam('cars');
-$('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save()};
+$('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save();openSpecs(cfg.cars.length-1,true)};
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-src]').forEach(b=>b.onclick=()=>setSrc(b.dataset.src));
 $('#setup').addEventListener('change',readForm);
@@ -3393,9 +3430,23 @@ $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 /* garage */
 let specIdx=-1;
 function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s.model,s.scale,s.weight&&s.weight+' g',s.tyres&&s.tyres+' tyres',s.motor,s.battery].filter(Boolean).join(' · ')}
-function openSpecs(i){specIdx=i;const c=cfg.cars[i];$('#cdTitle').textContent=c.name+' details';$('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');$('#carDlg').showModal()}
+function openSpecs(i,isNew){specIdx=i;const c=cfg.cars[i];$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
+  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Find new cars on.';$('#cdCam').hidden=cfg.src!=='cam';
+  $('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');
+  $('.cdmore').open=false;$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
+function cdPhoto(c){$('#cdImg').hidden=!c.photo;if(c.photo)$('#cdImg').src=c.photo;else $('#cdImg').removeAttribute('src');$('#cdPhHint').hidden=!!c.photo;$('#cdPhoto').classList.toggle('has',!!c.photo);$('#cdPhDel').hidden=!c.photo;$('#cdPhoto').setAttribute('aria-label',c.photo?'Change the photo of this car':'Add a photo of this car')}
+/* photos stay on this device only: shrunk to a small 4:3 JPEG and kept with the car */
+function carPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=320,H=240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;const g=cv.getContext('2d');g.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+$('#cdPhoto').onclick=()=>{$('#cdFile').value='';$('#cdFile').click()};
+$('#cdFile').onchange=async e=>{const f=e.target.files[0];if(!f||specIdx<0)return;const c=cfg.cars[specIdx];try{c.photo=await carPhoto(f);save();cdPhoto(c);renderCars()}catch(err){toast('That picture could not be opened')}};
+$('#cdPhDel').onclick=()=>{if(specIdx<0)return;const c=cfg.cars[specIdx];delete c.photo;save();cdPhoto(c);renderCars()};
+$('#cdName').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].name=e.target.value;save()};
+$('#cdName').onchange=e=>{if(specIdx<0)return;const c=cfg.cars[specIdx],v=e.target.value.trim();c.name=v||'Car '+(specIdx+1);e.target.value=c.name;save();renderCars()};
+$('#cdColor').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].color=e.target.value;save()};
 $('#carDlg').addEventListener('input',e=>{const f=e.target.closest('[data-spec]');if(!f||specIdx<0)return;const c=cfg.cars[specIdx];(c.specs||(c.specs={}))[f.dataset.spec]=f.value;save()});
-$('#cdClose').onclick=()=>{$('#carDlg').close();renderCars()};
+$('#carDlg').addEventListener('close',()=>{const c=cfg.cars[specIdx];if(c&&!c.name.trim()){c.name='Car '+(specIdx+1);save()}renderCars()});
+$('#cdClose').onclick=()=>$('#carDlg').close();
+$('#cdDel').onclick=()=>{const k=specIdx,c=cfg.cars[k];if(!c)return;$('#carDlg').close();ask(`Remove ${c.name||'this car'} from your garage? Its colour, photo and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);save();renderCars()}else if(cfg.cars[k]===c)openSpecs(k)})};
 $('#cdDriver').onchange=e=>{if(specIdx<0)return;cfg.cars[specIdx].driver=e.target.value;save()};
 function renderDrivers(){setTimeout(renderLineup);$('#drivers').innerHTML=cfg.drivers.length?cfg.drivers.map((d,i)=>`<div class="drow"><input value="${esc(d)}" data-dv="${i}" maxlength="20" aria-label="Driver ${i+1} name" placeholder="Name"><button class="x" data-ddel="${i}" aria-label="Remove driver ${i+1}">✕</button></div>`).join(''):'<p class="small" style="margin:0">No drivers yet.</p>'}
 $('#drivers').addEventListener('change',e=>{const t=e.target;if(t.dataset.dv==null)return;const old=cfg.drivers[+t.dataset.dv],v=t.value.trim();cfg.drivers[+t.dataset.dv]=v;cfg.cars.forEach(c=>{if(c.driver===old)c.driver=v});save();renderCars()});
@@ -4036,7 +4087,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.15';
+const APP_VERSION='3.16';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
