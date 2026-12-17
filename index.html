@@ -2103,8 +2103,9 @@ function updateMap(){
         if(fs==null)f=Math.min(.97,Math.max(0,(e-last)/ex));
         else if(c.sp!=null)f=fs+(1-fs)*Math.min(.97,Math.max(0,(e-c.sp)/(ex*(1-fs))));
         else f=Math.min(fs-.01,Math.max(0,(e-last)/ex))}}
-    const pos=((D.sf+D.dir*f)%1+1)%1, pt=ctr.getPointAtLength(pos*L), p2=ctr.getPointAtLength(((pos+.004*D.dir)%1+1)%1*L);
-    let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const ang=Math.atan2(uy,ux)*180/Math.PI, off=(k-(R.cars.length-1)/2)*D.width*.22, x=pt.x-uy*off, y=pt.y+ux*off, P=st.indexOf(c)+1;look.push({c:c.color,t:[x,y],n:c.driver||c.name});
+    {const M=R.mapF||(R.mapF={}),tn=performance.now(),o=M[c.i];if(o){const dt=Math.min(.2,(tn-o.t)/1000);let dd=((f-o.f)%1+1.5)%1-.5;if(Math.abs(dd)>.25)dd=f-o.f;const nf=dd<0&&dd>-.06?o.f:o.f+dd*Math.min(1,dt*5);M[c.i]={f:(nf%1+1)%1,t:tn};f=M[c.i].f}else M[c.i]={f,t:tn}}
+    const pos=((D.sf+D.dir*f)%1+1)%1, sm=smoothAt(ctr,L,pos,D.dir,r*2.2), pt={x:sm.x,y:sm.y};
+    let ux=sm.ux,uy=sm.uy;const ang=Math.atan2(uy,ux)*180/Math.PI, off=(k-(R.cars.length-1)/2)*D.width*.22, x=pt.x-uy*off, y=pt.y+ux*off, P=st.indexOf(c)+1;look.push({c:c.color,t:[x,y],n:c.driver||c.name});
     const body=mapCar(c,ang,r,P);
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${c.start==null&&!R.demo||c.done?.5:1}">${body}</g>`}).join('');
   const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look);
@@ -2123,6 +2124,9 @@ function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=pace
 /* the builder always shows 4 players: your cars first, then palette colours */
 function demoCars(){const cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4);return cars.length>=4?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,4-cars.length).map(([n,col])=>({color:col}))]}
 function carR(D){const L=+D.carL;return L>0?L/2.2:Math.max(6,D.width*.42)}
+/* a car's spot on the map: averaging points over about a car length rounds off corners like a real racing line, and the heading turns gradually */
+function smoothAt(ctr,L,fr,dir,win){const g=v=>ctr.getPointAtLength((((v%1)+1)%1)*L),w=Math.min(.08,win/(L||1)),a=g(fr-w*dir),b=g(fr),c=g(fr+w*dir),d=g(fr-w*.5*dir),e=g(fr+w*.5*dir);
+  const x=(a.x+c.x+2*(d.x+e.x)+2*b.x)/8,y=(a.y+c.y+2*(d.y+e.y)+2*b.y)/8;let ux=(c.x-a.x)+(e.x-d.x),uy=(c.y-a.y)+(e.y-d.y);const n=Math.hypot(ux,uy)||1;return {x,y,ux:ux/n,uy:uy/n}}
 function mapCar(c,ang,r,P){return c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name||'')[0]||'')}</text>`
       :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`}
 /* top-down sports coupe in a 24x24 box, nose pointing right: long bonnet, cab set back, wide rear haunches, ducktail */
@@ -2615,7 +2619,7 @@ function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrev
   const L=c.getTotalLength(),t=performance.now()/1000,list=demoCars(),r=carR(D),look=[],SP=[170,260,330,215];
   let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
   const dist=list.map((cc,k)=>t*SP[k%4]/L+k/list.length+Math.sin(t*(.7+k*.23)+k*2)*.03),ord=dist.map((v,k)=>k).sort((a,b)=>dist[b]-dist[a]);
-  g.innerHTML=list.map((cc,k)=>{const fr=((D.sf+D.dir*dist[k])%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y],n:drvName(cc,k)});
+  g.innerHTML=list.map((cc,k)=>{const fr=((D.sf+D.dir*dist[k])%1+1)%1,sm=smoothAt(c,L,fr,D.dir,r*2.2),pt={x:sm.x,y:sm.y};let ux=sm.ux,uy=sm.uy;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y],n:drvName(cc,k)});
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${mapCar(cc,Math.atan2(uy,ux)*180/Math.PI,r,ord.indexOf(k)+1)}</g>`}).join('');
   const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look,true);
   requestAnimationFrame(bPrevTick)}
@@ -2632,7 +2636,11 @@ function catHead(it,rel){const w=+it.w,h=+it.h,a=+it.a||0,ar=a*Math.PI/180,hx=+i
     +[-1,1].map(s=>[0,1,2].map(j=>`<path d="M${f(r*.85)} ${f(s*r*.18)}Q${f(r*1.2)} ${f(s*r*(.35+j*.15))} ${f(r*1.5)} ${f(s*r*(.4+j*.28))}" fill="none" stroke="#fff" stroke-width=".25" opacity=".8"/>`).join('')).join('')+'</g>'}
 /* the cat now and then swipes at a car that comes close: rare per approach, but at least once a minute (every ~12 s in the builder preview) */
 function petsSvg(D,targets,fast){const I=(D.items||[]).filter(it=>it.k==='cat'&&+it.w>0&&+it.h>0);if(!I.length)return '';const now=performance.now(),f=v=>v.toFixed(1);
-  return I.map((it,i)=>{if(!targets)return catHead(it,0);const st=catSt[i]||(catSt[i]={cur:0,car:-1,rest:0,next:0,last:now}),a=+it.a||0,ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*it.w*.3,hy=+it.y+Math.sin(ar)*it.w*.3;
+  return I.map((it,i)=>{if(!targets)return catHead(it,0);const st=catSt[i]||(catSt[i]={cur:0,car:-1,rest:0,next:0,last:now,wk:null,wkNext:now+(fast?8000:60000)+Math.random()*(fast?10000:90000)}),a=+it.a||0,
+      bodyEl=document.querySelectorAll(`.catbody[data-ci="${i}"]`);
+    if(!st.wk&&!st.sw&&now>st.wkNext){st.wk={t0:now};st.wkNext=now+(fast?25000:120000)+Math.random()*(fast?20000:120000)}
+    if(st.wk){const out=catWalk(it,(now-st.wk.t0)/1000);if(out){bodyEl.forEach(e=>e.style.opacity='0');return out}st.wk=null}
+    bodyEl.forEach(e=>e.style.opacity='');{const ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*it.w*.3,hy=+it.y+Math.sin(ar)*it.w*.3;
     if(now>st.next){if(targets.length&&Math.random()<.6){st.car=Math.floor(Math.random()*targets.length);st.next=now+2500+Math.random()*3500}else{st.car=-1;st.rest=(Math.random()-.5)*50;st.next=now+2000+Math.random()*4000}}
     let near=-1,nd=1e9;targets.forEach((tg,j)=>{if(!tg.t)return;const d=Math.hypot(tg.t[0]-hx,tg.t[1]-hy);if(d<nd){nd=d;near=j}});
     const reach=Math.max(+it.w*1.5,55),due=now-st.last>(fast?12000:60000);
@@ -2644,10 +2652,19 @@ function petsSvg(D,targets,fast){const I=(D.items||[]).filter(it=>it.k==='cat'&&
       paw=`<path d="M${f(sx)} ${f(sy)}L${f(px)} ${f(py)}" stroke="${bl}" stroke-width="${f(lw)}" stroke-linecap="round"/><g transform="translate(${f(px)} ${f(py)}) rotate(${f(ang)})"><circle r="${f(pr)}" fill="#f4f2ee" stroke="#cfcac0" stroke-width=".3"/>${[-1,0,1].map(k=>`<path d="M${f(pr*.7)} ${f(k*pr*.45)}l${f(pr*.6)} ${f(k*pr*.2)}" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`).join('')}</g>`
         +(ph>.25&&ph<.85?`<path d="M${f(px-uy*pr*3)} ${f(py+ux*pr*3)}Q${f(px+ux*pr*2.5)} ${f(py+uy*pr*2.5)} ${f(px+uy*pr*3)} ${f(py-ux*pr*3)}" fill="none" stroke="#fff" stroke-width=".8" opacity=".6"/>`:'')}}
     let tgt=st.rest;if(lookAt){let dd=Math.atan2(lookAt[1]-hy,lookAt[0]-hx)*180/Math.PI-a;dd=((dd+540)%360)-180;tgt=Math.max(-100,Math.min(100,dd))}
-    st.cur+=(tgt-st.cur)*(st.sw?.4:.18);return paw+catHead(it,st.cur)}).join('')}
+    st.cur+=(tgt-st.cur)*(st.sw?.4:.18);return paw+catHead(it,st.cur)}}).join('')}
+/* the walk: get up (0.6 s), one slow circle about a body length wide (8 s), turn back and lie down (0.6 s); returns '' when done */
+function catWalk(it,t){const T1=.6,T2=8,T3=.6;if(t>T1+T2+T3)return '';const w=+it.w,h=+it.h,ar=(+it.a||0)*Math.PI/180,R=Math.max(w*.7,25),f=v=>v.toFixed(1),bl=okCol(it.c,'cat'),wh='#f4f2ee';
+  const cx=+it.x-Math.sin(ar)*R,cy=+it.y+Math.cos(ar)*R,p=t<T1?0:t<T1+T2?(t-T1)/T2:1,th=ar-Math.PI/2+p*Math.PI*2,ease=p*p*(3-2*p),th2=ar-Math.PI/2+ease*Math.PI*2;
+  const x=cx+Math.cos(th2)*R,y=cy+Math.sin(th2)*R,hd=(th2+Math.PI/2)*180/Math.PI,up=t<T1?t/T1:t>T1+T2?1-(t-T1-T2)/T3:1,L=w*.62*(.75+.25*up),W=h*.5,st=Math.sin(t*9)*(t>T1&&t<T1+T2?1:0),tail=Math.sin(t*3)*25;
+  const legs=[[.28,1],[.28,-1],[-.28,1],[-.28,-1]].map(([u,s],k)=>{const sw=(k===0||k===3?1:-1)*st*L*.09;return `<ellipse cx="${f(u*L+sw)}" cy="${f(s*W*.52)}" rx="${f(W*.2)}" ry="${f(W*.15)}" fill="${wh}"/>`}).join('');
+  return `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(hd)})"><ellipse cx="${f(L*.05)}" cy="${f(W*.15)}" rx="${f(L*.55)}" ry="${f(W*.55)}" fill="#000" opacity="${f(.25*up)}"/>${legs}
+    <path d="M${f(-L*.5)} 0C${f(-L*.8)} ${f(W*.1)} ${f(-L*.95)} ${f(Math.sin(tail*Math.PI/180)*W*1.2)} ${f(-L*1.05)} ${f(Math.sin(tail*Math.PI/180)*W*1.6)}" fill="none" stroke="${bl}" stroke-width="${f(W*.22)}" stroke-linecap="round"/>
+    <ellipse rx="${f(L*.52)}" ry="${f(W*.5)}" fill="${bl}"/><ellipse cx="${f(L*.32)}" rx="${f(L*.14)}" ry="${f(W*.26)}" fill="${wh}"/>
+    <g transform="translate(${f(L*.55)} 0)"><path d="M${f(W*.05)} ${f(-W*.42)}L${f(W*.38)} ${f(-W*.3)}L${f(W*.12)} ${f(-W*.12)}ZM${f(W*.05)} ${f(W*.42)}L${f(W*.38)} ${f(W*.3)}L${f(W*.12)} ${f(W*.12)}Z" fill="${bl}"/><circle r="${f(W*.38)}" fill="${bl}"/><path d="M${f(W*.12)} ${f(-W*.12)}Q${f(W*.42)} 0 ${f(W*.12)} ${f(W*.12)}Z" fill="${wh}"/><circle cx="${f(W*.15)}" cy="${f(-W*.14)}" r="${f(W*.06)}" fill="#c9e265"/><circle cx="${f(W*.15)}" cy="${f(W*.14)}" r="${f(W*.06)}" fill="#c9e265"/><circle cx="${f(W*.38)}" r="${f(W*.04)}" fill="#e58e9a"/></g></g>`}
 function roomSvg(D,pid,ab){const I=(D.items||[]).filter(it=>ROOM[it.k]&&it.k!=='cnum'&&+it.w>0&&+it.h>0&&!!it.ab===!!ab);if(!I.length)return '';const f=v=>(+v).toFixed(1);pid=pid||'rq'+(++rcClip);
   return `<filter id="${pid}sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>`+(D.ord?I:[...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')]).map(it=>{const so=it.k==='sofa',tr=`rotate(${f(+it.a||0)})${so&&it.r?' scale(-1 1)':''}`,sh=Math.min(5,Math.max(1.2,Math.min(it.w,it.h)*.05)),rd=(it.r&&ROOM[it.k].rd||ROOM[it.k].ro)&&!so,SL=so?sofaLay(+it.w,+it.h):null,ct=it.k==='cat';
-    return (it.k==='carpet'||it.k==='lamp'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh*1.3)}) ${tr}" opacity=".42" filter="url(#${pid}sh)">${so?`<path d="M${f(-it.w/2)} ${f(-it.h/2)}H${f(it.w/2)}V${f(it.h/2)}H${f(SL.cx)}V${f(-it.h/2+SL.md)}H${f(-it.w/2)}Z"/>`:ct?`<ellipse cx="${f(-it.w*.04)}" rx="${f(it.w*.4)}" ry="${f(it.h*.45)}"/>`:rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it,pid)}</g>`}).join('')}
+    return (ct?`<g class="catbody" data-ci="${(D.items||[]).filter(q=>q.k==='cat'&&+q.w>0&&+q.h>0).indexOf(it)}">`:'')+(it.k==='carpet'||it.k==='lamp'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh*1.3)}) ${tr}" opacity=".42" filter="url(#${pid}sh)">${so?`<path d="M${f(-it.w/2)} ${f(-it.h/2)}H${f(it.w/2)}V${f(it.h/2)}H${f(SL.cx)}V${f(-it.h/2+SL.md)}H${f(-it.w/2)}Z"/>`:ct?`<ellipse cx="${f(-it.w*.04)}" rx="${f(it.w*.4)}" ry="${f(it.h*.45)}"/>`:rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it,pid)}</g>`+(ct?'</g>':'')}).join('')}
 function floorSvg(D){if(D.floor==='none')return '';const W=8,L=40,id='rfl'+(++rcClip),c=Math.SQRT1_2,f=v=>v.toFixed(1);
   const cs=[[0,0],[D.w,0],[0,D.h],[D.w,D.h]].map(([x,y])=>[(x-y)*c,(x+y)*c]),u0=Math.min(...cs.map(q=>q[0]))-L,u1=Math.max(...cs.map(q=>q[0]))+L,v0=Math.min(...cs.map(q=>q[1]))-L,v1=Math.max(...cs.map(q=>q[1]))+L;
   const T=['#dcc196','#d6b98b','#e2c9a1','#d0b283','#dfc49a','#d8bc8f'],P=T.map(()=>'');let q=7;const rnd=()=>(q=q*16807%2147483647)/2147483647;
@@ -3609,7 +3626,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.03';
+const APP_VERSION='3.04';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
