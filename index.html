@@ -260,19 +260,14 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-cards,body.tv #race.lay-tower{grid-template-columns:minmax(0,1fr);gap:0;position:relative}
   body.tv #race.lay-cards{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "map" "board"}
   body.tv #race.lay-tower{grid-template-rows:auto minmax(0,1fr);grid-template-areas:"bar" "map"}
-  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{display:block}
-  body.tv #race.lay-cards .tvclock,body.tv #race.lay-tower .tvclock{display:none}
   body.tv #race.lay-cards .mapbox,body.tv #race.lay-tower .mapbox{margin:4px 0 0;padding:0;background:none;border:0;border-radius:0}
   body.tv #race.lay-cards .mapbox svg,body.tv #race.lay-tower .mapbox svg{overflow:visible}
   body.tv #race.lay-cards .mapbox .mt,body.tv #race.lay-tower .mapbox .mt{display:none}
   /* slimmer top bar; the event ticker sits inside it so the track gets the height */
   body.tv #race.lay-cards .bar,body.tv #race.lay-tower .bar{padding-block:4px;min-height:0}
-  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{font-size:clamp(28px,min(3.2vw,6vh),60px);line-height:1}
   /* fixed-size clock so the buttons never shift as the time or its label changes */
-  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{width:4.3em;position:relative;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:.22em}
-  body.tv #race.lay-cards .bar .clock .sub,body.tv #race.lay-tower .bar .clock .sub{position:absolute;right:0;top:100%;font-size:max(10px,.2em);white-space:nowrap;line-height:1.1}
   body.tv #race.lay-cards .tvinfo .tk,body.tv #race.lay-tower .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
-  body.tv #race.lay-cards .feed,body.tv #race.lay-tower .feed{grid-area:bar;align-self:center;justify-self:start;margin-left:24vw;max-width:30vw;background:none;border:0;padding:0;gap:18px;font-size:clamp(12px,1vw,19px);pointer-events:none;z-index:1}
+  body.tv #race.lay-cards .feed,body.tv #race.lay-tower .feed{grid-area:map;align-self:end;justify-self:stretch;margin:0;max-width:none;background:#0b0c10b8;border:0;padding:4px 14px;gap:22px;font-size:clamp(12px,1vw,18px);pointer-events:none;z-index:2}
   body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
   body.tv #race.bs-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
   body.tv #race.lay-cards .brow.hd{display:none}
@@ -309,7 +304,6 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-custom{display:block;position:relative;overflow:hidden}
   body.tv #race.lay-custom:not(.on){display:none}
   body.tv #race.lay-custom .bar{padding-block:4px;min-height:0}
-  body.tv #race.lay-custom .bar .clock{display:none}
   body.tv #race.lay-custom .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
   body.tv #race.lay-custom>.mapbox,body.tv #race.lay-custom>.board,body.tv #race.lay-custom>.tvclock,body.tv #race.lay-custom>.feed,body.tv #race.lay-custom>#raceBox{position:absolute;margin:0;box-sizing:border-box;grid-area:auto}
   body.tv #race.lay-custom .mapbox{padding:0;background:none;border:0;border-radius:0;display:block;z-index:1}
@@ -322,6 +316,12 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-custom .tvclock{display:flex;flex-direction:column;justify-content:center;padding:0;z-index:4;line-height:1;white-space:nowrap}
   body.tv #race.lay-custom .tvclock b{font-size:1em}
   body.tv #race.lay-custom .tvclock span{font-size:max(10px,.2em)}
+  /* race clock: in the top bar right next to the track name, big, only the time, every digit in a fixed-width cell so nothing ever shifts */
+  body.tv #race .bar .clock{display:block;order:0;flex:none;width:3.7em;margin:0 auto 0 .6em;text-align:left;font-size:clamp(34px,min(3.8vw,7vh),74px);line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums}
+  body.tv #race .bar .clock .sub{display:none}
+  body.tv #race .bar .clock i{display:inline-block;width:.56em;text-align:center}
+  body.tv #race .tvinfo{margin-right:0;flex:0 1 auto}
+  body.tv #race:not(.lay-custom) .tvclock{display:none}
   body.tv #race.lay-custom .feed{display:flex;align-items:center;z-index:4;padding:0 .8em;border:0}
   body.tv #race.lay-custom #raceBox{z-index:5;aspect-ratio:auto}
   body.tv #race.lay-custom [data-off]{display:none!important}
@@ -474,6 +474,7 @@ body.remote #raceBox{display:none!important}
 #race .vbox.big{height:58dvh}
 #race .vbox[hidden]{display:none}
 .bar .clock{font-size:clamp(30px,9vw,44px);flex:1}
+.clock i{font-style:normal}
 .bar .sub{font-size:13px;color:#b9bbc3;display:block;font-family:Saira;font-weight:400}
 .bar button{padding:0 12px}
 .pads{flex:1;display:grid;gap:6px;padding:6px;min-height:0}
@@ -3600,7 +3601,7 @@ const TVP={
   cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27}}},
   tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27}}},
   classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28}}}};
-function tvC(){if(!cfg.tvC||!cfg.tvC.p)cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]&&cfg.tvLay!=='custom'?cfg.tvLay:'cards']));for(const k of PANELS)if(!cfg.tvC.p[k])cfg.tvC.p[k]={...TVP.cards.p[k]};return cfg.tvC}
+function tvC(){if(!cfg.tvC||!cfg.tvC.p)cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]&&cfg.tvLay!=='custom'?cfg.tvLay:'cards']));for(const k of PANELS)if(!cfg.tvC.p[k])cfg.tvC.p[k]={...TVP.cards.p[k]};if(!cfg.tvC.bc){cfg.tvC.bc=1;cfg.tvC.p.clock.off=1}return cfg.tvC}
 let laySel='map';
 function placePanels(){if(document.body.classList.contains('tv')&&$('#race').classList.contains('lay-custom'))placeCustom();else{unplaceCustom();placeTower()}}
 function unplaceCustom(){for(const k of PANELS){const el=$(PEL[k]);if(!el)continue;delete el.dataset.off;if(k==='board')continue;for(const pr of ['left','top','width','height','font-size','align-items'])el.style.removeProperty(pr)}$('#layOv').innerHTML=''}
@@ -3674,7 +3675,7 @@ function updateBar(){
   else{main=fmtClock(e);const ld=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;sub=lapsMode(m)?(R.finishing?(m==='party'?'Waiting for everyone to finish':'Chequered flag is out'):`Leader on lap ${Math.min(ld+1,R.cfg.laps)} of ${R.cfg.laps}`):'Practice'}
   if(R.t0==null){main=fmtClock(0);sub='Get ready'}
   if(R.paused)sub='Paused';
-  $('#clock').innerHTML=`${esc(main)}<span class="sub">${esc(sub)}</span>`;$('#tvClock').innerHTML=`<b>${esc(main)}</b><span>${esc(sub)}</span>`;
+  $('#clock').innerHTML=`${[...String(main)].map(ch=>/\d/.test(ch)?'<i>'+ch+'</i>':esc(ch)).join('')}<span class="sub">${esc(sub)}</span>`;$('#tvClock').innerHTML=`<b>${esc(main)}</b><span>${esc(sub)}</span>`;
   $('#tvTrack').innerHTML=esc(R.track||'')+(R.demo?'<span class="demo-tag">DEMO</span>':'');
   const ldr=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;
   $('#tvMode').textContent=lapsMode(m)?`Lap ${Math.min(ldr+1,R.cfg.laps)} / ${R.cfg.laps}`:m==='time'?`${R.cfg.mins} minute race`:m==='quali'?'Qualifying':'Practice session';
@@ -4216,7 +4217,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.23';
+const APP_VERSION='3.24';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
