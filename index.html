@@ -259,10 +259,10 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
 .bopts .mini{width:70px;min-height:36px;padding:0 8px;background:#1d1f25;border-color:#3a3d46;color:#f2f1ee}
 .bopts .chk{color:#d6d8de;font-size:14px}
 .bopts input[type=color]{width:40px;min-height:36px;padding:2px;background:#1d1f25;border-color:#3a3d46}
-.btools{flex:none;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#121317;border-top:1px solid #2a2d35;max-width:760px;width:100%;margin:0 auto}
+.btools{flex:none;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:#121317;border-top:1px solid #2a2d35;max-width:760px;width:100%;margin:0 auto}
 .btools button{display:grid;justify-items:center;gap:2px;padding:6px 0;font-size:12px;min-height:56px;background:none;border:0;color:#9a9ca5;border-radius:10px}
 .btools button[aria-pressed=true]{background:#2a2d35;color:#f5b800}
-.btools:has(#bSecTool:not([hidden])){grid-template-columns:repeat(9,minmax(0,1fr))}
+.btools:has(#bSecTool:not([hidden])){grid-template-columns:repeat(10,minmax(0,1fr))}
 dialog.sheet{margin:auto auto 0;max-width:640px;width:100%;border-radius:16px 16px 0 0;padding:0;max-height:85dvh}
 @media(min-width:900px){dialog.sheet{margin:auto;border-radius:16px}}
 .sheethead{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px;position:sticky;top:0;background:var(--panel)}
@@ -939,6 +939,9 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <button id="ptOpen" class="chip">Break loop here</button>
     <button id="ptDone" class="chip">Done</button>
   </div>
+  <div class="bopts" id="startTools" hidden>
+    <span class="lbl" style="margin:0">Direction</span><div class="chips"><button class="chip" data-dirv="1">↻ Clockwise</button><button class="chip" data-dirv="-1">↺ Anticlockwise</button></div>
+  </div>
   <div class="bopts" id="wTools" hidden>
     <span class="lbl" style="margin:0">Width</span>
     <div class="chips"><button class="chip" data-wv="15">15</button><button class="chip" data-wv="20">20</button><button class="chip" data-wv="30">30</button><button class="chip" data-wv="40">40</button><button class="chip" data-wv="60">60</button></div>
@@ -980,6 +983,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <button data-btool="room" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18v-6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v6H4M6 10V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M6 18v2M18 18v2"/></svg>Room</button>
     <button data-btool="sec" id="bSecTool" aria-pressed="false" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M4 8h4M4 16h4M16 8h4M16 16h4"/></svg>Sector</button>
     <button id="bUndo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+    <button id="bRedo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Redo</button>
   </div>
 </section>
 
@@ -1028,7 +1032,9 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <label><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
       <label><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
     </div>
-    <div class="btns"><button id="bDir">Flip direction</button><button id="bLoop">Close loop</button></div>
+    <span class="lbl">Racing direction</span><div class="seg" role="group" aria-label="Racing direction"><button data-dirv="1">↻ Clockwise</button><button data-dirv="-1">↺ Anticlockwise</button></div>
+    <label><span class="lbl">Direction for new tracks</span><select id="bDefDir"><option value="1">Clockwise</option><option value="-1">Anticlockwise</option></select></label>
+    <div class="btns"><button id="bLoop">Close loop</button></div>
     <label><span class="lbl">Floor</span><select id="bFloor"><option value="herring">Light wood, herringbone</option><option value="none">Plain (dark)</option></select></label>
     <div class="row" style="align-items:center"><label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label><button id="bCnAuto" style="flex:none">Renumber automatically</button></div>
     <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
@@ -2380,7 +2386,7 @@ const PRESETS={
   eight:(w,h)=>[[.5,.5],[.72,.22],[.9,.35],[.9,.65],[.72,.78],[.5,.5],[.28,.22],[.1,.35],[.1,.65],[.28,.78]].map(([x,y])=>[Math.round(x*w),Math.round(y*h)]),
   l:(w,h)=>[[.12,.15],[.45,.15],[.45,.55],[.88,.55],[.88,.85],[.12,.85]].map(([x,y])=>[Math.round(x*w),Math.round(y*h),1])
 };
-function newDesign(){const w=240,h=140;return {w,h,width:20,pts:ovalPts(w,h),sf:0,dir:1,notes:''}}
+function newDesign(){const w=240,h=140;return {w,h,width:20,pts:ovalPts(w,h),sf:0,dir:+(typeof cfg!=='undefined'&&cfg.defDir)===-1?-1:1,notes:''}}
 function designFor(t){return designs[t]||newDesign()}
 const isClosed=D=>D.closed!==false;
 // neighbours of segment i; on an open track the ends keep their own point as the missing neighbour
@@ -2489,11 +2495,11 @@ function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.so
 let bPrevOn=false;
 function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrevStop();return}
   const D=bD(),svg=$('#bsvg'),c=svg.querySelector('.ctr');if(!c||D.pts.length<3){bPrevStop();toast('Draw a track first');return}
-  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=(cars.length?cars:PALETTE.slice(0,4).map(([n,col])=>({color:col}))),r=Math.max(6,D.width*.42),look=[];
+  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=2?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,2-cars.length).map(([n,col])=>({color:col}))],r=Math.max(6,D.width*.42),look=[],SP=[170,260,330,215];
   let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
-  g.innerHTML=list.map((cc,k)=>{const sp=230+k*17,fr=((D.sf+D.dir*(t*sp/L+k*.06))%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
+  g.innerHTML=list.map((cc,k)=>{const sp=SP[k%4],wob=Math.sin(t*(.7+k*.23)+k*2)*.03,fr=((D.sf+D.dir*(t*sp/L+k/list.length+wob))%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.atan2(uy,ux)*180/Math.PI).toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(cc.color)}</g>`}).join('');
-  const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look);
+  const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look,true);
   requestAnimationFrame(bPrevTick)}
 function bPrevStop(){bPrevOn=false;$('#bsvg .prevc')?.remove();const b=$('#bPrev');if(b){b.setAttribute('aria-pressed','false');b.title='Preview';b.querySelector('path').setAttribute('d','M8 5v14l11-7z')}if($('#builder').classList.contains('on'))renderBuilder()}
 /* cat lying down: body is drawn with the furniture, the head on its own layer so it can follow the cars */
@@ -2506,11 +2512,21 @@ function catHead(it,rel){const w=+it.w,h=+it.h,a=+it.a||0,ar=a*Math.PI/180,hx=+i
     +[-1,1].map(s=>`<ellipse cx="${f(r*.42)}" cy="${f(s*r*.42)}" rx="${f(r*.17)}" ry="${f(r*.12)}" fill="#9acd32" stroke="#000" stroke-width=".3"/><ellipse cx="${f(r*.44)}" cy="${f(s*r*.42)}" rx="${f(r*.05)}" ry="${f(r*.1)}" fill="#000"/>`).join('')
     +`<path d="M${f(r*.98)} ${f(-r*.1)}L${f(r*1.08)} 0L${f(r*.98)} ${f(r*.1)}Z" fill="#e58e9a"/>`
     +[-1,1].map(s=>[0,1,2].map(j=>`<path d="M${f(r*.85)} ${f(s*r*.18)}Q${f(r*1.2)} ${f(s*r*(.35+j*.15))} ${f(r*1.5)} ${f(s*r*(.4+j*.28))}" fill="none" stroke="#fff" stroke-width=".25" opacity=".8"/>`).join('')).join('')+'</g>'}
-function petsSvg(D,targets){const I=(D.items||[]).filter(it=>it.k==='cat'&&+it.w>0&&+it.h>0);if(!I.length)return '';const now=performance.now();
-  return I.map((it,i)=>{if(!targets)return catHead(it,0);const st=catSt[i]||(catSt[i]={cur:0,car:-1,rest:0,next:0}),a=+it.a||0,ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*it.w*.3,hy=+it.y+Math.sin(ar)*it.w*.3;
+/* the cat now and then swipes at a car that comes close: rare per approach, but at least once a minute (every ~12 s in the builder preview) */
+function petsSvg(D,targets,fast){const I=(D.items||[]).filter(it=>it.k==='cat'&&+it.w>0&&+it.h>0);if(!I.length)return '';const now=performance.now(),f=v=>v.toFixed(1);
+  return I.map((it,i)=>{if(!targets)return catHead(it,0);const st=catSt[i]||(catSt[i]={cur:0,car:-1,rest:0,next:0,last:now}),a=+it.a||0,ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*it.w*.3,hy=+it.y+Math.sin(ar)*it.w*.3;
     if(now>st.next){if(targets.length&&Math.random()<.6){st.car=Math.floor(Math.random()*targets.length);st.next=now+2500+Math.random()*3500}else{st.car=-1;st.rest=(Math.random()-.5)*50;st.next=now+2000+Math.random()*4000}}
-    let tgt=st.rest;const t=st.car>=0&&targets[st.car]?.t;if(t){let dd=Math.atan2(t[1]-hy,t[0]-hx)*180/Math.PI-a;dd=((dd+540)%360)-180;tgt=Math.max(-100,Math.min(100,dd))}
-    st.cur+=(tgt-st.cur)*.18;return catHead(it,st.cur)}).join('')}
+    let near=-1,nd=1e9;targets.forEach((tg,j)=>{if(!tg.t)return;const d=Math.hypot(tg.t[0]-hx,tg.t[1]-hy);if(d<nd){nd=d;near=j}});
+    const reach=Math.max(+it.w*1.5,55),due=now-st.last>(fast?12000:60000);
+    if(nd<reach){if(!st.prox&&!st.sw&&now>(st.cool||0)&&(due||Math.random()<(fast?.35:.15))){st.sw={t0:now,j:near};st.last=now;st.cool=now+(fast?4000:15000)+Math.random()*8000}st.prox=true}else st.prox=false;
+    let paw='',lookAt=st.car>=0?targets[st.car]?.t:null;
+    if(st.sw){const ph=(now-st.sw.t0)/650,tg=targets[st.sw.j]?.t;if(ph>=1||!tg)st.sw=null;else{lookAt=tg;
+      const side=((tg[0]-it.x)*-Math.sin(ar)+(tg[1]-it.y)*Math.cos(ar))>0?1:-1,sx=+it.x+Math.cos(ar)*it.w*.32-Math.sin(ar)*side*it.h*.16,sy=+it.y+Math.sin(ar)*it.w*.32+Math.cos(ar)*side*it.h*.16;
+      const dx=tg[0]-sx,dy=tg[1]-sy,dl=Math.hypot(dx,dy)||1,ux=dx/dl,uy=dy/dl,e=Math.sin(Math.PI*Math.min(1,ph*1.15)),len=e*Math.min(dl,reach*.85),hk=Math.sin(ph*Math.PI*2)*.35,px=sx+(ux*Math.cos(hk)-uy*Math.sin(hk))*len,py=sy+(ux*Math.sin(hk)+uy*Math.cos(hk))*len,lw=+it.h*.17,pr=+it.h*.12,bl=okCol(it.c,'cat'),ang=Math.atan2(py-sy,px-sx)*180/Math.PI;
+      paw=`<path d="M${f(sx)} ${f(sy)}L${f(px)} ${f(py)}" stroke="${bl}" stroke-width="${f(lw)}" stroke-linecap="round"/><g transform="translate(${f(px)} ${f(py)}) rotate(${f(ang)})"><circle r="${f(pr)}" fill="#f4f2ee" stroke="#cfcac0" stroke-width=".3"/>${[-1,0,1].map(k=>`<path d="M${f(pr*.7)} ${f(k*pr*.45)}l${f(pr*.6)} ${f(k*pr*.2)}" stroke="#fff" stroke-width=".5" stroke-linecap="round"/>`).join('')}</g>`
+        +(ph>.25&&ph<.85?`<path d="M${f(px-uy*pr*3)} ${f(py+ux*pr*3)}Q${f(px+ux*pr*2.5)} ${f(py+uy*pr*2.5)} ${f(px+uy*pr*3)} ${f(py-ux*pr*3)}" fill="none" stroke="#fff" stroke-width=".8" opacity=".6"/>`:'')}}
+    let tgt=st.rest;if(lookAt){let dd=Math.atan2(lookAt[1]-hy,lookAt[0]-hx)*180/Math.PI-a;dd=((dd+540)%360)-180;tgt=Math.max(-100,Math.min(100,dd))}
+    st.cur+=(tgt-st.cur)*(st.sw?.4:.18);return paw+catHead(it,st.cur)}).join('')}
 function roomSvg(D,pid){const I=(D.items||[]).filter(it=>ROOM[it.k]&&it.k!=='cnum'&&+it.w>0&&+it.h>0);if(!I.length)return '';const f=v=>(+v).toFixed(1);pid=pid||'rq'+(++rcClip);
   return `<filter id="${pid}sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>`+(D.ord?I:[...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')]).map(it=>{const so=it.k==='sofa',tr=`rotate(${f(+it.a||0)})${so&&it.r?' scale(-1 1)':''}`,sh=Math.min(5,Math.max(1.2,Math.min(it.w,it.h)*.05)),rd=(it.r&&ROOM[it.k].rd||ROOM[it.k].ro)&&!so,SL=so?sofaLay(+it.w,+it.h):null,ct=it.k==='cat';
     return (it.k==='carpet'||it.k==='lamp'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh*1.3)}) ${tr}" opacity=".42" filter="url(#${pid}sh)">${so?`<path d="M${f(-it.w/2)} ${f(-it.h/2)}H${f(it.w/2)}V${f(it.h/2)}H${f(SL.cx)}V${f(-it.h/2+SL.md)}H${f(-it.w/2)}Z"/>`:ct?`<ellipse cx="${f(-it.w*.04)}" rx="${f(it.w*.4)}" ry="${f(it.h*.45)}"/>`:rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it,pid)}</g>`}).join('')}
@@ -2547,13 +2563,13 @@ function drawTrack(svg,D,o){
     for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${(Math.max(D.w,D.h)*.03).toFixed(1)}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
   else if(FL)g+=FL;
   else if(D.items?.length)g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#ffffff0a" rx="2"/>`;
-  {const cid='rca'+(++rcClip),room=roomSvg(D,'rp'+rcClip)+'<g class="ppl"></g><g class="pets"></g>';
+  {const cid='rca'+(++rcClip),room=roomSvg(D,'rp'+rcClip)+'<g class="ppl"></g>';
     g+=o.edit?room+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/>`
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3;return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#e8202a" stroke="${o.sel===i?'#f5b800':'#fff'}" stroke-width="${o.sel===i?1.5:.6}" stroke-dasharray="${o.sel===i?'':Math.max(2,t)+' '+Math.max(2,t)}"/></g>`}).join('');
-  g+='<g class="deco"></g><g class="dots"></g>';
+  g+='<g class="pets"></g><g class="deco"></g><g class="dots"></g>';
   svg.innerHTML=g;
   if(D.pts.length>=2){
     const c=svg.querySelector('.ctr'),L=c.getTotalLength(),at=f=>{const a=c.getPointAtLength(((f%1+1)%1)*L),b=c.getPointAtLength(((f+.002)%1+1)%1*L);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:a.x,y:a.y,ux:dx/n,uy:dy/n}};
@@ -2600,10 +2616,13 @@ function sfFrom(D,xy){const P=document.createElementNS('http://www.w3.org/2000/s
 const snapV=v=>{const g=+(cfg.snap??5);return g?Math.round(v/g)*g:Math.round(v*2)/2};
 function barEnd(b){const a=b.a*Math.PI/180;return [b.x+Math.cos(a)*b.l,b.y+Math.sin(a)*b.l]}
 const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
-function saveDesigns(){store.set('designs',designs)}
-function renderBuilder(){
+let bHist=[],bHi=-1,bHT=null;
+function histPush(){if(!$('#builder')?.classList.contains('on'))return;const j=JSON.stringify(designs[cfg.track]||null);if(bHT!==cfg.track){bHT=cfg.track;bHist=[j];bHi=0;return}if(bHist[bHi]===j)return;bHist=bHist.slice(0,bHi+1);bHist.push(j);if(bHist.length>100)bHist.shift();bHi=bHist.length-1}
+function histGo(d){if(bHT!==cfg.track)return;const k=bHi+d;if(k<0||k>=bHist.length){toast(d<0?'Nothing to undo':'Nothing to redo');return}bHi=k;const v=JSON.parse(bHist[k]);if(v)designs[cfg.track]=v;else delete designs[cfg.track];store.set('designs',designs);ptSel=-1;barSel=-1;rmSel=-1;bGap=-1;bdrag=-1;renderBuilder()}
+function saveDesigns(){store.set('designs',designs);histPush()}
+function renderBuilder(){if(bHT!==cfg.track)histPush();
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$('#bFloor').value=D.floor==='none'?'none':'herring';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2685,6 +2704,7 @@ $('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
 $('#ptCorner').onclick=()=>{const p=bD().pts[ptSel];if(p){p[2]=p[2]?0:1;saveDesigns();renderBuilder()}};
 for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(p&&p[4]){lockedMsg();renderBuilder();return}if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
 document.addEventListener('keydown',e=>{if(!$('#builder').classList.contains('on')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#bMenu').open)return;
+  if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='Z'||e.key==='y')){e.preventDefault();histGo(e.key==='y'||e.shiftKey?1:-1);return}
   if((e.key==='Delete'||e.key==='Backspace')&&['room','move'].includes(btool)&&rmSel>=0){e.preventDefault();$('#rmDel').click()}
   else if((e.key==='Delete'||e.key==='Backspace')&&['bar','move'].includes(btool)&&barSel>=0){e.preventDefault();$('#barDel').click()}
   else if((e.key==='Delete'||e.key==='Backspace')&&ptSel>=0){e.preventDefault();ptDelete()}else if(e.key==='Escape'&&ptSel>=0){ptSel=-1;renderBuilder()}});
@@ -2704,9 +2724,11 @@ $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;sav
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
-$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;bGap=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else if(D.pts.at(-1)?.[4]){lockedMsg();return}else D.pts.pop();saveDesigns();renderBuilder()};
+$('#bUndo').onclick=()=>histGo(-1);
+$('#bRedo').onclick=()=>histGo(1);
 $('#bClear').onclick=bResetTrack;
-$('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
+$$('[data-dirv]').forEach(b=>b.onclick=()=>{bD().dir=+b.dataset.dirv;saveDesigns();renderBuilder()});
+$('#bDefDir').onchange=e=>{cfg.defDir=+e.target.value;save()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{bGap=-1;const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
   if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f));(D.items||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
@@ -3327,7 +3349,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.82';
+const APP_VERSION='2.85';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
