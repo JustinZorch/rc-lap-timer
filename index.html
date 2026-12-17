@@ -1328,6 +1328,10 @@ const PALETTE=[['Red','#e8202a'],['Blue','#1e6bff'],['Yellow','#f5b800'],['Green
 const CAM2W=/[#&]cam2w\b/.test(location.hash)&&window.parent!==window, SP=CAM2W?'rclt2_':'rclt_';
 const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(SP+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* data from files and paired devices is checked before use: numbers must be numbers, colours must be #hex, photos must be pictures */
+const num=(v,d=0)=>{v=+v;return Number.isFinite(v)?v:d}, hexCol=(v,d='#888888')=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)?v:d;
+const MODES=['free','quali','laps','time','party'], isPhoto=v=>typeof v==='string'&&/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(v);
+const safeJSON=t=>JSON.parse(t,(k,v)=>k==='__proto__'||k==='constructor'||k==='prototype'?undefined:v);
 const fg=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#111':'#fff'};
 const fmt=ms=>{if(ms==null||!isFinite(ms))return '–';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0')};
 const fmtClock=ms=>{ms=Math.max(0,ms);const m=Math.floor(ms/60000),s=(ms%60000)/1000;return m+':'+s.toFixed(1).padStart(4,'0')};
@@ -2881,7 +2885,7 @@ async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();retur
     me.on('connection',c=>{c.ammo=SP_AMMO;c.on('open',()=>{spConns.push(c);spUI();pFeed(null,'👀 A spectator joined');if(!R)say('A spectator joined',false);specSend(c);specCall(c)});c.on('data',m=>onSpecMsg(c,m));c.on('close',()=>{spConns=spConns.filter(x=>x!==c);try{c.call&&c.call.close()}catch(e){}spUI()})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.spCode=newCode();save();start()}else if(e.type!=='peer-unavailable')$('#spState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
-  start();clearInterval(spT);spT=setInterval(()=>{if(!(R&&R.P))spConns.forEach(specSend)},1000)}
+  start();clearInterval(spT);spT=setInterval(()=>{spConns.forEach(c=>{if(now()-(c.sent||0)>900)specSend(c)})},1000)}
 function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
 $('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
 function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Devices → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
@@ -2893,7 +2897,7 @@ function specState(c){const r=R&&R.P&&!R.over?R:null;
   return {sp:{name:pName(),running:!!(r&&r.t0!=null),live:!!(r&&r.cam&&stream),ammo:c.ammo,ammoMax:SP_AMMO,cool:Math.max(0,(c.next||0)-now()),laps:r?r.cfg.laps:0,
     cars:r?standings().map((x,k)=>({name:x.driver||x.name,color:x.color,pos:k+1,laps:x.laps.length,pen:x.pen||0,done:!!x.done})):[],
     spots:r?r.P.spots.map(s=>({x:s.x,y:s.y,r:s.r,k:s.k})):[],pit:r&&r.cam?line().pit||null:null,slow:r?slowPoly():null}}}
-function specSend(c){try{if(c.open)c.send(specState(c))}catch(e){}}
+function specSend(c){try{if(c.open){c.send(specState(c));c.sent=now()}}catch(e){}}
 function onSpecMsg(c,m){if(!m||!m.shot)return;const r=R&&R.P&&!R.over&&R.t0!=null&&!R.paused?R:null;
   const ans=o=>{try{c.send({shotR:Object.assign({ammo:c.ammo},o)})}catch(e){}};
   if(!r){ans({msg:'Wait for the race to start'});return}
@@ -2915,20 +2919,20 @@ async function specJoin(code){code=String(code||'').trim().toUpperCase();if(code
   try{await loadPeer()}catch(e){toast('Could not load pairing');return}
   $('#spJoinState').textContent='Connecting…';audio();
   const me=new Peer(PEER_OPTS());let fails=0;
-  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<3)return;if(SPJ&&SPJ.peer===me){$('#spWait').hidden=false;$('#spWait').textContent='Connection problem: '+e.type;return}$('#spJoinState').textContent=e.type==='peer-unavailable'?'No race phone found with that code. Is it still showing?':'Could not connect: '+e.type});
+  me.on('error',e=>{if(!SPJ&&$('#spect').classList.contains('on')){$('#spWait').hidden=false;$('#spWait').textContent='The race phone stopped sharing. Press Leave, then type its new spectator code.';return}if(e.type==='peer-unavailable'&&++fails<3)return;if(SPJ&&SPJ.peer===me){$('#spWait').hidden=false;$('#spWait').textContent='Connection problem: '+e.type;return}$('#spJoinState').textContent=e.type==='peer-unavailable'?'No race phone found with that code. Is it still showing?':'Could not connect: '+e.type});
   me.on('open',()=>{const c=me.connect('rcltv-'+code,{reliable:true});
-    c.on('open',()=>{SPJ={peer:me,conn:c,code,st:null};stopListening();$('#spJoinState').textContent='';show('spect');keepAwake(true);spWaitUI();cancelAnimationFrame(spRaf);spRaf=requestAnimationFrame(spLoop)});
+    c.on('open',()=>{SPJ={peer:me,conn:c,code,st:null,seen:now()};const wd=setInterval(()=>{if(!SPJ||SPJ.conn!==c){clearInterval(wd);return}if(now()-SPJ.seen>8000){clearInterval(wd);try{c.close()}catch(e){}}},2000);stopListening();$('#spJoinState').textContent='';show('spect');keepAwake(true);spWaitUI();cancelAnimationFrame(spRaf);spRaf=requestAnimationFrame(spLoop)});
     c.on('data',onSpecData);
-    c.on('close',()=>{if(SPJ&&SPJ.conn===c){$('#spWait').hidden=false;$('#spWait').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(SPJ&&SPJ.conn===c){specLeave(true);specJoin(code)}},2000)}})});
+    c.on('close',()=>{if(SPJ&&SPJ.conn===c){$('#spWait').hidden=false;$('#spWait').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(SPJ&&SPJ.conn===c){specLeave(true);specJoin(code);setTimeout(()=>{if(!SPJ&&$('#spect').classList.contains('on')){$('#spWait').hidden=false;$('#spWait').textContent='The race phone stopped sharing. Press Leave, then type its new spectator code.'}},12000)}},2000)}})});
   me.on('call',call=>{call.answer();call.on('stream',st=>{const v=$('#spVid');v.srcObject=st;v.play().catch(()=>{});if(SPJ)SPJ.call=call;spWaitUI()})})}
 function specLeave(quiet){const S=SPJ;SPJ=null;cancelAnimationFrame(spRaf);if(S){try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}}$('#spVid').srcObject=null;keepAwake(false);if(!quiet)show('setup')}
 $('#spLeave').onclick=()=>ask('Stop watching the race?','Leave').then(ok=>{if(ok)specLeave()});
 function spWaitUI(){const S=SPJ&&SPJ.st,v=$('#spVid'),live=v.srcObject&&v.videoWidth&&S&&S.live,W=$('#spWait');
   W.hidden=!!live;if(!live)W.textContent=!S?'Connecting…':!S.running?`Waiting for the ${S.name||'race'} to start…`:'Waiting for the picture…';
   if(S){$('#spTitle').textContent=S.name||'Spectator';$('#spAmmo').textContent=`🎯 ×${S.ammo}`;
-    $('#spBoard').innerHTML=S.cars.map(c=>`<div style="--c:${esc(c.color)}">${c.pos}<i></i>${esc(c.name)}<span style="opacity:.75;font-family:Saira;font-size:13px">L${c.laps}/${S.laps}${c.pen?' '+fmtAdj(c.pen):''}${c.done?' 🏁':''}</span></div>`).join('')}}
+    $('#spBoard').innerHTML=(Array.isArray(S.cars)?S.cars:[]).map(c=>`<div style="--c:${hexCol(c.color)}">${num(c.pos)}<i></i>${esc(c.name)}<span style="opacity:.75;font-family:Saira;font-size:13px">L${num(c.laps)}/${num(S.laps)}${c.pen?' '+esc(fmtAdj(num(c.pen))):''}${c.done?' 🏁':''}</span></div>`).join('')}}
 function spPop(txt,ms){const P=$('#spPop');P.textContent=txt;P.classList.add('on');clearTimeout(P._t);P._t=setTimeout(()=>P.classList.remove('on'),ms||1400)}
-function onSpecData(m){if(!m||!SPJ)return;
+function onSpecData(m){if(!m||!SPJ)return;SPJ.seen=now();
   if(m.sp){SPJ.st=m.sp;spWaitUI()}
   if(m.shotR){const r=m.shotR;if(SPJ.st)SPJ.st.ammo=r.ammo;spWaitUI();if(r.msg){spPop(r.msg,1200);return}
     if(r.hit){spPop(`💥 HIT ${r.name}! ${fmtAdj(SP_HIT)}`,1800);playCrowd('splat');try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}}else{spPop('Missed!',900);playCrowd('oil')}}
@@ -3825,9 +3829,30 @@ $('#export').onclick=async()=>{
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Backup saved to Downloads');
 };
 $('#importBtn').onclick=()=>$('#importFile').click();
+/* a backup or track file can come from anyone: keep only data of the right shape, and no < > " ` in any text, so a bad file can't break the app or run code */
+function cleanImport(d){const strip=v=>typeof v==='string'?v.replace(/[<>"`]/g,''):Array.isArray(v)?v.map(strip):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[strip(k),strip(x)])):typeof v==='number'&&!Number.isFinite(v)?0:v;
+  d=strip(d);if(!d||typeof d!=='object')return {};const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},objs=o=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>v&&typeof v==='object'));
+  const car=c=>{c.name=String(c.name||'').slice(0,40);c.color=hexCol(c.color);if(c.photo!=null&&!isPhoto(c.photo))delete c.photo;if(c.driver!=null)c.driver=String(c.driver).slice(0,40);if(c.specs!=null)c.specs=obj(c.specs);return c};
+  const out={app:d.app,v:d.v,kind:d.kind};
+  if(d.cfg){const c2={};for(const [k,v] of Object.entries(obj(d.cfg))){const cur=cfg[k];
+      if(k in cfg&&cur!=null&&v!=null&&(typeof cur!==typeof v||Array.isArray(cur)!==Array.isArray(v)))continue;c2[k]=v}
+    if('mode' in c2&&!MODES.includes(c2.mode))delete c2.mode;
+    if(Array.isArray(c2.cars))c2.cars=c2.cars.filter(c=>c&&typeof c==='object'&&!Array.isArray(c)).slice(0,12).map(car);else delete c2.cars;
+    if(Array.isArray(c2.drivers))c2.drivers=c2.drivers.filter(x=>typeof x==='string').map(x=>x.slice(0,40));else delete c2.drivers;
+    if('track' in c2&&typeof c2.track!=='string')delete c2.track;
+    out.cfg=c2}
+  out.tracks=objs(d.tracks);out.designs=objs(d.designs);out.tmeta=objs(d.tmeta);
+  const recs=o=>{const r={};for(const [t,rs] of Object.entries(obj(o))){const m=r[t]={};for(const [n,x] of Object.entries(obj(rs)))if(x&&typeof x==='object'&&Number.isFinite(x.t))m[n]=x}return r};
+  out.records=recs(d.records);out.drecs=recs(d.drecs);out.srecs=recs(d.srecs);
+  out.xrecs={};for(const [t,byCl] of Object.entries(obj(d.xrecs))){const X=out.xrecs[t]={};for(const [cl,cars] of Object.entries(obj(byCl)))X[cl]=objs(cars)}
+  const hist=h=>h&&typeof h==='object'&&Number.isFinite(h.date)&&Array.isArray(h.cars)&&h.cars.length&&h.cars.every(c=>c&&typeof c==='object'&&(c.laps==null||Array.isArray(c.laps)&&c.laps.every(Number.isFinite)))
+    &&Array.isArray(h.final)&&h.final.length&&h.final.every(i=>Number.isInteger(i)&&i>=0&&i<h.cars.length)&&(h.laps==null||Number.isFinite(h.laps))&&(h.mins==null||Number.isFinite(h.mins))&&MODES.includes(h.mode);
+  out.history=(Array.isArray(d.history)?d.history:[]).filter(hist).map(h=>{h.cars.forEach(car);return h});
+  out.phist=(Array.isArray(d.phist)?d.phist:[]).filter(hist).map(h=>{h.cars.forEach(car);return h});
+  return out}
 $('#importFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const d=JSON.parse(await f.text());if(d.app!=='rc-lap-timer')throw 0;
+  try{const d=cleanImport(safeJSON(await f.text()));if(d.app!=='rc-lap-timer')throw 0;
     const ok=await ask(d.kind==='track'?`Import the track "${Object.keys(d.designs||{})[0]||''}"? A track with the same name on this device is replaced.`:'Import this backup? Cars and settings are replaced; tracks, records and race history are merged with what is on this phone.','Import');if(!ok)return;
     if(d.cfg){const c2={...d.cfg};for(const k of DEVICE_KEYS)delete c2[k];cfg=Object.assign(cfg,c2)}
     Object.assign(tracks,d.tracks||{});Object.assign(designs,d.designs||{});store.set('designs',designs);Object.assign(tmeta,d.tmeta||{});store.set('tmeta',tmeta);
@@ -3963,8 +3988,10 @@ $('#lkHost').onclick=async()=>{
 function onRemoteMsg(m){
   if(!m||typeof m!=='object')return;
   if(m.cap){scrSpeech=!!m.cap.speech;return}
-  if(m.set){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){cfg[k]=m.set[k];if(R)R.cfg[k]=m.set[k]}save();loadForm()}
-  if(m.lap!=null&&R&&!R.over)lap(+m.lap,null,'tap');
+  if(m.set&&typeof m.set==='object'){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){let v=m.set[k];
+    if(k==='mode'){if(!MODES.includes(v))continue}else if(k==='laps'){v=Math.max(1,Math.min(999,Math.round(num(v,10))))}else if(k==='mins'){v=Math.max(.5,Math.min(600,num(v,3)))}else if(k==='vLaps'){if(!['all','key','off'].includes(v))continue}else v=!!v;
+    cfg[k]=v;if(R)R.cfg[k]=v}save();loadForm()}
+  if(m.lap!=null&&R&&!R.over&&Number.isInteger(+m.lap)&&R.cars[+m.lap])lap(+m.lap,null,'tap');
   if(m.cmd&&isEcho(m.cmd))return;
   if(m.cmd){const t=' '+String(m.cmd).toLowerCase().replace(/[^a-z0-9. ]/g,' ').replace(/\s+/g,' ')+' ';
     if(t.includes(' start race ')&&R&&R.stage){stageGo()}else if(t.includes(' start race ')&&!(R&&!R.over)){if(!$('#race').classList.contains('on'))startRace()}else runCmd(t)}
@@ -4027,7 +4054,9 @@ function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){
   return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
 /* laptop side */
 /* messages from a camera phone: pairing secret, reconnect proof, camera abilities and settings, answers to setting changes */
-async function camData(L,c,m){if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
+/* a phone that vanishes (tab closed, battery, Wi-Fi) often never says goodbye: once its camera runs it reports every 3 s, so 12 s of silence means it is gone */
+function camWatch(c){c.seen=now();if(c.wd)return;c.wd=setInterval(()=>{if(!c.open){clearInterval(c.wd);return}if(now()-c.seen>12000){clearInterval(c.wd);try{c.close()}catch(e){}}},2000)}
+async function camData(L,c,m){c.seen=now();if(m.camCaps)camWatch(c);if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
   if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return true}
   if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null&&L.onR)L.onR(m);return false}
 $('#lkCamHost').onclick=()=>startCamHost();
@@ -4194,7 +4223,10 @@ function onPhoneMsg(m){
   $('#rmInfo').textContent=`Track: ${m.track}. The phone is on its ${{setup:'home',cam:'camera setup',race:'race',results:'results',builder:'track builder',remote:'remote'}[m.view]||m.view} screen.`;
   if($('#remote').classList.contains('on'))rmLobby();
   if(m.race){
-    const r=m.race, t0=now()-r.e;
+    const r=m.race;if(!r||typeof r!=='object'||!Array.isArray(r.cars))return;r.e=num(r.e);const rc=r.cfg&&typeof r.cfg==='object'?r.cfg:{};
+    r.cfg={mode:MODES.includes(rc.mode)?rc.mode:'laps',laps:Math.max(1,Math.round(num(rc.laps,10))),mins:num(rc.mins,3),qMins:num(rc.qMins,5),pName:String(rc.pName||'')};
+    r.cars=r.cars.filter(c=>c&&typeof c==='object').map((c,i)=>Object.assign(c,{i,color:hexCol(c.color),name:String(c.name||''),driver:String(c.driver||''),laps:(Array.isArray(c.laps)?c.laps:[]).map(x=>num(x)),cross:(Array.isArray(c.cross)?c.cross:[]).map(x=>num(x))}));
+    const t0=now()-r.e;
     R={rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
@@ -4239,7 +4271,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.26';
+const APP_VERSION='3.27';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
