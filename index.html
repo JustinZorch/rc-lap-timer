@@ -1048,6 +1048,19 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <label><span class="lbl">Track width (cm)</span><input id="bTW" type="number" min="5" max="200" step="1" inputmode="numeric"></label>
       <label><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
     </div>
+    <label class="chk"><input type="checkbox" id="bStretch"> Stretch the track when the area size changes</label>
+    <span class="lbl">Move and scale the whole track</span>
+    <div class="row" style="align-items:flex-end">
+      <label><span class="lbl">Point 1 x (cm)</span><input id="bP1x" type="number" step="1" inputmode="decimal"></label>
+      <label><span class="lbl">Point 1 y (cm)</span><input id="bP1y" type="number" step="1" inputmode="decimal"></label>
+      <label><span class="lbl">Step (cm)</span><input id="bNudge" type="number" min="1" max="500" step="1" inputmode="numeric" value="10"></label>
+    </div>
+    <div class="btns"><button data-nudge="-1,0" aria-label="Move track left">←</button><button data-nudge="1,0" aria-label="Move track right">→</button><button data-nudge="0,-1" aria-label="Move track up">↑</button><button data-nudge="0,1" aria-label="Move track down">↓</button><button id="bCentre">Centre in area</button></div>
+    <div class="row" style="align-items:flex-end">
+      <label><span class="lbl">Scale track (%)</span><input id="bScaleP" type="number" min="10" max="1000" step="1" inputmode="numeric" value="100"></label>
+      <button id="bScaleGo" style="flex:none">Scale</button>
+    </div>
+    <label class="chk"><input type="checkbox" id="bMvFurn"> Furniture moves and scales with the track</label>
     <span class="lbl">Racing direction</span><div class="seg" role="group" aria-label="Racing direction"><button data-dirv="1">↻ Clockwise</button><button data-dirv="-1">↺ Anticlockwise</button></div>
     <label><span class="lbl">Direction for new tracks</span><select id="bDefDir"><option value="1">Clockwise</option><option value="-1">Anticlockwise</option></select></label>
     <div class="btns"><button id="bLoop">Close loop</button></div>
@@ -2597,7 +2610,8 @@ function drawTrack(svg,D,o){
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
-  g+=(D.bars||[]).map((b,i)=>{const t=b.t||3;return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#e8202a" stroke="${o.sel===i?'#f5b800':'#fff'}" stroke-width="${o.sel===i?1.5:.6}" stroke-dasharray="${o.sel===i?'':Math.max(2,t)+' '+Math.max(2,t)}"/></g>`}).join('');
+  g+=(D.bars||[]).map((b,i)=>{const t=b.t||3,sl=Math.max(4,t*1.6),n=Math.min(400,Math.ceil(b.l/sl));let st='';for(let k=0;k<n;k+=2)st+=`<rect x="${(k*sl).toFixed(1)}" y="${-t/2}" width="${Math.min(sl,b.l-k*sl).toFixed(1)}" height="${t}" fill="#e8202a"/>`;
+    return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#f4f4f2"/>${st}<rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="none" stroke="${o.sel===i?'#f5b800':'#00000066'}" stroke-width="${o.sel===i?1.5:.4}"/></g>`}).join('');
   g+='<g class="pets"></g><g class="deco"></g><g class="dots"></g>';
   svg.innerHTML=g;
   if(D.pts.length>=2){
@@ -2661,7 +2675,7 @@ function histGo(d){if(bHT!==cfg.track)return;const k=bHi+d;if(k<0||k>=bHist.leng
 function saveDesigns(){store.set('designs',designs);histPush()}
 function renderBuilder(){if(bHT!==cfg.track)histPush();
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';$('#bGridTop').value=cfg.gridTop?'1':'0';$('#bRulerSz').value=cfg.rulerSz||'m';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';$('#bGridTop').value=cfg.gridTop?'1':'0';$('#bStretch').checked=!!cfg.bStretch;$('#bMvFurn').checked=!!cfg.bMvFurn;$('#bP1x').value=D.pts[0]?cm(D.pts[0][0]):'';$('#bP1y').value=D.pts[0]?cm(D.pts[0][1]):'';$('#bRulerSz').value=cfg.rulerSz||'m';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2773,7 +2787,22 @@ $$('[data-dirv]').forEach(b=>b.onclick=()=>{bD().dir=+b.dataset.dirv;saveDesigns
 $('#bDefDir').onchange=e=>{cfg.defDir=+e.target.value;save()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{bGap=-1;const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
-  if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f));(D.items||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
+  if(k!=='width'&&cfg.bStretch){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f));(D.items||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
+/* move or scale the whole track: points, barriers and corner numbers (furniture only if ticked); start and sector lines follow because they are stored along the track */
+function trackXf(fn){const D=bD();if(!D.pts.length){toast('Draw a track first');return}
+  D.pts.forEach(p=>{const [x,y]=fn(p[0],p[1]);p[0]=Math.round(x*10)/10;p[1]=Math.round(y*10)/10});
+  (D.bars||[]).forEach(b=>{const e=barEnd(b),[x,y]=fn(b.x,b.y),[ex,ey]=fn(e[0],e[1]);b.x=Math.round(x*10)/10;b.y=Math.round(y*10)/10;b.l=Math.max(1,Math.round(Math.hypot(ex-x,ey-y)*10)/10)});
+  const sc=(()=>{const [a]=fn(0,0),[b]=fn(100,0);return (b-a)/100})();
+  (D.items||[]).forEach(it=>{if(it.k!=='cnum'&&!cfg.bMvFurn)return;const [x,y]=fn(it.x,it.y);it.x=Math.round(x*10)/10;it.y=Math.round(y*10)/10;if(it.k!=='cnum'&&sc!==1){it.w=Math.max(1,Math.round(it.w*sc));it.h=Math.max(1,Math.round(it.h*sc))}});
+  saveDesigns();renderBuilder();const out=D.pts.some(p=>p[0]<0||p[1]<0||p[0]>D.w||p[1]>D.h);if(out)toast('Part of the track is outside the area now')}
+const trackMove=(dx,dy)=>trackXf((x,y)=>[x+dx,y+dy]);
+$('#bP1x').onchange=e=>{const v=parseFloat(e.target.value),D=bD();if(isFinite(v)&&D.pts[0])trackMove(v-D.pts[0][0],0)};
+$('#bP1y').onchange=e=>{const v=parseFloat(e.target.value),D=bD();if(isFinite(v)&&D.pts[0])trackMove(0,v-D.pts[0][1])};
+$$('[data-nudge]').forEach(b=>b.onclick=()=>{const [a,c]=b.dataset.nudge.split(',').map(Number),st=Math.max(1,+$('#bNudge').value||10);trackMove(a*st,c*st)});
+$('#bCentre').onclick=()=>{const D=bD();if(!D.pts.length)return;const xs=D.pts.map(p=>p[0]),ys=D.pts.map(p=>p[1]),m=Math.max(D.width,...D.pts.map(p=>p[3]||0))/2;trackMove(D.w/2-(Math.min(...xs)+Math.max(...xs))/2,D.h/2-(Math.min(...ys)+Math.max(...ys))/2)};
+$('#bScaleGo').onclick=()=>{const f=(+$('#bScaleP').value||100)/100,D=bD();if(!(f>0)||f===1||!D.pts[0])return;const [ox,oy]=D.pts[0];trackXf((x,y)=>[ox+(x-ox)*f,oy+(y-oy)*f]);$('#bScaleP').value=100};
+$('#bStretch').onchange=e=>{cfg.bStretch=e.target.checked;save()};
+$('#bMvFurn').onchange=e=>{cfg.bMvFurn=e.target.checked;save()};
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
@@ -3408,7 +3437,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.89';
+const APP_VERSION='2.90';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
