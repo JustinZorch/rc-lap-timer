@@ -2096,7 +2096,15 @@ function demoCars(){const cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4);retur
 function carR(D){const L=+D.carL;return L>0?L/2.2:Math.max(6,D.width*.42)}
 function mapCar(c,ang,r,P){return c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name||'')[0]||'')}</text>`
       :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`}
-function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
+/* top-down sports coupe in a 24x24 box, nose pointing right: long bonnet, cab set back, wide rear haunches, ducktail */
+function carShape(col){const c=/^#[0-9a-f]{6}$/i.test(col||'')?col:'#cccccc',d=shade(c,-.4),l=shade(c,.35);
+  return `<rect x="3.4" y="4.9" width="4.2" height="2.6" rx=".9" fill="#111"/><rect x="3.4" y="16.5" width="4.2" height="2.6" rx=".9" fill="#111"/><rect x="16.6" y="5.6" width="3.8" height="2.4" rx=".9" fill="#111"/><rect x="16.6" y="16" width="3.8" height="2.4" rx=".9" fill="#111"/>`
+  +`<path d="M23.2 12C23.2 9.4 22.6 7.9 20.6 7.3L16.4 6.9C14.6 6.5 12.4 6.6 10.2 6.6C7.6 6.3 4.8 5.6 2.6 6.4C1.2 7 .8 9 .8 12S1.2 17 2.6 17.6C4.8 18.4 7.6 17.7 10.2 17.4C12.4 17.4 14.6 17.5 16.4 17.1L20.6 16.7C22.6 16.1 23.2 14.6 23.2 12Z" fill="${c}" stroke="#000" stroke-width=".7"/>`
+  +`<path d="M22 12C22 10.2 21.4 9.2 19.8 8.9M22 12C22 13.8 21.4 14.8 19.8 15.1" fill="none" stroke="${l}" stroke-width=".5" opacity=".7"/><ellipse cx="19" cy="12" rx="2.6" ry="1.5" fill="${l}" opacity=".35"/>`
+  +`<path d="M15.8 8.3C16.6 10.3 16.6 13.7 15.8 15.7L12.9 15.1C12.6 13 12.6 11 12.9 8.9Z" fill="#0c0d12" opacity=".88"/><rect x="9" y="8.7" width="3.9" height="6.6" rx="1.2" fill="${c}"/><rect x="9.6" y="9.4" width="2.6" height="5.2" rx="1" fill="${l}" opacity=".25"/>`
+  +`<path d="M9 8.9L9 15.1L7 14.5C6.6 12.9 6.6 11.1 7 9.5Z" fill="#0c0d12" opacity=".85"/><ellipse cx="14.6" cy="6.4" rx=".9" ry=".55" fill="${d}"/><ellipse cx="14.6" cy="17.6" rx=".9" ry=".55" fill="${d}"/>`
+  +`<path d="M2.2 7.6Q1.5 12 2.2 16.4" fill="none" stroke="${d}" stroke-width="1.1" stroke-linecap="round"/><path d="M1.15 8.2Q.95 12 1.15 15.8" fill="none" stroke="#ff3b3b" stroke-width=".55" stroke-linecap="round"/>`
+  +`<path d="M21.2 7.9L22.6 8.9" stroke="#fff6d8" stroke-width="1" stroke-linecap="round"/><path d="M21.2 16.1L22.6 15.1" stroke="#fff6d8" stroke-width="1" stroke-linecap="round"/>`}
 function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carShape(col)}</svg>`}
 let popT;function showPop(c,lt,tag,tk){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small class="${tk||''}">${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
 /* ================= sectors: an optional second camera times a split, so each lap has sector 1 and sector 2 ================= */
@@ -3539,7 +3547,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.01';
+const APP_VERSION='3.02';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
