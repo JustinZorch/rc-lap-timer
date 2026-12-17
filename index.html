@@ -915,6 +915,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div class="bar">
     <button id="bBack">Done</button>
     <input id="bName" maxlength="30" aria-label="Track name" class="bname">
+    <button id="bPrev" aria-label="Preview with cars driving" title="Preview" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
     <button id="bMenuBtn" aria-label="Track settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
   </div>
   <div class="bstage">
@@ -923,6 +924,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div class="bpos" id="bPos"></div>
     <p class="bhint" id="bHint"></p>
   <div class="bopts" id="drawTools">
+    <button class="chip" data-lockpts>Lock points</button>
     <button id="bLoop2" class="chip">Close loop</button>
     <button id="bReset" class="chip">Reset track</button>
     <span class="small" id="drawInfo"></span>
@@ -932,6 +934,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <span class="small">x</span><input id="ptX" type="number" step="1" inputmode="decimal" aria-label="Point x in cm" class="mini">
     <span class="small">y</span><input id="ptY" type="number" step="1" inputmode="decimal" aria-label="Point y in cm" class="mini"><span class="small">cm</span>
     <button id="ptCorner" class="chip">Sharp corner</button>
+    <button class="chip" data-lockpts>Lock points</button>
     <button id="ptDel" class="chip">Delete point</button>
     <button id="ptOpen" class="chip">Break loop here</button>
     <button id="ptDone" class="chip">Done</button>
@@ -947,7 +950,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div class="chips"><button class="chip" data-bl="10">10</button><button class="chip" data-bl="25">25</button><button class="chip" data-bl="50">50</button><button class="chip" data-bl="100">100</button></div>
     <input id="barL" type="number" min="2" max="500" step="1" inputmode="numeric" aria-label="Barrier length in cm" class="mini">
     <span class="lbl" style="margin:0">Thick</span><input id="barT" type="number" min="0.5" max="50" step="0.5" inputmode="decimal" aria-label="Barrier thickness in cm" class="mini">
-    <span id="barPos" hidden><span class="small">x</span> <input id="barX" type="number" step="1" inputmode="decimal" aria-label="Barrier start x in cm" class="mini"> <span class="small">y</span> <input id="barY" type="number" step="1" inputmode="decimal" aria-label="Barrier start y in cm" class="mini"> <input id="barA" type="number" step="1" inputmode="numeric" aria-label="Barrier angle in degrees" class="mini"><span class="small">°</span></span>
+    <span id="barPos" hidden><label class="chk" style="min-height:0;display:inline-flex"><input type="checkbox" id="barLock"> Lock</label> <span class="small">x</span> <input id="barX" type="number" step="1" inputmode="decimal" aria-label="Barrier start x in cm" class="mini"> <span class="small">y</span> <input id="barY" type="number" step="1" inputmode="decimal" aria-label="Barrier start y in cm" class="mini"> <input id="barA" type="number" step="1" inputmode="numeric" aria-label="Barrier angle in degrees" class="mini"><span class="small">°</span></span>
     <button id="barRot" class="chip" disabled>⟳ 15°</button><button id="barDel" class="chip" disabled>Delete</button>
     <label class="chk" style="min-height:0"><input type="checkbox" id="bMag" checked> Join ends</label>
   </div>
@@ -956,11 +959,13 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   </div>
   <div class="bopts" id="roomSel" hidden>
     <span class="lbl" style="margin:0" id="rmLbl">Item</span>
+    <span id="rmTW"><span class="small">no.</span> <input id="rmT" maxlength="3" aria-label="Corner number" class="mini" style="width:52px"></span>
     <span class="small">x</span><input id="rmX" type="number" step="1" inputmode="decimal" aria-label="Centre x in cm" class="mini"><span class="small">y</span><input id="rmY" type="number" step="1" inputmode="decimal" aria-label="Centre y in cm" class="mini"><span class="small">size</span>
     <input id="rmW" type="number" min="5" max="1000" step="1" inputmode="numeric" aria-label="Width in cm" class="mini"><span class="small">×</span>
     <input id="rmH" type="number" min="5" max="1000" step="1" inputmode="numeric" aria-label="Depth in cm" class="mini"><span class="small">cm</span>
     <input id="rmA" type="number" step="1" inputmode="numeric" aria-label="Angle in degrees" class="mini"><span class="small">°</span>
     <input id="rmC" type="color" aria-label="Colour">
+    <label class="chk" style="min-height:0"><input type="checkbox" id="rmLock"> Lock</label>
     <label class="chk" style="min-height:0" id="rmRoundL"><input type="checkbox" id="rmRound"> <span id="rmRoundT">Round</span></label>
     <span id="rmFoldW"><select id="rmFold" class="mini" style="width:auto" aria-label="Folded corner"><option value="0">No fold</option><option value="1">Fold top left</option><option value="2">Fold top right</option><option value="3">Fold bottom right</option><option value="4">Fold bottom left</option></select> <input id="rmFs" type="number" min="2" max="300" step="1" inputmode="numeric" aria-label="Fold size in cm" class="mini" style="width:60px"></span><button id="rmFront" class="chip">To front</button><button id="rmBack" class="chip">To back</button><button id="rmRot" class="chip">⟳ 15°</button><button id="rmDup" class="chip">Copy</button><button id="rmDel" class="chip">Delete</button><button id="rmDone" class="chip">Done</button>
   </div>
@@ -1024,7 +1029,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <label><span class="lbl">Snap to grid</span><select id="bSnap"><option value="0">Off</option><option value="1">1 cm</option><option value="5">5 cm</option><option value="10">10 cm</option><option value="25">25 cm</option><option value="50">50 cm</option></select></label>
     </div>
     <div class="btns"><button id="bDir">Flip direction</button><button id="bLoop">Close loop</button></div>
-    <label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label>
+    <div class="row" style="align-items:center"><label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label><button id="bCnAuto" style="flex:none">Renumber automatically</button></div>
     <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
     <span class="lbl">Start from a shape</span>
     <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
@@ -2396,7 +2401,7 @@ function trackSamples(D,per=14){
       out.push([b0*p1[0]+b1*c1[0]+b2*c2[0]+b3*p2[0],b0*p1[1]+b1*c1[1]+b2*c2[1]+b3*p2[1],w1+(w2-w1)*(t*t*(3-2*t))])}}
   return out}
 /* room furniture seen from above (units: cm, x/y = centre, a = degrees) */
-const ROOM={carpet:{n:'Carpet',w:200,h:140,c:'#5c5c5c',rd:1},table:{n:'Table',w:120,h:80,c:'#c9a774',rd:1},chair:{n:'Chair',w:45,h:45,c:'#c9a774'},sofa:{n:'Sofa',w:240,h:160,c:'#a3a8b0',rd:1},bookcase:{n:'Bookcase',w:80,h:30,c:'#6b4a2f'},tv:{n:'TV stand',w:150,h:40,c:'#c9a774'},litter:{n:'Litter box',w:50,h:38,c:'#5b7fa6'},tree:{n:'Christmas tree',w:110,h:110,c:'#1f6b3a',ro:1},lamp:{n:'Lamp',w:45,h:45,c:'#f5c542',ro:1},sideboard:{n:'Sideboard',w:160,h:45,c:'#c9a774'},cat:{n:'Cat',w:55,h:32,c:'#141414'}};
+const ROOM={carpet:{n:'Carpet',w:200,h:140,c:'#5c5c5c',rd:1},table:{n:'Table',w:120,h:80,c:'#c9a774',rd:1},chair:{n:'Chair',w:45,h:45,c:'#c9a774'},sofa:{n:'Sofa',w:240,h:160,c:'#a3a8b0',rd:1},bookcase:{n:'Bookcase',w:80,h:30,c:'#6b4a2f'},tv:{n:'TV stand',w:150,h:40,c:'#c9a774'},litter:{n:'Litter box',w:50,h:38,c:'#5b7fa6'},tree:{n:'Christmas tree',w:110,h:110,c:'#1f6b3a',ro:1},lamp:{n:'Lamp',w:45,h:45,c:'#f5c542',ro:1},sideboard:{n:'Sideboard',w:160,h:45,c:'#c9a774'},cat:{n:'Cat',w:55,h:32,c:'#141414'},cnum:{n:'Corner number',w:18,h:18,c:'#000000'}};
 let rcClip=0;
 const okCol=(c,k)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:ROOM[k].c;
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),t=f<0?0:255,p=Math.abs(f),m=v=>Math.round(v+(t-v)*p);return '#'+((1<<24)|(m(n>>16)<<16)|(m(n>>8&255)<<8)|m(n&255)).toString(16).slice(1)};
@@ -2469,12 +2474,27 @@ function sofaLay(w,h){const aw=Math.min(w*.08,16),bk=Math.min(h*.2,22),md=Math.m
 /* people on the first sofa, one per player (max 4); heads in the car colour, turned towards their car */
 function seatSpots(it){const w=+it.w,h=+it.h,L=sofaLay(w,h),x0=-w/2,y0=-h/2,a=it.a*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),y=y0+L.bk+(L.md-L.bk)*.42,x1=x0+L.aw+12,x2=w/2-L.aw-L.cw/2;
   const m=it.r?-1:1;return [0,1,2,3].map(i=>{const u=m*(x1+(x2-x1)*i/3);return [+it.x+u*ca-y*sa,+it.y+u*sa+y*ca]})}
-function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.sofa&&+it.w>0);if(!so||!ppl.length)return '';const sp=seatSpots(so),a0=(+so.a||0)+90,sc=Math.min(1.3,Math.max(.6,Math.min(+so.w/240,+so.h/130))),f=v=>v.toFixed(1);
-  const SH=['#2e3138','#5a3d2b','#2f4f4f','#4b2e4f'];
-  return ppl.slice(0,4).map((p,i)=>{const [x,y]=sp[i];let look=a0;if(p.t){let d=Math.atan2(p.t[1]-y,p.t[0]-x)*180/Math.PI-a0;d=((d+540)%360)-180;look=a0+Math.max(-110,Math.min(110,d))}
-    const col=/^#[0-9a-f]{6}$/i.test(p.c||'')?p.c:'#cccccc',sh=SH[i%4];
-    return `<g transform="translate(${f(x)} ${f(y)}) scale(${sc.toFixed(2)})"><g transform="rotate(${f(a0-90)})"><ellipse cx="2" cy="3" rx="22" ry="12" fill="#000" opacity=".2"/><ellipse cx="-9" cy="17" rx="6.2" ry="13" fill="#3b4a66" stroke="#1b1d22" stroke-width=".6"/><ellipse cx="9" cy="17" rx="6.2" ry="13" fill="#3b4a66" stroke="#1b1d22" stroke-width=".6"/><path d="M-11 6v20M11 6v20" stroke="#2c3850" stroke-width=".5"/><ellipse rx="21" ry="10" fill="${sh}" stroke="#15171b" stroke-width=".8"/><ellipse cx="-4" cy="-3" rx="13" ry="4.5" fill="#fff" opacity=".1"/><ellipse cx="-20" cy="4" rx="4" ry="7" fill="${sh}" stroke="#15171b" stroke-width=".6"/><ellipse cx="20" cy="4" rx="4" ry="7" fill="${sh}" stroke="#15171b" stroke-width=".6"/></g>`
-      +`<g transform="rotate(${f(look)})"><circle r="9" fill="${col}" stroke="#000" stroke-width="1"/><ellipse cx="9" cy="0" rx="3.2" ry="2.6" fill="${shade(col,-.3)}" stroke="#000" stroke-width=".6"/><ellipse cx="-2.5" cy="-2.5" rx="4" ry="3" fill="#fff" opacity=".35"/></g></g>`}).join('')}
+function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.sofa&&+it.w>0);if(!so||!ppl.length)return '';const sp=seatSpots(so),a0=(+so.a||0)+90,sc=Math.min(1.35,Math.max(.6,Math.min(+so.w/230,+so.h/125))),f=v=>v.toFixed(1),tm=performance.now();
+  const SH=['#3b4f7a','#7a3b3b','#2f5f4f','#5b4a78'],SK='#e2b48c';
+  return ppl.slice(0,4).map((p,i)=>{const [x,y]=sp[i];let d=0;if(p.t){d=Math.atan2(p.t[1]-y,p.t[0]-x)*180/Math.PI-a0;d=((d+540)%360)-180;d=Math.max(-110,Math.min(110,d))}
+    const col=/^#[0-9a-f]{6}$/i.test(p.c||'')?p.c:'#cccccc',sh=SH[i%4],sd=shade(sh,-.35),lean=d*.12,jig=p.t?Math.sin(tm/170+i*1.7)*5+Math.sin(tm/53+i)*2:0,ctr=Math.max(-14,Math.min(14,d*.25))+jig,ld=f(lean*.15);
+    const legs=[-1,1].map(s=>`<path d="M${s*9} 6Q${s*10} 20 ${s*9} 32" fill="none" stroke="#33415c" stroke-width="11" stroke-linecap="round"/><path d="M${s*9} 6Q${s*10} 20 ${s*9} 32" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="4" stroke-linecap="round" transform="translate(${-s*2} 0)"/><ellipse cx="${s*9}" cy="35" rx="5" ry="6.5" fill="#f2f2f2" stroke="#999" stroke-width=".6"/>`).join('');
+    const tx=`<g transform="translate(0 21) rotate(${f(ctr)})"><rect x="-10" y="-5.5" width="20" height="11" rx="4" fill="#2a2c33" stroke="#0e0f12" stroke-width=".8"/><rect x="-7.5" y="-3.5" width="9" height="6" rx="1.5" fill="#15161a"/><rect x="-6.8" y="-2.8" width="7.6" height="4.6" rx="1" fill="${col}" opacity=".55"/><circle cx="7.5" cy="0" r="4.2" fill="#4a4d55" stroke="#0e0f12" stroke-width=".7"/><path d="M7.5 -4.2v8.4M3.3 0h8.4" stroke="#2a2c33" stroke-width=".9" transform="rotate(${f(ctr*3)} 7.5 0)"/><circle cx="-8" cy="-4.5" r="1.4" fill="#111"/></g>`;
+    const arms=[-1,1].map(s=>`<path d="M${s*19} -1Q${s*17} 13 ${s*9} 20" fill="none" stroke="${sh}" stroke-width="7.5" stroke-linecap="round"/><path d="M${s*19} -1Q${s*17} 13 ${s*9} 20" fill="none" stroke="${sd}" stroke-width="7.5" stroke-linecap="round" stroke-opacity=".35" stroke-dasharray="0 9 30"/><circle cx="${s*9}" cy="21" r="3.6" fill="${SK}" stroke="#b5876a" stroke-width=".5"/>`).join('');
+    const body=`<ellipse cx="1.5" cy="4" rx="26" ry="16" fill="#000" opacity=".22"/>${legs}<g transform="rotate(${f(lean)})"><ellipse rx="23" ry="11.5" fill="${sh}" stroke="${sd}" stroke-width="1"/><ellipse cx="-5" cy="-3.5" rx="14" ry="4.5" fill="#fff" opacity=".13"/><path d="M-12 -6Q0 -10 12 -6" fill="none" stroke="${sd}" stroke-width=".8" opacity=".6"/>${arms}${tx}</g>`;
+    const hr=12.5,head=`<g transform="translate(${ld} 0) rotate(${f(a0+d)})"><ellipse cx="1" cy="1.5" rx="${hr}" ry="${hr*.95}" fill="#000" opacity=".25"/><circle r="${hr}" fill="${col}" stroke="${shade(col,-.5)}" stroke-width="1"/><path d="M${hr*.42} ${-hr*.9}A${hr} ${hr} 0 0 1 ${hr*.42} ${hr*.9}A${hr*2.4} ${hr*2.4} 0 0 1 ${hr*.42} ${-hr*.9}Z" fill="#14161b" opacity=".92"/><path d="M${hr*.5} ${-hr*.55}A${hr*.75} ${hr*.75} 0 0 1 ${hr*.78} ${-hr*.15}" fill="none" stroke="#fff" stroke-width="1" opacity=".45"/><path d="M${-hr} 0H${hr*.3}" stroke="#fff" stroke-width="2.4" opacity=".75"/><ellipse cx="${-hr*.3}" cy="${-hr*.35}" rx="${hr*.45}" ry="${hr*.28}" fill="#fff" opacity=".3"/></g>`;
+    return `<g transform="translate(${f(x)} ${f(y)}) scale(${sc.toFixed(2)})"><g transform="rotate(${f(a0-90)})">${body}</g><g transform="rotate(${f(a0-90)}) translate(0 -2) rotate(${f(-(a0-90))})">${head}</g></g>`}).join('')}
+/* preview in the builder: cars drive laps so the people and the cat can be seen moving */
+let bPrevOn=false;
+function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrevStop();return}
+  const D=bD(),svg=$('#bsvg'),c=svg.querySelector('.ctr');if(!c||D.pts.length<3){bPrevStop();toast('Draw a track first');return}
+  const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=(cars.length?cars:PALETTE.slice(0,4).map(([n,col])=>({color:col}))),r=Math.max(6,D.width*.42),look=[];
+  let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
+  g.innerHTML=list.map((cc,k)=>{const sp=230+k*17,fr=((D.sf+D.dir*(t*sp/L+k*.06))%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.atan2(uy,ux)*180/Math.PI).toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(cc.color)}</g>`}).join('');
+  const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look);
+  requestAnimationFrame(bPrevTick)}
+function bPrevStop(){bPrevOn=false;$('#bsvg .prevc')?.remove();const b=$('#bPrev');if(b){b.setAttribute('aria-pressed','false');b.title='Preview';b.querySelector('path').setAttribute('d','M8 5v14l11-7z')}if($('#builder').classList.contains('on'))renderBuilder()}
 /* cat lying down: body is drawn with the furniture, the head on its own layer so it can follow the cars */
 const catSt=[];
 function catHead(it,rel){const w=+it.w,h=+it.h,a=+it.a||0,ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*w*.3,hy=+it.y+Math.sin(ar)*w*.3,r=Math.min(h*.3,w*.2),f=v=>v.toFixed(1),bl=okCol(it.c,'cat'),wh='#f4f2ee';
@@ -2490,7 +2510,7 @@ function petsSvg(D,targets){const I=(D.items||[]).filter(it=>it.k==='cat'&&+it.w
     if(now>st.next){if(targets.length&&Math.random()<.6){st.car=Math.floor(Math.random()*targets.length);st.next=now+2500+Math.random()*3500}else{st.car=-1;st.rest=(Math.random()-.5)*50;st.next=now+2000+Math.random()*4000}}
     let tgt=st.rest;const t=st.car>=0&&targets[st.car]?.t;if(t){let dd=Math.atan2(t[1]-hy,t[0]-hx)*180/Math.PI-a;dd=((dd+540)%360)-180;tgt=Math.max(-100,Math.min(100,dd))}
     st.cur+=(tgt-st.cur)*.18;return catHead(it,st.cur)}).join('')}
-function roomSvg(D,pid){const I=(D.items||[]).filter(it=>ROOM[it.k]&&+it.w>0&&+it.h>0);if(!I.length)return '';const f=v=>(+v).toFixed(1);pid=pid||'rq'+(++rcClip);
+function roomSvg(D,pid){const I=(D.items||[]).filter(it=>ROOM[it.k]&&it.k!=='cnum'&&+it.w>0&&+it.h>0);if(!I.length)return '';const f=v=>(+v).toFixed(1);pid=pid||'rq'+(++rcClip);
   return `<filter id="${pid}sh" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>`+(D.ord?I:[...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')]).map(it=>{const so=it.k==='sofa',tr=`rotate(${f(+it.a||0)})${so&&it.r?' scale(-1 1)':''}`,sh=Math.min(5,Math.max(1.2,Math.min(it.w,it.h)*.05)),rd=(it.r&&ROOM[it.k].rd||ROOM[it.k].ro)&&!so,SL=so?sofaLay(+it.w,+it.h):null,ct=it.k==='cat';
     return (it.k==='carpet'||it.k==='lamp'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh*1.3)}) ${tr}" opacity=".42" filter="url(#${pid}sh)">${so?`<path d="M${f(-it.w/2)} ${f(-it.h/2)}H${f(it.w/2)}V${f(it.h/2)}H${f(SL.cx)}V${f(-it.h/2+SL.md)}H${f(-it.w/2)}Z"/>`:ct?`<ellipse cx="${f(-it.w*.04)}" rx="${f(it.w*.4)}" ry="${f(it.h*.45)}"/>`:rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it,pid)}</g>`}).join('')}
 /* corners: bends that turn 30° or more, numbered in driving order from the start line */
@@ -2532,7 +2552,9 @@ function drawTrack(svg,D,o){
     for(const f of [.2,.45,.7]){const p=at(D.sf+D.dir*f),ux=p.ux*D.dir,uy=p.uy*D.dir,s=D.width*.28;
       deco+=`<path d="M${(p.x+ux*s).toFixed(1)} ${(p.y+uy*s).toFixed(1)}L${(p.x-ux*s-uy*s*.8).toFixed(1)} ${(p.y-uy*s+ux*s*.8).toFixed(1)}L${(p.x-ux*s+uy*s*.8).toFixed(1)} ${(p.y-uy*s-ux*s*.8).toFixed(1)}Z" fill="#f5b800"/>`}
     if(D.sec!=null){const q=at(D.sec),w=D.width*.75;deco+=`<line x1="${(q.x-q.uy*w).toFixed(1)}" y1="${(q.y+q.ux*w).toFixed(1)}" x2="${(q.x+q.uy*w).toFixed(1)}" y2="${(q.y-q.ux*w).toFixed(1)}" stroke="#c77dff" stroke-width="${(D.width*.12).toFixed(1)}" stroke-linecap="round"/><text x="${(q.x+q.uy*w*1.35).toFixed(1)}" y="${(q.y-q.ux*w*1.35+D.width*.2).toFixed(1)}" text-anchor="middle" font-size="${(D.width*.55).toFixed(1)}" font-weight="800" fill="#c77dff" font-family="Saira">S2</text>`}
-    if(D.cn!==false&&D.pts.length>=3){const r=Math.max(4,D.width*.4);cornerMarks(c,D).forEach((m,i)=>{deco+=`<g transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="#000c" stroke="#fff" stroke-width="${(r*.12).toFixed(2)}"/><text y="${(r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*(i>8?.95:1.15)).toFixed(1)}" font-weight="800" fill="#fff" font-family="Saira">${i+1}</text></g>`})}
+    const CN=(D.items||[]).filter(it=>it.k==='cnum'&&+it.w>0&&+it.h>0);
+    if(D.cn!==false&&CN.length)deco+=CN.map(it=>{const w=+it.w,h=+it.h,m=Math.min(w,h),c=okCol(it.c,'cnum'),t=esc(String(it.t??'').slice(0,3));return `<g transform="translate(${(+it.x).toFixed(1)} ${(+it.y).toFixed(1)}) rotate(${(+it.a||0).toFixed(1)})"><ellipse rx="${(w/2).toFixed(1)}" ry="${(h/2).toFixed(1)}" fill="${c}" fill-opacity=".85" stroke="#fff" stroke-width="${(m*.06).toFixed(2)}"/><text y="${(m*.21).toFixed(1)}" text-anchor="middle" font-size="${(m*(t.length>1?.5:.6)).toFixed(1)}" font-weight="800" fill="${fg(c)}" font-family="Saira">${t}</text></g>`}).join('');
+    else if(D.cn!==false&&D.pts.length>=3){const r=Math.max(4,D.width*.4);cornerMarks(c,D).forEach((m,i)=>{deco+=`<g transform="translate(${m.x.toFixed(1)} ${m.y.toFixed(1)})"><circle r="${r.toFixed(1)}" fill="#000c" stroke="#fff" stroke-width="${(r*.12).toFixed(2)}"/><text y="${(r*.38).toFixed(1)}" text-anchor="middle" font-size="${(r*(i>8?.95:1.15)).toFixed(1)}" font-weight="800" fill="#fff" font-family="Saira">${i+1}</text></g>`})}
     svg.querySelector('.deco').innerHTML=deco;
   }
   if(o.edit){const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,null);const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,(cfg.cars||[]).filter(c=>!c.out).map(c=>({c:c.color})))
@@ -2571,7 +2593,7 @@ const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
 function saveDesigns(){store.set('designs',designs)}
 function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-lockpts]').forEach(b=>{b.textContent=D.lockPts?'🔒 Points locked':'Lock points';b.setAttribute('aria-pressed',!!D.lockPts)});
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2582,7 +2604,7 @@ function renderBuilder(){
   $('#wTools').hidden=btool!=='width';rmSync();
   $$('[data-wv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.wv===+(cfg.wVal||Math.round(D.width*1.5))));$$('[data-bl]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.bl===+(cfg.barL||50)));$('#wVal').value=cfg.wVal||Math.round(D.width*1.5);
   $('#bSnap').value=String(cfg.snap??5);$('#bMag').checked=cfg.bMag!==false;
-  $('#barTools').hidden=!(btool==='bar'||btool==='move'&&barSel>=0);$('#bMag').closest('label').hidden=btool!=='bar';{const sb=D.bars?.[barSel],ae=document.activeElement;$('#barPos').hidden=!sb;if(sb){for(const [id,v] of [['barL',sb.l],['barT',sb.t||3],['barX',Math.round(sb.x*10)/10],['barY',Math.round(sb.y*10)/10],['barA',Math.round(sb.a)]])if(ae!==$('#'+id))$('#'+id).value=v}else{$('#barL').value=cfg.barL||50;$('#barT').value=cfg.barT||3}}$('#barRot').disabled=$('#barDel').disabled=barSel<0;
+  $('#barTools').hidden=!(btool==='bar'||btool==='move'&&barSel>=0);$('#bMag').closest('label').hidden=btool!=='bar';{const sb=D.bars?.[barSel],ae=document.activeElement;$('#barPos').hidden=!sb;if(sb){$('#barLock').checked=!!sb.lk;for(const [id,v] of [['barL',sb.l],['barT',sb.t||3],['barX',Math.round(sb.x*10)/10],['barY',Math.round(sb.y*10)/10],['barA',Math.round(sb.a)]])if(ae!==$('#'+id))$('#'+id).value=v}else{$('#barL').value=cfg.barL||50;$('#barT').value=cfg.barT||3}}$('#barRot').disabled=$('#barDel').disabled=barSel<0;
   const L=trackLen(D);
   const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
   const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
@@ -2591,16 +2613,21 @@ function renderBuilder(){
   bOverlay();
 }
 function bPt(e){const svg=$('#bsvg'),pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;const q=pt.matrixTransform(svg.getScreenCTM().inverse());return [q.x,q.y]}
+let bDown=null;const lockedMsg=()=>toast('Points are locked. Unlock them to change the track.');
+const bMoved=e=>{if(!bDown)return true;if(!bDown.mv&&Math.hypot(e.clientX-bDown.x,e.clientY-bDown.y)>7)bDown.mv=true;return bDown.mv};
 $('#bsvg').addEventListener('pointerdown',e=>{
-  const D=bD(),[x,y]=bPt(e);
+  const D=bD(),[x,y]=bPt(e);bDown={x:e.clientX,y:e.clientY,mv:false};
   if(btool==='draw'){if(x<-5||y<-5||x>D.w+5||y>D.h+5)return;bpress=true;$('#bsvg').setPointerCapture(e.pointerId);bCursor(e);return}
   else if(btool==='move'){const cap=()=>$('#bsvg').setPointerCapture(e.pointerId),hr=16*bScale(),I=D.items||[];
-    rmDrag=rmHandle(D,x,y);if(rmDrag){cap();return}
-    const sb=D.bars?.[barSel];if(sb){const en=barEnd(sb);if(Math.hypot(en[0]-x,en[1]-y)<hr){bmv={m:'end',i:barSel};cap();return}}
-    const bi=hitPt(D,x,y);if(bi>=0){bdrag=bi;ptSel=bi;barSel=-1;rmSel=-1;cap();renderBuilder();return}
+    rmDrag=D.items?.[rmSel]?.lk?null:rmHandle(D,x,y);if(rmDrag){cap();return}
+    const sb=D.bars?.[barSel];if(sb&&!sb.lk){const en=barEnd(sb);if(Math.hypot(en[0]-x,en[1]-y)<hr){bmv={m:'end',i:barSel};cap();return}}
+    const bi=D.lockPts?-1:hitPt(D,x,y);if(bi>=0){bdrag=bi;ptSel=bi;barSel=-1;rmSel=-1;cap();renderBuilder();return}
+    if(D.cn!==false&&!(D.items||[]).some(it=>it.k==='cnum')&&D.pts.length>=3){const c=$('#bsvg .ctr'),M=c?cornerMarks(c,D):[],r=Math.max(4,D.width*.4),j=M.findIndex(m=>Math.hypot(m.x-x,m.y-y)<Math.max(r*1.3,14*bScale()));
+      if(j>=0){const It=D.items||(D.items=[]);M.forEach((m,i)=>It.push({k:'cnum',x:Math.round(m.x),y:Math.round(m.y),w:Math.round(r*2),h:Math.round(r*2),a:0,t:String(i+1)}));D.ord=1;rmSel=It.length-M.length+j;ptSel=-1;barSel=-1;saveDesigns();renderBuilder();toast('Corner numbers can now be moved, resized, renumbered or deleted');return}}
     const bh=(D.bars||[]).findIndex(b=>{const a=b.a*Math.PI/180,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return u>-3&&u<b.l+3&&Math.abs(v)<Math.max(6*bScale()*2,(b.t||3))});
-    if(bh>=0){barSel=bh;ptSel=-1;rmSel=-1;bmv={m:'move',i:bh,sx:null,ox:D.bars[bh].x,oy:D.bars[bh].y,mv:false};cap();renderBuilder();return}
-    const hit=rmHit(D,x,y);if(hit>=0){rmSel=hit;ptSel=-1;barSel=-1;rmDrag={m:'move',i:hit,sx:null,ox:I[hit].x,oy:I[hit].y,mv:false};cap();renderBuilder();return}
+    if(bh>=0){barSel=bh;ptSel=-1;rmSel=-1;bmv=D.bars[bh].lk?null:{m:'move',i:bh,sx:null,ox:D.bars[bh].x,oy:D.bars[bh].y,mv:false};cap();renderBuilder();return}
+    const hit=rmHit(D,x,y);if(hit>=0){rmSel=hit;ptSel=-1;barSel=-1;rmDrag=I[hit].lk?null:{m:'move',i:hit,sx:null,ox:I[hit].x,oy:I[hit].y,mv:false};cap();renderBuilder();return}
+    if(D.lockPts){const bj=hitPt(D,x,y);if(bj>=0){ptSel=bj;barSel=-1;rmSel=-1;renderBuilder();return}}
     ptSel=-1;barSel=-1;rmSel=-1;renderBuilder();return}
   else if(btool==='width'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;const v=+(cfg.wVal||Math.round(D.width*1.5));const p=D.pts[bi];p[2]=p[2]||0;p[3]=p[3]===v?0:v}
   else if(btool==='corner'){let bi=-1,bd=Math.max(D.w,D.h)*.06;D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});if(bi<0)return;D.pts[bi][2]=D.pts[bi][2]?0:1}
@@ -2610,9 +2637,9 @@ $('#bsvg').addEventListener('pointerdown',e=>{
     if(x<-D.width||y<-D.width||x>D.w+D.width||y>D.h+D.width)return;
     let bx=snapV(x),by=snapV(y);if(cfg.bMag!==false){let bd=Math.max(4,D.width*.3);for(const o of D.bars||[])for(const [ex,ey] of [[o.x,o.y],barEnd(o)]){const d=Math.hypot(ex-x,ey-y);if(d<bd){bd=d;bx=+ex.toFixed(1);by=+ey.toFixed(1)}}}
     (D.bars||(D.bars=[])).push({x:bx,y:by,a:0,l:+(cfg.barL||50),t:+(cfg.barT||3)});barSel=D.bars.length-1;barDrag={i:barSel,x,y};$('#bsvg').setPointerCapture(e.pointerId);drawTrack($('#bsvg'),D,{edit:true,sel:barSel});return}
-  else if(btool==='room'){const I=D.items||(D.items=[]);rmDrag=rmHandle(D,x,y);
+  else if(btool==='room'){const I=D.items||(D.items=[]);rmDrag=I[rmSel]?.lk?null:rmHandle(D,x,y);
     if(!rmDrag){const hit=rmHit(D,x,y);
-      if(hit>=0){rmSel=hit;rmDrag={m:'move',i:hit,sx:null,ox:I[hit].x,oy:I[hit].y,mv:false}}
+      if(hit>=0){rmSel=hit;rmDrag=I[hit].lk?null:{m:'move',i:hit,sx:null,ox:I[hit].x,oy:I[hit].y,mv:false}}
       else{if(rmSel>=0){rmSel=-1;renderBuilder()}return}}
     $('#bsvg').setPointerCapture(e.pointerId);renderBuilder();return}
   else if(btool==='start'||btool==='sec'){const c=$('#bsvg .ctr');if(D.pts.length<3)return;const L=c.getTotalLength();let bf=0,bd=1e9;for(let k=0;k<400;k++){const p=c.getPointAtLength(k/400*L),d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;bf=k/400}}if(btool==='sec')D.sec=bf;else D.sf=bf}
@@ -2620,21 +2647,21 @@ $('#bsvg').addEventListener('pointerdown',e=>{
 });
 $('#bsvg').addEventListener('pointermove',e=>{
   if(btool==='draw'){if(bpress||e.pointerType==='mouse')bCursor(e);return}
-  if(rmDrag){const D=bD(),[x,y]=bPt(e),it=D.items[rmDrag.i];if(!it)return;
+  if(rmDrag){if(!bMoved(e))return;const D=bD(),[x,y]=bPt(e),it=D.items[rmDrag.i];if(!it)return;
     if(rmDrag.m==='move'){if(rmDrag.sx==null){rmDrag.sx=x;rmDrag.sy=y;return}const dx=x-rmDrag.sx,dy=y-rmDrag.sy;if(!rmDrag.mv&&Math.hypot(dx,dy)<1.5)return;rmDrag.mv=true;it.x=Math.round(snapV(rmDrag.ox+dx));it.y=Math.round(snapV(rmDrag.oy+dy))}
     else if(rmDrag.m==='rot'){const ang=Math.atan2(y-it.y,x-it.x)*180/Math.PI+90;it.a=((Math.round(ang/5)*5)%360+360)%360}
     else{const o=rmDrag.o,a=it.a*Math.PI/180,dx=x-o[0],dy=y-o[1],u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);it.w=Math.max(5,Math.round(u));it.h=Math.max(5,Math.round(v));const c=[o[0]+(it.w/2)*Math.cos(a)-(it.h/2)*Math.sin(a),o[1]+(it.w/2)*Math.sin(a)+(it.h/2)*Math.cos(a)];it.x=+c[0].toFixed(1);it.y=+c[1].toFixed(1)}
     bRedraw();rmSync();return}
-  if(bmv){const D=bD(),[x,y]=bPt(e),b=D.bars?.[bmv.i];if(!b)return;
+  if(bmv){if(!bMoved(e))return;const D=bD(),[x,y]=bPt(e),b=D.bars?.[bmv.i];if(!b)return;
     if(bmv.m==='move'){if(bmv.sx==null){bmv.sx=x;bmv.sy=y;return}const dx=x-bmv.sx,dy=y-bmv.sy;if(!bmv.mv&&Math.hypot(dx,dy)<1.5)return;bmv.mv=true;b.x=snapV(bmv.ox+dx);b.y=snapV(bmv.oy+dy)}
     else{const dx=x-b.x,dy=y-b.y;b.l=Math.max(2,Math.round(Math.hypot(dx,dy)));b.a=((Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15)%360+360)%360}
     bRedraw();return}
   if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
-  if(bdrag<0)return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
+  if(bdrag<0||!bMoved(e))return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
 $('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
 $('#bsvg').addEventListener('pointercancel',()=>{if(rmDrag||bmv){rmDrag=null;bmv=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
 $('#bsvg').addEventListener('pointerup',e=>{
-  if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins===-2){D.pts.unshift([x,y]);ptSel=-1;bGap=-1;toast('Point inserted')}else if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=bGap>=0?-1:ins+1;bGap=-1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
+  if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else if(D.lockPts)lockedMsg();else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins===-2){D.pts.unshift([x,y]);ptSel=-1;bGap=-1;toast('Point inserted')}else if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=bGap>=0?-1:ins+1;bGap=-1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
   if(rmDrag){rmDrag=null;saveDesigns();renderBuilder();return}
   if(bmv){bmv=null;saveDesigns();renderBuilder();return}
   if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
@@ -2642,12 +2669,12 @@ $$('[data-btool]').forEach(b=>b.onclick=()=>{bGap=-1;btool=b.dataset.btool;barSe
 $('#bLoop').onclick=$('#bLoop2').onclick=()=>{const D=bD();if(!isClosed(D)&&D.pts.length<3){toast('Add at least 3 points first');return}D.closed=!isClosed(D);toast(D.closed?'Loop closed':'Loop opened');saveDesigns();renderBuilder()};
 function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size, name and room furniture stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;bGap=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
 $('#bReset').onclick=bResetTrack;
-function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;bGap=(isClosed(D)||ptSel<D.pts.length-1)&&D.pts.length>3?ptSel:-1;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
+function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;if(D.lockPts){lockedMsg();return}bGap=(isClosed(D)||ptSel<D.pts.length-1)&&D.pts.length>3?ptSel:-1;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
 $('#ptDel').onclick=ptDelete;
 $('#ptOpen').onclick=()=>{const D=bD();if(ptSel<0||!isClosed(D))return;const st=sfPoint(D);D.pts=D.pts.slice(ptSel+1).concat(D.pts.slice(0,ptSel+1));D.closed=false;ptSel=D.pts.length-1;sfFrom(D,st);saveDesigns();renderBuilder();toast('Loop opened here. New points continue from this point.')};
 $('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
 $('#ptCorner').onclick=()=>{const p=bD().pts[ptSel];if(p){p[2]=p[2]?0:1;saveDesigns();renderBuilder()}};
-for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
+for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(D.lockPts){lockedMsg();renderBuilder();return}if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
 document.addEventListener('keydown',e=>{if(!$('#builder').classList.contains('on')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#bMenu').open)return;
   if((e.key==='Delete'||e.key==='Backspace')&&['room','move'].includes(btool)&&rmSel>=0){e.preventDefault();$('#rmDel').click()}
   else if((e.key==='Delete'||e.key==='Backspace')&&['bar','move'].includes(btool)&&barSel>=0){e.preventDefault();$('#barDel').click()}
@@ -2668,7 +2695,7 @@ $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;sav
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
-$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;bGap=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
+$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;bGap=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else if(D.lockPts){lockedMsg();return}else D.pts.pop();saveDesigns();renderBuilder()};
 $('#bClear').onclick=bResetTrack;
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
 $$('[data-preset]').forEach(b=>b.onclick=()=>{bGap=-1;const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
@@ -2697,10 +2724,10 @@ function rmHit(D,x,y){const I=D.items||[],ins=i=>{const it=I[i],a=it.a*Math.PI/1
 function rmSync(){const D=bD(),it=['room','move'].includes(btool)?D.items?.[rmSel]:null;$('#roomAdd').hidden=btool!=='room'||!!it;$('#roomSel').hidden=!it;
   if(!it)return;const ae=document.activeElement;$('#rmLbl').textContent=ROOM[it.k].n;
   for(const [id,v] of [['rmX',Math.round(it.x*10)/10],['rmY',Math.round(it.y*10)/10],['rmW',Math.round(it.w)],['rmH',Math.round(it.h)],['rmA',Math.round(it.a)]])if(ae!==$('#'+id))$('#'+id).value=v;
-  $('#rmC').value=okCol(it.c,it.k);$('#rmRoundL').hidden=!ROOM[it.k].rd;$('#rmRoundT').textContent=it.k==='sofa'?'Chaise left':'Round';$('#rmFoldW').hidden=it.k!=='carpet'||!!it.r;$('#rmFold').value=String(it.fc||0);$('#rmFs').hidden=!it.fc;if(ae!==$('#rmFs'))$('#rmFs').value=Math.round(it.fs||30);const ix=D.items.indexOf(it);$('#rmFront').disabled=ix===D.items.length-1;$('#rmBack').disabled=ix===0;$('#rmRound').checked=!!it.r}
+  $('#rmC').value=okCol(it.c,it.k);$('#rmRoundL').hidden=!ROOM[it.k].rd;$('#rmLock').checked=!!it.lk;$('#rmTW').hidden=it.k!=='cnum';if(it.k==='cnum'&&ae!==$('#rmT'))$('#rmT').value=it.t??'';$('#rmRoundT').textContent=it.k==='sofa'?'Chaise left':'Round';$('#rmFoldW').hidden=it.k!=='carpet'||!!it.r;$('#rmFold').value=String(it.fc||0);$('#rmFs').hidden=!it.fc;if(ae!==$('#rmFs'))$('#rmFs').value=Math.round(it.fs||30);const ix=D.items.indexOf(it);$('#rmFront').disabled=ix===D.items.length-1;$('#rmBack').disabled=ix===0;$('#rmRound').checked=!!it.r}
 $('#roomKinds').innerHTML=Object.entries(ROOM).map(([k,r])=>`<button class="chip" data-rk="${k}">${r.n}</button>`).join('');
 $$('[data-rk]').forEach(b=>b.onclick=()=>{const D=bD(),I=D.items||(D.items=[]),k=b.dataset.rk,R0=ROOM[k];let x=Math.round(D.w/2),y=Math.round(D.h/2);while(I.some(it=>it.x===x&&it.y===y)){x+=10;y+=10}
-  const nit={k,x,y,w:Math.min(R0.w,D.w),h:Math.min(R0.h,D.h),a:0};if(k==='carpet'){I.unshift(nit);rmSel=0}else{I.push(nit);rmSel=I.length-1}D.ord=1;saveDesigns();renderBuilder();toast(R0.n+' added in the middle. Drag it into place')});
+  const nit={k,x,y,w:Math.min(R0.w,D.w),h:Math.min(R0.h,D.h),a:0};if(k==='cnum'){const r=Math.round(Math.max(8,D.width*.8));nit.w=nit.h=r;nit.t=String(1+Math.max(0,...I.filter(i=>i.k==='cnum').map(i=>parseInt(i.t)||0)))}if(k==='carpet'){I.unshift(nit);rmSel=0}else{I.push(nit);rmSel=I.length-1}D.ord=1;saveDesigns();renderBuilder();toast(R0.n+' added in the middle. Drag it into place')});
 const rmIt=()=>bD().items?.[rmSel];
 const rmSet=fn=>{const it=rmIt();if(!it)return;fn(it);saveDesigns();renderBuilder()};
 $('#rmX').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))rmSet(it=>it.x=v)};
@@ -2718,6 +2745,12 @@ $('#rmFs').onchange=e=>{const v=parseFloat(e.target.value);if(v>=2)rmSet(it=>it.
 for(const [id,top] of [['rmFront',1],['rmBack',0]])$('#'+id).onclick=()=>{const D=bD(),it=rmIt();if(!it)return;D.items.splice(rmSel,1);if(top){D.items.push(it);rmSel=D.items.length-1}else{D.items.unshift(it);rmSel=0}D.ord=1;saveDesigns();renderBuilder()};
 $('#rmDel').onclick=()=>{const D=bD();if(rmSel<0)return;D.items.splice(rmSel,1);rmSel=-1;saveDesigns();renderBuilder()};
 $('#rmDone').onclick=()=>{rmSel=-1;renderBuilder()};
+$$('[data-lockpts]').forEach(b=>b.onclick=()=>{const D=bD();D.lockPts=!D.lockPts;bdrag=-1;saveDesigns();renderBuilder();toast(D.lockPts?'Points locked: they can\'t be moved, added or deleted':'Points unlocked')});
+$('#rmT').onchange=e=>rmSet(it=>it.t=e.target.value.trim().slice(0,3));
+$('#rmLock').onchange=e=>rmSet(it=>{if(e.target.checked)it.lk=1;else delete it.lk});
+$('#barLock').onchange=e=>{const b=bD().bars?.[barSel];if(!b)return;if(e.target.checked)b.lk=1;else delete b.lk;saveDesigns();renderBuilder()};
+$('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}bPrevOn=true;const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
+$('#bCnAuto').onclick=()=>{const D=bD();if(D.items)D.items=D.items.filter(it=>it.k!=='cnum');rmSel=-1;D.cn=true;saveDesigns();renderBuilder();$('#bMenu').close();toast('Corner numbers set automatically again. Tap one to edit them.')};
 $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 /* garage */
 let specIdx=-1;
@@ -3283,7 +3316,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.78';
+const APP_VERSION='2.81';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
