@@ -6,9 +6,12 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 
 ## Setup
 1. Mount the phone above the track, camera pointing down, so it sees roughly 50–60 cm of track in the direction the cars travel.
-2. **Set the finish line:** drag the start/finish line across the track and use *Flip direction* so the yellow arrow points the way the cars drive.
-3. **Cars** are found automatically the first time they cross the line and named by colour. You can also teach them by driving past, tapping them, or from a photo. Bold, matte, clearly different colours work best.
-4. **Tune:** drive over the line. Tune *Colour match*, *Motion needed* and *Min car size* until every pass is logged once.
+2. Open the camera. Setup is 3 steps with a Next button:
+   - **Finish line:** drag the line across the track; the yellow arrow points the way the cars drive (*Flip arrow*). Next learns the empty track by itself.
+   - **Cars:** drive each car over the line 3 times (*Teach by driving*), or tap a car in the picture to add it.
+   - **Test:** drive a few laps; every pass shows the car and how sure the app was.
+3. Next time the camera opens on a short summary (line, cars, picture) with a button to redo each part.
+4. **More** holds the rest: *Only watch part of the picture* (and Zoom), *Starting grid spots*, *Pit box*, *Fine tuning* (shutter, sensitivity sliders, detection mode, low light, test clip, help report) and *Learn the empty track again*.
 
 ## Notes
 - All data (cars, tracks, records, history) stays in the phone's browser. Use *Export* / *Import* for backups.

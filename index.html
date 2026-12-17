@@ -440,7 +440,9 @@ body.remote #raceBox{display:none!important}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
 .lchk{background:#1f232b;border-radius:10px;padding:8px 10px;font-size:13px}.lchk.ok .lverd{color:#7dffae}.lchk.warn .lverd{color:#ffd36b}
 .lgrid{color:#b9bbc3}.lverd{font-weight:700;margin-top:4px}
-.plog{max-height:150px}.tchip{min-height:36px}.tchip.on{box-shadow:0 0 0 2px #22d36b inset}.tchip .sc{font-weight:700;font-size:13px}.tchip .sc.good,.tchip .sc.body{color:#22d36b}.tchip .sc.same{color:#ffb020}.tchip .sc.none{color:#9aa0ab;font-weight:500}.tchip[aria-pressed=true] .sc.good,.tchip[aria-pressed=true] .sc.body{color:#0a7a3a}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
+.plog{max-height:150px}.hint:empty{display:none}.wzbar{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center}.wzbar #wzBack{min-height:38px;padding:0}#wzTitle{font-family:"Saira Condensed";font-weight:800;font-size:20px;letter-spacing:.3px}#wzTitle small{display:block;font-family:inherit;font-weight:600;font-size:12px;color:#9aa0ab;letter-spacing:0}
+.sumrow{display:flex;align-items:center;gap:10px;background:#1f232b;border-radius:10px;padding:8px 10px;font-weight:600}.sumrow span{flex:1}.sumrow button{min-height:36px}.sumrow.warn span{color:#ffd36b}.sumrow.ok span{color:#7dffae}
+.mlist{display:grid;gap:6px}.mlist button{text-align:left;display:block;min-height:52px;padding:6px 12px;font-weight:700}.mlist small{display:block;font-weight:500;font-size:13px;color:#9aa0ab}.tchip{min-height:36px}.tchip.on{box-shadow:0 0 0 2px #22d36b inset}.tchip .sc{font-weight:700;font-size:13px}.tchip .sc.good,.tchip .sc.body{color:#22d36b}.tchip .sc.same{color:#ffb020}.tchip .sc.none{color:#9aa0ab;font-weight:500}.tchip[aria-pressed=true] .sc.good,.tchip[aria-pressed=true] .sc.body{color:#0a7a3a}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
 .vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:82%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .seen{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:22px;align-items:center}.seen span{display:inline-flex;align-items:center;gap:5px;background:#2a2d35;color:#f2f1ee;border-radius:12px;padding:2px 10px}.seen i{width:10px;height:10px;border-radius:3px;background:var(--c)}.seen .no{opacity:.5}.seen .tap{background:#3a2f00}
@@ -880,23 +882,16 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div id="vwrap"><video id="video" playsinline muted autoplay></video><canvas id="ov"></canvas><div class="hint" id="hint"></div><div class="vflash" id="vflash"></div></div>
   </div>
   <div class="tools">
-    <div class="seg" role="group" aria-label="Setup step">
-      <button data-tool="area" aria-pressed="false">1 Area</button>
-      <button data-tool="cars" aria-pressed="false">2 Cars</button>
-      <button data-tool="line" aria-pressed="true">3 Line</button>
-      <button data-tool="grid" aria-pressed="false">4 Grid</button>
-      <button data-tool="test" aria-pressed="false">5 Tune</button>
-      <button data-tool="pit" aria-pressed="false">6 Pit</button>
-    </div>
-    <div data-pane="area" hidden>
-      <div class="msg">Drag the box over the track. Everything outside it is ignored.</div>
-      <div class="btns"><button id="areaFull">Use the whole picture</button></div>
-      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
+    <div class="wzbar"><button id="wzBack">◀</button><div id="wzTitle"></div><button id="wzMore" class="quiet">More</button></div>
+    <div data-pane="sum" hidden>
+      <div class="sumrow" id="sumLine"><span></span><button data-redo="1">Redo</button></div>
+      <div class="sumrow" id="sumCars"><span></span><button data-redo="2">Teach</button></div>
+      <div class="sumrow" id="sumPic"><span></span><button data-redo="3">Test</button></div>
     </div>
     <div data-pane="line">
-      <button id="calBtn" class="go" style="font-size:18px;min-height:48px;width:100%">Calibrate (track clear, phone still)</button>
-      <div class="msg" id="lineStat">Drive a car over the line.</div>
-      <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
+      <div class="msg" id="lineStat">Drag the white dots so the line crosses the track. The yellow arrow must point the way the cars drive.</div>
+      <div class="btns"><button id="flip">Flip arrow</button><button id="resetLine" class="quiet">Reset line</button></div>
+      <button id="calBtn" hidden>Calibrate</button>
     </div>
     <div data-pane="cars" hidden>
       <div class="msg" id="carMsg">Pick a car, then Teach by driving. Or tap a car in the picture.</div>
@@ -907,10 +902,30 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <details class="sub"><summary>Other ways to add a car</summary><button id="photoBtn" class="quiet" style="width:100%;min-height:36px">Learn a car from a photo</button></details>
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
+    <div data-pane="test" hidden>
+      <div id="lightChk" class="lchk"></div>
+      <div class="log plog" id="passLog"></div>
+    </div>
+    <button id="wzNext" class="go">Next ▶</button>
+    <div data-pane="more" hidden>
+      <div class="mlist">
+        <button data-more="area">Only watch part of the picture<small>Box out the rest of the room · Zoom</small></button>
+        <button data-more="grid" id="mGrid">Starting grid spots<small>Where cars line up, for the jump-start check</small></button>
+        <button data-more="pit" id="mPit">Pit box<small>Party race only</small></button>
+        <button data-more="tune">Fine tuning<small>Shutter, sensitivity, test clip, help report</small></button>
+        <button data-more="recal">Learn the empty track again<small>Keep the track clear for 2 seconds</small></button>
+      </div>
+    </div>
+    <div data-pane="area" hidden>
+      <div class="msg">Drag the box over the track. Everything outside it is ignored.</div>
+      <div class="btns"><button id="areaFull">Use the whole picture</button></div>
+      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
+    </div>
     <div data-pane="grid" hidden>
-      <div class="sl"><span>Slot width ↔</span><input type="range" id="slotW" min="0.02" max="0.3" step="0.005"><span id="slotWV"></span></div>
-      <div class="sl"><span>Slot length ↕</span><input type="range" id="slotH" min="0.02" max="0.4" step="0.005"><span id="slotHV"></span></div>
-      <div class="btns"><button id="slotUndo">Remove last slot</button><button id="slotClear">Clear grid slots</button></div>
+      <div class="msg">Tap P1, P2… where the cars line up. Drag to move.</div>
+      <div class="sl"><span>Spot width ↔</span><input type="range" id="slotW" min="0.02" max="0.3" step="0.005"><span id="slotWV"></span></div>
+      <div class="sl"><span>Spot length ↕</span><input type="range" id="slotH" min="0.02" max="0.4" step="0.005"><span id="slotHV"></span></div>
+      <div class="btns"><button id="slotUndo">Remove last spot</button><button id="slotClear">Clear all spots</button></div>
     </div>
     <div data-pane="pit" hidden>
       <div class="msg" id="pitMsg">Tap where the pit box goes: beside the racing line, inside the dashed watch zone. Only the party race mode uses it, for stop-and-go and drive-through penalties.</div>
@@ -918,12 +933,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="sl"><span>Box length ↕</span><input type="range" id="pitH" min="0.04" max="0.6" step="0.01"><span id="pitHV"></span></div>
       <div class="btns"><button id="pitClear">Remove the pit box</button></div>
     </div>
-    <div data-pane="test" hidden>
-      <div id="lightChk" class="lchk"></div>
+    <div data-pane="tune" hidden>
       <div class="sl"><span>Shutter</span><div class="seg" id="shutSeg"><button data-shut="0">Auto</button><button data-shut="4">4 ms</button><button data-shut="2">2 ms</button><button data-shut="1">1 ms</button></div><span></span></div>
-      <div class="log plog" id="passLog"></div>
-      <div class="btns"><button id="clipBtn">Record a 15 s test clip</button><button id="passClr">Clear passes</button></div>
-      <details class="sub"><summary>Fine tuning</summary>
       <div class="sl"><span>Detection</span><div class="seg" id="detSeg"><button data-det="v2">Smart</button><button data-det="classic">Classic</button></div><span></span></div>
       <div class="sl"><span>Watch zone</span><input type="range" id="zone" min="0.1" max="1.5" step="0.01"><span id="zoneV"></span></div>
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
@@ -933,13 +944,11 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
       <label class="chk"><input type="checkbox" id="lowLight"> Low light: 30 fps</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
+      <div class="row"><label><span class="lbl" style="color:#b9bbc3">Camera</span><select id="camSel"></select></label></div>
+      <div class="btns"><button id="clipBtn">Record a 15 s test clip</button><button id="passClr">Clear passes</button></div>
       <div class="btns"><button id="resetBg">Reset background</button><button id="resetTune">Default settings</button></div>
       <button id="repBtn" class="quiet" style="width:100%;min-height:36px">Save a test report (send it to get help)</button>
       <div class="log" id="log"></div>
-      </details>
-    </div>
-    <div class="row">
-      <label><span class="lbl" style="color:#b9bbc3">Camera</span><select id="camSel"></select></label>
     </div>
   </div>
 </section>
@@ -1670,7 +1679,7 @@ const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
 const gtAcc=()=>({hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0});
 function gtStop(){gt=null;gtUI();renderChips()}
 function gtNext(skip){const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
-  if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Go to 3 Line or 5 Tune to test.',bad?'warn':'ok');return}gt={i:nx,n:0,acc:gtAcc(),cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
+  if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Press Next to test.',bad?'warn':'ok');return}gt={i:nx,n:0,acc:gtAcc(),cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
 function gtFrame(CL,W,t){if(!gt)return;let best=null;
   if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!best||o.N>best.N))best=o}
   let C=gt.cur;
@@ -1781,7 +1790,7 @@ async function finishCalib(){const C=calib;calib=null;v2FloorNeed=true;let k=0,a
   cfg.motion=Math.round(Math.min(120,Math.max(14,p995*1.4+8)));noiseLvl=0;save();syncSliders();
   const locked=await lockCam();bg=null;bgFrames=0;
   $('#calBtn').disabled=false;$('#calBtn').textContent='Calibrate again';beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
-  const st=$('#lineStat');st.textContent=`✓ Calibrated. Picture noise ${p995} → motion needed set to ${cfg.motion}. `+(locked.length?'Locked: '+locked.join(', ')+'.':'This camera does not allow locking focus or brightness.');st.className='msg ok';lsT=now()+6000}
+  const st=$('#lineStat');st.textContent='✓ Empty track learned.';st.className='msg ok';lsT=now()+6000}
 async function lockCam(){const tr=camTrack();if(!tr||!tr.getCapabilities)return [];const caps=tr.getCapabilities(),st=tr.getSettings(),done=[];
   const tryC=async(c,label)=>{try{await tr.applyConstraints({advanced:[c]});done.push(label)}catch(e){}};
   if(caps.focusMode&&caps.focusMode.includes('manual')&&st.focusDistance!=null)await tryC({focusMode:'manual',focusDistance:st.focusDistance},'focus');
@@ -1810,12 +1819,14 @@ $$('#detSeg [data-det]').forEach(b=>b.onclick=()=>{cfg.det=b.dataset.det;cfg.det
 function syncV2(){$$('#shutSeg [data-shut]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.shut===(cfg.shutter||0)));$$('#detSeg [data-det]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.det===(v2On()?'v2':'classic')))}
 /* light check: what the camera is doing right now and whether it is good enough */
 let lcT=0;
-function lightCheck(){if(now()-lcT<400||tool!=='test'||!$('#cam').classList.contains('on'))return;lcT=now();
+let picBad=[];
+function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!$('#cam').classList.contains('on'))return;lcT=now();
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
   const expMs=ms||(fps?Math.min(1000/fps,cfg.lowLight?33:16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
-  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push('cars smear: pick a 2 ms shutter');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');
-  if(shutMsg)bad.push(shutMsg);
+  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');
+  if(shutMsg&&blur<40)bad.push(shutMsg);
   const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps','smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
+  picBad=bad;if(tool==='sum'){renderSum();return}
   const el=$('#lightChk');el.className='lchk'+(bad.length?' warn':' ok');
   el.innerHTML=`<div class="lgrid">${esc(vals.join(' · '))}</div><div class="lverd">${bad.length?'⚠ '+esc(bad.join(' · ')):'✓ Picture is good for timing'}</div>`}
 /* test passes: every pass with how sure the app was */
@@ -1881,7 +1892,7 @@ function drawOv(){lineStatus();lightCheck();
   octx.clearRect(0,0,w,h);
   const L=line(), A=[L.ax*w,L.ay*h], B=[L.bx*w,L.by*h];
   const dx=B[0]-A[0],dy=B[1]-A[1],len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,nx=-uy*L.dir*rdir(),ny=ux*L.dir*rdir(), z=L.zone*w;
-  const onCam=$('#cam').classList.contains('on'),T=onCam?tool:'race',drawLine=T==='line'||T==='test'||T==='race';
+  const onCam=$('#cam').classList.contains('on'),T=onCam?({tune:'test',sum:'line',more:'line'}[tool]||tool):'race',drawLine=T==='line'||T==='test'||T==='race';
   if(maskBox&&PW&&(T==='test'||T==='race')){octx.globalAlpha=.8;octx.imageSmoothingEnabled=true;octx.drawImage(mc,maskBox.x0/PW*w,maskBox.y0/PH*h,maskBox.bw/PW*w,maskBox.bh/PH*h);octx.globalAlpha=1}
   // zone (only while tuning)
   if(T==='test'||T==='pit'){octx.setLineDash([8*d,6*d]);octx.strokeStyle='rgba(255,255,255,.7)';octx.lineWidth=1.5*d;
@@ -1920,11 +1931,39 @@ function drawOv(){lineStatus();lightCheck();
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;syncLow();if(t==='test'){syncV2();passUI()}if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+/* ===== camera setup: 3 guided steps (finish line, cars, test), a summary when done, everything else under More ===== */
+let wz={step:1,single:false};
+const WZ=[null,{t:'line',name:'Finish line'},{t:'cars',name:'Cars'},{t:'test',name:'Test'}],WZX={more:'More',area:'Only watch part of the picture',grid:'Starting grid spots',pit:'Pit box',tune:'Fine tuning'};
+const camCars=()=>cfg.cars.filter(c=>c.key&&!c.out);
+function camDone(){return !!(line().set&&camCars().length)}
+function wzFirst(){return !line().set?1:!camCars().length?2:3}
+function wzGo(step,single){wz={step,single:!!single};setTool(WZ[step].t)}
+function camHome(){if(camDone())setTool('sum');else wzGo(wzFirst())}
+function wzBar(){const t=tool,w=WZ.findIndex(x=>x&&x.t===t),isW=w>0;if(isW)wz.step=w;
+  $('#wzTitle').innerHTML=isW?(wz.single?esc(WZ[w].name):`${esc(WZ[w].name)}<small>Step ${w} of 3</small>`):t==='sum'?'Camera':esc(WZX[t]||'');
+  $('#wzBack').style.visibility=t==='sum'||(isW&&!wz.single&&w===1)?'hidden':'';
+  $('#wzNext').hidden=!isW;$('#wzNext').textContent=wz.single||w===3?'Done ✓':'Next ▶';$('#wzMore').hidden=t==='more'}
+$('#wzBack').onclick=()=>{const t=tool;if(['area','grid','pit','tune'].includes(t)){setTool('more');return}
+  if(t==='more'){camHome();return}if(!wz.single&&wz.step>1){wzGo(wz.step-1);return}camHome()};
+$('#wzMore').onclick=()=>setTool('more');
+function runCalib(){return new Promise(res=>{if(!stream){res(false);return}const b=$('#wzNext');b.disabled=true;const was=b.textContent;b.textContent='Keep the track clear…';$('#calBtn').onclick();const t0=now();
+  const iv=setInterval(()=>{if((!calib&&!$('#calBtn').disabled&&now()-t0>600)||now()-t0>15000){clearInterval(iv);b.disabled=false;b.textContent=was;res(true)}},200)})}
+$('#wzNext').onclick=async()=>{const s0=wz.step,L=line();
+  if(s0===1){await runCalib();L.set=true;save();if(wz.single)setTool('sum');else wzGo(camCars().length&&camCars().every(c=>c.key.fp)?3:2);return}
+  if(s0===2){if(!camCars().length){toast('Teach at least one car first');return}if(gt)gtStop();if(wz.single)setTool('sum');else wzGo(3);return}
+  if(s0===3){L.set=true;save();setTool('sum');toast('Camera ready')}};
+$$('[data-redo]').forEach(b=>b.onclick=()=>wzGo(+b.dataset.redo,true));
+$$('[data-more]').forEach(b=>b.onclick=async()=>{const k=b.dataset.more;if(k==='recal'){setTool('line');wz.single=true;wzBar();await runCalib();setTool('more');toast('Empty track learned');return}setTool(k)});
+function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.cars.indexOf(c))).find(x=>x.s==='same');
+  const row=(id,ok,txt)=>{const r=$(id);r.className='sumrow '+(ok===true?'ok':ok===false?'warn':'');r.querySelector('span').textContent=txt};
+  row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
+  row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
+  row('#sumPic',picBad.length?false:true,picBad.length?'⚠ '+picBad[0]:'✓ Picture good')}
+function setTool(t){tool=t;syncLow();if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
-  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots so the line crosses the track. Drive a car over it to test.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Coloured pixels = what matched.',pit:'Tap to place the pit box, drag to move it.'};
+  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots across the track. The yellow arrow points the way the cars drive.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Drive a few laps over the line.',tune:'Coloured pixels = what matched.',sum:'',more:'',pit:'Tap to place the pit box, drag to move it.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){const D=setupDet;
@@ -2118,7 +2157,7 @@ $('#photoFile').onchange=async e=>{
   }catch(err){toast('Could not read that photo')}
 };
 $('#openCam').onclick=()=>openCam('line');
-async function openCam(t){for(const k of ['grid','pit'])$(`[data-tool="${k}"]`).hidden=!!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();setTool(typeof t==='string'?(t==='line'&&!cfg.cars.some(c=>c.key)?'cars':t):'line');carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
+async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
 $('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
 
@@ -3997,7 +4036,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.14';
+const APP_VERSION='3.15';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
