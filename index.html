@@ -957,6 +957,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <span class="small">x</span><input id="ptX" type="number" step="1" inputmode="decimal" aria-label="Point x in cm" class="mini">
     <span class="small">y</span><input id="ptY" type="number" step="1" inputmode="decimal" aria-label="Point y in cm" class="mini"><span class="small">cm</span>
     <button id="ptCorner" class="chip">Sharp corner</button>
+    <button id="ptRound" class="chip">Round outside</button>
     <button class="chip" id="ptLock">Lock point</button>
     <button id="ptDel" class="chip">Delete point</button>
     <button id="ptOpen" class="chip">Break loop here</button>
@@ -2439,7 +2440,7 @@ function crPath(P,closed=true){
   return closed?d+'Z':d}
 /* sharp corners get a square outer edge (a mitre) instead of the rounded one from the round line caps; D.rc=1 keeps them rounded */
 function sqCorners(D,S,per=14){if(D.rc)return '';const P=D.pts,n=P.length,cl=isClosed(D),f=v=>v.toFixed(1);let g='';
-  for(let i=0;i<n;i++){if(!P[i][2]||(!cl&&(i===0||i===n-1)))continue;const k=i*per,a=S[(k-1+S.length)%S.length],q=S[k],b=S[(k+1)%S.length];if(!a||!q||!b)continue;
+  for(let i=0;i<n;i++){if(!P[i][2]||P[i][5]||(!cl&&(i===0||i===n-1)))continue;const k=i*per,a=S[(k-1+S.length)%S.length],q=S[k],b=S[(k+1)%S.length];if(!a||!q||!b)continue;
     let ux=q[0]-a[0],uy=q[1]-a[1],vx=b[0]-q[0],vy=b[1]-q[1];const l1=Math.hypot(ux,uy),l2=Math.hypot(vx,vy);if(l1<1e-6||l2<1e-6)continue;ux/=l1;uy/=l1;vx/=l2;vy/=l2;
     const dot=ux*vx+uy*vy;if(dot>.999)continue;const hw=q[2]/2,n1=[-uy,ux],n2=[-vy,vx];
     for(const sg of [1,-1]){const mx=(n1[0]+n2[0]),my=(n1[1]+n2[1]),den=1+(n1[0]*n2[0]+n1[1]*n2[1]);if(den<.12)continue;const m=[mx/den*hw*sg,my/den*hw*sg];
@@ -2706,7 +2707,7 @@ function renderBuilder(){if(bHT!==cfg.track)histPush();
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
   if(trkSel&&(btool!=='move'||D.pts.length<2))trkSel=false;$('#trkTools').hidden=!trkSel;
   $('#ptTools').hidden=!showPt;$('#drawTools').hidden=showPt||btool!=='draw';
-  if(showPt){const p=D.pts[ptSel];$('#ptLbl').textContent='Point '+(ptSel+1);$('#ptX').value=cm(p[0]);$('#ptY').value=cm(p[1]);$('#ptCorner').textContent=p[2]?'Make smooth':'Make sharp';$('#ptLock').textContent=p[4]?'🔓 Unlock point':'🔒 Lock point';$('#ptDel').disabled=$('#ptX').disabled=$('#ptY').disabled=!!p[4];$('#ptOpen').hidden=!isClosed(D)}
+  if(showPt){const p=D.pts[ptSel];$('#ptLbl').textContent='Point '+(ptSel+1);$('#ptX').value=cm(p[0]);$('#ptY').value=cm(p[1]);$('#ptCorner').textContent=p[2]?'Make smooth':'Make sharp';$('#ptRound').hidden=!p[2]||!!D.rc;$('#ptRound').textContent=p[5]?'Square outside':'Round outside';$('#ptLock').textContent=p[4]?'🔓 Unlock point':'🔒 Lock point';$('#ptDel').disabled=$('#ptX').disabled=$('#ptY').disabled=!!p[4];$('#ptOpen').hidden=!isClosed(D)}
   $('#bLoop2').textContent=isClosed(D)?'Open loop':'Close loop';$('#bLoop2').disabled=D.pts.length<3;$('#drawInfo').textContent=D.pts.length?D.pts.length+' point'+(D.pts.length>1?'s':''):'';
   $('#bSecTool').hidden=!(cfg.secEver||D.sec!=null);
   $('#wTools').hidden=btool!=='width';rmSync();
@@ -2773,7 +2774,7 @@ $('#bsvg').addEventListener('pointermove',e=>{
     else{const dx=x-b.x,dy=y-b.y;b.l=Math.max(2,Math.round(Math.hypot(dx,dy)));b.a=((Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15)%360+360)%360}
     bRedraw();return}
   if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
-  if(bdrag<0||!bMoved(e))return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
+  if(bdrag<0||!bMoved(e))return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0,...D.pts[bdrag].slice(4)];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
 $('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
 $('#bsvg').addEventListener('pointercancel',()=>{aDrag=null;if(rmDrag||bmv||tDrag){rmDrag=null;bmv=null;tDrag=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
 $('#bsvg').addEventListener('pointerup',e=>{
@@ -2792,6 +2793,7 @@ function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;if(D.pts[ptSel
 $('#ptDel').onclick=ptDelete;
 $('#ptOpen').onclick=()=>{const D=bD();if(ptSel<0||!isClosed(D))return;const st=sfPoint(D);D.pts=D.pts.slice(ptSel+1).concat(D.pts.slice(0,ptSel+1));D.closed=false;ptSel=D.pts.length-1;sfFrom(D,st);saveDesigns();renderBuilder();toast('Loop opened here. New points continue from this point.')};
 $('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
+$('#ptRound').onclick=()=>{const p=bD().pts[ptSel];if(!p)return;while(p.length<5)p.push(0);if(p[5])p.length=5;else p[5]=1;saveDesigns();renderBuilder()};
 $('#ptCorner').onclick=()=>{const p=bD().pts[ptSel];if(p){p[2]=p[2]?0:1;saveDesigns();renderBuilder()}};
 for(const [id,ax] of [['ptX',0],['ptY',1]])$('#'+id).onchange=e=>{const D=bD(),p=D.pts[ptSel],v=parseFloat(e.target.value);if(p&&p[4]){lockedMsg();renderBuilder();return}if(!p||!isFinite(v))return;p[ax]=Math.min(ax?D.h:D.w,Math.max(0,v));saveDesigns();renderBuilder()};
 document.addEventListener('keydown',e=>{if(!$('#builder').classList.contains('on')||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)||$('#bMenu').open)return;
@@ -3489,7 +3491,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.96';
+const APP_VERSION='2.97';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
