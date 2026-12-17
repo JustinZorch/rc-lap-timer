@@ -15,6 +15,7 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 - You can still tap a car's pad during a race if the camera misses a lap, and *Undo* removes the last lap.
 - Timing is interpolated between camera frames, so it is finer than the frame rate.
 - **Smart detection** (5 Tune, on by default): colours are compared in Lab so shadows matter less, each pixel goes to the nearest car, the empty floor is used as a white reference when the light changes, and every car is followed through the picture and identified by votes over the whole pass. *Classic* switches back to the old way.
+- **Teach by driving** (2 Cars): pick a car and drive it over the line 3 times. The app learns its main colour, its whole colour mix (body, sticker, windows) and its size. Cars with the same sticker colour are then told apart by the rest of the car, and clumps far too big for the car (hands, feet) are ignored. Each car shows ✓ when it's easy to tell apart, or ⚠ when two cars look the same.
 - **Shutter** (5 Tune): 2 ms stops the stickers smearing at speed (about 9 cm at 20 km/h with the normal shutter). ISO is raised automatically; add light if the check says it's too dark. Calibrate again after changing it.
 - **Light check and test passes** (5 Tune): live shutter, ISO, fps, smear, floor light and grain, plus every pass with how sure the app was. *Record a 15 s test clip* saves a video to your downloads, nothing is uploaded.
 

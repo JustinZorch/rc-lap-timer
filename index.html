@@ -439,8 +439,8 @@ body.remote #raceBox{display:none!important}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
 .lchk{background:#1f232b;border-radius:10px;padding:8px 10px;font-size:13px}.lchk.ok .lverd{color:#7dffae}.lchk.warn .lverd{color:#ffd36b}
-.lgrid{display:grid;grid-template-columns:repeat(3,auto 1fr);gap:2px 8px;align-items:baseline}.lgrid span{color:#9aa0ab}.lverd{font-weight:700;margin-top:4px}
-.plog{max-height:150px}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
+.lgrid{color:#b9bbc3}.lverd{font-weight:700;margin-top:4px}
+.plog{max-height:150px}.tchip{min-height:36px}.tchip.on{box-shadow:0 0 0 2px #22d36b inset}.tchip .sc{font-weight:700;font-size:13px}.tchip .sc.good,.tchip .sc.body{color:#22d36b}.tchip .sc.same{color:#ffb020}.tchip .sc.none{color:#9aa0ab;font-weight:500}.tchip[aria-pressed=true] .sc.good,.tchip[aria-pressed=true] .sc.body{color:#0a7a3a}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
 .vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:82%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .seen{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:22px;align-items:center}.seen span{display:inline-flex;align-items:center;gap:5px;background:#2a2d35;color:#f2f1ee;border-radius:12px;padding:2px 10px}.seen i{width:10px;height:10px;border-radius:3px;background:var(--c)}.seen .no{opacity:.5}.seen .tap{background:#3a2f00}
@@ -891,21 +891,20 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div data-pane="area" hidden>
       <div class="msg">Drag the box over the track. Everything outside it is ignored.</div>
       <div class="btns"><button id="areaFull">Use the whole picture</button></div>
+      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
     </div>
     <div data-pane="line">
       <button id="calBtn" class="go" style="font-size:18px;min-height:48px;width:100%">Calibrate (track clear, phone still)</button>
       <div class="msg" id="lineStat">Drive a car over the line.</div>
       <div class="btns"><button id="flip">Flip direction</button><button id="resetLine">Reset line</button></div>
-      <button id="repBtn" class="quiet" style="width:100%;min-height:36px">Save a test report (send it to get help)</button>
     </div>
     <div data-pane="cars" hidden>
-      <div class="msg" id="carMsg">Put one car under the camera and tap it.</div>
+      <div class="msg" id="carMsg">Pick a car, then Teach by driving. Or tap a car in the picture.</div>
       <div class="chips" id="chips"></div>
-      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
+      <div class="btns"><button id="autoBtn" class="go">Teach by driving</button><button id="gtSkip" hidden>Skip car</button></div>
       <div class="sl" id="expoRow2" hidden><span>Brightness</span><input type="range" id="expo2"><span id="expoV2"></span></div>
       <div class="chips" id="chipsHidden" hidden></div>
-      <button id="autoBtn" hidden>Learn by driving over the line</button>
-      <button id="photoBtn" class="quiet" style="width:100%;min-height:36px">Or learn a car from a photo</button>
+      <details class="sub"><summary>Other ways to add a car</summary><button id="photoBtn" class="quiet" style="width:100%;min-height:36px">Learn a car from a photo</button></details>
       <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
     </div>
     <div data-pane="grid" hidden>
@@ -922,20 +921,22 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div data-pane="test" hidden>
       <div id="lightChk" class="lchk"></div>
       <div class="sl"><span>Shutter</span><div class="seg" id="shutSeg"><button data-shut="0">Auto</button><button data-shut="4">4 ms</button><button data-shut="2">2 ms</button><button data-shut="1">1 ms</button></div><span></span></div>
-      <div class="sl"><span>Detection</span><div class="seg" id="detSeg"><button data-det="v2">Smart</button><button data-det="classic">Classic</button></div><span></span></div>
       <div class="log plog" id="passLog"></div>
       <div class="btns"><button id="clipBtn">Record a 15 s test clip</button><button id="passClr">Clear passes</button></div>
+      <details class="sub"><summary>Fine tuning</summary>
+      <div class="sl"><span>Detection</span><div class="seg" id="detSeg"><button data-det="v2">Smart</button><button data-det="classic">Classic</button></div><span></span></div>
       <div class="sl"><span>Watch zone</span><input type="range" id="zone" min="0.1" max="1.5" step="0.01"><span id="zoneV"></span></div>
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
       <div class="sl"><span>Max car size</span><input type="range" id="maxPx" min="0" max="4000" step="50"><span id="maxPxV"></span></div>
-      <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
-      <label class="chk"><input type="checkbox" id="lowLight"> Low light (indoor lamps, evening): 30 fps for a brighter, calmer picture</label>
+      <label class="chk"><input type="checkbox" id="lowLight"> Low light: 30 fps</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
       <div class="btns"><button id="resetBg">Reset background</button><button id="resetTune">Default settings</button></div>
+      <button id="repBtn" class="quiet" style="width:100%;min-height:36px">Save a test report (send it to get help)</button>
       <div class="log" id="log"></div>
+      </details>
     </div>
     <div class="row">
       <label><span class="lbl" style="color:#b9bbc3">Camera</span><select id="camSel"></select></label>
@@ -1437,7 +1438,7 @@ async function maxFps(){if(cfg.lowLight)return;const tr=camTrack(),mx=tr?.getCap
   const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f<=cur)return;try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
 /* brightness: lower it if bright cars look washed out (white) to the camera */
 function setupExpo(){const tr=camTrack(),c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
-  row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);$('#expoRow2').hidden=false;applyExpo()}
+  row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);applyExpo()}
 /* phone light (torch): stays on while the camera runs, remembered for next time */
 function setupTorch(){const tr=camTrack(),ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
 function applyTorch(){const tr=camTrack();if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
@@ -1531,7 +1532,7 @@ function v2Score(m,L,C,h,tol){const k=tol/18;
     const cd=C<m.C?(m.C-C)/(m.sC*2.4):(C-m.C)/(m.sC*1.3), ld=(L-m.L)/(m.sL*2.2);return hd*hd+cd*cd+ld*ld}
   if(C>m.C+10*k+6)return 1e9;const ld=(L-m.L)/(m.sL*k),cd=Math.max(0,C-m.C)/(m.sC+4);return ld*ld+cd*cd}
 /* one lookup table (32x32x32 colours -> car number, 255 = none), rebuilt only when a car's colour or the colour match setting changes */
-function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
+function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||'')+(k.fp?'f':''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
   v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1;v2Far=v2Far||new Uint8Array(32768);
   for(let q=0;q<32768;q++){const i=q*3,L=LAB[i],a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),h=(Math.atan2(b,a)*180/Math.PI+360)%360;
     const fd=fi<0?99:Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-LAB[fi])*.5);v2Far[q]=fd>=22?1:0;if(fd<10){T[q]=255;continue} // never the floor's own colour
@@ -1612,6 +1613,86 @@ function v2Learn(k,s){if(!k||s[0]<30)return;const N=s[0],L=s[1]/N,sL=Math.sqrt(M
   else if(m.C<14&&Math.abs(L-m.L)>25)return;
   m.L=mix(m.L,L);m.C=mix(m.C,C);m.sL=Math.min(m.C>=14?24:14,Math.max(4,mix(m.sL,sL)));m.sC=Math.min(Math.max(10,m.C*.45),Math.max(4,mix(m.sC,sC)));m.n++;k.cm=m;
   if(now()-v2SaveT>5000){v2SaveT=now();save()}}
+/* ===== car fingerprint: every moving pixel of a car (body, sticker, windows) sorted into 15 colour groups ===== */
+const FPB=(()=>{const B=new Uint8Array(32768);for(let q=0;q<32768;q++){const i=q*3,L=LAB[i],C=Math.hypot(LAB[i+1],LAB[i+2]);B[q]=C>=14?Math.floor(((Math.atan2(LAB[i+2],LAB[i+1])*180/Math.PI+360)%360)/30):L<30?12:L<65?13:14}return B})();
+/* clumps of ALL moving pixels (whole cars, hands, shadows): size along the car's own direction, colour mix, and per-group colour sums for teaching */
+function v2Clumps(FG,W,H,pp,zw){if(!FG||!FG.length)return null;const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
+  for(let k=0;k<FG.length;k+=4)G[((FG[k+1]/cs)|0)*gw+((FG[k]/cs)|0)]++;
+  const cmin=Math.max(1,Math.round(cs*cs/pp*.3));for(let u=0;u<G.length;u++)if(G[u]<cmin)G[u]=0;
+  const lab=new Int32Array(gw*gh),q=[],comps=[null];let id=0;
+  for(let s0=0;s0<G.length;s0++){if(!G[s0]||lab[s0])continue;id++;lab[s0]=id;q.length=0;q.push(s0);
+    while(q.length){const u=q.pop(),ux=u%gw,uy=(u/gw)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;const v=vy*gw+vx;if(G[v]&&!lab[v]){lab[v]=id;q.push(v)}}}
+    comps.push({N:0,sx:0,sy:0,sxx:0,syy:0,sxy:0,sd:0,hist:new Float64Array(15),bs:null})}
+  for(let k=0;k<FG.length;k+=4){const L0=lab[((FG[k+1]/cs)|0)*gw+((FG[k]/cs)|0)];if(!L0)continue;const o=comps[L0],x=FG[k],y=FG[k+1],qq=FG[k+3];o.N++;o.sx+=x;o.sy+=y;o.sxx+=x*x;o.syy+=y*y;o.sxy+=x*y;o.sd+=FG[k+2];
+    if(qq<0)continue;const b=FPB[qq];o.hist[b]++;
+    if(gt){const s=o.bs||(o.bs=new Float64Array(150)),j=b*10,i=qq*3,a=LAB[i+1],bb=LAB[i+2],C=Math.hypot(a,bb);s[j]++;s[j+1]+=((qq>>10)&31)*8+4;s[j+2]+=((qq>>5)&31)*8+4;s[j+3]+=(qq&31)*8+4;s[j+4]+=LAB[i];s[j+5]+=LAB[i]*LAB[i];s[j+6]+=C;s[j+7]+=C*C;if(C>1){s[j+8]+=a/C;s[j+9]+=bb/C}}}
+  for(let i=1;i<comps.length;i++){const o=comps[i];if(!o.N)continue;const x=o.sx/o.N,y=o.sy/o.N,a=o.sxx/o.N-x*x,c=o.syy/o.N-y*y,b=o.sxy/o.N-x*y,tr=(a+c)/2,dd=Math.sqrt(Math.max(0,tr*tr-(a*c-b*b)));
+    o.x=x;o.y=y;o.d=o.sd/o.N/zw;o.len=Math.sqrt(12*(tr+dd));o.wid=Math.sqrt(12*Math.max(0,tr-dd));let t=0;for(const v of o.hist)t+=v;if(t)for(let k=0;k<15;k++)o.hist[k]/=t}
+  return {lab,gw,cs,comps}}
+const fpSim=(a,b)=>{let s=0;for(let k=0;k<15;k++)s+=Math.min(a[k],b[k]);return s};
+/* use the fingerprint and size: a clump far too big for the car is a hand or a foot; cars with the same sticker colour are told apart by the rest of the car */
+function v2Body(dets,CL,W,keys){if(!CL||!dets.length)return dets;const per=new Map();
+  for(const D of dets){const u=((D.y/CL.cs)|0)*CL.gw+((D.x/CL.cs)|0),c=CL.comps[CL.lab[u]];D.body=c||null;if(c)per.set(c,(per.get(c)||0)+1)}
+  const tw=v2Twins(keys);
+  return dets.filter(D=>{const B=D.body;if(!B)return true;const c=v2Arg(D.votes),k=keys[c];
+    if(k&&k.sz&&per.get(B)===1){const e=k.sz.L*W;if(B.len>e*2.6||B.len<e*.3)return false}
+    const sims=keys.map(k2=>k2&&k2.fp?fpSim(B.hist,k2.fp):null);D.fpSims=sims;
+    for(const g of tw){let tot=0,wsum=0;for(const i of g)tot+=D.votes[i];if(!tot)continue;const w=g.map(i=>Math.pow(Math.max(.01,sims[i]??.5),4));for(const x of w)wsum+=x;g.forEach((i,j)=>D.votes[i]=tot*w[j]/wsum)}
+    return true})}
+/* cars whose main colours the camera cannot separate (and that have a fingerprint to fall back on) */
+let v2TwSig='',v2Tw=[];
+function v2Twins(keys){const sig=v2Sig+'|'+keys.map(k=>k&&k.fp?1:0).join('');if(sig===v2TwSig)return v2Tw;v2TwSig=sig;v2Tw=[];const used=new Set();
+  for(let a=0;a<keys.length;a++){if(used.has(a)||!keys[a]?.fp)continue;const g=[a];
+    for(let b=a+1;b<keys.length;b++)if(!used.has(b)&&keys[b]?.fp&&colourClose(keys[a],keys[b]))g.push(b);
+    if(g.length>1){g.forEach(i=>used.add(i));v2Tw.push(g)}}
+  return v2Tw}
+function colourClose(ka,kb){const A=v2Model(ka),B=v2Model(kb);return Math.min(v2Score(A,B.L,B.C,B.h,cfg.tol),v2Score(B,A.L,A.C,A.h,cfg.tol))<6.25}
+/* how easy is this car to tell apart: good / body (same colour, different car) / same (cannot tell) */
+function carScore(i){const k=cfg.cars[i]?.key;if(!k)return {s:'none'};let worst={s:'good'};
+  cfg.cars.forEach((o,j)=>{if(j===i||!o.key||o.out)return;if(!colourClose(k,o.key))return;
+    const body=k.fp&&o.key.fp&&1-fpSim(k.fp,o.key.fp)>=.3;const r=body?{s:'body',like:o.name}:{s:'same',like:o.name};if(worst.s!=='same')worst=r});
+  return worst}
+
+/* ===== guided teach: drive each car over the line 3 times; the app learns its colours, size and shape ===== */
+let gt=null;
+const GT_NEED=3;
+function gtStart(i){if(!stream){toast('Camera is not on');return}audio();const list=gtList();if(!list.length){toast('No cars');return}
+  gt={i:list.includes(i)?i:list[0],n:0,acc:gtAcc(),cur:null};bg=null;bgFrames=0;gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
+const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
+const gtAcc=()=>({hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0});
+function gtStop(){gt=null;gtUI();renderChips()}
+function gtNext(skip){const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
+  if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Go to 3 Line or 5 Tune to test.',bad?'warn':'ok');return}gt={i:nx,n:0,acc:gtAcc(),cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
+function gtFrame(CL,W,t){if(!gt)return;let best=null;
+  if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!best||o.N>best.N))best=o}
+  let C=gt.cur;
+  if(!best){if(C&&t-C.t>250){if(C.done)gtCommit(C);if(gt)gt.cur=null}return}
+  if(!C||t-C.t>250){if(C&&C.done)gtCommit(C);if(!gt)return;C=gt.cur={hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,pd:best.d,minD:best.d,maxD:best.d,t,done:false}}
+  const d=best.d;if(!C.done){if(C.pd<0&&d>=0&&C.minD<-.04){C.done=true;C.doneT=t}else if(C.pd>0&&d<=0&&C.maxD>.04){C.wrong=true}}
+  for(let k=0;k<15;k++)C.hist[k]+=best.hist[k]*best.N;if(best.bs)for(let k=0;k<150;k++)C.bs[k]+=best.bs[k];C.sizes.push([best.len/W,best.wid/W]);C.N+=best.N;
+  C.pd=d;C.minD=Math.min(C.minD,d);C.maxD=Math.max(C.maxD,d);C.t=t;
+  if(C.wrong&&!C.done){C.wrong=false;carMsg('That went against the arrow. Drive the way the arrow points.','warn')}
+  if(C.done&&t-C.doneT>150){gtCommit(C);if(gt&&gt.cur===C)gt.cur={...C,hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,spent:true}}}
+function gtCommit(C){if(!gt||C.spent||C.N<cfg.minPx*2)return;C.spent=true;const A=gt.acc;for(let k=0;k<15;k++)A.hist[k]+=C.hist[k];for(let k=0;k<150;k++)A.bs[k]+=C.bs[k];
+  const sz=C.sizes.slice().sort((a,b)=>a[0]-b[0]);A.sizes.push(sz[sz.length>>1]);A.N+=C.N;gt.n++;beep(1320,.08);
+  if(gt.n<GT_NEED){gtUI();return}
+  const r=gtLearn(cfg.cars[gt.i],A);beep(1760,.14);renderCars();
+  if(!r){carMsg('Could not see a clear colour on this car. Try again, a bit slower.','warn');gt.n=0;gt.acc=gtAcc();return}
+  gtNext(false)}
+function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)return false;const H=[...A.hist].map(v=>v/tot);
+  let mb=-1;for(let b=0;b<12;b++)if(H[b]>=.06&&(mb<0||H[b]>H[mb]))mb=b;
+  if(mb<0)mb=H[14]>=.2?14:H[13]>=H[12]*.6?13:12;
+  const bins=mb<12?[mb,...[(mb+11)%12,(mb+1)%12].filter(b=>H[b]>=H[mb]*.3)]:[mb];
+  const s=new Float64Array(10);for(const b of bins)for(let k=0;k<10;k++)s[k]+=A.bs[b*10+k];const N=s[0];if(N<20)return false;
+  const rgb=[s[1]/N,s[2]/N,s[3]/N].map(Math.round),[h,sv,v]=rgb2hsv(...rgb),L=s[4]/N,C=s[6]/N,R0=Math.min(.999,Math.hypot(s[8]/N,s[9]/N));
+  const cm={L,sL:Math.min(mb<12?24:14,Math.max(5,Math.sqrt(Math.max(0,s[5]/N-L*L))*1.3)),C,sC:Math.min(Math.max(10,C*.45),Math.max(5,Math.sqrt(Math.max(0,s[7]/N-C*C))*1.3)),h:(Math.atan2(s[9]/N,s[8]/N)*180/Math.PI+360)%360,sh:Math.min(20,Math.max(6,Math.sqrt(-2*Math.log(Math.max(.01,R0)))*180/Math.PI*1.3)),n:3};
+  const sz=A.sizes.slice().sort((a,b)=>a[0]-b[0])[A.sizes.length>>1];
+  car.key={h,s:sv,v,hex:rgb2hex(...rgb),cm,fp:H.map(x=>+x.toFixed(3)),sz:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)},taught:Date.now()};car.out=false;
+  const base=colourName(h,sv,v),defaults=PALETTE.map(p=>p[0]);if(defaults.includes(car.name)&&car.name!==base&&!cfg.cars.some(o=>o!==car&&o.name===base)){car.name=base;car.color=PADS[base]}
+  if(R&&!R.over){const rc=R.cars.find(c=>c.src===car);if(rc)rc.key=car.key}
+  save();return true}
+function gtUI(){const on=!!gt;$('#autoBtn').textContent=on?'Stop teaching':'Teach by driving';$('#autoBtn').classList.toggle('go',!on);$('#gtSkip').hidden=!on;renderChips();
+  if(on){const c=cfg.cars[gt.i];carMsg(`Drive ${c.name} over the line  ${'●'.repeat(gt.n)}${'○'.repeat(GT_NEED-gt.n)}`)}}
 /* track area: only this part of the picture is looked at (per track) */
 function areaPx(W,H){const A=line().area;if(!A)return [0,0,W,H];return [Math.max(0,Math.floor(A[0]*W)),Math.max(0,Math.floor(A[1]*H)),Math.min(W,Math.ceil(A[2]*W)),Math.min(H,Math.ceil(A[3]*H))]}
 let procMs=0;
@@ -1637,8 +1718,8 @@ function frame1(t){
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
-  const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
-  const disc=!auto&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
+  const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, VF=(V2||!!gt)&&!init, FG=VF?[]:null, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
+  const disc=!auto&&!gt&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
   const S=W>=480?2:1, fgA=R&&R.P&&!R.over?.0008:.004; // party: stopped cars must stay visible
   for(let y=0;y<bh;y+=S){const py=y0+y;
     for(let x=0;x<bw;x+=S){const px=x0+x, rx=px-ax, ry=py-ay;
@@ -1649,12 +1730,12 @@ function frame1(t){
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
       nh[Math.min(63,diff>>3)]++;nn++;
       let hit=-1,h=0,s=0,v=0,q=0;
-      if(V2&&diff>mot*.5){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);hit=LUT[q];if(hit===255||(diff<=mot&&!v2Far[q]))hit=-1}
+      if(VF&&diff>mot*.5){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);if(V2){hit=LUT[q];if(hit===255||(diff<=mot&&!v2Far[q]))hit=-1}}
       const fgPx=diff>mot||hit>=0, a=fgPx?fgA:.04; // smart: a clear car colour counts with half the motion (dim light, faint stickers)
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
       if(!fgPx){if(V2&&!(x&7)&&!(y&7)){fsr+=r;fsg+=g;fsb+=b;fsn++}continue}
-      fgN++;
+      fgN++;if(FG)FG.push(px,py,(rx*nx+ry*ny),q);
       if(!V2||auto||disc)[h,s,v]=rgb2hsv(r,g,b);
       if(auto){auto.fg++;if(s>.3&&v>.18){auto.cur.push([r,g,b,h])}else if(auto.grey.length<6000)auto.grey.push([r,g,b])}
       if(!V2)for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
@@ -1671,7 +1752,8 @@ function frame1(t){
   if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
-  if(V2){v2Light(fsr,fsg,fsb,fsn);for(const T of v2Track(v2Detect(PP,W,H,S*S,zw),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t);
+  if(V2){v2Light(fsr,fsg,fsb,fsn);for(const T of v2Track(v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
   else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
@@ -1725,14 +1807,14 @@ function lightCheck(){if(now()-lcT<400||tool!=='test'||!$('#cam').classList.cont
   const expMs=ms||(fps?Math.min(1000/fps,cfg.lowLight?33:16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
   const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push('cars smear: pick a 2 ms shutter');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');
   if(shutMsg)bad.push(shutMsg);
-  const cells=[['Shutter',ms?ms.toFixed(ms<2?1:0)+' ms':'auto'],['ISO',st.iso?Math.round(st.iso):'auto'],['Speed',fps+' fps'],['Smear at 20 km/h',(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm')],['Floor light',Y==null?'…':Y+'%'],['Grain',Math.round(noiseLvl)]];
+  const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps','smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
   const el=$('#lightChk');el.className='lchk'+(bad.length?' warn':' ok');
-  el.innerHTML=`<div class="lgrid">${cells.map(([k,v])=>`<span>${k}</span><b>${esc(String(v))}</b>`).join('')}</div><div class="lverd">${bad.length?'⚠ '+esc(bad.join(' · ')):'✓ Picture is good for timing'}</div>`}
+  el.innerHTML=`<div class="lgrid">${esc(vals.join(' · '))}</div><div class="lverd">${bad.length?'⚠ '+esc(bad.join(' · ')):'✓ Picture is good for timing'}</div>`}
 /* test passes: every pass with how sure the app was */
 function passUI(){const el=$('#passLog');if(!el)return;const by={};
   for(const p of passLog){const b=by[p.name]||(by[p.name]={n:0,ok:0,conf:0,fr:0,color:p.color});b.n++;if(p.ok)b.ok++;b.conf+=p.conf;b.fr+=p.frames}
   const sum=Object.entries(by).map(([n,b])=>`<div class="psum"><i style="background:${esc(b.color)}"></i><b>${esc(n)}</b> ${b.ok}/${b.n} counted · ${Math.round(b.conf/b.n*100)}% sure · ${(b.fr/b.n).toFixed(1)} frames</div>`).join('');
-  const rows=passLog.slice(0,12).map(p=>`<div class="${p.ok?'':'pbad'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)} ${Math.round(p.conf*100)}%${p.conf<.8&&p.alt?' (or '+esc(p.alt)+')':''} · ${p.frames} fr · ${p.ok?'✓':'✗ '+esc(p.why)}</div>`).join('');
+  const rows=passLog.slice(0,6).map(p=>`<div class="${p.ok?'':'pbad'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)} ${Math.round(p.conf*100)}%${p.conf<.8&&p.alt?' (or '+esc(p.alt)+')':''} · ${p.frames} fr · ${p.ok?'✓':'✗ '+esc(p.why)}</div>`).join('');
   el.innerHTML=passLog.length?sum+rows:'<div class="pdim">Drive each car over the line a few times. Every pass shows up here with how sure the app was.</div>'}
 $('#passClr').onclick=()=>{passLog.length=0;passUI()};
 /* record a short clip of the camera (stays on this device; share it yourself if you want help tuning) */
@@ -1830,17 +1912,21 @@ function drawOv(){lineStatus();lightCheck();
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;syncLow();if(t==='test'){syncV2();passUI()}if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+function setTool(t){tool=t;syncLow();if(t==='test'){syncV2();passUI()}if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
-  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots so the line crosses the track. Drive a car over it to test.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car in the picture to add it.',test:'Fine tuning. Coloured pixels = what matched.',pit:'Tap to place the pit box, drag to move it.'};
+  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots so the line crosses the track. Drive a car over it to test.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Coloured pixels = what matched.',pit:'Tap to place the pit box, drag to move it.'};
   $('#hint').textContent=H[tool];
 }
-function renderChips(){
-  const D=setupDet;$('#chips').innerHTML=cfg.cars.map((c,i)=>c.key?`<span class="chip seenchip${D&&D.found[i]?' on':''}" style="--c:${esc(c.key.hex)}"><i></i>${esc(c.name)} ${D&&D.found[i]?'✓ seen':'· not in view'}</span>`:'').join('');hint();
-}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-teach]');if(b){teachIdx=+b.dataset.teach;renderChips()}});
+function renderChips(){const D=setupDet;
+  const html=cfg.cars.map((c,i)=>{if(c.out)return '';const sc=carScore(i),sel=gt?gt.i===i:teachIdx===i,seen=D&&D.found&&D.found[i];
+    const badge=gt&&gt.i===i?'●'.repeat(gt.n)+'○'.repeat(GT_NEED-gt.n):sc.s==='none'?'teach':sc.s==='same'?'⚠':'✓';
+    return `<button class="chip tchip${seen?' on':''}" data-teach="${i}" aria-pressed="${sel}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)} <b class="sc ${sc.s}">${badge}</b></button>`}).join('');if(html!==chipsHtml){chipsHtml=html;$('#chips').innerHTML=html}hint()}
+var chipsHtml='';
+function chipMsg(i){const c=cfg.cars[i];if(!c)return;const sc=carScore(i);
+  carMsg(sc.s==='none'?`${c.name} isn't taught yet. Press Teach by driving.`:sc.s==='same'?`⚠ ${c.name} and ${sc.like} look the same to the camera. Use different sticker colours.`:sc.s==='body'?`✓ ${c.name} has the same colour as ${sc.like}, but the rest of the car tells them apart.`:`✓ ${c.name} is easy to tell apart.`+(c.key.fp?'':' Teach by driving to also learn its size and shape.'),sc.s==='same'?'warn':sc.s==='none'?'':'ok')}
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-teach]');if(!b)return;teachIdx=+b.dataset.teach;if(gt){gt={i:teachIdx,n:0,acc:gtAcc(),cur:null};gtUI();say('Drive '+cfg.cars[teachIdx].name,true)}else{renderChips();chipMsg(teachIdx)}});
 function syncSliders(){
   const L=line();$('#zone').value=L.zone;$('#zoneV').textContent=Math.round(L.zone*100);
   for(const k of ['tol','motion','minPx','maxPx']){$('#'+k).value=cfg[k];$('#'+k+'V').textContent=k==='maxPx'&&!cfg[k]?'off':cfg[k]}
@@ -2000,7 +2086,8 @@ function autoStep(a){
   if(teachIdx===was||cfg.cars.every(c=>c.key)&&was===cfg.cars.length-1){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line';hint();say('All cars learned',true)}
   else{hint();say('Now drive '+cfg.cars[teachIdx].name,true)}
 }
-$('#autoBtn').onclick=()=>{autoArm=!autoArm;autoBest=null;$('#autoBtn').textContent=autoArm?'Stop learning':'Learn by driving over the line';audio();if(autoArm){bg=null;say('Drive '+(cfg.cars[teachIdx]?.name||'the car')+' over the line',true)}hint()};
+$('#autoBtn').onclick=()=>{if(gt){gtStop();chipMsg(teachIdx);return}gtStart(teachIdx)};
+$('#gtSkip').onclick=()=>{if(gt)gtNext(true)};
 $('#bigBtn').onclick=e=>{const on=$('#cam').classList.toggle('big');e.target.setAttribute('aria-pressed',on);e.target.textContent=on?'Show controls':'Bigger view';setTimeout(fitVideo,50)};
 $('#raceBox').onclick=()=>{$('#raceBox').classList.toggle('big');setTimeout(fitVideo,250)};
 $('#photoBtn').onclick=()=>$('#photoFile').click();
@@ -3902,7 +3989,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.12';
+const APP_VERSION='3.13';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
