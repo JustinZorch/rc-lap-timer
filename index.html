@@ -257,24 +257,74 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv #race.lay-cards .tvinfo .tk,body.tv #race.lay-tower .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
   body.tv #race.lay-cards .feed,body.tv #race.lay-tower .feed{grid-area:bar;align-self:center;justify-self:start;margin-left:24vw;max-width:30vw;background:none;border:0;padding:0;gap:18px;font-size:clamp(12px,1vw,19px);pointer-events:none;z-index:1}
   body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
+  body.tv #race.bs-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
   body.tv #race.lay-cards .brow.hd{display:none}
+  body.tv #race.bs-cards .brow.hd{display:none}
   body.tv #race.lay-cards .brow{font-size:clamp(12px,min(1.05vw,2.3vh),26px);grid-template-columns:2.4em repeat(5,minmax(0,1fr));row-gap:.2em;column-gap:.5em;padding:.5em .7em .55em 0;border-top:.3em solid var(--c);border-radius:8px;align-content:center}
+  body.tv #race.bs-cards .brow{font-size:clamp(12px,min(1.05vw,2.3vh),26px);grid-template-columns:2.4em repeat(5,minmax(0,1fr));row-gap:.2em;column-gap:.5em;padding:.5em .7em .55em 0;border-top:.3em solid var(--c);border-radius:8px;align-content:center}
   body.tv #race.lay-cards #board.sec .brow{grid-template-columns:2.4em repeat(7,minmax(0,1fr))}
+  body.tv #race.bs-cards #board.sec .brow{grid-template-columns:2.4em repeat(7,minmax(0,1fr))}
   body.tv #race.lay-cards .brow .p{grid-row:1/span 2;font-size:1.9em;margin:-.26em 0 -.3em;border-radius:0 0 0 8px}
+  body.tv #race.bs-cards .brow .p{grid-row:1/span 2;font-size:1.9em;margin:-.26em 0 -.3em;border-radius:0 0 0 8px}
   body.tv #race.lay-cards .brow i{display:none}
+  body.tv #race.bs-cards .brow i{display:none}
   body.tv #race.lay-cards .brow .n{grid-column:2/-1;font-size:1.45em}
+  body.tv #race.bs-cards .brow .n{grid-column:2/-1;font-size:1.45em}
   body.tv #race.lay-cards .brow .v{text-align:left;font-size:1.15em;align-self:start}
+  body.tv #race.bs-cards .brow .v{text-align:left;font-size:1.15em;align-self:start}
   body.tv #race.lay-cards .brow .v:empty::after{content:"–";opacity:.35}
+  body.tv #race.bs-cards .brow .v:empty::after{content:"–";opacity:.35}
   body.tv #race.lay-cards .brow .v::before{content:attr(data-l);display:block;font:400 .55em Saira;color:#8d909a;text-transform:uppercase;letter-spacing:.08em}
+  body.tv #race.bs-cards .brow .v::before{content:attr(data-l);display:block;font:400 .55em Saira;color:#8d909a;text-transform:uppercase;letter-spacing:.08em}
   body.tv #race.lay-tower .board{position:absolute;z-index:3;width:30%;padding:.35em .45em .5em;gap:.25em;background:#0b0c10d9;border-radius:10px;box-shadow:0 8px 30px #000a;backdrop-filter:blur(6px);overflow:visible}
+  body.tv #race.bs-table .board{position:absolute;z-index:3;width:30%;padding:.35em .45em .5em;gap:.25em;background:#0b0c10d9;border-radius:10px;box-shadow:0 8px 30px #000a;backdrop-filter:blur(6px);overflow:visible}
   body.tv #race.lay-tower .brow{font-size:1em;padding:.3em .6em .3em 0}
+  body.tv #race.bs-table .brow{font-size:1em;padding:.3em .6em .3em 0}
   body.tv #race.lay-tower .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.8fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr));gap:.45em}
+  body.tv #race.bs-table .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.8fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr));gap:.45em}
   body.tv #race.lay-tower #board.sec .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.7fr) repeat(2,minmax(0,.9fr)) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr))}
+  body.tv #race.bs-table #board.sec .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.7fr) repeat(2,minmax(0,.9fr)) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr))}
   body.tv #race.lay-tower .brow.hd{font-size:.5em;padding:.5em 0;cursor:move;touch-action:none;user-select:none}
+  body.tv #race.bs-table .brow.hd{font-size:.5em;padding:.5em 0;cursor:move;touch-action:none;user-select:none}
   body.tv #race.lay-tower .twgrip{display:grid;place-items:center;position:absolute;right:-.55em;bottom:-.55em;width:1.5em;height:1.5em;border-radius:50%;background:#f5b800;color:#111;font-size:.8em;cursor:nwse-resize;touch-action:none;opacity:.3;transition:opacity .2s}
   body.tv #race.lay-tower .board:hover .twgrip{opacity:1}
+  /* custom layout: every panel sits where you put it in the layout editor */
+  body.tv #race.lay-custom{display:block;position:relative;overflow:hidden}
+  body.tv #race.lay-custom .bar{padding-block:4px;min-height:0}
+  body.tv #race.lay-custom .bar .clock{display:none}
+  body.tv #race.lay-custom .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
+  body.tv #race.lay-custom>.mapbox,body.tv #race.lay-custom>.board,body.tv #race.lay-custom>.tvclock,body.tv #race.lay-custom>.feed,body.tv #race.lay-custom>#raceBox{position:absolute;margin:0;box-sizing:border-box;grid-area:auto}
+  body.tv #race.lay-custom .mapbox{padding:0;background:none;border:0;border-radius:0;display:block;z-index:1}
+  body.tv #race.lay-custom .mapbox svg{width:100%;height:100%;overflow:visible}
+  body.tv #race.lay-custom .mapbox .mt{display:none}
+  body.tv #race.lay-custom .board{z-index:3;overflow:hidden}
+  body.tv #race.lay-custom.bs-cards .board{padding:0;gap:.6em;background:none;box-shadow:none}
+  body.tv #race.lay-custom.bs-cards .brow{font-size:1em}
+  body.tv #race.lay-custom.bs-table .board{overflow:visible}
+  body.tv #race.lay-custom .tvclock{display:flex;flex-direction:column;justify-content:center;padding:0;z-index:4;line-height:1;white-space:nowrap}
+  body.tv #race.lay-custom .tvclock b{font-size:1em}
+  body.tv #race.lay-custom .tvclock span{font-size:max(10px,.2em)}
+  body.tv #race.lay-custom .feed{display:flex;align-items:center;z-index:4;padding:0 .8em;border:0}
+  body.tv #race.lay-custom #raceBox{z-index:5;aspect-ratio:auto}
+  body.tv #race.lay-custom [data-off]{display:none!important}
+  body.tv #race.lay-custom.ed #layOv{display:block}
+  body.tv #race.lay-custom.ed .layed{display:grid}
 }
 body:not(.tv) #layBtn,.twgrip{display:none}
+#layOv{display:none;position:absolute;left:0;right:0;bottom:0;z-index:30}
+.lyf{position:absolute;border:2px dashed #f5b800aa;border-radius:6px;cursor:move;touch-action:none;background:#f5b80012}
+.lyf.sel{border:2px solid #f5b800;background:#f5b80026}
+.lyf b{position:absolute;left:4px;top:4px;background:#f5b800;color:#111;font:700 13px Saira;padding:1px 8px;border-radius:4px;pointer-events:none}
+.lyf i{position:absolute;right:-10px;bottom:-10px;width:20px;height:20px;border-radius:50%;background:#f5b800;border:2px solid #111;cursor:nwse-resize}
+.layed{display:none;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;gap:6px;background:#121317f5;border:1px solid #3a3d46;border-radius:12px;padding:8px 12px;font-size:15px;color:#f2f1ee;box-shadow:0 10px 40px #000c;width:max-content;max-width:96vw}
+.layed.up{bottom:auto;top:90px}
+.layed .lr{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}
+.layed .lr>span{color:#9a9ca5;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin-left:6px}
+.layed button{min-height:32px;padding:0 10px;font-size:14px;background:#2a2d35;border-color:#3a3d46;color:#f2f1ee}
+.layed button[aria-pressed=true]{background:#f5b800;color:#121317;border-color:#f5b800}
+.layed label{display:inline-flex;gap:4px;align-items:center;font-size:14px}
+.layed input[type=number]{width:4.6em;min-height:30px;padding:0 4px;background:#1d1f25;border:1px solid #3a3d46;color:#f2f1ee;border-radius:6px}
+.layed input[type=checkbox]{width:18px;height:18px}
 #builder.on{height:100dvh;min-height:0;background:#0d0e12;color:#f2f1ee}
 #builder .bar button[aria-pressed=true]{background:#f5b800;color:#121317;border-color:#f5b800}
 #builder .bar button.saved{background:#1f7a3a;border-color:#2fa35a}
@@ -788,7 +838,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         </ul>
       </details>
         <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
-        <label><span class="lbl">TV layout</span><select id="tvLay"><option value="cards">Track with driver cards below</option><option value="tower">Full track with a timing tower</option><option value="classic">Side by side</option></select></label>
+        <label><span class="lbl">TV layout</span><select id="tvLay"><option value="cards">Track with driver cards below</option><option value="tower">Full track with a timing tower</option><option value="classic">Side by side</option><option value="custom">My own layout (Layout button during a race)</option></select></label>
         <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
         <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
       </details>
@@ -905,6 +955,11 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div id="board" class="board"></div>
   <div id="mapBox" class="mapbox"><div class="mt"><span id="mapT"></span><span id="mapB"></span></div><svg id="map" preserveAspectRatio="xMidYMid meet"></svg><div class="tvpop" id="tvPop"></div></div>
   <div id="feed" class="feed"></div>
+  <div id="layOv"></div>
+  <div id="layEd" class="layed">
+    <div class="lr"><b>Layout editor</b><span>Start from</span><button data-lp="cards">Cards</button><button data-lp="tower">Tower</button><button data-lp="classic">Side by side</button><span>Standings</span><button data-ls="table">Table</button><button data-ls="cards">Cards</button><label><input type="checkbox" id="laySnap" checked> Snap</label><button id="layMv" title="Move this bar to the other edge">⇅</button><button id="layDone" class="go">Done</button></div>
+    <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
+  </div>
   <div id="pboard" class="pboard"></div>
 </section>
 
@@ -2090,7 +2145,7 @@ function renderBoard(){
     else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v" data-l="Laps">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map((x,j)=>`<span class="v ${x.c}" data-l="S${j+1}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}" data-l="Last">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}" data-l="Best">${fmt(best)}</span><span class="v ${gc}" data-l="${L3}">${esc(gap)}</span><span class="v gp" data-l="${L4}">${esc(iv)}</span></button>`}).join('')+'<span class="twgrip" title="Drag to resize" aria-hidden="true">⇲</span>';placeTower();
+    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v" data-l="Laps">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map((x,j)=>`<span class="v ${x.c}" data-l="S${j+1}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}" data-l="Last">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}" data-l="Best">${fmt(best)}</span><span class="v ${gc}" data-l="${L3}">${esc(gap)}</span><span class="v gp" data-l="${L4}">${esc(iv)}</span></button>`}).join('')+'<span class="twgrip" title="Drag to resize" aria-hidden="true">⇲</span>';placePanels();
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -3057,8 +3112,8 @@ function setTV(on,fromClick){
 }
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
 /* TV race screen layout: cards (track on top, driver cards below), tower (full track, standings tower you can move and resize), classic (side by side) */
-const LAYS={cards:'Track with driver cards',tower:'Full track with timing tower',classic:'Side by side'};
-function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);$('#tvLay').value=l;placeTower();setTimeout(fitVideo,60)}
+const LAYS={cards:'Track with driver cards',tower:'Full track with timing tower',classic:'Side by side',custom:'My own layout'};
+function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);r.classList.toggle('bs-cards',l==='custom'&&tvC().st==='cards');r.classList.toggle('bs-table',l==='custom'&&tvC().st!=='cards');if(l!=='custom')r.classList.remove('ed');$('#tvLay').value=l;placePanels();setTimeout(fitVideo,60)}
 const TW0={x:.008,y:.01,w:.3};
 function placeTower(){const B=$('#board');if(!B)return;if(!document.body.classList.contains('tv')||!$('#race').classList.contains('lay-tower')){B.style.removeProperty('width');B.style.removeProperty('left');B.style.removeProperty('top');B.style.removeProperty('font-size');return}
   const t={...TW0,...cfg.tvTw}, V=$('#race'), W=V.clientWidth||innerWidth, H=V.clientHeight||innerHeight, top=$('#race .bar').offsetHeight;
@@ -3069,10 +3124,62 @@ $('#board').addEventListener('pointerdown',e=>{if(!$('#race').classList.contains
   const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;cfg.tvTw={...t0};if(g)cfg.tvTw.w=Math.max(.1,Math.min(.95,(bw+dx)/W));else{cfg.tvTw.x=Math.max(0,(bl+dx)/W);cfg.tvTw.y=Math.max(0,(bt+dy)/H)}placeTower()};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save()};addEventListener('pointermove',mv);addEventListener('pointerup',up)},true);
 $('#board').addEventListener('dblclick',e=>{if($('#race').classList.contains('lay-tower')&&e.target.closest('.brow.hd')){delete cfg.tvTw;save();placeTower()}});
-addEventListener('resize',placeTower);
+addEventListener('resize',placePanels);
 function setLay(l,note){cfg.tvLay=l;save();applyLay();if(note)toast(LAYS[l]+(l==='tower'?'. Drag the table header to move it, the yellow corner to resize it, double-click the header to reset.':''))}
-$('#layBtn').onclick=()=>{const k=Object.keys(LAYS),l=LAYS[cfg.tvLay]?cfg.tvLay:'cards';setLay(k[(k.indexOf(l)+1)%k.length],true)};
+$('#layBtn').onclick=()=>layEdit(!$('#race').classList.contains('ed'));
 $('#tvLay').onchange=e=>setLay(e.target.value);
+/* ---- layout editor: the race screen as panels you select, drag, resize, show or hide (stored in cfg.tvC, fractions of the area under the top bar) ---- */
+const PANELS=['map','board','clock','feed','cam'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox'};
+const TVP={
+  cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27}}},
+  tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27}}},
+  classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28}}}};
+function tvC(){if(!cfg.tvC||!cfg.tvC.p)cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]&&cfg.tvLay!=='custom'?cfg.tvLay:'cards']));for(const k of PANELS)if(!cfg.tvC.p[k])cfg.tvC.p[k]={...TVP.cards.p[k]};return cfg.tvC}
+let laySel='map';
+function placePanels(){if(document.body.classList.contains('tv')&&$('#race').classList.contains('lay-custom'))placeCustom();else{unplaceCustom();placeTower()}}
+function unplaceCustom(){for(const k of PANELS){const el=$(PEL[k]);if(!el)continue;delete el.dataset.off;if(k==='board')continue;for(const pr of ['left','top','width','height','font-size','align-items'])el.style.removeProperty(pr)}$('#layOv').innerHTML=''}
+function placeCustom(){const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeight,W=r.clientWidth||innerWidth,H=(r.clientHeight||innerHeight)-top;
+  for(const k of PANELS){const el=$(PEL[k]),q=C.p[k];if(!el)continue;
+    if(q.off){el.dataset.off=1;continue}delete el.dataset.off;
+    if(k==='cam'&&(el.hidden||el.classList.contains('camoff')))continue;
+    const w=q.w*W,h=q.h*H,S=(a,v)=>el.style.setProperty(a,v,'important');
+    S('left',q.x*W+'px');S('top',top+q.y*H+'px');S('width',w+'px');
+    if(k==='board'&&C.st!=='cards')el.style.removeProperty('height');else S('height',h+'px');
+    if(k==='board')S('font-size',(C.st!=='cards'?w/(el.classList.contains('sec')?36:27):Math.min(w/Math.max(1,R?.cars?.length||4)/24,h/4.8)).toFixed(1)+'px');
+    if(k==='clock'){S('font-size',Math.min(h*.66,w/4.6).toFixed(1)+'px');el.style.alignItems=q.x+q.w/2<.5?'flex-start':'flex-end'}
+    if(k==='feed')S('font-size',Math.max(10,h*.48).toFixed(1)+'px')}
+  layFrames()}
+function layFrames(){const o=$('#layOv'),r=$('#race');if(!r.classList.contains('ed')){o.innerHTML='';return}
+  const top=$('#race .bar').offsetHeight;o.style.top=top+'px';const C=tvC();
+  o.innerHTML=PANELS.filter(k=>!C.p[k].off).map(k=>{const el=$(PEL[k]);if(!el)return '';const cam=k==='cam'&&(el.hidden||el.classList.contains('camoff')||!el.offsetWidth);const q=C.p[k],W=r.clientWidth,H=r.clientHeight-top;
+    const b=cam?{l:q.x*W,t:q.y*H,w:q.w*W,h:q.h*H}:{l:el.offsetLeft,t:el.offsetTop-top,w:el.offsetWidth,h:el.offsetHeight};
+    return `<div class="lyf${k===laySel?' sel':''}" data-k="${k}" style="left:${b.l}px;top:${b.t}px;width:${b.w}px;height:${b.h}px"><b>${PNAME[k]}${cam?' (camera off)':''}</b><i data-rs></i></div>`}).join('');
+  layFields()}
+function layFields(){const C=tvC(),q=C.p[laySel];$$('[data-lv]').forEach(c=>c.checked=!C.p[c.dataset.lv].off);$$('[data-ls]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ls===(C.st==='cards'?'cards':'table')));
+  $('#laySelN').textContent=PNAME[laySel];$$('[data-lf]').forEach(f=>{if(document.activeElement!==f)f.value=+(q[f.dataset.lf]*100).toFixed(1);f.disabled=f.dataset.lf==='h'&&laySel==='board'&&C.st!=='cards'})}
+function layEdit(on){if(on){if(cfg.tvLay!=='custom'){cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]?cfg.tvLay:'cards']));if(cfg.tvLay==='tower'&&cfg.tvTw){const t=cfg.tvTw;Object.assign(cfg.tvC.p.board,{x:t.x??.006,y:t.y??.01,w:t.w??.3})}cfg.tvLay='custom';save()}
+    $('#race').classList.add('ed');applyLay();toast('Drag a panel to move it, the yellow dot to resize it. Tap Done when it looks right.',5000)}
+  else{$('#race').classList.remove('ed');save();placePanels()}}
+$('#layOv').addEventListener('pointerdown',e=>{const f=e.target.closest('.lyf');if(!f)return;e.preventDefault();const k=f.dataset.k,rs=!!e.target.closest('[data-rs]');laySel=k;
+  const r=$('#race'),top=$('#race .bar').offsetHeight,W=r.clientWidth,H=r.clientHeight-top,q=tvC().p[k],q0={...q},x0=e.clientX,y0=e.clientY,snap=$('#laySnap').checked,sn=v=>snap?Math.round(v*200)/200:v;
+  const bh=f.offsetHeight/H;
+  const mv=ev=>{const dx=(ev.clientX-x0)/W,dy=(ev.clientY-y0)/H;
+    if(rs){q.w=Math.max(.04,Math.min(1-q0.x,sn(q0.w+dx)));q.h=Math.max(.03,Math.min(1-q0.y,sn(q0.h+dy)))}
+    else{q.x=Math.max(0,Math.min(1-q0.w,sn(q0.x+dx)));q.y=Math.max(0,Math.min(1-(k==='board'&&tvC().st!=='cards'?bh:q0.h),sn(q0.y+dy)))}
+    placeCustom()};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();placeCustom()};addEventListener('pointermove',mv);addEventListener('pointerup',up);placeCustom()});
+$('#layEd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const C=tvC();
+  if(b.dataset.lp){cfg.tvC=JSON.parse(JSON.stringify(TVP[b.dataset.lp]));save();applyLay();return}
+  if(b.dataset.ls){C.st=b.dataset.ls;save();applyLay();return}
+  if(b.id==='layMv'){$('#layEd').classList.toggle('up');return}
+  if(b.id==='layDone')layEdit(false)});
+$('#layEd').addEventListener('change',e=>{const t=e.target,C=tvC();
+  if(t.dataset.lv){if(t.checked)delete C.p[t.dataset.lv].off;else C.p[t.dataset.lv].off=1;laySel=t.dataset.lv;save();placeCustom()}
+  if(t.dataset.lf){const q=C.p[laySel],k=t.dataset.lf;let v=Math.max(0,Math.min(100,+t.value||0))/100;if(k==='w'||k==='h')v=Math.max(.03,Math.min(1-q[k==='w'?'x':'y'],v));else v=Math.min(v,1-q[k==='x'?'w':'h']);q[k]=v;save();placeCustom()}});
+document.addEventListener('keydown',e=>{if(!$('#race').classList.contains('ed')||e.target.closest('input,select,textarea'))return;const d={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[e.key.toLowerCase()];
+  if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();layEdit(false);return}
+  if(!d)return;e.preventDefault();e.stopImmediatePropagation();const q=tvC().p[laySel],st=e.shiftKey?.02:.005;q.x=Math.max(0,Math.min(1-q.w,q.x+d[0]*st));q.y=Math.max(0,Math.min(1-q.h,q.y+d[1]*st));save();placeCustom()},true);
+
 
 function voxUI(){const c=R?.cfg||cfg;$$('[data-vx]').forEach(x=>{const k=x.dataset.vx,v=k==='crowd'?cfg.crowd:(RM?rmVox:c)[k];x.checked=(k==='vOver'||k==='crowd')?v!==false:!!v});voices();const vl=(RM?rmVox:c).vLaps||'all';$$('[data-vl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vl===vl))}
 let rmVox={};
@@ -3632,7 +3739,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.09';
+const APP_VERSION='3.10';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
