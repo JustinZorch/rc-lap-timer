@@ -252,6 +252,12 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
 .bhint.fade{opacity:0}
 .bpos{position:absolute;right:8px;top:8px;background:#000b;border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none;font-variant-numeric:tabular-nums;color:#f5b800}
 .bpos:empty{display:none}
+#builder.prev .bopts,#builder.prev .bhint,#builder.prev .bstats,#builder.prev .bpos{display:none!important}
+#builder.prev .bcanvas{pointer-events:none;background:radial-gradient(120% 90% at 80% 0%,#1b1e27 0%,#0b0c10 60%)}
+#builder.prev .btools{opacity:.35;pointer-events:none}
+.bprevt{display:none}
+#builder.prev .bprevt{display:flex;position:absolute;left:12px;right:12px;top:8px;justify-content:space-between;gap:10px;font-size:13px;color:#9a9ca5;text-transform:uppercase;letter-spacing:.1em;pointer-events:none;z-index:2}
+#builder.prev .bprevt b{color:#d29bff;letter-spacing:0;text-transform:none}
 @media(max-width:600px){.bpos{right:auto;left:8px;top:40px}}
 .bopts{flex:none;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:#17191f;border-top:1px solid #2a2d35}
 .bopts .chip,#builder .chip{min-height:36px;padding:0 10px;background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;border-radius:18px;font-size:14px}
@@ -923,6 +929,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div class="bcanvas"><svg id="bsvg" preserveAspectRatio="xMidYMid meet"></svg></div>
     <div class="bstats" id="bStats"></div>
     <div class="bpos" id="bPos"></div>
+    <div class="bprevt"><span id="bPrevT"></span><span>Preview · as on the TV</span></div>
     <p class="bhint" id="bHint"></p>
   <div class="bopts" id="drawTools">
     <button class="chip" data-lockpts>Lock points</button>
@@ -2030,8 +2037,7 @@ function updateMap(){
         else f=Math.min(fs-.01,Math.max(0,(e-last)/ex))}}
     const pos=((D.sf+D.dir*f)%1+1)%1, pt=ctr.getPointAtLength(pos*L), p2=ctr.getPointAtLength(((pos+.004*D.dir)%1+1)%1*L);
     let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const ang=Math.atan2(uy,ux)*180/Math.PI, off=(k-(R.cars.length-1)/2)*D.width*.22, x=pt.x-uy*off, y=pt.y+ux*off, P=st.indexOf(c)+1;look.push({c:c.color,t:[x,y]});
-    const body=c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name)[0]||'')}</text>`
-      :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`;
+    const body=mapCar(c,ang,r,P);
     return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})" opacity="${c.start==null&&!R.demo||c.done?.5:1}">${body}</g>`}).join('');
   const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look);
 }
@@ -2045,6 +2051,8 @@ function expLap(c,avgAll){R.pace=R.pace||{};if(!(c.i in R.pace))R.pace[c.i]=pace
   const L=c.laps.filter(x=>!base||x<base*1.5).slice(-4);const own=L.length?L.reduce((a,b)=>a+b,0)/L.length:null;
   if(own&&base){const w=Math.min(.8,L.length*.25);return own*w+base*(1-w)}
   return own||base||avgAll}
+function mapCar(c,ang,r,P){return c.icon==='dot'?`<circle r="${r}" fill="${esc(c.color)}" stroke="#000" stroke-width="${r*.2}"/><text y="${r*.4}" text-anchor="middle" font-size="${r*1.1}" font-weight="700" fill="${fg(c.color)}" font-family="Saira">${esc((c.driver||c.name||'')[0]||'')}</text>`
+      :`<g transform="rotate(${ang.toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(c.color)}</g><g transform="translate(0,${(-r*1.9).toFixed(1)})"><rect x="${-r*.75}" y="${-r*.62}" width="${r*1.5}" height="${r*1.24}" rx="${r*.25}" fill="#000c"/><text y="${r*.42}" text-anchor="middle" font-size="${r*1.1}" font-weight="800" fill="#fff" font-family="Saira">${P}</text></g>`}
 function carShape(col){return `<rect x="1" y="6" width="22" height="12" rx="4" fill="${esc(col)}" stroke="#000" stroke-width="1.2"/><rect x="12.5" y="7.6" width="4.5" height="8.8" rx="1.4" fill="#0c0d12cc"/><rect x="5" y="8" width="3.4" height="8" rx="1.2" fill="#0c0d1299"/><rect x="3" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="3.6" width="5" height="3" rx="1" fill="#111"/><rect x="3" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="16" y="17.4" width="5" height="3" rx="1" fill="#111"/><rect x="21.2" y="8" width="1.6" height="2.2" fill="#fff9"/><rect x="21.2" y="13.8" width="1.6" height="2.2" fill="#fff9"/>`}
 function carSvg(col){return `<svg viewBox="0 0 24 24" aria-hidden="true">${carShape(col)}</svg>`}
 let popT;function showPop(c,lt,tag,tk){if(!document.body.classList.contains('tv'))return;const P=$('#tvPop');P.style.setProperty('--c',c.color);P.innerHTML=`<span>${esc(c.driver||c.name)}</span>${lt==null?'':`<span>LAP ${c.laps.length}</span><span class="num">${fmt(lt)}</span>`}${tag?`<small class="${tk||''}">${esc(tag)}</small>`:''}`;P.classList.add('on');clearTimeout(popT);popT=setTimeout(()=>P.classList.remove('on'),2600)}
@@ -2506,11 +2514,12 @@ function bPrevTick(){if(!bPrevOn||!$('#builder').classList.contains('on')){bPrev
   const D=bD(),svg=$('#bsvg'),c=svg.querySelector('.ctr');if(!c||D.pts.length<3){bPrevStop();toast('Draw a track first');return}
   const L=c.getTotalLength(),t=performance.now()/1000,cars=(cfg.cars||[]).filter(x=>!x.out).slice(0,4),list=cars.length>=2?cars:[...cars,...PALETTE.filter(([n,col])=>!cars.some(x=>x.color===col)).slice(0,2-cars.length).map(([n,col])=>({color:col}))],r=Math.max(6,D.width*.42),look=[],SP=[170,260,330,215];
   let g=svg.querySelector('.prevc');if(!g){g=document.createElementNS('http://www.w3.org/2000/svg','g');g.setAttribute('class','prevc');g.setAttribute('pointer-events','none');svg.insertBefore(g,svg.querySelector('.dots'))}
-  g.innerHTML=list.map((cc,k)=>{const sp=SP[k%4],wob=Math.sin(t*(.7+k*.23)+k*2)*.03,fr=((D.sf+D.dir*(t*sp/L+k/list.length+wob))%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
-    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${(Math.atan2(uy,ux)*180/Math.PI).toFixed(1)}) scale(${(r*2.4/24).toFixed(3)}) translate(-12,-12)">${carShape(cc.color)}</g>`}).join('');
+  const dist=list.map((cc,k)=>t*SP[k%4]/L+k/list.length+Math.sin(t*(.7+k*.23)+k*2)*.03),ord=dist.map((v,k)=>k).sort((a,b)=>dist[b]-dist[a]);
+  g.innerHTML=list.map((cc,k)=>{const fr=((D.sf+D.dir*dist[k])%1+1)%1,pt=c.getPointAtLength(fr*L),p2=c.getPointAtLength(((fr+.004*D.dir)%1+1)%1*L);let ux=p2.x-pt.x,uy=p2.y-pt.y;const n=Math.hypot(ux,uy)||1;ux/=n;uy/=n;const off=(k-(list.length-1)/2)*D.width*.22,x=pt.x-uy*off,y=pt.y+ux*off;look.push({c:cc.color,t:[x,y]});
+    return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${mapCar(cc,Math.atan2(uy,ux)*180/Math.PI,r,ord.indexOf(k)+1)}</g>`}).join('');
   const pp=svg.querySelector('.ppl');if(pp)pp.innerHTML=peopleSvg(D,look);const pt=svg.querySelector('.pets');if(pt)pt.innerHTML=petsSvg(D,look,true);
   requestAnimationFrame(bPrevTick)}
-function bPrevStop(){bPrevOn=false;$('#bsvg .prevc')?.remove();const b=$('#bPrev');if(b){b.setAttribute('aria-pressed','false');b.title='Preview';b.querySelector('path').setAttribute('d','M8 5v14l11-7z')}if($('#builder').classList.contains('on'))renderBuilder()}
+function bPrevStop(){bPrevOn=false;$('#builder').classList.remove('prev');$('#bsvg .prevc')?.remove();const b=$('#bPrev');if(b){b.setAttribute('aria-pressed','false');b.title='Preview';b.querySelector('path').setAttribute('d','M8 5v14l11-7z')}if($('#builder').classList.contains('on'))renderBuilder()}
 /* cat lying down: body is drawn with the furniture, the head on its own layer so it can follow the cars */
 const catSt=[];
 function catHead(it,rel){const w=+it.w,h=+it.h,a=+it.a||0,ar=a*Math.PI/180,hx=+it.x+Math.cos(ar)*w*.3,hy=+it.y+Math.sin(ar)*w*.3,r=Math.min(h*.3,w*.2),f=v=>v.toFixed(1),bl=okCol(it.c,'cat'),wh='#f4f2ee';
@@ -2602,7 +2611,7 @@ let rmMulti=new Set(), bmv=null, bGap=-1, rmSel=-1, rmDrag=null, btool='draw', b
 const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
-function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remove();const r=Math.max(3,D.width*.22),sw=Math.max(.8,2*bScale());let g='';
+function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remove();if(bPrevOn)return;const r=Math.max(3,D.width*.22),sw=Math.max(.8,2*bScale());let g='';
   if(ptSel>=0&&D.pts[ptSel]){const p=D.pts[ptSel];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.9}" fill="none" stroke="#f5b800" stroke-width="${sw*1.5}"/>`}
   const ML=['room','move'].includes(btool)?mSel():[];if(ML.length){ML.forEach(i=>{const it=D.items[i];g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="#f5b80022" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/></g>`})}
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel],hs=9*bScale(),rh=rmRotH(it),[sx,sy]=rmLocal2W(it,it.w/2,it.h/2);
@@ -2759,7 +2768,7 @@ $('#bList').addEventListener('click',e=>{const cp=e.target.closest('[data-bcopy]
 $('#bNew').onclick=()=>{$('#bMenu').close();let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
 $('#openBuilder').onclick=()=>{readForm();bD();saveDesigns();show('builder');renderBuilder()};
 $('#bBack').onclick=()=>{$('#trackName').value=cfg.track;renderTrackList();renderRecs();camStatus();show('setup')};
-function bRedraw(noOv){drawTrack($('#bsvg'),bD(),{edit:true,handles:!['start','bar','sec','room'].includes(btool),sel:['bar','move'].includes(btool)?barSel:-1,wl:btool==='width'});if(!noOv)bOverlay()}
+function bRedraw(noOv){if(bPrevOn){drawTrack($('#bsvg'),bD(),{});return}drawTrack($('#bsvg'),bD(),{edit:true,handles:!['start','bar','sec','room'].includes(btool),sel:['bar','move'].includes(btool)?barSel:-1,wl:btool==='width'});if(!noOv)bOverlay()}
 function rmHandle(D,x,y){const it=D.items?.[rmSel],hr=16*bScale();if(!it)return null;const rh=rmRotH(it),sh=rmLocal2W(it,it.w/2,it.h/2);
   if(Math.hypot(rh[0]-x,rh[1]-y)<hr)return {m:'rot',i:rmSel};if(Math.hypot(sh[0]-x,sh[1]-y)<hr)return {m:'size',i:rmSel,o:rmLocal2W(it,-it.w/2,-it.h/2)};return null}
 function rmLocal2W(it,u,v){const a=it.a*Math.PI/180;return [it.x+u*Math.cos(a)-v*Math.sin(a),it.y+u*Math.sin(a)+v*Math.cos(a)]}
@@ -2810,7 +2819,7 @@ $('#ptLock').onclick=()=>{const D=bD(),p=D.pts[ptSel];if(!p)return;while(p.lengt
 $('#rmT').onchange=e=>rmSet(it=>it.t=e.target.value.trim().slice(0,3));
 $('#rmLock').onchange=e=>rmSet(it=>{if(e.target.checked)it.lk=1;else delete it.lk});
 $('#barLock').onchange=e=>{const b=bD().bars?.[barSel];if(!b)return;if(e.target.checked)b.lk=1;else delete b.lk;saveDesigns();renderBuilder()};
-$('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}bPrevOn=true;const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
+$('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}const D=bD();if(D.pts.length<3){toast('Draw a track first');return}bPrevOn=true;$('#builder').classList.add('prev');bcur=null;drawTrack($('#bsvg'),D,{});{const L=$('#bsvg .ctr').getTotalLength();$('#bPrevT').textContent=cfg.track+(L?` · ${(L/100).toFixed(2)} m`:'')}const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
 $('#bCnAuto').onclick=()=>{const D=bD();if(D.items)D.items=D.items.filter(it=>it.k!=='cnum');rmSel=-1;D.cn=true;saveDesigns();renderBuilder();$('#bMenu').close();toast('Corner numbers set automatically again. Tap one to edit them.')};
 $('#bFloor').onchange=e=>{const D=bD();if(e.target.value==='none')D.floor='none';else delete D.floor;saveDesigns();renderBuilder()};
 $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
@@ -3378,7 +3387,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.86';
+const APP_VERSION='2.87';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
