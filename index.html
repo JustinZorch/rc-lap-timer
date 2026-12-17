@@ -2648,7 +2648,7 @@ function drawTrack(svg,D,o){
 }
 function trackLen(D){if(!D||D.pts.length<2)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts,isClosed(D)));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let trkSel=false,tDrag=null,rmMulti=new Set(), bmv=null, bGap=-1, rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
+let aDrag=null,trkSel=false,tDrag=null,rmMulti=new Set(), bmv=null, bGap=-1, rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
 const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
@@ -2658,6 +2658,9 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
   if(cfg.showDims&&!bPrevOn){if(ptSel<0)D.pts.forEach((p,i)=>{g+=ptDims(D,i,sw,[1]).map(m=>m.g).join('')});
     const fs=Math.max(6,D.width*.42,11*bScale()),f=v=>v.toFixed(1);(D.items||[]).forEach(it=>{if(it.k==='cnum'||!ROOM[it.k])return;const t=`${Math.round(it.w)}×${Math.round(it.h)}`;g+=`<g transform="translate(${f(+it.x)} ${f(+it.y)})"><rect x="${f(-fs*t.length*.3)}" y="${f(-fs*.7)}" width="${f(fs*t.length*.6)}" height="${f(fs*1.4)}" rx="${f(fs*.3)}" fill="#000c"/><text y="${f(fs*.35)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#7fd1ff" font-family="Saira">${t}</text></g>`});
     if(D.pts.length>=2){const q=D.pts[0];g+=`<text x="${f(q[0])}" y="${f(q[1]-(q[3]||D.width)*.75-fs*.2)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#f5b800" font-family="Saira" paint-order="stroke" stroke="#000" stroke-width="${f(fs*.25)}">track ${cm(q[3]||D.width)} cm wide</text>`}}
+  if(btool==='move'&&!bPrevOn){const hs=8*bScale(),R=aDrag?aDrag.r:[0,0,D.w,D.h],mx=(R[0]+R[2])/2,my=(R[1]+R[3])/2;
+    if(aDrag)g+=`<rect x="${R[0]}" y="${R[1]}" width="${R[2]-R[0]}" height="${R[3]-R[1]}" fill="#4fc3f71a" stroke="#4fc3f7" stroke-width="${sw*1.2}" stroke-dasharray="${sw*4} ${sw*3}"/>`;
+    for(const [e,x,y,w,h] of [['l',R[0],my,hs,hs*3],['r',R[2],my,hs,hs*3],['t',mx,R[1],hs*3,hs],['b',mx,R[3],hs*3,hs],['br',R[2],R[3],hs*1.4,hs*1.4]])g+=`<rect x="${x-w}" y="${y-h}" width="${2*w}" height="${2*h}" rx="${Math.min(w,h)*.5}" fill="${aDrag?.e===e?'#4fc3f7':'#0d0e12'}" stroke="#4fc3f7" stroke-width="${sw}"/>`}
   const ML=['room','move'].includes(btool)?mSel():[];if(ML.length){ML.forEach(i=>{const it=D.items[i];g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="#f5b80022" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/></g>`})}
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel],hs=9*bScale(),rh=rmRotH(it),[sx,sy]=rmLocal2W(it,it.w/2,it.h/2);
     g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/><line x1="0" y1="${-it.h/2}" x2="0" y2="${-it.h/2-22*bScale()}" stroke="#f5b800" stroke-width="${sw}"/></g>`;
@@ -2671,7 +2674,8 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
       const ins=bcur[3];if(ins===-2){const b=D.pts[0];g+=`<path d="M${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=' · add before 1'}else if(ins>=0){const a=D.pts[ins],b=D.pts[(ins+1)%D.pts.length];g+=`<path d="M${a[0]} ${a[1]}L${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=` · insert between ${ins+1} and ${(ins+1)%D.pts.length+1}`}
       else{const l=D.pts.at(-1);if(l)txt+=` · ${cm(Math.hypot(l[0]-x,l[1]-y))} cm from last`}}}
   if(btool==='move'&&D.bars?.[barSel]){const b=D.bars[barSel],[ex,ey]=barEnd(b),hs=9*bScale();g+=`<rect x="${ex-hs}" y="${ey-hs}" width="${2*hs}" height="${2*hs}" fill="#fff" stroke="#000" stroke-width="${sw*.5}"/>`;txt=`Barrier · ${Math.round(b.l)} cm · ${Math.round(b.a)}°`}
-  if(ML.length)txt=ML.length+' selected · drag one to move them all';
+  if(aDrag)txt=`Area ${cm(aDrag.r[2]-aDrag.r[0])} × ${cm(aDrag.r[3]-aDrag.r[1])} cm · nothing inside moves`;
+  else if(ML.length)txt=ML.length+' selected · drag one to move them all';
   else if(trkSel&&D.pts[0])txt=`Whole track · point 1 at ${cm(D.pts[0][0])}, ${cm(D.pts[0][1])} cm · drag to move`;
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel];txt=`${ROOM[it.k].n} · ${Math.round(it.w)} × ${Math.round(it.h)} cm · ${Math.round(it.a)}°`}
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
@@ -2712,7 +2716,7 @@ function renderBuilder(){if(bHT!==cfg.track)histPush();
   const L=trackLen(D);
   const nb=(D.bars||[]).length;$('#bStats').textContent=`${L?(L/100).toFixed(2)+' m lap':'No track yet'} · ${D.dir>0?'clockwise':'anticlockwise'}${isClosed(D)?'':' · open'}${nb?` · ${nb} barrier${nb>1?'s':''} (${(D.bars.reduce((a,b)=>a+b.l,0)/100).toFixed(2)} m)`:''} · ${(D.w/100).toFixed(1)}×${(D.h/100).toFixed(1)} m`;
   const hintEl=$('#bHint');clearTimeout(window.__ht);hintEl.classList.remove('fade');window.__ht=setTimeout(()=>hintEl.classList.add('fade'),6000);
-  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap anything to select it: a point, a barrier, furniture, or the track itself to move the whole track. Drag it to move it. Drag the white square to resize it and the yellow dot to turn furniture. Type exact values or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',room:'Pick a thing below to add it, then drag it into place. Drag the white square to change its size and the yellow dot to turn it. Tap a thing to select it and type its size, angle or colour.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
+  hintEl.textContent={draw:'Tap on the grid to add points in driving order. Hold and slide to aim: the crosshair shows where the point snaps and its position. Tap on the track between two points to insert a new point there. Tap an existing point to select it (move, delete, type its position or break the loop there). Press Close loop to join the ends. Each small square is 10 cm.',move:'Tap anything to select it: a point, a barrier, furniture, or the track itself to move the whole track. Drag the blue handles on the area edges to resize the area without moving anything inside. Drag it to move it. Drag the white square to resize it and the yellow dot to turn furniture. Type exact values or delete it below. The yellow point is the first one.',width:'Type a width, then tap the points where the track should have that width. It changes smoothly between points. The width at the top applies to all other points.',corner:'Tap a point to switch it between a smooth curve (round) and a sharp corner (square). Between two sharp corners the track runs dead straight.',bar:'Drag on the grid to lay a barrier of the length below, in the direction you drag (snaps to 15°). Start a drag at the end of a barrier to join the next one on. Tap the middle of a barrier to select it, then rotate or delete it.',room:'Pick a thing below to add it, then drag it into place. Drag the white square to change its size and the yellow dot to turn it. Tap a thing to select it and type its size, angle or colour.',start:'Tap on the track where your start/finish line is. Yellow arrows show the racing direction.',sec:'Tap on the track where the second camera watches. Sector 1 runs from the start/finish line to this purple line, sector 2 from here back to the finish.'}[btool];
   $('#bList').innerHTML=Object.keys(designs).sort().map(t=>`<button data-bt="${esc(t)}"><span><b>${esc(t)}</b>${t===cfg.track?' · editing':''}<br><span class="small">${(trackLen(designs[t])/100).toFixed(2)} m lap</span></span><span style="display:flex"><span class="small" data-bcopy="${esc(t)}" role="button" aria-label="Copy ${esc(t)}" style="padding:10px">Copy</span><span class="small" data-bdel="${esc(t)}" role="button" aria-label="Delete ${esc(t)}" style="padding:10px">Delete</span></span></button>`).join('')||'<p class="small">No tracks yet.</p>';
   bOverlay();
 }
@@ -2726,6 +2730,7 @@ $('#bsvg').addEventListener('pointerdown',e=>{
     rmDrag=D.items?.[rmSel]?.lk||mSel().length?null:rmHandle(D,x,y);if(rmDrag){cap();return}
     const sb=D.bars?.[barSel];if(sb&&!sb.lk){const en=barEnd(sb);if(Math.hypot(en[0]-x,en[1]-y)<hr){bmv={m:'end',i:barSel};cap();return}}
     const bi=hitPt(D,x,y);if(bi>=0){bdrag=D.pts[bi][4]?-1:bi;ptSel=bi;barSel=-1;rmSel=-1;trkSel=false;cap();renderBuilder();return}
+    {const hh=14*bScale(),mx=D.w/2,my=D.h/2,e=[['br',D.w,D.h],['l',0,my],['r',D.w,my],['t',mx,0],['b',mx,D.h]].find(([e,hx,hy])=>Math.hypot(hx-x,hy-y)<hh*(e==='br'?1.2:1.6));if(e){aDrag={e:e[0],r:[0,0,D.w,D.h]};cap();bOverlay();return}}
     if(D.cn!==false&&!(D.items||[]).some(it=>it.k==='cnum')&&D.pts.length>=3){const c=$('#bsvg .ctr'),M=c?cornerMarks(c,D):[],r=Math.max(4,D.width*.4),j=M.findIndex(m=>Math.hypot(m.x-x,m.y-y)<Math.max(r*1.3,14*bScale()));
       if(j>=0){const It=D.items||(D.items=[]);M.forEach((m,i)=>It.push({k:'cnum',x:Math.round(m.x),y:Math.round(m.y),w:Math.round(r*2),h:Math.round(r*2),a:0,t:String(i+1)}));D.ord=1;rmSel=It.length-M.length+j;ptSel=-1;barSel=-1;saveDesigns();renderBuilder();toast('Corner numbers can now be moved, resized, renumbered or deleted');return}}
     const bh=(D.bars||[]).findIndex(b=>{const a=b.a*Math.PI/180,dx=x-b.x,dy=y-b.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return u>-3&&u<b.l+3&&Math.abs(v)<Math.max(6*bScale()*2,(b.t||3))});
@@ -2759,6 +2764,9 @@ $('#bsvg').addEventListener('pointermove',e=>{
     else if(rmDrag.m==='rot'){const ang=Math.atan2(y-it.y,x-it.x)*180/Math.PI+90;it.a=((Math.round(ang/5)*5)%360+360)%360}
     else{const o=rmDrag.o,a=it.a*Math.PI/180,dx=x-o[0],dy=y-o[1],u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);it.w=Math.max(5,Math.round(u));it.h=Math.max(5,Math.round(v));const c=[o[0]+(it.w/2)*Math.cos(a)-(it.h/2)*Math.sin(a),o[1]+(it.w/2)*Math.sin(a)+(it.h/2)*Math.cos(a)];it.x=+c[0].toFixed(1);it.y=+c[1].toFixed(1)}
     bRedraw();rmSync();return}
+  if(aDrag){if(!bMoved(e))return;const D=bD(),[x,y]=bPt(e),g=v=>Math.round(v/10)*10,R=aDrag.r,E=aDrag.e;
+    if(E==='r'||E==='br')R[2]=Math.max(R[0]+50,Math.min(2000,g(x)));if(E==='b'||E==='br')R[3]=Math.max(R[1]+50,Math.min(2000,g(y)));
+    if(E==='l')R[0]=Math.min(R[2]-50,g(x));if(E==='t')R[1]=Math.min(R[3]-50,g(y));bOverlay();return}
   if(tDrag){if(!bMoved(e))return;const [x,y]=bPt(e);if(tDrag.sx==null){tDrag.sx=x;tDrag.sy=y;return}const tx=snapV(x-tDrag.sx),ty=snapV(y-tDrag.sy),dx=tx-tDrag.ax,dy=ty-tDrag.ay;if(!dx&&!dy)return;tDrag.ax=tx;tDrag.ay=ty;trackXf((a,b)=>[a+dx,b+dy],true);bRedraw();return}
   if(bmv){if(!bMoved(e))return;const D=bD(),[x,y]=bPt(e),b=D.bars?.[bmv.i];if(!b)return;
     if(bmv.m==='move'){if(bmv.sx==null){bmv.sx=x;bmv.sy=y;return}const dx=x-bmv.sx,dy=y-bmv.sy;if(!bmv.mv&&Math.hypot(dx,dy)<1.5)return;bmv.mv=true;b.x=snapV(bmv.ox+dx);b.y=snapV(bmv.oy+dy)}
@@ -2767,10 +2775,12 @@ $('#bsvg').addEventListener('pointermove',e=>{
   if(barDrag){const D=bD(),[x,y]=bPt(e),dx=x-barDrag.x,dy=y-barDrag.y;if(Math.hypot(dx,dy)<3)return;D.bars[barDrag.i].a=Math.round(Math.atan2(dy,dx)*180/Math.PI/15)*15;drawTrack($('#bsvg'),D,{edit:true,sel:barDrag.i});return}
   if(bdrag<0||!bMoved(e))return;const D=bD(),[x,y]=bPt(e);D.pts[bdrag]=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),D.pts[bdrag][2]||0,D.pts[bdrag][3]||0];drawTrack($('#bsvg'),D,{edit:true,handles:true});bOverlay()});
 $('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
-$('#bsvg').addEventListener('pointercancel',()=>{if(rmDrag||bmv||tDrag){rmDrag=null;bmv=null;tDrag=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
+$('#bsvg').addEventListener('pointercancel',()=>{aDrag=null;if(rmDrag||bmv||tDrag){rmDrag=null;bmv=null;tDrag=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
 $('#bsvg').addEventListener('pointerup',e=>{
   if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins===-2){D.pts.unshift([x,y]);ptSel=-1;bGap=-1;toast('Point inserted')}else if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=bGap>=0?-1:ins+1;bGap=-1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
   if(rmDrag){rmDrag=null;saveDesigns();renderBuilder();return}
+  if(aDrag){const D=bD(),[x0,y0,x1,y1]=aDrag.r;aDrag=null;if(x0||y0||x1!==D.w||y1!==D.h){if(x0||y0){const sh=(o,kx,ky)=>{o[kx]=Math.round((o[kx]-x0)*10)/10;o[ky]=Math.round((o[ky]-y0)*10)/10};D.pts.forEach(p=>sh(p,0,1));(D.bars||[]).forEach(b=>sh(b,'x','y'));(D.items||[]).forEach(it=>sh(it,'x','y'))}
+      D.w=x1-x0;D.h=y1-y0;saveDesigns();if(D.pts.some(p=>p[0]<0||p[1]<0||p[0]>D.w||p[1]>D.h))toast('Part of the track is outside the area now')}renderBuilder();return}
   if(tDrag){const mv=tDrag.ax||tDrag.ay;tDrag=null;if(mv)saveDesigns();renderBuilder();return}
   if(bmv){bmv=null;saveDesigns();renderBuilder();return}
   if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
@@ -3479,7 +3489,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.95';
+const APP_VERSION='2.96';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
