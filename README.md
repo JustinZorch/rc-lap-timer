@@ -33,11 +33,11 @@ A separate race mode with its own name (rename it in the Race tab), trophies, st
 
 ## Second camera: sector times (optional)
 With one camera nothing changes. A second phone can watch another part of the track, so each lap is split into sector 1 and sector 2.
-- More → *Devices* says what each device is: *Main* (runs the race), *Camera 1*, *Camera 2*, *TV / screen* or *Spectator*. On the main device press *Show the camera 2 code*; on phone 2 choose *Camera 2*, type the code and press *Connect as camera 2*. Tracks → *Second camera* shows if it is connected and marks it on the track map.
-- If the second camera is not connected (or drops out mid-session) the app times with one camera as usual.
-- The second phone has its own setup (area, cars, line, calibrate), stored per track. It sends each car's crossing time; the two clocks are synced automatically.
-- *Mark camera 2 on the track map* opens the track builder's *Sector* tool to mark where the second camera watches.
-- Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes the second camera. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
+- Camera 2 works like camera 1: the phone only films and sends its picture. On the main device: More → *Devices* → *Main* → *Show the camera 2 code*. On phone 2: More → *Devices* → *Camera 2*, type the code and press *Connect as camera 2*.
+- On the main device press *Set up camera 2*: the same three steps as camera 1 (sector line, cars, picture). Camera 2 keeps its own settings on the main device.
+- If camera 2 is not connected, or drops out during a session, the app times with one camera as usual.
+- Tracks → *Second camera* → *Mark it on the track map* marks the sector line for the TV map.
+- Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes camera 2. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
 
 ## Privacy and safety
 - No accounts, no cookies, no tracking. Fonts and all code are served from this site; the app talks to nothing else except the pairing service below.

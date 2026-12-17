@@ -414,6 +414,8 @@ details.sub summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:3
 button.quiet{background:none;border-color:transparent;color:var(--mute)}
 button.quiet.danger{color:#e8202a}
 .card.first{border:2px solid var(--gold)}
+#cam2f{position:fixed;right:0;bottom:0;width:4px;height:4px;border:0;opacity:.01;pointer-events:none;z-index:1}#cam2f.open{inset:0;width:100%;height:100%;opacity:1;pointer-events:auto;z-index:9999;background:#121317}
+body.cam2w .bar .ttl::after{content:' · camera 2';color:#c77dff}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.roles button{display:grid;gap:2px;padding:8px 6px;min-height:58px;text-align:center}.roles button small{font-size:11px;opacity:.75;font-weight:400}.roles button[aria-pressed=true]{background:#f5b800;color:#111;border-color:#f5b800}
 .dev{display:grid;gap:6px;padding:10px;border-radius:10px;background:#00000014;border:1px solid #8882}
 .linkbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -791,9 +793,9 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       </div>
       <details class="card" id="secCard">
         <summary><h2>Second camera <span class="small" style="font-family:Saira;font-weight:400">optional · sector 1 and 2 times</span></h2></summary>
-        <p class="small" style="margin:0">Connect it in More → Devices: this device is <i>Main</i>, phone 2 is <i>Camera 2</i>. Then mark where it watches.</p>
+        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Devices (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button id="secMark">Mark it on the track map</button></div>
+        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button class="c2setup go" hidden>Set up camera 2</button><button id="secMark">Mark it on the track map</button></div>
       </details>
       <div class="card" id="statCard">
         <h2 id="statTitle">Track stats</h2>
@@ -846,7 +848,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <div class="dev"><b>A phone as camera 1</b><span class="small">For a laptop as the main device: the phone films the finish line.</span><button id="lkCamHost">Show the camera 1 code</button>
             <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><button id="lkCamNew" class="quiet" hidden>New code</button></div>
           <div class="dev"><b>Camera 2 for sector times</b><span class="small">A second phone watches another spot so each lap gets sector 1 and 2.</span><button id="secHostBtn">Show the camera 2 code</button>
-            <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div></div>
+            <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><button class="c2setup go" hidden>Set up camera 2: sector line, cars, picture</button><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div></div>
           <details class="sub"><summary>Other way round: this phone shows a code for the screen</summary>
             <button id="lkHost" style="width:100%;margin-top:6px">Show a code on this phone</button>
             <div class="code" id="lkCode" hidden></div><p class="small" id="lkHostState" style="margin:0"></p>
@@ -859,7 +861,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <div class="row"><input id="cam1In" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="cam1Join" class="go" style="flex:0 0 auto;font-size:16px">Connect as camera 1</button></div>
         </div>
         <div data-rpane="cam2" hidden>
-          <p class="small" style="margin:0">This phone watches a second spot on the track. On the main device: More → Devices → Main → <i>Show the camera 2 code</i>. Type it here. Then press <i>Set up</i> on this phone: line, cars, picture, like camera 1.</p>
+          <p class="small" style="margin:0">Like camera 1, this phone only films: a second spot on the track, for sector times. On the main device: More → Devices → Main → <i>Show the camera 2 code</i>. Type it here. You set up camera 2 on the main device.</p>
           <div class="row"><input id="secIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="secJoinBtn" class="go" style="flex:0 0 auto;font-size:16px">Connect as camera 2</button></div>
           <p class="small" id="secJoinState" style="margin:0"></p>
         </div>
@@ -1045,7 +1047,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 </section>
 
 <section id="camsend" class="view">
-  <div class="bar"><button id="csStop">Stop</button><span class="ttl">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
+  <div class="bar"><button id="csStop">Stop</button><span class="ttl" id="csTitle">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
   <div class="vbox" id="csBox" style="height:calc(100dvh - 64px)"></div>
 </section>
 
@@ -1320,7 +1322,9 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 /* spoken 'driver in the car': Sam in the Blue car / Sam in the Mini GT; no driver: Blue */
 const whoCar=(driver,name)=>driver?`${driver} in the ${name}${/^(red|blue|yellow|green|white|orange|black|silver|purple|pink)( \d+)?$/i.test(name||'')?' car':''}`:(name||'');
 const PALETTE=[['Red','#e8202a'],['Blue','#1e6bff'],['Yellow','#f5b800'],['Green','#14a44d'],['White','#f2f1ee'],['Orange','#ff7a00']];
-const store={get(k,d){try{const v=localStorage.getItem('rclt_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('rclt_'+k,JSON.stringify(v))}catch(e){}}};
+/* camera 2 runs in a hidden copy of the app inside the main device (an iframe), with its own settings so the two never overwrite each other */
+const CAM2W=/[#&]cam2w\b/.test(location.hash)&&window.parent!==window, SP=CAM2W?'rclt2_':'rclt_';
+const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(SP+k,JSON.stringify(v))}catch(e){}}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fg=hex=>{const n=parseInt(hex.slice(1),16),r=n>>16,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>150?'#111':'#fff'};
 const fmt=ms=>{if(ms==null||!isFinite(ms))return '–';const s=ms/1000;if(s<60)return s.toFixed(2);const m=Math.floor(s/60);return m+':'+(s-m*60).toFixed(2).padStart(5,'0')};
@@ -1469,7 +1473,7 @@ function capSend(){if(RM)rmSend({cap:{speech:!!synth&&speechOk!==false}})}
 const paired=()=>!RM&&lkConns.some(c=>c.open);
 let scrSpeech=null; // null = unknown, true/false as reported by the paired screen
 const phoneQuiet=()=>paired()&&!cfg.phoneToo&&scrSpeech!==false&&!(cfg.earOn&&isEdge);
-function say(text,urgent,pri){
+function say(text,urgent,pri){if(CAM2W)return;
   pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(!RM)lkSend({say:text,urgent:!!urgent,pri});
   if(!cfg.vOn||!synth||phoneQuiet())return;
@@ -1537,7 +1541,7 @@ async function maxFps(){if(cfg.lowLight)return;const tr=camTrack(),mx=tr?.getCap
 function setupExpo(){const tr=camTrack(),c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);applyExpo()}
 /* phone light (torch): stays on while the camera runs, remembered for next time */
-function setupTorch(){const tr=camTrack(),ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(cfg.torch)applyTorch()}
+function setupTorch(){const tr=camTrack(),ok=!!tr?.getCapabilities?.()?.torch,b=$('#torchBtn');b.hidden=!ok;if(!ok)return;b.setAttribute('aria-pressed',!!cfg.torch);if(camSend)return;if(cfg.torch)applyTorch()}
 function applyTorch(){const tr=camTrack();if(!tr)return;tr.applyConstraints({advanced:[{torch:!!cfg.torch}]}).catch(()=>{});$('#torchBtn').setAttribute('aria-pressed',!!cfg.torch);bg=null;bgFrames=0}
 $('#torchBtn').onclick=()=>{cfg.torch=!cfg.torch;save();applyTorch()};
 /* camera zoom: frame only the part of the track that matters (the camera's own zoom, so cars get more pixels) */
@@ -2270,7 +2274,7 @@ $('#photoFile').onchange=async e=>{
 $('#openCam').onclick=()=>openCam('line');
 async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
-$('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
+$('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();if(secSend.done)secSend.done();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
 
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
@@ -3971,8 +3975,8 @@ function setRole(r,open){cfg.devRole=r;save();$$('[data-role]').forEach(b=>b.set
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
-$('#secGo').onclick=()=>setRole('main',true);
-setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.secLast&&!cfg.scrOn)secJoin(cfg.secLast,true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
+$('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());
+setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -3980,8 +3984,8 @@ async function rmConnect(code){
   $('#lkJoinState').textContent='Connecting…';audio();
   const me=new Peer(PEER_OPTS());
   let fails=0;
-  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<4)return;if(camSend||secSend)return;$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No device found with that code. Is the code still showing on the other device? Codes are letters and numbers, no O or I.':'Could not connect: '+e.type});
-  me.on('open',()=>{joinScreen(me,code);{const c3=me.connect('rcltc-'+code,{reliable:true});c3.on('open',()=>{$('#lkJoinState').textContent='';enterCamSend(me,c3,code)});const c4=me.connect('rclts-'+code,{reliable:true});c4.on('open',()=>{$('#lkJoinState').textContent='';enterSecSend(me,c4,code)})}const c=me.connect('rclt-'+code,{reliable:true});
+  me.on('error',e=>{if(e.type==='peer-unavailable'&&++fails<4)return;if(camSend)return;$('#lkJoinState').textContent=e.type==='peer-unavailable'?'No device found with that code. Is the code still showing on the other device? Codes are letters and numbers, no O or I.':'Could not connect: '+e.type});
+  me.on('open',()=>{joinScreen(me,code);{const c3=me.connect('rcltc-'+code,{reliable:true});c3.on('open',()=>{$('#lkJoinState').textContent='';enterCamSend(me,c3,code)});const c4=me.connect('rclts-'+code,{reliable:true});c4.on('open',()=>{$('#lkJoinState').textContent='';enterCamSend(me,c4,code,false,'rclts-')})}const c=me.connect('rclt-'+code,{reliable:true});
     c.on('open',()=>{RM={peer:me,conn:c,code};cfg.lkLast=code;save();rmEnter()});
     c.on('data',onPhoneMsg);
     c.on('close',()=>{if(RM){$('#rmState').textContent='Connection lost. Reconnecting…';setTimeout(()=>{if(RM){const code=RM.code;rmLeave(true);rmConnect(code)}},1500)}});
@@ -4019,6 +4023,10 @@ function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.p
 function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
   return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
 /* laptop side */
+/* messages from a camera phone: pairing secret, reconnect proof, camera abilities and settings, answers to setting changes */
+async function camData(L,c,m){if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
+  if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return true}
+  if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null&&L.onR)L.onR(m);return false}
 $('#lkCamHost').onclick=()=>startCamHost();
 async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;return}
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
@@ -4027,9 +4035,7 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
     me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Devices → Camera 1, type this code and press Connect as camera 1.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
-      c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;
-        if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return}
-        if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return}if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet;if(stream===L.stream){setupExpo();setupTorch();setupZoom()}}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null)L.onR(m);});
+      c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(await camData(L,c,m))return;if(m.camCaps&&stream===L.stream){setupExpo();setupTorch();setupZoom()}});
       c.on('close',()=>{if(camLink&&camLink.conn===c){const was=stream&&stream===camLink.stream;camLink=null;$('#lkCamState').textContent='Phone camera disconnected. It reconnects by itself when the phone app is open.';toast('Phone camera disconnected');if(was){stopCam()}}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{if(!camLink)return;camLink.stream=st;camLink.call=call;$('#lkCamState').textContent='Phone camera connected.';toast('Phone camera connected');say('Camera connected',false);
       if($('#cam').classList.contains('on')||(R&&R.cam)){stopCam();startCam()}})});
@@ -4046,54 +4052,67 @@ async function hmac(k,t){const key=await crypto.subtle.importKey('raw',new TextE
 async function camVerify(c,code){const K=cfg.camKey;if(!K||K.code!==code||!K.s)return false;const n=newKey(),want=await hmac(K.s,n);
   return new Promise(res=>{const f=m=>{if(m&&m.camProof){c.off('data',f);res(m.camProof===want)}};c.on('data',f);
     sha('id:'+K.s).then(id=>{try{c.send({camAuth:{id,n}})}catch(e){}});setTimeout(()=>{c.off('data',f);res(false)},5000)})}
-async function enterCamSend(me,c,code,auto){
-  if(camSend)return;
+async function enterCamSend(me,c,code,auto,pfx){
+  pfx=pfx||'rcltc-';if(camSend)return;
   if(auto){camSend={peer:me,conn:c,code,checking:true};const ok=await camVerify(c,code);camSend=null;
-    if(!ok){try{c.close();me.destroy()}catch(e){}cfg.camLast='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
+    if(!ok){try{c.close();me.destroy()}catch(e){}cfg.camLast='';cfg.camLastP='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
   else{const S=newKey();cfg.camKey={code,s:S};save();try{c.send({camPair:S})}catch(e){}}
-  camSend={peer:me,conn:c,code};cfg.camLast=code;save();show('camsend');placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
+  camSend={peer:me,conn:c,code,pfx};cfg.camLast=code;cfg.camLastP=pfx;save();show('camsend');$('#csTitle').textContent=pfx==='rclts-'?'Camera 2':'Camera 1';placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
   const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}};
   sendCaps();camSend.capT=setInterval(()=>{try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}},3000);
   c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
-  const call=me.call('rcltc-'+code,stream);camSend.call=call;
+  const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
   const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=12e6;e.maxFramerate=60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);$('#csState').textContent='';toast('Laptop disconnected. Reconnecting…');setTimeout(()=>camJoin(code),2000)}})}
-function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now();$('#csState').textContent=`Sending to the laptop · ${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`}
-function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);if(!keep){cfg.camLast='';save()}show('setup')}
-$('#csStop').onclick=()=>ask('Stop sending the camera to the laptop?','Stop').then(ok=>{if(ok)leaveCamSend()});
+function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now();$('#csState').textContent=`Sending to the main device · ${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`}
+function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);if(!keep){cfg.camLast='';cfg.camLastP='';save()}show('setup')}
+$('#csStop').onclick=()=>ask('Stop sending the camera to the main device?','Stop').then(ok=>{if(ok)leaveCamSend()});
 let cjT=null,cjUntil=0;
 async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||scrLink)return;if(fresh||!cjUntil)cjUntil=now()+30*60000;if(now()>cjUntil){cjUntil=0;return}
   try{await loadPeer()}catch(e){cjT=setTimeout(()=>camJoin(code),5000);return}
   const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),5000)};
-  me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const c=me.connect('rcltc-'+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code,true)});setTimeout(()=>{if(!camSend)again()},6000)})}
+  me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const P=cfg.camLastP||'rcltc-',c=me.connect(P+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code,true,P)});setTimeout(()=>{if(!camSend)again()},6000)})}
 /* ===== second camera: another phone runs its own detection on its own line and sends each car's crossing time; this device turns them into sectors ===== */
 let secHost=null,secLink=null,secSend=null;
 function secUI(){const L=secLink;$('#secBtns').hidden=!secHost;$('#secTrk').textContent=L&&L.conn.open?'Camera 2 is connected.':secHost?'Waiting for camera 2 to connect.':'Camera 2 is not connected: laps are timed with one camera.';
-  $('#secState').textContent=!secHost?'':L&&L.conn.open?`Second camera connected${L.st?` · ${L.st.fps} fps${L.st.set?'':' · set its line in its Setup'}`:''}. Laps now get sector 1 and sector 2.`:'On phone 2: More → Devices → Camera 2, type this code and press Connect as camera 2.'}
+  $('#secState').textContent=!secHost?'':L&&L.conn.open?`Camera 2 connected${L.st?` · ${L.st.fps} fps${L.st.set?'':' · set its sector line: Set up camera 2'}`:''}. Laps now get sector 1 and sector 2.`:cam2L?'Phone 2 connected, waiting for its picture…':'On phone 2: More → Devices → Camera 2, type this code and press Connect as camera 2.';
+  $$('.c2setup').forEach(b=>b.hidden=!(L&&L.w))}
 $('#secHostBtn').onclick=()=>startSecHost();
 $('#secMark').onclick=()=>{cfg.secEver=true;save();$('#openBuilder').click();const D=bD();if(!D.pts||D.pts.length<3){toast('Draw the track first, then use the Sector tool at the bottom');return}$('#bSecTool').hidden=false;$('#bSecTool').click()};
-$('#secJoinBtn').onclick=()=>{const code=String($('#secIn').value||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the main device');return}audio();clearTimeout(sjT);sjUntil=0;$('#secJoinState').textContent='Looking for the main device ('+code+')…';secJoin(code,true)};
+$('#secJoinBtn').onclick=()=>rmConnect($('#secIn').value);$('#secIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function startSecHost(auto){if(secHost){$('#secCode').hidden=false;secUI();return}
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkSec=cfg.lkSec||newCode();cfg.secHostOn=true;cfg.secEver=true;save();
   const start=()=>{const me=secHost=new Peer('rclts-'+cfg.lkSec,PEER_OPTS());
     me.on('open',()=>{$('#secCode').textContent=cfg.lkSec;$('#secCode').hidden=false;secUI()});
-    me.on('connection',c=>{c.on('open',()=>{if(secLink&&secLink.conn!==c){clearInterval(secLink.pt);try{secLink.conn.close()}catch(e){}}
-        const L=secLink={conn:c,off:null,S:[],st:null,last:''};secCfg();L.pt=setInterval(()=>{try{c.open&&c.send({sping:now()})}catch(e){}secCfg()},1500);try{c.send({sping:now()})}catch(e){}
-        if(R&&!R.over&&!R.P)R.sec=true;toast('Second camera connected');say('Second camera connected',false);secUI()});
-      c.on('data',m=>onSecMsg(c,m));
-      c.on('close',()=>{if(secLink&&secLink.conn===c)secLost()})});
+    me.on('connection',c=>{c.on('open',()=>{if(cam2L&&cam2L.conn!==c){try{cam2L.conn.close()}catch(e){}}cam2L={conn:c,stream:null,caps:null,settings:null};secUI()});
+      c.on('data',async m=>{const L=cam2L;if(!L||L.conn!==c||!m)return;await camData(L,c,m)});
+      c.on('close',()=>{if(cam2L&&cam2L.conn===c){cam2L=null;cam2Stop();if(secLink)secLost();else secUI()}})});
+    me.on('call',call=>{call.answer();call.on('stream',st=>{const L=cam2L;if(!L)return;L.stream=st;L.call=call;cam2Start(L)})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkSec=newCode();save();start()}else $('#secState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
   start()}
+let cam2L=null,c2f=null;
+/* the hidden camera 2 app: same detection and the same setup screens as camera 1, on its own line (the sector line) */
+function cam2Worker(){return new Promise(res=>{const get=()=>c2f&&c2f.contentWindow&&c2f.contentWindow.__cam2w;if(get())return res(get());
+  if(!c2f){c2f=document.createElement('iframe');c2f.id='cam2f';c2f.title='Camera 2';c2f.setAttribute('allow','camera; autoplay');c2f.src=location.pathname+location.search+'#cam2w';document.body.appendChild(c2f)}
+  const t=setInterval(()=>{if(get()){clearInterval(t);res(get())}},100)})}
+async function cam2Start(L){const W=await cam2Worker();if(cam2L!==L)return;
+  const off=performance.timeOrigin-c2f.contentWindow.performance.timeOrigin; // its clock → this device's clock
+  secLink={conn:{open:true,send:m=>{if(m&&m.secCfg)W.cfg(m.secCfg)},close(){}},off,S:[],st:null,last:'',w:W};
+  W.attach(L,{msg:m=>onSecMsg(secLink.conn,m),done:cam2Close});secCfg();secLink.pt=setInterval(()=>{secCfg();secLink&&(secLink.st=W.info());secUI()},1500);
+  if(R&&!R.over&&!R.P)R.sec=true;toast('Camera 2 connected');say('Camera 2 connected',false);secUI()}
+function cam2Stop(){try{c2f&&c2f.contentWindow.__cam2w&&c2f.contentWindow.__cam2w.stop()}catch(e){}cam2Close()}
+function cam2Setup(){if(!secLink||!secLink.w){toast('Connect camera 2 first');return}c2f.classList.add('open');secLink.w.setup()}
+function cam2Close(){if(c2f)c2f.classList.remove('open');secUI()}
 /* camera 2 gone: back to one camera straight away, also in the middle of a session */
 function secLost(){clearInterval(secLink.pt);secLink=null;toast('Second camera disconnected: timing with one camera');secUI();if(R&&!R.over&&R.sec){R.sec=false;R.secSig='';R.cars.forEach(x=>x.sp=null);renderPads()}}
-function secStopHost(){try{secLink&&secLink.conn.close();secHost&&secHost.destroy()}catch(e){}if(secLink)clearInterval(secLink.pt);secHost=null;secLink=null;$('#secCode').hidden=true}
+function secStopHost(){try{cam2L&&cam2L.conn.close();secHost&&secHost.destroy()}catch(e){}cam2Stop();cam2L=null;if(secLink)clearInterval(secLink.pt);secHost=null;secLink=null;$('#secCode').hidden=true}
 $('#secNew').onclick=()=>ask('Make a new code? The second phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;secStopHost();cfg.lkSec=newCode();save();startSecHost()});
 $('#secOff').onclick=()=>ask('Stop using the second camera? Laps go back to one timing line.','Stop').then(ok=>{if(!ok)return;secStopHost();cfg.secHostOn=false;save();secUI()});
 /* the second phone needs the track name (it keeps its own line per track), the minimum lap and the cars with their colours */
@@ -4217,10 +4236,10 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.24';
+const APP_VERSION='3.25';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
-async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
+async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APP_VERSION){if(sessionStorage.updTried===j.v&&!manual)return;sessionStorage.updTried=j.v;if(manual)toast('Updating to version '+j.v+'…');
     try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update()}}catch(e){}
     const ks=await (window.caches?caches.keys():[]);await Promise.all(ks.map(k=>caches.delete(k)));safeReload()}
@@ -4232,6 +4251,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdat
 $('#verLine').textContent='Version '+APP_VERSION;$('#updBtn').onclick=()=>checkUpdate(true);
 window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
+if(CAM2W){document.body.classList.add('cam2w');WZ[1].name='Sector line';
+  window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
+      show('secview');placeVideo('#secBox');startCam().then(()=>fitVideo())},
+    cfg(S){secApply(S)},setup(){openCam('line')},stop(){secSend=null;camLink=null;stopCam()},info(){return {set:!!line().set,fps:Math.round(fpsAvg)}}}}
 }
 </script>
 </body>
