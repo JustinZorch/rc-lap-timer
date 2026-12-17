@@ -1071,6 +1071,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div class="row"><label><span class="lbl">Grid</span><select id="bGridTop"><option value="0">Below the furniture</option><option value="1">Above the furniture</option></select></label><label><span class="lbl">Ruler size</span><select id="bRulerSz"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label></div>
     <div class="row" style="align-items:center"><label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label><button id="bCnAuto" style="flex:none">Renumber automatically</button></div>
     <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
+    <label class="chk"><input type="checkbox" id="bSqC"> Sharp corners are square (90°), not rounded on the outside</label>
     <span class="lbl">Start from a shape</span>
     <div class="btns"><button data-preset="oval">Oval</button><button data-preset="kidney">Kidney</button><button data-preset="eight">Figure 8</button><button data-preset="l">L-shape</button></div>
     <label><span class="lbl">Notes (surface, barriers, lane markings…)</span><textarea id="bNotes" rows="2"></textarea></label>
@@ -2433,6 +2434,14 @@ function crPath(P,closed=true){
     const c1=p1[2]?p1:[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6], c2=p2[2]?p2:[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
     d+=`C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${p2[0]} ${p2[1]}`}
   return closed?d+'Z':d}
+/* sharp corners get a square outer edge (a mitre) instead of the rounded one from the round line caps; D.rc=1 keeps them rounded */
+function sqCorners(D,S,per=14){if(D.rc)return '';const P=D.pts,n=P.length,cl=isClosed(D),f=v=>v.toFixed(1);let g='';
+  for(let i=0;i<n;i++){if(!P[i][2]||(!cl&&(i===0||i===n-1)))continue;const k=i*per,a=S[(k-1+S.length)%S.length],q=S[k],b=S[(k+1)%S.length];if(!a||!q||!b)continue;
+    let ux=q[0]-a[0],uy=q[1]-a[1],vx=b[0]-q[0],vy=b[1]-q[1];const l1=Math.hypot(ux,uy),l2=Math.hypot(vx,vy);if(l1<1e-6||l2<1e-6)continue;ux/=l1;uy/=l1;vx/=l2;vy/=l2;
+    const dot=ux*vx+uy*vy;if(dot>.999)continue;const hw=q[2]/2,n1=[-uy,ux],n2=[-vy,vx];
+    for(const sg of [1,-1]){const mx=(n1[0]+n2[0]),my=(n1[1]+n2[1]),den=1+(n1[0]*n2[0]+n1[1]*n2[1]);if(den<.12)continue;const m=[mx/den*hw*sg,my/den*hw*sg];
+      g+=`<path d="M${f(q[0])} ${f(q[1])}L${f(q[0]+n1[0]*hw*sg)} ${f(q[1]+n1[1]*hw*sg)}L${f(q[0]+m[0])} ${f(q[1]+m[1])}L${f(q[0]+n2[0]*hw*sg)} ${f(q[1]+n2[1]*hw*sg)}Z" fill="#2c2f38"/>`}}
+  return g}
 function trackSamples(D,per=14){
   const P=D.pts,n=P.length,out=[],cl=isClosed(D);if(n<2)return out;const W=i=>P[i][3]||D.width;
   for(let i=0;i<(cl?n:n-1);i++){const [p0,p1,p2,p3]=seg(P,i,cl);
@@ -2611,7 +2620,7 @@ function drawTrack(svg,D,o){
   {const cid='rca'+(++rcClip),room=roomSvg(D,'rp'+rcClip)+'<g class="ppl"></g>';
     g+=o.edit?room+GRt+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/><g pointer-events="none">${RUL}</g>`
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
-  if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
+  if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('')+sqCorners(D,S);g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3,sl=Math.max(.5,+b.sl||barSL(t)),n=Math.min(1000,Math.ceil(b.l/sl));let st='';for(let k=0;k<n;k+=2)st+=`<rect x="${(k*sl).toFixed(1)}" y="${-t/2}" width="${Math.min(sl,b.l-k*sl).toFixed(1)}" height="${t}" fill="#e8202a"/>`;
     return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#f4f4f2"/>${st}<rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="none" stroke="${o.sel===i?'#f5b800':'#00000066'}" stroke-width="${o.sel===i?1.5:.4}"/></g>`}).join('');
@@ -2678,7 +2687,7 @@ function histGo(d){if(bHT!==cfg.track)return;const k=bHi+d;if(k<0||k>=bHist.leng
 function saveDesigns(){store.set('designs',designs);histPush()}
 function renderBuilder(){if(bHT!==cfg.track)histPush();
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';$('#bGridTop').value=cfg.gridTop?'1':'0';$('#bStretch').checked=!!cfg.bStretch;$('#bMvFurn').checked=!!cfg.bMvFurn;$('#bP1x').value=D.pts[0]?cm(D.pts[0][0]):'';$('#bP1y').value=D.pts[0]?cm(D.pts[0][1]):'';$('#bRulerSz').value=cfg.rulerSz||'m';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';$('#bGridTop').value=cfg.gridTop?'1':'0';$('#bSqC').checked=!D.rc;$('#bStretch').checked=!!cfg.bStretch;$('#bMvFurn').checked=!!cfg.bMvFurn;$('#bP1x').value=D.pts[0]?cm(D.pts[0][0]):'';$('#bP1y').value=D.pts[0]?cm(D.pts[0][1]):'';$('#bRulerSz').value=cfg.rulerSz||'m';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2784,6 +2793,7 @@ $('#barS').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.barSL=v;s
 $('#barT').onchange=e=>{const v=parseFloat(e.target.value);if(v>0){cfg.barT=v;save();const D=bD();if(barSel>=0&&D.bars[barSel]){D.bars[barSel].t=v;saveDesigns();renderBuilder()}}};
 $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;saveDesigns();renderBuilder()}};
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
+$('#bSqC').onchange=e=>{const D=bD();if(e.target.checked)delete D.rc;else D.rc=1;saveDesigns();renderBuilder()};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
 $('#bUndo').onclick=()=>histGo(-1);
@@ -3452,7 +3462,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.92';
+const APP_VERSION='2.93';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
