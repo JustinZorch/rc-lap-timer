@@ -238,6 +238,33 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv .feed div:first-child{color:#fff;font-weight:700}
   body.tv .feed div:not(:first-child){color:#8d909a}
 }
+@media (orientation:landscape){
+  /* TV layouts: cards = track on top, driver cards below; tower = full track with a movable, resizable standings tower */
+  body.tv #race.lay-cards,body.tv #race.lay-tower{grid-template-columns:minmax(0,1fr);gap:0;position:relative}
+  body.tv #race.lay-cards{grid-template-rows:auto minmax(0,1fr) auto auto;grid-template-areas:"bar" "map" "board" "feed"}
+  body.tv #race.lay-tower{grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"bar" "map" "feed"}
+  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{display:block}
+  body.tv #race.lay-cards .tvclock,body.tv #race.lay-tower .tvclock{display:none}
+  body.tv #race.lay-cards .mapbox,body.tv #race.lay-tower .mapbox{margin:6px 12px;padding:4px 6px;background:none;border:0}
+  body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:0 12px 10px;gap:10px;overflow:hidden}
+  body.tv #race.lay-cards .brow.hd{display:none}
+  body.tv #race.lay-cards .brow{font-size:clamp(12px,min(1.05vw,2.3vh),26px);grid-template-columns:2.4em repeat(5,minmax(0,1fr));row-gap:.2em;column-gap:.5em;padding:.5em .7em .55em 0;border-top:.3em solid var(--c);border-radius:8px;align-content:center}
+  body.tv #race.lay-cards #board.sec .brow{grid-template-columns:2.4em repeat(7,minmax(0,1fr))}
+  body.tv #race.lay-cards .brow .p{grid-row:1/span 2;font-size:1.9em;margin:-.26em 0 -.3em;border-radius:0 0 0 8px}
+  body.tv #race.lay-cards .brow i{display:none}
+  body.tv #race.lay-cards .brow .n{grid-column:2/-1;font-size:1.45em}
+  body.tv #race.lay-cards .brow .v{text-align:left;font-size:1.15em;align-self:start}
+  body.tv #race.lay-cards .brow .v:empty::after{content:"–";opacity:.35}
+  body.tv #race.lay-cards .brow .v::before{content:attr(data-l);display:block;font:400 .55em Saira;color:#8d909a;text-transform:uppercase;letter-spacing:.08em}
+  body.tv #race.lay-tower .board{position:absolute;z-index:3;width:30%;padding:.35em .45em .5em;gap:.25em;background:#0b0c10d9;border-radius:10px;box-shadow:0 8px 30px #000a;backdrop-filter:blur(6px);overflow:visible}
+  body.tv #race.lay-tower .brow{font-size:1em;padding:.3em .6em .3em 0}
+  body.tv #race.lay-tower .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.8fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr));gap:.45em}
+  body.tv #race.lay-tower #board.sec .brow{grid-template-columns:2.2em 1.6em minmax(0,2.2fr) minmax(0,.7fr) repeat(2,minmax(0,.9fr)) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,1.1fr))}
+  body.tv #race.lay-tower .brow.hd{font-size:.5em;padding:.5em 0;cursor:move;touch-action:none;user-select:none}
+  body.tv #race.lay-tower .twgrip{display:grid;place-items:center;position:absolute;right:-.55em;bottom:-.55em;width:1.5em;height:1.5em;border-radius:50%;background:#f5b800;color:#111;font-size:.8em;cursor:nwse-resize;touch-action:none;opacity:.3;transition:opacity .2s}
+  body.tv #race.lay-tower .board:hover .twgrip{opacity:1}
+}
+body:not(.tv) #layBtn,.twgrip{display:none}
 #builder.on{height:100dvh;min-height:0;background:#0d0e12;color:#f2f1ee}
 #builder .bar button[aria-pressed=true]{background:#f5b800;color:#121317;border-color:#f5b800}
 #builder .bar button.saved{background:#1f7a3a;border-color:#2fa35a}
@@ -751,6 +778,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         </ul>
       </details>
         <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
+        <label><span class="lbl">TV layout</span><select id="tvLay"><option value="cards">Track with driver cards below</option><option value="tower">Full track with a timing tower</option><option value="classic">Side by side</option></select></label>
         <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
         <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
       </details>
@@ -855,6 +883,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <button class="mic" id="micR" hidden aria-label="Voice control">Mic</button>
     <button id="voxBtn" aria-label="Announcement settings">Voice</button>
     <button id="tvBtn" aria-label="TV layout">TV</button>
+    <button id="layBtn" aria-label="Screen layout" title="Switch screen layout">Layout</button>
     <button class="fsBtn" aria-label="Full screen" title="Full screen">⛶</button>
     <button id="undo" aria-label="Undo last lap">Undo</button>
     <button id="pause">Pause</button>
@@ -2039,7 +2068,7 @@ function renderPads(){
 function renderBoard(){
   if(!R)return;if(R.cfg.mode==='party'){renderParty();return}const B=$('#board');
   if(!R.cars.length){B.innerHTML='<p style="font-size:24px;text-align:center;margin-top:10vh">Drive the cars over the line.<br><span class="small">Each car appears the first time it crosses.</span></p>';renderFeed();return}
-  const st=standings(), lead=st[0], SEC=secOn();B.classList.toggle('sec',SEC);
+  const st=standings(), lead=st[0], SEC=secOn();B.classList.toggle('sec',SEC);const L3=R.cfg.mode==='free'?'Avg':R.cfg.mode==='quali'?'To pole':'Gap', L4=R.cfg.mode==='free'?'':'Interval';
   B.innerHTML=`<div class="brow hd"><span>Pos</span><span></span><span>${R.cars.some(c=>c.driver)?'Driver':'Car'}</span><span class="v">Laps</span>${SEC?'<span class="v">S1</span><span class="v">S2</span>':''}<span class="v">Last</span><span class="v">Best</span><span class="v">${R.cfg.mode==='free'?'Avg':R.cfg.mode==='quali'?'To pole':'Gap'}</span><span class="v">${R.cfg.mode==='free'?'Laps done':'Interval'}</span></div>`+st.map((c,k)=>{
     const n=c.laps.length,best=n?Math.min(...c.laps):null,isF=R.best&&R.best.i===c.i;
     let gap='';if(R.cfg.mode==='free')gap=n?fmt(c.laps.reduce((a,b)=>a+b,0)/n):'';
@@ -2051,7 +2080,7 @@ function renderBoard(){
     else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map(x=>`<span class="v ${x.c}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}">${fmt(best)}</span><span class="v ${gc}">${esc(gap)}</span><span class="v gp">${esc(iv)}</span></button>`}).join('');
+    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v" data-l="Laps">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map((x,j)=>`<span class="v ${x.c}" data-l="S${j+1}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}" data-l="Last">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}" data-l="Best">${fmt(best)}</span><span class="v ${gc}" data-l="${L3}">${esc(gap)}</span><span class="v gp" data-l="${L4}">${esc(iv)}</span></button>`}).join('')+'<span class="twgrip" title="Drag to resize" aria-hidden="true">⇲</span>';placeTower();
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -3004,9 +3033,27 @@ const scaleOf=c=>{const m=String(c?.specs?.scale||'1:43').match(/1\s*[:/]\s*(\d+
 const kmh=(cm,ms)=>cm/100/(ms/1000)*3.6;
 function setTV(on,fromClick){
   cfg.tv=on;save();camStatus();$('#tv').checked=on;document.body.classList.toggle('tv',on);$('#tvBtn').setAttribute('aria-pressed',on);
-  if(R)renderPads();updateMap();setTimeout(fitVideo,60);
+  if(R)renderPads();updateMap();applyLay();setTimeout(fitVideo,60);
 }
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
+/* TV race screen layout: cards (track on top, driver cards below), tower (full track, standings tower you can move and resize), classic (side by side) */
+const LAYS={cards:'Track with driver cards',tower:'Full track with timing tower',classic:'Side by side'};
+function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);$('#tvLay').value=l;placeTower();setTimeout(fitVideo,60)}
+const TW0={x:.008,y:.01,w:.3};
+function placeTower(){const B=$('#board');if(!B)return;if(!document.body.classList.contains('tv')||!$('#race').classList.contains('lay-tower')){B.style.removeProperty('width');B.style.removeProperty('left');B.style.removeProperty('top');B.style.removeProperty('font-size');return}
+  const t={...TW0,...cfg.tvTw}, V=$('#race'), W=V.clientWidth||innerWidth, H=V.clientHeight||innerHeight, top=$('#race .bar').offsetHeight;
+  const w=Math.max(200,Math.min(W*.95,t.w*W));B.style.width=w+'px';B.style.fontSize=(w/(B.classList.contains('sec')?36:27)).toFixed(1)+'px';
+  B.style.left=Math.max(0,Math.min(W-w,t.x*W))+'px';B.style.top=(top+Math.max(0,Math.min(H-top-B.offsetHeight,t.y*H)))+'px'}
+$('#board').addEventListener('pointerdown',e=>{if(!$('#race').classList.contains('lay-tower'))return;const g=e.target.closest('.twgrip'),h=e.target.closest('.brow.hd');if(!g&&!h)return;e.preventDefault();e.stopPropagation();
+  const V=$('#race'),W=V.clientWidth,H=V.clientHeight,B=$('#board'),x0=e.clientX,y0=e.clientY,t0={...TW0,...cfg.tvTw},bw=B.offsetWidth,top=$('#race .bar').offsetHeight,bl=B.offsetLeft,bt=B.offsetTop-top;
+  const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;cfg.tvTw={...t0};if(g)cfg.tvTw.w=Math.max(.1,Math.min(.95,(bw+dx)/W));else{cfg.tvTw.x=Math.max(0,(bl+dx)/W);cfg.tvTw.y=Math.max(0,(bt+dy)/H)}placeTower()};
+  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save()};addEventListener('pointermove',mv);addEventListener('pointerup',up)},true);
+$('#board').addEventListener('dblclick',e=>{if($('#race').classList.contains('lay-tower')&&e.target.closest('.brow.hd')){delete cfg.tvTw;save();placeTower()}});
+addEventListener('resize',placeTower);
+function setLay(l,note){cfg.tvLay=l;save();applyLay();if(note)toast(LAYS[l]+(l==='tower'?'. Drag the table header to move it, the yellow corner to resize it, double-click the header to reset.':''))}
+$('#layBtn').onclick=()=>{const k=Object.keys(LAYS),l=LAYS[cfg.tvLay]?cfg.tvLay:'cards';setLay(k[(k.indexOf(l)+1)%k.length],true)};
+$('#tvLay').onchange=e=>setLay(e.target.value);
+
 function voxUI(){const c=R?.cfg||cfg;$$('[data-vx]').forEach(x=>{const k=x.dataset.vx,v=k==='crowd'?cfg.crowd:(RM?rmVox:c)[k];x.checked=(k==='vOver'||k==='crowd')?v!==false:!!v});voices();const vl=(RM?rmVox:c).vLaps||'all';$$('[data-vl]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.vl===vl))}
 let rmVox={};
 function setVox(k,v){if(k==='crowd'){cfg.crowd=v;save();voxUI();return}if(RM){rmVox[k]=v;rmSend({set:{[k]:v}});voxUI();return}cfg[k]=v;if(R)R.cfg[k]=v;const el=$('#'+k);if(el&&el.type==='checkbox')el.checked=v;save();voxUI()}
