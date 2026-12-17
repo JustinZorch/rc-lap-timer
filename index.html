@@ -251,7 +251,9 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   /* slimmer top bar; the event ticker sits inside it so the track gets the height */
   body.tv #race.lay-cards .bar,body.tv #race.lay-tower .bar{padding-block:4px;min-height:0}
   body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{font-size:clamp(28px,min(3.2vw,6vh),60px);line-height:1}
-  body.tv #race.lay-cards .bar .clock .sub,body.tv #race.lay-tower .bar .clock .sub{font-size:max(10px,.2em)}
+  /* fixed-size clock so the buttons never shift as the time or its label changes */
+  body.tv #race.lay-cards .bar .clock,body.tv #race.lay-tower .bar .clock{width:4.3em;position:relative;font-variant-numeric:tabular-nums;white-space:nowrap;margin-bottom:.22em}
+  body.tv #race.lay-cards .bar .clock .sub,body.tv #race.lay-tower .bar .clock .sub{position:absolute;right:0;top:100%;font-size:max(10px,.2em);white-space:nowrap;line-height:1.1}
   body.tv #race.lay-cards .tvinfo .tk,body.tv #race.lay-tower .tvinfo .tk{font-size:clamp(18px,1.9vw,34px)}
   body.tv #race.lay-cards .feed,body.tv #race.lay-tower .feed{grid-area:bar;align-self:center;justify-self:start;margin-left:24vw;max-width:30vw;background:none;border:0;padding:0;gap:18px;font-size:clamp(12px,1vw,19px);pointer-events:none;z-index:1}
   body.tv #race.lay-cards .board{grid-area:board;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:6px 8px 8px;gap:8px;overflow:hidden}
@@ -3630,7 +3632,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.08';
+const APP_VERSION='3.09';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
