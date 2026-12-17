@@ -239,6 +239,7 @@ body.tv .brow .dr{display:block;font-family:Saira;font-weight:400;font-size:.5em
   body.tv .feed div:not(:first-child){color:#8d909a}
 }
 #builder.on{height:100dvh;min-height:0;background:#0d0e12;color:#f2f1ee}
+#builder .bar button.saved{background:#1f7a3a;border-color:#2fa35a}
 #builder .bar button{background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;display:grid;place-items:center}
 .bname{flex:1;background:#1d1f25;border-color:#3a3d46;color:#f2f1ee;font-family:"Saira Condensed";font-weight:800;font-size:20px;min-height:40px}
 .bstage{flex:1;min-height:0;position:relative}
@@ -922,6 +923,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div class="bar">
     <button id="bBack">Done</button>
     <input id="bName" maxlength="30" aria-label="Track name" class="bname">
+    <button id="bSave" aria-label="Save track" title="Save"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h11l3 3v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v6h8V3M7 21v-7h10v7"/></svg></button>
     <button id="bPrev" aria-label="Preview with cars driving" title="Preview" aria-pressed="false"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
     <button id="bMenuBtn" aria-label="Track settings"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
   </div>
@@ -3043,6 +3045,15 @@ $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
 const DEVICE_KEYS=['camKey','camTrusted','lkSec','secHostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','lowLight','land'];
+async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
+const dstamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+/* builder Save: everything is already stored on this device as you edit; this confirms it and offers a file of just this track (Import reads it like a backup) */
+$('#bSave').onclick=async()=>{saveDesigns();save();const b=$('#bSave');b.classList.add('saved');setTimeout(()=>b.classList.remove('saved'),1500);
+  if(!await ask(`"${cfg.track}" is saved on this device. Also export it to a file, to keep a copy or open it on another device?`,'Export to file','Done'))return;
+  const t=cfg.track,data=JSON.stringify({app:'rc-lap-timer',v:3,kind:'track',exported:new Date().toISOString(),designs:{[t]:designs[t]},tracks:tracks[t]?{[t]:tracks[t]}:{},tmeta:tmeta[t]?{[t]:tmeta[t]}:{}},null,1);
+  await saveFile(data,`rc-track-${t.replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'track'}-${dstamp()}.json`,'RC lap timer track')};
 $('#export').onclick=async()=>{
   const c2={...cfg};for(const k of DEVICE_KEYS)delete c2[k];
   const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,drecs,srecs,xrecs,history,designs,tmeta,phist},null,1);
@@ -3055,7 +3066,7 @@ $('#importBtn').onclick=()=>$('#importFile').click();
 $('#importFile').onchange=async e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(d.app!=='rc-lap-timer')throw 0;
-    const ok=await ask('Import this backup? Cars and settings are replaced; tracks, records and race history are merged with what is on this phone.','Import');if(!ok)return;
+    const ok=await ask(d.kind==='track'?`Import the track "${Object.keys(d.designs||{})[0]||''}"? A track with the same name on this device is replaced.`:'Import this backup? Cars and settings are replaced; tracks, records and race history are merged with what is on this phone.','Import');if(!ok)return;
     if(d.cfg){const c2={...d.cfg};for(const k of DEVICE_KEYS)delete c2[k];cfg=Object.assign(cfg,c2)}
     Object.assign(tracks,d.tracks||{});Object.assign(designs,d.designs||{});store.set('designs',designs);Object.assign(tmeta,d.tmeta||{});store.set('tmeta',tmeta);
     for(const [t,rs] of Object.entries(d.records||{})){const mine=records[t]||(records[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}
@@ -3064,13 +3075,13 @@ $('#importFile').onchange=async e=>{
     for(const [t,byCl] of Object.entries(d.xrecs||{})){const X=xrecs[t]||(xrecs[t]={});for(const [cl,cars] of Object.entries(byCl||{})){const XC=X[cl]||(X[cl]={});for(const [n,r] of Object.entries(cars||{})){const o=XC[n]||(XC[n]={});for(const k of ['s1','s2'])if(r[k]!=null&&!(o[k]<=r[k])){o[k]=r[k];o.driver=r.driver||'';o.date=r.date}}}}store.set('xrecs',xrecs);
     {const ps=new Set(phist.map(h=>h.date));phist=[...phist,...(d.phist||[]).filter(h=>!ps.has(h.date))].sort((a,b)=>b.date-a.date).slice(0,200);store.set('phist',phist)}
     const seen=new Set(history.map(h=>h.date));history=[...history,...(d.history||[]).filter(h=>!seen.has(h.date))].sort((a,b)=>b.date-a.date).slice(0,200);
-    save();store.set('records',records);store.set('hist',history);loadForm();try{renderCars();renderTrackList();renderRecs();renderTrackStats()}catch(e){}toast('Backup imported');
+    save();store.set('records',records);store.set('hist',history);loadForm();try{renderCars();renderTrackList();renderRecs();renderTrackStats()}catch(e){}toast(d.kind==='track'?'Track imported':'Backup imported');
   }catch(err){toast('That file is not an RC lap timer backup')}
 };
 
 /* ================= small ui ================= */
 let tt;function toast(m,ms){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),ms||2600)}
-function ask(msg,yes){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').textContent=msg;$('#dlgYes').textContent=yes||'OK';const done=v=>{d.close();res(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=()=>res(false);d.showModal()})}
+function ask(msg,yes,no){return new Promise(res=>{const d=$('#dlg');$('#dlgMsg').textContent=msg;$('#dlgYes').textContent=yes||'OK';$('#dlgNo').textContent=no||'Cancel';const done=v=>{d.close();res(v)};$('#dlgYes').onclick=()=>done(true);$('#dlgNo').onclick=()=>done(false);d.oncancel=()=>res(false);d.showModal()})}
 
 /* ================= voice control ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,isEdge=/Edg\//.test(navigator.userAgent);
@@ -3437,7 +3448,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.90';
+const APP_VERSION='2.91';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
