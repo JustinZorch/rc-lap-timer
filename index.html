@@ -2461,7 +2461,7 @@ function drawTrack(svg,D,o){
 }
 function trackLen(D){if(!D||D.pts.length<2)return 0;const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',crPath(D.pts,isClosed(D)));const svg=$('#bsvg');svg.appendChild(p);const L=p.getTotalLength();p.remove();return L}
 /* builder UI */
-let rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
+let bGap=-1, rmSel=-1, rmDrag=null, btool='draw', bdrag=-1, barSel=-1, barDrag=null, ptSel=-1, bcur=null, bpress=false;
 const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
@@ -2476,11 +2476,11 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
     else if(btool==='draw'){g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/><line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/>`;
       D.pts.forEach(p=>{if(Math.abs(p[0]-x)<.01||Math.abs(p[1]-y)<.01)g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.6}" fill="none" stroke="#f5b800aa" stroke-width="${sw}"/>`});
       g+=`<circle cx="${x}" cy="${y}" r="${r}" fill="#f5b80099" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`x ${cm(x)} · y ${cm(y)} cm`;
-      const ins=bcur[3];if(ins>=0){const a=D.pts[ins],b=D.pts[(ins+1)%D.pts.length];g+=`<path d="M${a[0]} ${a[1]}L${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=` · insert between ${ins+1} and ${(ins+1)%D.pts.length+1}`}
+      const ins=bcur[3];if(ins===-2){const b=D.pts[0];g+=`<path d="M${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=' · add before 1'}else if(ins>=0){const a=D.pts[ins],b=D.pts[(ins+1)%D.pts.length];g+=`<path d="M${a[0]} ${a[1]}L${x} ${y}L${b[0]} ${b[1]}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*2} ${sw*2}"/>`;txt+=` · insert between ${ins+1} and ${(ins+1)%D.pts.length+1}`}
       else{const l=D.pts.at(-1);if(l)txt+=` · ${cm(Math.hypot(l[0]-x,l[1]-y))} cm from last`}}}
   if(btool==='room'&&D.items?.[rmSel]){const it=D.items[rmSel];txt=`${ROOM[it.k].n} · ${Math.round(it.w)} × ${Math.round(it.h)} cm · ${Math.round(it.a)}°`}
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
-function bCursor(e){const D=bD(),[x,y]=bPt(e);if(x<-5||y<-5||x>D.w+5||y>D.h+5){bcur=null;bOverlay();return}const h=hitPt(D,x,y);bcur=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),h,h<0?insSeg(D,x,y):-1];bOverlay()}
+function bCursor(e){const D=bD(),[x,y]=bPt(e);if(x<-5||y<-5||x>D.w+5||y>D.h+5){bcur=null;bOverlay();return}const h=hitPt(D,x,y);let ins=h<0?insSeg(D,x,y):-1;if(h<0&&ins<0&&bGap>=0&&bGap<=D.pts.length&&D.pts.length>=2)ins=bGap>0?bGap-1:isClosed(D)?D.pts.length-1:-2;bcur=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),h,ins];bOverlay()}
 function insSeg(D,x,y){const n=D.pts.length;if(n<2)return -1;let bi=-1,bd=Math.max(D.width*.6,16*bScale());for(let i=0;i<(isClosed(D)?n:n-1);i++){const a=D.pts[i],b=D.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=((x-a[0])*dx+(y-a[1])*dy)/L;if(t<.08||t>.92)continue;const d=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y);if(d<bd){bd=d;bi=i}}return bi}
 function sfPoint(D){const P=document.createElementNS('http://www.w3.org/2000/svg','path');P.setAttribute('d',crPath(D.pts,isClosed(D)));$('#bsvg').appendChild(P);const L=P.getTotalLength(),q=P.getPointAtLength(((D.sf%1+1)%1)*L);P.remove();return [q.x,q.y]}
 function sfFrom(D,xy){const P=document.createElementNS('http://www.w3.org/2000/svg','path');P.setAttribute('d',crPath(D.pts,isClosed(D)));$('#bsvg').appendChild(P);const L=P.getTotalLength();let bf=0,bd=1e9;for(let k=0;k<400;k++){const q=P.getPointAtLength(k/400*L),d=Math.hypot(q.x-xy[0],q.y-xy[1]);if(d<bd){bd=d;bf=k/400}}P.remove();D.sf=bf}
@@ -2545,14 +2545,14 @@ $('#bsvg').addEventListener('pointermove',e=>{
 $('#bsvg').addEventListener('pointerleave',e=>{if(!bpress&&bcur){bcur=null;bOverlay()}});
 $('#bsvg').addEventListener('pointercancel',()=>{if(rmDrag){rmDrag=null;saveDesigns()}bpress=false;bcur=null;bOverlay()});
 $('#bsvg').addEventListener('pointerup',e=>{
-  if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=ins+1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
+  if(btool==='draw'&&bpress){bpress=false;const D=bD();if(bcur){const [x,y,h]=bcur;if(h>=0)ptSel=ptSel===h?-1:h;else{const ins=bcur[3],st=D.pts.length>=2?sfPoint(D):null,sx=D.sec!=null&&D.pts.length>=2?sfPoint({...D,sf:D.sec}):null;if(ins===-2){D.pts.unshift([x,y]);ptSel=-1;bGap=-1;toast('Point inserted')}else if(ins>=0){D.pts.splice(ins+1,0,[x,y]);ptSel=bGap>=0?-1:ins+1;bGap=-1;toast('Point inserted')}else{D.pts.push([x,y]);ptSel=-1}if(st&&D.pts.length>=3)sfFrom(D,st);if(sx&&D.pts.length>=3){const T={...D};sfFrom(T,sx);D.sec=T.sf}saveDesigns()}}if(e.pointerType!=='mouse')bcur=null;renderBuilder();return}
   if(rmDrag){rmDrag=null;saveDesigns();renderBuilder();return}
   if(barDrag){barDrag=null;saveDesigns();renderBuilder();return}if(bdrag>=0){bdrag=-1;saveDesigns();renderBuilder()}});
-$$('[data-btool]').forEach(b=>b.onclick=()=>{btool=b.dataset.btool;barSel=-1;rmSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
+$$('[data-btool]').forEach(b=>b.onclick=()=>{bGap=-1;btool=b.dataset.btool;barSel=-1;rmSel=-1;bcur=null;if(!['draw','move'].includes(btool))ptSel=-1;$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x===b));renderBuilder()});
 $('#bLoop').onclick=$('#bLoop2').onclick=()=>{const D=bD();if(!isClosed(D)&&D.pts.length<3){toast('Add at least 3 points first');return}D.closed=!isClosed(D);toast(D.closed?'Loop closed':'Loop opened');saveDesigns();renderBuilder()};
-function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size, name and room furniture stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
+function bResetTrack(){$('#bMenu').open&&$('#bMenu').close();ask('Reset this track? All points, barriers and the start line are removed. The area size, name and room furniture stay.','Reset').then(ok=>{if(!ok)return;const D=bD();D.pts=[];D.bars=[];D.closed=false;D.sf=0;delete D.sec;ptSel=-1;barSel=-1;bGap=-1;btool='draw';$$('[data-btool]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.btool==='draw'));saveDesigns();renderBuilder();toast('Track reset')})}
 $('#bReset').onclick=bResetTrack;
-function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
+function ptDelete(){const D=bD();if(ptSel<0||!D.pts[ptSel])return;bGap=(isClosed(D)||ptSel<D.pts.length-1)&&D.pts.length>3?ptSel:-1;D.pts.splice(ptSel,1);if(D.pts.length<3)D.closed=false;ptSel=-1;saveDesigns();renderBuilder();toast('Point deleted')}
 $('#ptDel').onclick=ptDelete;
 $('#ptOpen').onclick=()=>{const D=bD();if(ptSel<0||!isClosed(D))return;const st=sfPoint(D);D.pts=D.pts.slice(ptSel+1).concat(D.pts.slice(0,ptSel+1));D.closed=false;ptSel=D.pts.length-1;sfFrom(D,st);saveDesigns();renderBuilder();toast('Loop opened here. New points continue from this point.')};
 $('#ptDone').onclick=()=>{ptSel=-1;renderBuilder()};
@@ -2576,10 +2576,10 @@ $('#barRot').onclick=()=>{const b=bD().bars?.[barSel];if(b){b.a=(b.a+15)%360;sav
 $('#barDel').onclick=()=>{const D=bD();if(barSel>=0){D.bars.splice(barSel,1);barSel=-1;saveDesigns();renderBuilder()}};
 $('#allStraight').onclick=()=>{bD().pts.forEach(p=>p[2]=1);saveDesigns();renderBuilder()};
 $('#allSmooth').onclick=()=>{bD().pts.forEach(p=>p[2]=0);saveDesigns();renderBuilder()};
-$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
+$('#bUndo').onclick=()=>{const D=bD();ptSel=-1;bGap=-1;if(btool==='room'){if(D.items?.length){D.items.pop();rmSel=-1}}else if(btool==='bar'&&D.bars?.length){D.bars.pop();barSel=-1}else D.pts.pop();saveDesigns();renderBuilder()};
 $('#bClear').onclick=bResetTrack;
 $('#bDir').onclick=()=>{bD().dir*=-1;saveDesigns();renderBuilder()};
-$$('[data-preset]').forEach(b=>b.onclick=()=>{const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
+$$('[data-preset]').forEach(b=>b.onclick=()=>{bGap=-1;const D=bD();D.pts=PRESETS[b.dataset.preset](D.w,D.h);D.sf=0;D.closed=true;saveDesigns();renderBuilder();$('#bMenu').close()});
 for(const [id,k] of [['bW','w'],['bH','h'],['bTW','width']])$('#'+id).onchange=e=>{const v=parseFloat(e.target.value);if(!(v>0))return;const D=bD();
   if(k!=='width'){const f=v/D[k],ax=k==='w'?0:1;D.pts.forEach(p=>p[ax]=Math.round(p[ax]*f));(D.bars||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f));(D.items||[]).forEach(b=>b[ax?'y':'x']=Math.round(b[ax?'y':'x']*f))}D[k]=v;saveDesigns();renderBuilder()};
 $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
@@ -2588,10 +2588,10 @@ $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)retu
   for(const store_ of [designs,tracks,records,srecs,drecs,xrecs]){for(const suf of ['',' (landscape)',' (cam 2)',' (cam 2) (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
   cfg.track=n;save();saveDesigns();store.set('records',records);store.set('drecs',drecs);store.set('srecs',srecs);renderBuilder();toast('Track renamed')};
 $('#bList').addEventListener('click',e=>{const cp=e.target.closest('[data-bcopy]');
-  if(cp){const t=cp.dataset.bcopy;if(!designs[t])return;let n=t+' copy',k=2;while(designs[n]||tracks[n])n=t+' copy '+k++;designs[n]=JSON.parse(JSON.stringify(designs[t]));cfg.track=n;rmSel=-1;ptSel=-1;barSel=-1;save();saveDesigns();renderBuilder();$('#bMenu').close();toast(`Copied ${t}. Rename it at the top`);return}
+  if(cp){const t=cp.dataset.bcopy;if(!designs[t])return;let n=t+' copy',k=2;while(designs[n]||tracks[n])n=t+' copy '+k++;designs[n]=JSON.parse(JSON.stringify(designs[t]));cfg.track=n;rmSel=-1;ptSel=-1;barSel=-1;bGap=-1;save();saveDesigns();renderBuilder();$('#bMenu').close();toast(`Copied ${t}. Rename it at the top`);return}
   const del=e.target.closest('[data-bdel]');
   if(del){const t=del.dataset.bdel;ask(`Delete the layout of ${t}? Records and the camera line are kept.`,'Delete').then(ok=>{if(ok){delete designs[t];saveDesigns();renderBuilder()}});return}
-  const b=e.target.closest('[data-bt]');if(b){cfg.track=b.dataset.bt;save();renderBuilder();$('#bMenu').close()}});
+  const b=e.target.closest('[data-bt]');if(b){bGap=-1;cfg.track=b.dataset.bt;save();renderBuilder();$('#bMenu').close()}});
 $('#bNew').onclick=()=>{$('#bMenu').close();let k=1,n;do n='Track '+k++;while(designs[n]||tracks[n]);cfg.track=n;designs[n]=newDesign();save();saveDesigns();renderBuilder();toast('New track: rename it at the top')};
 $('#openBuilder').onclick=()=>{readForm();bD();saveDesigns();show('builder');renderBuilder()};
 $('#bBack').onclick=()=>{$('#trackName').value=cfg.track;renderTrackList();renderRecs();camStatus();show('setup')};
@@ -3183,7 +3183,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.73';
+const APP_VERSION='2.74';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
