@@ -960,7 +960,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <input id="rmA" type="number" step="1" inputmode="numeric" aria-label="Angle in degrees" class="mini"><span class="small">°</span>
     <input id="rmC" type="color" aria-label="Colour">
     <label class="chk" style="min-height:0" id="rmRoundL"><input type="checkbox" id="rmRound"> <span id="rmRoundT">Round</span></label>
-    <button id="rmRot" class="chip">⟳ 15°</button><button id="rmDup" class="chip">Copy</button><button id="rmDel" class="chip">Delete</button><button id="rmDone" class="chip">Done</button>
+    <span id="rmFoldW"><select id="rmFold" class="mini" style="width:auto" aria-label="Folded corner"><option value="0">No fold</option><option value="1">Fold top left</option><option value="2">Fold top right</option><option value="3">Fold bottom right</option><option value="4">Fold bottom left</option></select> <input id="rmFs" type="number" min="2" max="300" step="1" inputmode="numeric" aria-label="Fold size in cm" class="mini" style="width:60px"></span><button id="rmFront" class="chip">To front</button><button id="rmBack" class="chip">To back</button><button id="rmRot" class="chip">⟳ 15°</button><button id="rmDup" class="chip">Copy</button><button id="rmDel" class="chip">Delete</button><button id="rmDone" class="chip">Done</button>
   </div>
   </div>
   <div class="btools" role="toolbar" aria-label="Builder tools">
@@ -2394,17 +2394,23 @@ function trackSamples(D,per=14){
       out.push([b0*p1[0]+b1*c1[0]+b2*c2[0]+b3*p2[0],b0*p1[1]+b1*c1[1]+b2*c2[1]+b3*p2[1],w1+(w2-w1)*(t*t*(3-2*t))])}}
   return out}
 /* room furniture seen from above (units: cm, x/y = centre, a = degrees) */
-const ROOM={carpet:{n:'Carpet',w:200,h:140,c:'#5c5c5c',rd:1},table:{n:'Table',w:120,h:80,c:'#c9a774',rd:1},chair:{n:'Chair',w:45,h:45,c:'#c9a774'},sofa:{n:'Sofa',w:240,h:160,c:'#a3a8b0',rd:1},bookcase:{n:'Bookcase',w:80,h:30,c:'#6b4a2f'},tv:{n:'TV stand',w:150,h:40,c:'#c9a774'},litter:{n:'Litter box',w:50,h:38,c:'#5b7fa6'}};
+const ROOM={carpet:{n:'Carpet',w:200,h:140,c:'#5c5c5c',rd:1},table:{n:'Table',w:120,h:80,c:'#c9a774',rd:1},chair:{n:'Chair',w:45,h:45,c:'#c9a774'},sofa:{n:'Sofa',w:240,h:160,c:'#a3a8b0',rd:1},bookcase:{n:'Bookcase',w:80,h:30,c:'#6b4a2f'},tv:{n:'TV stand',w:150,h:40,c:'#c9a774'},litter:{n:'Litter box',w:50,h:38,c:'#5b7fa6'},tree:{n:'Christmas tree',w:110,h:110,c:'#1f6b3a',ro:1},lamp:{n:'Lamp',w:45,h:45,c:'#f5c542',ro:1},sideboard:{n:'Sideboard',w:160,h:45,c:'#c9a774'}};
+let rcClip=0;
 const okCol=(c,k)=>/^#[0-9a-f]{6}$/i.test(c||'')?c:ROOM[k].c;
 const shade=(hex,f)=>{const n=parseInt(hex.slice(1),16),t=f<0?0:255,p=Math.abs(f),m=v=>Math.round(v+(t-v)*p);return '#'+((1<<24)|(m(n>>16)<<16)|(m(n>>8&255)<<8)|m(n&255)).toString(16).slice(1)};
 function roomItem(it){
   const k=it.k,w=+it.w,h=+it.h,x0=-w/2,y0=-h/2,c=okCol(it.c,k),d=shade(c,-.35),l=shade(c,.3),s=Math.min(w,h),f=v=>(+v).toFixed(1),rd=!!it.r&&ROOM[k].rd&&k!=='sofa';let g='';
   const R=(x,y,ww,hh,a)=>`<rect x="${f(x)}" y="${f(y)}" width="${f(Math.max(0,ww))}" height="${f(Math.max(0,hh))}" ${a}/>`;
   if(k==='carpet'){
+    const fc=!rd&&it.fc>=1&&it.fc<=4?+it.fc:0,sx=fc===2||fc===3?1:-1,sy=fc>=3?1:-1,fs=Math.min(+it.fs||Math.round(s*.25),s*.9),cX=sx*w/2,cY=sy*h/2,A=[cX-sx*fs,cY],B=[cX,cY-sy*fs],C=[cX-sx*fs,cY-sy*fs],id='rcc'+(++rcClip);
+    if(fc){const P=[[x0,y0],[-x0,y0],[-x0,-y0],[x0,-y0]],k2=[0,0,1,2,3][fc];P.splice(k2,1,k2===0||k2===2?B:A,k2===0||k2===2?A:B);g+=`<clipPath id="${id}"><path d="M${P.map(p=>f(p[0])+' '+f(p[1])).join('L')}Z"/></clipPath><g clip-path="url(#${id})">`}
     g+=rd?`<ellipse rx="${f(w/2)}" ry="${f(h/2)}" fill="${c}"/>`:R(x0,y0,w,h,`rx="${f(Math.min(3,s*.02))}" fill="${c}"`);
     let q=(Math.round(w*7+h*13)%9973)+1;const rnd=()=>(q=q*16807%2147483647)/2147483647,N=Math.min(1400,Math.round(w*h/35)),lt=shade(c,.85),dk=shade(c,-.8);let dl='',dd='';
     for(let i=0;i<N;i++){const u=rnd()-.5,v=rnd()-.5;if(rd&&u*u+v*v>.25)continue;const r=.35+rnd()*.55,px=f(u*(w-2)),py=f(v*(h-2)),dot=`M${px} ${py}m${f(-r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(2*r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2*r)} 0`;if(rnd()<.5)dl+=dot;else dd+=dot}
-    g+=`<path d="${dl}" fill="${lt}"/><path d="${dd}" fill="${dk}"/>`}
+    g+=`<path d="${dl}" fill="${lt}"/><path d="${dd}" fill="${dk}"/>`;
+    if(fc){const T=`M${f(A[0])} ${f(A[1])}L${f(C[0])} ${f(C[1])}L${f(B[0])} ${f(B[1])}Z`;g+=`</g><path d="${T}" transform="translate(${f(-sx*1.5)} ${f(-sy*1.5)})" fill="#000" opacity=".3"/><path d="${T}" fill="#d8ccb4" stroke="#b9ab90" stroke-width=".6"/>`;
+      for(let i=1;i<6;i++){const t=i/6;g+=`<line x1="${f(A[0]+(C[0]-A[0])*t)}" y1="${f(A[1]+(C[1]-A[1])*t)}" x2="${f(B[0]+(C[0]-B[0])*t)}" y2="${f(B[1]+(C[1]-B[1])*t)}" stroke="#b9ab90" stroke-width=".4" opacity=".7"/>`}
+      g+=`<line x1="${f(A[0])}" y1="${f(A[1])}" x2="${f(B[0])}" y2="${f(B[1])}" stroke="${shade(c,-.5)}" stroke-width="1"/>`}}
   else if(k==='table'){
     if(rd){g+=`<ellipse rx="${f(w/2)}" ry="${f(h/2)}" fill="${c}" stroke="${d}" stroke-width=".8"/>`;for(const q of [.75,.5,.25])g+=`<ellipse rx="${f(w/2*q)}" ry="${f(h/2*q)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".35"/>`}
     else{g+=R(x0,y0,w,h,`rx="${f(s*.04)}" fill="${c}" stroke="${d}" stroke-width=".8"`);const al=w>=h;for(let i=1;i<6;i++){const q=i/6;g+=al?`<path d="M${f(x0+2)} ${f(y0+h*q)}Q0 ${f(y0+h*q+h*.04*(i%2?1:-1))} ${f(-x0-2)} ${f(y0+h*q)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".4"/>`:`<path d="M${f(x0+w*q)} ${f(y0+2)}Q${f(x0+w*q+w*.04*(i%2?1:-1))} 0 ${f(x0+w*q)} ${f(-y0-2)}" fill="none" stroke="${d}" stroke-width=".5" opacity=".4"/>`}
@@ -2417,6 +2423,16 @@ function roomItem(it){
     g+=R(L.cx+.6,y0+L.bk+.6,-x0-L.aw-L.cx-1.2,h-L.bk-1.8,`rx="${f(s*.05)}" fill="${c}" stroke="${d3}" stroke-width=".6"`)}
   else if(k==='bookcase'){const bh=Math.min(h*.4,9),B=['#b23a3a','#2f5e8c','#d9a441','#3f7d4e','#6d4c8c','#e8e1cf','#1f1f1f'];g+=R(x0,y0,w,h,`fill="${c}" stroke="${d}" stroke-width=".8"`);for(let i=1;i<3;i++)g+=`<line x1="${f(x0+1.5)}" y1="${f(y0+(h-bh)*i/3)}" x2="${f(-x0-1.5)}" y2="${f(y0+(h-bh)*i/3)}" stroke="${d}" stroke-width=".4" opacity=".5"/>`;
     let bx=x0+1.5,j=0;while(bx<-x0-2){const bw=Math.min(2+(j*7%5)*.4,-x0-1.5-bx);g+=R(bx,h/2-bh-.5,bw-.2,bh-(j*3%4)*.5,`fill="${B[j%B.length]}"`);bx+=bw;j++}}
+  else if(k==='tree'){const rx=w/2,ry=h/2,star=(n,ro,ri,rot)=>{let d='';for(let i=0;i<n*2;i++){const a=rot+i*Math.PI/n,r=i%2?ri:ro;d+=(i?'L':'M')+f(Math.cos(a)*r*rx)+' '+f(Math.sin(a)*r*ry)}return d+'Z'};
+    g+=`<path d="${star(9,1,.78,0)}" fill="${shade(c,-.35)}"/><path d="${star(8,.8,.6,.2)}" fill="${c}"/><path d="${star(7,.58,.42,.5)}" fill="${shade(c,.15)}"/><path d="${star(6,.36,.24,.1)}" fill="${shade(c,.3)}"/>`;
+    const O=['#e8202a','#f5c542','#3d7bff','#e8e8e8','#e8202a','#f5c542'];for(let i=0;i<14;i++){const a=i*2.4,r=.25+(i*37%60)/100;g+=`<circle cx="${f(Math.cos(a)*r*rx*.9)}" cy="${f(Math.sin(a)*r*ry*.9)}" r="${f(Math.max(1.2,s*.03))}" fill="${O[i%O.length]}" stroke="#0006" stroke-width=".3"/>`}
+    let sd='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=(i%2?.45:1)*Math.max(4,s*.08);sd+=(i?'L':'M')+f(Math.cos(a)*r)+' '+f(Math.sin(a)*r)}g+=`<path d="${sd}Z" fill="#ffd54a" stroke="#b8860b" stroke-width=".5"/>`}
+  else if(k==='lamp'){for(const [q,o] of [[1.9,.06],[1.6,.08],[1.35,.1],[1.15,.14]])g+=`<ellipse rx="${f(w/2*q)}" ry="${f(h/2*q)}" fill="${c}" opacity="${o}"/>`;
+    g+=`<ellipse rx="${f(w/2)}" ry="${f(h/2)}" fill="${c}" stroke="${shade(c,-.3)}" stroke-width="1"/><ellipse rx="${f(w/2*.72)}" ry="${f(h/2*.72)}" fill="none" stroke="${shade(c,-.15)}" stroke-width=".6"/><ellipse rx="${f(w/2*.28)}" ry="${f(h/2*.28)}" fill="#fffbe6" stroke="${shade(c,-.2)}" stroke-width=".5"/>`}
+  else if(k==='sideboard'){const dl=shade(c,-.3),n=Math.max(2,Math.round(w/45));g+=R(x0,y0,w,h,`rx="1.5" fill="${c}" stroke="${dl}" stroke-width=".7"`);
+    for(let i=1;i<n;i++)g+=`<line x1="${f(x0+w*i/n)}" y1="${f(y0+1.5)}" x2="${f(x0+w*i/n)}" y2="${f(-y0-1.5)}" stroke="${dl}" stroke-width=".5" opacity=".7"/>`;
+    for(let i=1;i<4;i++)g+=`<path d="M${f(x0+2)} ${f(y0+h*i/4)}Q0 ${f(y0+h*i/4+h*.05*(i%2?1:-1))} ${f(-x0-2)} ${f(y0+h*i/4)}" fill="none" stroke="${dl}" stroke-width=".35" opacity=".35"/>`;
+    for(let i=0;i<n;i++)g+=`<rect x="${f(x0+w*(i+.5)/n-3)}" y="${f(-y0-2.2)}" width="6" height="1.4" rx=".7" fill="#555"/>`}
   else if(k==='litter'){g+=R(x0,y0,w,h,`rx="${f(s*.15)}" fill="${c}" stroke="${d}" stroke-width=".8"`)+R(x0+s*.1,y0+s*.1,w-s*.2,h-s*.2,`rx="${f(s*.1)}" fill="#d8c69c"`);for(let i=0;i<9;i++)g+=`<circle cx="${f(x0+s*.16+((i*37)%100)/100*(w-s*.32))}" cy="${f(y0+s*.16+((i*61)%100)/100*(h-s*.32))}" r="${f(Math.max(.6,s*.025))}" fill="#bfa974"/>`}
   else if(k==='tv'){const tvD=Math.min(6,h*.25),tw=w*.82;g+=R(x0,y0,w,h,`rx="1.5" fill="${c}" stroke="${shade(c,-.3)}" stroke-width=".6"`);for(const q of [1/3,2/3])g+=`<line x1="${f(x0+w*q)}" y1="${f(y0+2)}" x2="${f(x0+w*q)}" y2="${f(-y0-2)}" stroke="${shade(c,-.3)}" stroke-width=".5" opacity=".7"/>`;for(let i=1;i<4;i++)g+=`<path d="M${f(x0+2)} ${f(y0+h*i/4)}Q0 ${f(y0+h*i/4+h*.05*(i%2?1:-1))} ${f(-x0-2)} ${f(y0+h*i/4)}" fill="none" stroke="${shade(c,-.3)}" stroke-width=".35" opacity=".35"/>`;
     g+=R(-tw*.15,y0+h*.18+tvD,tw*.3,Math.min(h*.3,tvD*1.4),`rx="1" fill="#3a3a3e"`)+R(-tw/2,y0+h*.18,tw,tvD,`rx=".8" fill="#0b0b0c" stroke="#55575d" stroke-width=".5"`)}
@@ -2430,7 +2446,7 @@ function peopleSvg(D,ppl){const so=(D.items||[]).find(it=>it.k==='sofa'&&ROOM.so
     const col=/^#[0-9a-f]{6}$/i.test(p.c||'')?p.c:'#cccccc';
     return `<g transform="translate(${f(x)} ${f(y)}) scale(${sc.toFixed(2)})"><g transform="rotate(${f(a0-90)})"><ellipse rx="21" ry="10" fill="#2e3138" stroke="#1b1d22" stroke-width=".8"/><ellipse cx="-9" cy="17" rx="6" ry="13" fill="#3b4a66" stroke="#1b1d22" stroke-width=".6"/><ellipse cx="9" cy="17" rx="6" ry="13" fill="#3b4a66" stroke="#1b1d22" stroke-width=".6"/></g><g transform="rotate(${f(look)})"><circle r="9" fill="${col}" stroke="#000" stroke-width="1"/><ellipse cx="9" cy="0" rx="3.2" ry="2.6" fill="${shade(col,-.3)}" stroke="#000" stroke-width=".6"/></g></g>`}).join('')}
 function roomSvg(D){const I=(D.items||[]).filter(it=>ROOM[it.k]&&+it.w>0&&+it.h>0);if(!I.length)return '';const f=v=>(+v).toFixed(1);
-  return [...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')].map(it=>{const so=it.k==='sofa',tr=`rotate(${f(+it.a||0)})${so&&it.r?' scale(-1 1)':''}`,sh=Math.min(4,Math.max(1,Math.min(it.w,it.h)*.04)),rd=it.r&&ROOM[it.k].rd&&!so,SL=so?sofaLay(+it.w,+it.h):null;
+  return (D.ord?I:[...I.filter(it=>it.k==='carpet'),...I.filter(it=>it.k!=='carpet')]).map(it=>{const so=it.k==='sofa',tr=`rotate(${f(+it.a||0)})${so&&it.r?' scale(-1 1)':''}`,sh=Math.min(4,Math.max(1,Math.min(it.w,it.h)*.04)),rd=(it.r&&ROOM[it.k].rd||ROOM[it.k].ro)&&!so,SL=so?sofaLay(+it.w,+it.h):null;
     return (it.k==='carpet'?'':`<g transform="translate(${f(+it.x+sh)} ${f(+it.y+sh)}) ${tr}" opacity=".35">${so?`<path d="M${f(-it.w/2)} ${f(-it.h/2)}H${f(it.w/2)}V${f(it.h/2)}H${f(SL.cx)}V${f(-it.h/2+SL.md)}H${f(-it.w/2)}Z"/>`:rd?`<ellipse rx="${f(it.w/2)}" ry="${f(it.h/2)}"/>`:`<rect x="${f(-it.w/2)}" y="${f(-it.h/2)}" width="${f(it.w)}" height="${f(it.h)}" rx="${f(Math.min(it.w,it.h)*.08)}"/>`}</g>`)+`<g transform="translate(${f(+it.x)} ${f(+it.y)}) ${tr}">${roomItem(it)}</g>`}).join('')}
 /* corners: bends that turn 30° or more, numbered in driving order from the start line */
 function cornerMarks(c,D){
@@ -2456,7 +2472,9 @@ function drawTrack(svg,D,o){
     for(let y=10;y<D.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="${y%50?'#23262e':'#323642'}" stroke-width="${y%50?.5:1}"/>`;
     for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${(Math.max(D.w,D.h)*.03).toFixed(1)}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
   else if(D.items?.length)g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#ffffff0a" rx="2"/>`;
-  g+=roomSvg(D)+'<g class="ppl"></g>';
+  {const cid='rca'+(++rcClip),room=roomSvg(D)+'<g class="ppl"></g>';
+    g+=o.edit?room+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/>`
+      :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3;return `<g transform="translate(${b.x} ${b.y}) rotate(${b.a})"><rect x="0" y="${-t/2}" width="${b.l}" height="${t}" fill="#e8202a" stroke="${o.sel===i?'#f5b800':'#fff'}" stroke-width="${o.sel===i?1.5:.6}" stroke-dasharray="${o.sel===i?'':Math.max(2,t)+' '+Math.max(2,t)}"/></g>`}).join('');
@@ -2508,7 +2526,7 @@ const bD=()=>designs[cfg.track]||(designs[cfg.track]=newDesign());
 function saveDesigns(){store.set('designs',designs)}
 function renderBuilder(){
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{})}));if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2629,14 +2647,14 @@ function rmHandle(D,x,y){const it=D.items?.[rmSel],hr=16*bScale();if(!it)return 
 function rmLocal2W(it,u,v){const a=it.a*Math.PI/180;return [it.x+u*Math.cos(a)-v*Math.sin(a),it.y+u*Math.sin(a)+v*Math.cos(a)]}
 function rmRotH(it){return rmLocal2W(it,0,-it.h/2-22*bScale())}
 function rmHit(D,x,y){const I=D.items||[],ins=i=>{const it=I[i],a=it.a*Math.PI/180,dx=x-it.x,dy=y-it.y,u=dx*Math.cos(a)+dy*Math.sin(a),v=-dx*Math.sin(a)+dy*Math.cos(a);return Math.abs(u)<=it.w/2&&Math.abs(v)<=it.h/2};
-  for(const c of [false,true])for(let i=I.length-1;i>=0;i--)if((I[i].k==='carpet')===c&&ins(i))return i;return -1}
+  for(let i=I.length-1;i>=0;i--)if(ins(i))return i;return -1}
 function rmSync(){const D=bD(),it=['room','move'].includes(btool)?D.items?.[rmSel]:null;$('#roomAdd').hidden=btool!=='room'||!!it;$('#roomSel').hidden=!it;
   if(!it)return;const ae=document.activeElement;$('#rmLbl').textContent=ROOM[it.k].n;
   for(const [id,v] of [['rmW',Math.round(it.w)],['rmH',Math.round(it.h)],['rmA',Math.round(it.a)]])if(ae!==$('#'+id))$('#'+id).value=v;
-  $('#rmC').value=okCol(it.c,it.k);$('#rmRoundL').hidden=!ROOM[it.k].rd;$('#rmRoundT').textContent=it.k==='sofa'?'Chaise left':'Round';$('#rmRound').checked=!!it.r}
+  $('#rmC').value=okCol(it.c,it.k);$('#rmRoundL').hidden=!ROOM[it.k].rd;$('#rmRoundT').textContent=it.k==='sofa'?'Chaise left':'Round';$('#rmFoldW').hidden=it.k!=='carpet'||!!it.r;$('#rmFold').value=String(it.fc||0);$('#rmFs').hidden=!it.fc;if(ae!==$('#rmFs'))$('#rmFs').value=Math.round(it.fs||30);const ix=D.items.indexOf(it);$('#rmFront').disabled=ix===D.items.length-1;$('#rmBack').disabled=ix===0;$('#rmRound').checked=!!it.r}
 $('#roomKinds').innerHTML=Object.entries(ROOM).map(([k,r])=>`<button class="chip" data-rk="${k}">${r.n}</button>`).join('');
 $$('[data-rk]').forEach(b=>b.onclick=()=>{const D=bD(),I=D.items||(D.items=[]),k=b.dataset.rk,R0=ROOM[k];let x=Math.round(D.w/2),y=Math.round(D.h/2);while(I.some(it=>it.x===x&&it.y===y)){x+=10;y+=10}
-  I.push({k,x,y,w:Math.min(R0.w,D.w),h:Math.min(R0.h,D.h),a:0});rmSel=I.length-1;saveDesigns();renderBuilder();toast(R0.n+' added in the middle. Drag it into place')});
+  const nit={k,x,y,w:Math.min(R0.w,D.w),h:Math.min(R0.h,D.h),a:0};if(k==='carpet'){I.unshift(nit);rmSel=0}else{I.push(nit);rmSel=I.length-1}D.ord=1;saveDesigns();renderBuilder();toast(R0.n+' added in the middle. Drag it into place')});
 const rmIt=()=>bD().items?.[rmSel];
 const rmSet=fn=>{const it=rmIt();if(!it)return;fn(it);saveDesigns();renderBuilder()};
 $('#rmW').onchange=e=>{const v=parseFloat(e.target.value);if(v>=1)rmSet(it=>it.w=v)};
@@ -2647,6 +2665,9 @@ $('#rmC').onchange=e=>rmSet(it=>it.c=e.target.value);
 $('#rmRound').onchange=e=>rmSet(it=>it.r=e.target.checked?1:0);
 $('#rmRot').onclick=()=>rmSet(it=>it.a=(Math.round(it.a/15)*15+15)%360);
 $('#rmDup').onclick=()=>{const D=bD(),it=rmIt();if(!it)return;D.items.push({...it,x:Math.min(D.w,it.x+10),y:Math.min(D.h,it.y+10)});rmSel=D.items.length-1;saveDesigns();renderBuilder()};
+$('#rmFold').onchange=e=>rmSet(it=>{it.fc=+e.target.value;if(it.fc&&!it.fs)it.fs=Math.round(Math.min(it.w,it.h)*.25);if(!it.fc){delete it.fc;delete it.fs}});
+$('#rmFs').onchange=e=>{const v=parseFloat(e.target.value);if(v>=2)rmSet(it=>it.fs=v)};
+for(const [id,top] of [['rmFront',1],['rmBack',0]])$('#'+id).onclick=()=>{const D=bD(),it=rmIt();if(!it)return;D.items.splice(rmSel,1);if(top){D.items.push(it);rmSel=D.items.length-1}else{D.items.unshift(it);rmSel=0}D.ord=1;saveDesigns();renderBuilder()};
 $('#rmDel').onclick=()=>{const D=bD();if(rmSel<0)return;D.items.splice(rmSel,1);rmSel=-1;saveDesigns();renderBuilder()};
 $('#rmDone').onclick=()=>{rmSel=-1;renderBuilder()};
 $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
@@ -3214,7 +3235,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.76';
+const APP_VERSION='2.77';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
