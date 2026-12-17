@@ -438,6 +438,9 @@ body.remote #raceBox{display:none!important}
 .chip[aria-pressed=true]{outline:3px solid var(--gold)}
 .sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px}
 .log{font-size:14px;display:grid;gap:2px;max-height:110px;overflow:auto}
+.lchk{background:#1f232b;border-radius:10px;padding:8px 10px;font-size:13px}.lchk.ok .lverd{color:#7dffae}.lchk.warn .lverd{color:#ffd36b}
+.lgrid{display:grid;grid-template-columns:repeat(3,auto 1fr);gap:2px 8px;align-items:baseline}.lgrid span{color:#9aa0ab}.lverd{font-weight:700;margin-top:4px}
+.plog{max-height:150px}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
 .vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:82%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .seen{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;min-height:22px;align-items:center}.seen span{display:inline-flex;align-items:center;gap:5px;background:#2a2d35;color:#f2f1ee;border-radius:12px;padding:2px 10px}.seen i{width:10px;height:10px;border-radius:3px;background:var(--c)}.seen .no{opacity:.5}.seen .tap{background:#3a2f00}
@@ -917,6 +920,11 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="btns"><button id="pitClear">Remove the pit box</button></div>
     </div>
     <div data-pane="test" hidden>
+      <div id="lightChk" class="lchk"></div>
+      <div class="sl"><span>Shutter</span><div class="seg" id="shutSeg"><button data-shut="0">Auto</button><button data-shut="4">4 ms</button><button data-shut="2">2 ms</button><button data-shut="1">1 ms</button></div><span></span></div>
+      <div class="sl"><span>Detection</span><div class="seg" id="detSeg"><button data-det="v2">Smart</button><button data-det="classic">Classic</button></div><span></span></div>
+      <div class="log plog" id="passLog"></div>
+      <div class="btns"><button id="clipBtn">Record a 15 s test clip</button><button id="passClr">Clear passes</button></div>
       <div class="sl"><span>Watch zone</span><input type="range" id="zone" min="0.1" max="1.5" step="0.01"><span id="zoneV"></span></div>
       <div class="sl"><span>Colour match</span><input type="range" id="tol" min="6" max="45" step="1"><span id="tolV"></span></div>
       <div class="sl"><span>Motion needed</span><input type="range" id="motion" min="10" max="120" step="2"><span id="motionV"></span></div>
@@ -1234,7 +1242,7 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
-let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{});let xrecs=store.get('xrecs',{}); // sector bests: track -> tyres -> car -> {s1,s2,driver,date}
 let srecs=store.get('srecs',{});let drecs=store.get('drecs',{});
@@ -1421,7 +1429,7 @@ async function startCam(){
   video.srcObject=stream;
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
-  fillCamList();keepAwake(true);setupExpo();setupTorch();setupZoom();await maxFps();
+  fillCamList();keepAwake(true);setupExpo();setupTorch();setupZoom();await maxFps();await applyShutter();
   bg=null;loopCam();fitVideo();return true;
 }
 /* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
@@ -1443,7 +1451,7 @@ $$('.zoomIn').forEach(z=>z.oninput=e=>{cfg.zoom=+e.target.value;$$('.zoomIn').fo
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
-    settings:tr?.getSettings?.()||null,tune:{tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
+    settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
 $('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
 $('#expo2').oninput=e=>{$('#expo').value=e.target.value;$('#expo').oninput({target:e.target})};
@@ -1505,6 +1513,105 @@ function blobPick(P,st,W,H,pp=4){if(!P||!P.length)return null;
   const ex=new Float64Array(Math.max(0,st-2));let n=0,sx=0,sy=0;
   for(let k=0;k<P.length;k+=st){if(lab[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]!==best.id)continue;n++;sx+=P[k];sy+=P[k+1];for(let e=2;e<st;e++)ex[e-2]+=P[k+e]}
   return {n,x:sx/n,y:sy/n,ex:[...ex].map(v=>v/n),w:best.w,h:best.h,lg:Math.max(best.w,best.h)}}
+/* ===== Smart detection (tracking v2) =====
+   1 colours are compared in Lab (lightness kept apart from colour), every pixel goes to the NEAREST car, not the first match
+   2 the empty floor is the white reference: if the light drifts, the picture is corrected back to how it looked at calibration
+   3 every car-coloured clump is followed from frame to frame; who it is gets decided by votes over the whole pass
+   4 sure passes teach the car's colour cloud a little more */
+const LAB=(()=>{const T=new Float32Array(32768*3),lin=v=>{v/=255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)},f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  for(let r=0;r<32;r++)for(let g=0;g<32;g++)for(let b=0;b<32;b++){const R=lin(r*8+4),G=lin(g*8+4),B=lin(b*8+4),X=(R*.4124+G*.3576+B*.1805)/.95047,Y=R*.2126+G*.7152+B*.0722,Z=(R*.0193+G*.1192+B*.9505)/1.08883,
+    fx=f(X),fy=f(Y),fz=f(Z),i=((r<<10)|(g<<5)|b)*3;T[i]=116*fy-16;T[i+1]=500*(fx-fy);T[i+2]=200*(fy-fz)}return T})();
+const v2On=()=>cfg.det!=='classic';
+/* colour cloud of a car: lightness L, chroma C and hue angle h (degrees), each with a spread */
+function v2Model(k){if(k.cm)return k.cm;const [r,g,b]=hex2rgb(k.hex),i=(((r>>3)<<10)|((g>>3)<<5)|(b>>3))*3,L=LAB[i],a=LAB[i+1],bb=LAB[i+2],C=Math.hypot(a,bb);
+  return {L,C,h:(Math.atan2(bb,a)*180/Math.PI+360)%360,sL:C>=14?16:8,sC:Math.max(7,C*.3),sh:14,n:0}}
+let v2Lut=null,v2Far=null,v2Sig='';
+function v2Score(m,L,C,h,tol){const k=tol/18;
+  if(m.C>=14){if(C<Math.max(8,m.C*.2))return 1e9;let hd=Math.abs(h-m.h);if(hd>180)hd=360-hd;hd/=m.sh*k;
+    const cd=C<m.C?(m.C-C)/(m.sC*2.4):(C-m.C)/(m.sC*1.3), ld=(L-m.L)/(m.sL*2.2);return hd*hd+cd*cd+ld*ld}
+  if(C>m.C+10*k+6)return 1e9;const ld=(L-m.L)/(m.sL*k),cd=Math.max(0,C-m.C)/(m.sC+4);return ld*ld+cd*cd}
+/* one lookup table (32x32x32 colours -> car number, 255 = none), rebuilt only when a car's colour or the colour match setting changes */
+function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
+  v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1;v2Far=v2Far||new Uint8Array(32768);
+  for(let q=0;q<32768;q++){const i=q*3,L=LAB[i],a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),h=(Math.atan2(b,a)*180/Math.PI+360)%360;
+    const fd=fi<0?99:Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-LAB[fi])*.5);v2Far[q]=fd>=22?1:0;if(fd<10){T[q]=255;continue} // never the floor's own colour
+    const [hh,s,v]=rgb2hsv(((q>>10)&31)*8+4,((q>>5)&31)*8+4,(q&31)*8+4);let best=255,bs=lim;
+    for(let c=0;c<ms.length;c++){const m=ms[c];if(!m)continue;let sc=v2Score(m,L,C,h,tol);if(sc>=lim&&km(keys[c],hh,s,v,tol))sc=lim*.95;if(sc<bs){bs=sc;best=c}}
+    T[q]=best}
+  return T}
+/* floor = white reference */
+let v2Floor=null,v2Gain=[1,1,1];
+function v2Light(sr,sg,sb,cnt){if(cnt<300)return;const m=[sr/cnt,sg/cnt,sb/cnt];v2Floor=v2Floor?v2Floor.map((x,i)=>x+(m[i]-x)*.05):m;
+  const L=line();if(v2FloorNeed||!L.floor){v2FloorNeed=false;L.floor=v2Floor.map(x=>Math.round(x));save()}
+  v2Gain=L.floor.map((x,i)=>Math.min(1.7,Math.max(.6,x/Math.max(4,v2Floor[i]))))}
+let v2FloorNeed=false,v2Glob=0;
+/* clumps of car-coloured pixels. P[c] = x,y,d,colour index for each pixel given to car c */
+function v2Detect(PP,W,H,pp,zw){const n=PP.length;let tot=0;for(const P of PP)tot+=P.length;if(!tot)return [];
+  const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
+  for(const P of PP)for(let k=0;k<P.length;k+=4)G[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]++;
+  const cmin=Math.max(1,Math.round(cs*cs/pp*.3));for(let u=0;u<G.length;u++)if(G[u]<cmin)G[u]=0;
+  const lab=new Int32Array(gw*gh),q=[],comps=[null];let id=0;
+  for(let s0=0;s0<G.length;s0++){if(!G[s0]||lab[s0])continue;id++;lab[s0]=id;q.length=0;q.push(s0);let cells=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
+    while(q.length){const u=q.pop();cells++;const ux=u%gw,uy=(u/gw)|0;if(ux<x0)x0=ux;if(ux>x1)x1=ux;if(uy<y0)y0=uy;if(uy>y1)y1=uy;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const vx=ux+dx,vy=uy+dy;if(vx<0||vy<0||vx>=gw||vy>=gh)continue;const v=vy*gw+vx;if(G[v]&&!lab[v]){lab[v]=id;q.push(v)}}}
+    comps.push({cells,w:(x1-x0+1)*cs,h:(y1-y0+1)*cs,fill:cells/((x1-x0+1)*(y1-y0+1)),cnt:new Float64Array(n),sx:new Float64Array(n),sy:new Float64Array(n),sd:new Float64Array(n),st:new Float64Array(n*7),N:0})}
+  for(let c=0;c<n;c++){const P=PP[c];for(let k=0;k<P.length;k+=4){const L0=lab[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)];if(!L0)continue;const o=comps[L0];o.N++;o.cnt[c]++;o.sx[c]+=P[k];o.sy[c]+=P[k+1];o.sd[c]+=P[k+2];
+    const i=P[k+3]*3,a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),j=c*7;o.st[j]++;o.st[j+1]+=LAB[i];o.st[j+2]+=LAB[i]*LAB[i];o.st[j+3]+=C;o.st[j+4]+=C*C;if(C>1){o.st[j+5]+=a/C;o.st[j+6]+=b/C}}}
+  const [lo,hi]=carRange(W),ca=line().carArea,amin=ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0,minN=cfg.minPx,maxN=cfg.maxPx>0?cfg.maxPx:1e9,out=[];
+  for(let i=1;i<comps.length;i++){const o=comps[i];if(o.N<minN)continue;
+    const strong=[];for(let c=0;c<n;c++)if(o.cnt[c]>=Math.max(minN,o.N*.25))strong.push(c);
+    const lg=Math.max(o.w,o.h),sh=Math.min(o.w,o.h),cov=o.N*pp/(o.w*o.h);
+    if(strong.length>=2&&lg>=lo&&lg<=hi*3){ // two cars touching: split them by colour
+      for(const c of strong){const v=new Float64Array(n);v[c]=1;out.push({x:o.sx[c]/o.cnt[c],y:o.sy[c]/o.cnt[c],d:o.sd[c]/o.cnt[c]/zw,w:o.w/strong.length,h:o.h,N:o.cnt[c],votes:v,st:o.st.slice(c*7,c*7+7),sc:c})}continue}
+    if(!(lg>=lo&&lg<=hi*2.2&&sh<=hi*.75&&sh>=lg*.1&&o.fill>=.35&&cov>=.3&&o.N*pp>=amin&&o.N<=maxN))continue;
+    let sx=0,sy=0,sd=0;const v=new Float64Array(n);for(let c=0;c<n;c++){sx+=o.sx[c];sy+=o.sy[c];sd+=o.sd[c];v[c]=o.cnt[c]/o.N}
+    out.push({x:sx/o.N,y:sy/o.N,d:sd/o.N/zw,w:o.w,h:o.h,N:o.N,votes:v,st:o.st})}
+  return out}
+/* follow clumps over frames (predicted position + nearest match), vote on who it is, time the crossing */
+const V2GAP=260,V2DEC=90,passLog=[];
+function v2Track(dets,t,W,H,n){const S=trk.v2||(trk.v2={list:[],id:0}),list=S.list,carPx=(line().carLen||.12)*W;
+  const pairs=[];for(let i=0;i<list.length;i++){const T=list[i],dt=t-T.t,px=T.x+T.vx*dt,py=T.y+T.vy*dt,gate=T.n>1?Math.max(carPx*1.3,.18*W):Math.max(carPx*2,.35*W),lead=v2Lead(T);
+    for(let j=0;j<dets.length;j++){const D=dets[j];let c=Math.hypot(D.x-px,D.y-py);if(c>gate)continue;const dl=v2Arg(D.votes);if(lead>=0&&dl!==lead&&T.votes[lead]>1.5&&D.votes[dl]>.6)c+=gate*.6;pairs.push([c,i,j])}}
+  pairs.sort((a,b)=>a[0]-b[0]);const ti=new Set(),dj=new Set();
+  for(const [,i,j] of pairs){if(ti.has(i)||dj.has(j))continue;ti.add(i);dj.add(j);v2Upd(list[i],dets[j],t)}
+  dets.forEach((D,j)=>{if(dj.has(j))return;const T={id:++S.id,x:D.x,y:D.y,vx:0,vy:0,t,t0:t,d:D.d,pd:null,pt:null,n:0,votes:new Float64Array(n),st:new Float64Array(n*7),N:0,minD:D.d,maxD:D.d,cross:null,done:false,w:D.w,h:D.h};v2Upd(T,D,t,true);list.push(T)});
+  for(let i=list.length-1;i>=0;i--){const T=list[i];
+    if(t-T.t>V2GAP){v2End(T);list.splice(i,1);continue}
+    if(T.cross&&!T.done&&t-T.cross.t>=V2DEC)v2Decide(T)}
+  return list.filter(T=>T.t===t)}
+const v2Arg=v=>{let b=-1,bv=0;for(let c=0;c<v.length;c++)if(v[c]>bv){bv=v[c];b=c}return b},v2Lead=T=>v2Arg(T.votes);
+function v2Upd(T,D,t,first){
+  if(!first){const dt=Math.max(1,t-T.t),px=T.x+T.vx*dt,py=T.y+T.vy*dt,ex=D.x-px,ey=D.y-py;T.vx=T.n>1?T.vx+.6*ex/dt:(D.x-T.x)/dt;T.vy=T.n>1?T.vy+.6*ey/dt:(D.y-T.y)/dt;T.x=D.x;T.y=D.y;
+    const d=D.d,p=T.d;
+    if(!T.cross){
+      if(p<0&&d>=0&&Math.min(T.minD,p)<-.04)T.cross={t:T.t+(-p)/(d-p)*(t-T.t),dir:1};
+      else if(p>0&&d<=0&&Math.max(T.maxD,p)>.04)T.cross={t,dir:-1};
+      else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}}} // first seen already past the line
+    T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
+  T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;
+  const wgt=Math.min(1,D.N/(3*cfg.minPx));for(let c=0;c<T.votes.length;c++)T.votes[c]+=D.votes[c]*wgt;
+  const sc=D.sc!=null?D.sc:v2Arg(D.votes);if(sc>=0)for(let k=0;k<7;k++)T.st[sc*7+k]+=D.st.length===7?D.st[k]:D.st[sc*7+k]}
+function v2End(T){
+  if(!T.cross){
+    if(T.n>=2&&T.pd!=null&&T.d<0&&T.d>T.pd&&T.minD<-.04){const v=(T.d-T.pd)/(T.t-T.pt),tc=T.t+(-T.d)/v;if(tc-T.t<EXTRA&&v>.008)T.cross={t:tc,dir:1}} // vanished just before the line
+    else if(T.n===1&&Math.abs(T.d)<.6)T.cross={t:T.t,dir:1}} // very fast car seen in one frame only
+  if(T.cross&&!T.done)v2Decide(T)}
+function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+=x;const c=v2Arg(v);if(c<0||!tot)return;
+  const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
+  const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
+  if(T.cross.dir<0){if(conf>=.5)wrongWay(c);P.why='against the arrow'}
+  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2)v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7))}
+  else P.why='not sure which car';
+  passLog.unshift(P);if(passLog.length>80)passLog.length=80;passUI()}
+/* a sure pass nudges the car's colour cloud towards what the camera really sees (never wider than reasonable) */
+let v2SaveT=0;
+function v2Learn(k,s){if(!k||s[0]<30)return;const N=s[0],L=s[1]/N,sL=Math.sqrt(Math.max(0,s[2]/N-L*L))*1.25,C=s[3]/N,sC=Math.sqrt(Math.max(0,s[4]/N-C*C))*1.25,ra=s[5]/N,rb=s[6]/N,R0=Math.min(.999,Math.hypot(ra,rb));
+  const m=v2Model(k),w=m.n<3?.4:.12,mix=(a,b)=>a+(b-a)*w;
+  if(m.C>=14&&C>=10){let h=(Math.atan2(rb,ra)*180/Math.PI+360)%360,dh=h-m.h;if(dh>180)dh-=360;if(dh<-180)dh+=360;if(Math.abs(dh)>30)return;
+    m.h=(m.h+dh*w+360)%360;m.sh=Math.min(20,Math.max(5,mix(m.sh,Math.sqrt(-2*Math.log(Math.max(.01,R0)))*180/Math.PI*1.25)))}
+  else if(m.C<14&&Math.abs(L-m.L)>25)return;
+  m.L=mix(m.L,L);m.C=mix(m.C,C);m.sL=Math.min(m.C>=14?24:14,Math.max(4,mix(m.sL,sL)));m.sC=Math.min(Math.max(10,m.C*.45),Math.max(4,mix(m.sC,sC)));m.n++;k.cm=m;
+  if(now()-v2SaveT>5000){v2SaveT=now();save()}}
 /* track area: only this part of the picture is looked at (per track) */
 function areaPx(W,H){const A=line().area;if(!A)return [0,0,W,H];return [Math.max(0,Math.floor(A[0]*W)),Math.max(0,Math.floor(A[1]*H)),Math.min(W,Math.ceil(A[2]*W)),Math.min(H,Math.ceil(A[3]*H))]}
 let procMs=0;
@@ -1530,7 +1637,7 @@ function frame1(t){
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
-  const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null;
+  const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
   const disc=!auto&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
   const S=W>=480?2:1, fgA=R&&R.P&&!R.over?.0008:.004; // party: stopped cars must stay visible
   for(let y=0;y<bh;y+=S){const py=y0+y;
@@ -1541,26 +1648,31 @@ function frame1(t){
       if(init){const k=bgFrames?1/(bgFrames+1):1;bg[bi]+=(r-bg[bi])*k;bg[bi+1]+=(g-bg[bi+1])*k;bg[bi+2]+=(b-bg[bi+2])*k;continue}
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
       nh[Math.min(63,diff>>3)]++;nn++;
-      const fgPx=diff>mot, a=fgPx?fgA:.04;
+      let hit=-1,h=0,s=0,v=0,q=0;
+      if(V2&&diff>mot*.5){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);hit=LUT[q];if(hit===255||(diff<=mot&&!v2Far[q]))hit=-1}
+      const fgPx=diff>mot||hit>=0, a=fgPx?fgA:.04; // smart: a clear car colour counts with half the motion (dim light, faint stickers)
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
-      if(!fgPx)continue;
-      const [h,s,v]=rgb2hsv(r,g,b);let hit=-1;
+      if(!fgPx){if(V2&&!(x&7)&&!(y&7)){fsr+=r;fsg+=g;fsb+=b;fsn++}continue}
+      fgN++;
+      if(!V2||auto||disc)[h,s,v]=rgb2hsv(r,g,b);
       if(auto){auto.fg++;if(s>.3&&v>.18){auto.cur.push([r,g,b,h])}else if(auto.grey.length<6000)auto.grey.push([r,g,b])}
-      for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
+      if(!V2)for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
         if(!km(k,h,s,v,tol))continue;
         hit=c;break}
       if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
-      if(hit>=0)PP[hit].push(px,py,d);
+      if(hit>=0){if(V2)PP[hit].push(px,py,d,q);else PP[hit].push(px,py,d)}
       else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h,px,py])
     }}
   if(calib&&!init){for(let k=0;k<64;k++)calib.h[k]+=nh[k];calib.n+=nn;if(++calib.f>=45)finishCalib()}
+  if(V2&&!calib&&nn>200){if(fgN>nn*.45){if(++v2Glob>=6){bg=null;v2Glob=0}}else v2Glob=0} // the light changed (lamp on/off): learn the empty track again
   if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
   if(auto)autoStep(auto);
   if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
-  for(let c=0;c<n;c++){
+  if(V2){v2Light(fsr,fsg,fsb,fsn);for(const T of v2Track(v2Detect(PP,W,H,S*S,zw),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
     if(bb&&bb.n>=cfg.minPx&&!(cfg.maxPx>0&&bb.n>cfg.maxPx)){const dn=bb.ex[0]/zw;blobs.push({c,x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,d:dn,n:bb.n});track(c,dn,t)}
@@ -1572,9 +1684,10 @@ function frame1(t){
 /* crossing detection: centroid moves from negative to positive side of the line */
 let noiseLvl=0,calib=null;
 /* calibration: learn the empty track, measure the picture noise, then lock focus / brightness / colour */
-$('#calBtn').onclick=()=>{if(!stream){toast('Camera is not on');return}audio();bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
+$('#calBtn').onclick=async()=>{if(!stream){toast('Camera is not on');return}audio();
+  if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));if(!(await shutterBright()))break}await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
   $('#calBtn').disabled=true;$('#calBtn').textContent='Keep the track clear…';const st=$('#lineStat');st.textContent='Learning the empty track. Keep cars and hands out of the picture and the phone still.';st.className='msg'};
-async function finishCalib(){const C=calib;calib=null;let k=0,acc=0;while(k<63&&(acc+=C.h[k])<C.n*.995)k++;const p995=k*8+4;
+async function finishCalib(){const C=calib;calib=null;v2FloorNeed=true;let k=0,acc=0;while(k<63&&(acc+=C.h[k])<C.n*.995)k++;const p995=k*8+4;
   cfg.motion=Math.round(Math.min(120,Math.max(14,p995*1.4+8)));noiseLvl=0;save();syncSliders();
   const locked=await lockCam();bg=null;bgFrames=0;
   $('#calBtn').disabled=false;$('#calBtn').textContent='Calibrate again';beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
@@ -1585,6 +1698,51 @@ async function lockCam(){const tr=camTrack();if(!tr||!tr.getCapabilities)return 
   if(caps.exposureMode&&caps.exposureMode.includes('manual')&&st.exposureTime)await tryC({exposureMode:'manual',exposureTime:st.exposureTime},'brightness');
   if(caps.whiteBalanceMode&&caps.whiteBalanceMode.includes('manual')&&st.colorTemperature)await tryC({whiteBalanceMode:'manual',colorTemperature:st.colorTemperature},'colour');
   return done}
+/* ===== fast shutter: a short exposure stops the colour smearing over the floor at speed; ISO goes up to keep the picture bright ===== */
+let shutMsg='';
+async function applyShutter(){const tr=camTrack();shutMsg='';if(!tr?.getCapabilities)return;let c={};try{c=tr.getCapabilities()||{}}catch(e){}
+  if(!cfg.shutter){if(c.exposureMode&&c.exposureMode.includes('continuous')&&tr.getSettings().exposureMode==='manual')await tr.applyConstraints({advanced:[{exposureMode:'continuous'}]}).catch(()=>{});return}
+  if(!c.exposureTime||!(c.exposureMode||[]).includes('manual')){shutMsg='This camera does not let the browser set the shutter, so it stays on auto.';return}
+  const st=tr.getSettings(),want=Math.min(c.exposureTime.max,Math.max(c.exposureTime.min,cfg.shutter*10)); // exposureTime is in 1/10 ms
+  const autoE=st.exposureMode==='manual'?null:st.exposureTime;let iso=cfg.iso||null;
+  if(!iso&&c.iso&&st.iso&&autoE)iso=st.iso*autoE/want;
+  if(!iso&&c.iso)iso=Math.min(c.iso.max,Math.max(c.iso.min,800));
+  if(iso&&c.iso)iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,iso)));
+  try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:want,...(iso?{iso}:{})}]})}catch(e){try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:want}]})}catch(e2){shutMsg='The camera refused the fast shutter.'}}
+  bg=null;bgFrames=0}
+/* keep the floor at a useful brightness by moving ISO (only while setting up, never mid-race) */
+async function shutterBright(){const tr=camTrack();if(!cfg.shutter||!tr?.getCapabilities||!v2Floor)return false;const c=tr.getCapabilities(),st=tr.getSettings();if(!c.iso||st.exposureMode!=='manual')return false;
+  const Y=(v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11);if(Y>=85&&Y<=175)return false;
+  const iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,(st.iso||400)*Math.min(4,Math.max(.25,125/Math.max(5,Y))))));if(Math.abs(iso-(st.iso||0))<(st.iso||1)*.08)return false;
+  try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:st.exposureTime,iso}]});cfg.iso=iso;save();v2Floor=null;bg=null;bgFrames=0;return true}catch(e){return false}}
+$$('#shutSeg [data-shut]').forEach(b=>b.onclick=async()=>{cfg.shutter=+b.dataset.shut;cfg.iso=null;save();syncV2();await applyShutter();if(cfg.shutter)setTimeout(()=>shutterBright(),900);toast(cfg.shutter?`Shutter ${cfg.shutter} ms. Calibrate again when the picture has settled.`:'Shutter on auto. Calibrate again.')});
+$$('#detSeg [data-det]').forEach(b=>b.onclick=()=>{cfg.det=b.dataset.det;save();syncV2();trk=[];toast(v2On()?'Smart detection: nearest colour, follows each car, votes who it is':'Classic detection (the old way)')});
+function syncV2(){$$('#shutSeg [data-shut]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.shut===(cfg.shutter||0)));$$('#detSeg [data-det]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.det===(v2On()?'v2':'classic')))}
+/* light check: what the camera is doing right now and whether it is good enough */
+let lcT=0;
+function lightCheck(){if(now()-lcT<400||tool!=='test'||!$('#cam').classList.contains('on'))return;lcT=now();
+  const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
+  const expMs=ms||(fps?Math.min(1000/fps,cfg.lowLight?33:16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
+  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push('cars smear: pick a 2 ms shutter');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');
+  if(shutMsg)bad.push(shutMsg);
+  const cells=[['Shutter',ms?ms.toFixed(ms<2?1:0)+' ms':'auto'],['ISO',st.iso?Math.round(st.iso):'auto'],['Speed',fps+' fps'],['Smear at 20 km/h',(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm')],['Floor light',Y==null?'…':Y+'%'],['Grain',Math.round(noiseLvl)]];
+  const el=$('#lightChk');el.className='lchk'+(bad.length?' warn':' ok');
+  el.innerHTML=`<div class="lgrid">${cells.map(([k,v])=>`<span>${k}</span><b>${esc(String(v))}</b>`).join('')}</div><div class="lverd">${bad.length?'⚠ '+esc(bad.join(' · ')):'✓ Picture is good for timing'}</div>`}
+/* test passes: every pass with how sure the app was */
+function passUI(){const el=$('#passLog');if(!el)return;const by={};
+  for(const p of passLog){const b=by[p.name]||(by[p.name]={n:0,ok:0,conf:0,fr:0,color:p.color});b.n++;if(p.ok)b.ok++;b.conf+=p.conf;b.fr+=p.frames}
+  const sum=Object.entries(by).map(([n,b])=>`<div class="psum"><i style="background:${esc(b.color)}"></i><b>${esc(n)}</b> ${b.ok}/${b.n} counted · ${Math.round(b.conf/b.n*100)}% sure · ${(b.fr/b.n).toFixed(1)} frames</div>`).join('');
+  const rows=passLog.slice(0,12).map(p=>`<div class="${p.ok?'':'pbad'}"><i style="background:${esc(p.color)}"></i>${esc(p.name)} ${Math.round(p.conf*100)}%${p.conf<.8&&p.alt?' (or '+esc(p.alt)+')':''} · ${p.frames} fr · ${p.ok?'✓':'✗ '+esc(p.why)}</div>`).join('');
+  el.innerHTML=passLog.length?sum+rows:'<div class="pdim">Drive each car over the line a few times. Every pass shows up here with how sure the app was.</div>'}
+$('#passClr').onclick=()=>{passLog.length=0;passUI()};
+/* record a short clip of the camera (stays on this device; share it yourself if you want help tuning) */
+let clipRec=null;
+$('#clipBtn').onclick=()=>{if(clipRec){clipRec.stop();return}if(!stream||!window.MediaRecorder){toast('Recording is not possible here');return}
+  const type=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t))||'';const parts=[];
+  try{clipRec=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:16e6}:{})}catch(e){toast('Recording is not possible here');return}
+  clipRec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  clipRec.onstop=()=>{clearTimeout(clipRec._t);const b=new Blob(parts,{type:clipRec.mimeType||'video/webm'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='lap-timer-test-clip.'+(/mp4/.test(b.type)?'mp4':'webm');a.click();clipRec=null;$('#clipBtn').textContent='Record a 15 s test clip';toast('Clip saved to your downloads',5000)};
+  clipRec.start(1000);clipRec._t=setTimeout(()=>clipRec&&clipRec.stop(),15000);$('#clipBtn').textContent='■ Stop recording';toast('Recording 15 s: drive the cars over the line')};
 const GAP=450, EXTRA=220, lastNeg=[];
 const DBG=[];
 function track(c,d,t){
@@ -1612,7 +1770,8 @@ function endTrack(c,t){
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
 const lineEv={};
 function wrongWay(c){lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
-function emit(c,t){
+const emitLog=[];
+function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,100);
   if(secSend){secEmit(c,t);return}
   if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
   lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
@@ -1627,7 +1786,7 @@ let lsT=0;function lineStatus(){if(now()-lsT<300||tool!=='line'||!$('#cam').clas
   const inZone=new Set(blobs.map(b=>b.c)),cars=cfg.cars.map((c,i)=>[c,i]).filter(([c])=>c.key);
   const txt=!cars.length?'No cars learned yet: go to 2 Cars first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
   const st=$('#lineStat');if(st.textContent!==txt)st.textContent=txt;st.className='msg'+(/✗/.test(txt)?' warn':/✓/.test(txt)?' ok':'')}
-function drawOv(){lineStatus();
+function drawOv(){lineStatus();lightCheck();
   const w=ov.width,h=ov.height;if(!w)return;const d=devicePixelRatio||1;
   octx.clearRect(0,0,w,h);
   const L=line(), A=[L.ax*w,L.ay*h], B=[L.bx*w,L.by*h];
@@ -1671,7 +1830,7 @@ function drawOv(){lineStatus();
 }
 
 /* camera setup UI */
-function setTool(t){tool=t;syncLow();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
+function setTool(t){tool=t;syncLow();if(t==='test'){syncV2();passUI()}if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
@@ -3743,7 +3902,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.11';
+const APP_VERSION='3.12';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -3756,7 +3915,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 setTimeout(checkUpdate,1500);setInterval(()=>{if(updPending)safeReload();else checkUpdate()},5*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 $('#verLine').textContent='Version '+APP_VERSION;$('#updBtn').onclick=()=>checkUpdate(true);
-window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
+window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 }
 </script>
