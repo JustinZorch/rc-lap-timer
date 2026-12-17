@@ -1052,6 +1052,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <label><span class="lbl">Direction for new tracks</span><select id="bDefDir"><option value="1">Clockwise</option><option value="-1">Anticlockwise</option></select></label>
     <div class="btns"><button id="bLoop">Close loop</button></div>
     <label><span class="lbl">Floor</span><select id="bFloor"><option value="herring">Light wood, herringbone</option><option value="none">Plain (dark)</option></select></label>
+    <div class="row"><label><span class="lbl">Grid</span><select id="bGridTop"><option value="0">Below the furniture</option><option value="1">Above the furniture</option></select></label><label><span class="lbl">Ruler size</span><select id="bRulerSz"><option value="s">Small</option><option value="m">Medium</option><option value="l">Large</option></select></label></div>
     <div class="row" style="align-items:center"><label class="chk"><input type="checkbox" id="bCn"> Show corner numbers</label><button id="bCnAuto" style="flex:none">Renumber automatically</button></div>
     <div class="btns"><button id="allStraight">All corners sharp</button><button id="allSmooth">All corners smooth</button></div>
     <span class="lbl">Start from a shape</span>
@@ -2572,17 +2573,27 @@ function cornerMarks(c,D){
   out.sort((a,b)=>(((a.f-D.sf)*D.dir)%1+1)%1-((((b.f-D.sf)*D.dir)%1+1)%1));
   return out}
 function drawTrack(svg,D,o){
-  const m=Math.max(D.width,10,...D.pts.map(p=>p[3]||0));svg.setAttribute('viewBox',`${-m} ${-m} ${D.w+2*m} ${D.h+2*m}`);
+  const m=Math.max(D.width,10,...D.pts.map(p=>p[3]||0)),rfs=Math.max(D.w,D.h)*.024*({s:.75,m:1,l:1.4}[cfg.rulerSz]||1),RL=o.edit?rfs*2.6:0;svg.setAttribute('viewBox',`${-m-RL} ${-m-RL} ${D.w+2*m+RL} ${D.h+2*m+RL}`);
   const d=crPath(D.pts,isClosed(D));let g='';
   const FL=floorSvg(D);
-  if(o.edit){g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#1a1c22" stroke="#3a3d46" stroke-width="1"/>`+FL;const go=FL?' opacity=".35"':'';
-    for(let x=10;x<D.w;x+=10)g+=`<line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="${x%50?'#23262e':'#323642'}" stroke-width="${x%50?.5:1}"${go}/>`;
-    for(let y=10;y<D.h;y+=10)g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="${y%50?'#23262e':'#323642'}" stroke-width="${y%50?.5:1}"${go}/>`;
-    for(let x=50;x<D.w;x+=50)g+=`<text x="${x+1.5}" y="${-2}" font-size="${(Math.max(D.w,D.h)*.03).toFixed(1)}" fill="#7d818c" font-family="Saira">${x/100} m</text>`;}
+  let GRt='',RUL='';
+  if(o.edit){g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#1a1c22" stroke="#3a3d46" stroke-width="1"/>`+FL;
+    const top=cfg.gridTop,lc=top?['#ffffff30','#ffffff60']:['#23262e','#323642'],go=FL&&!top?' opacity=".35"':'';let GR='';
+    for(let x=10;x<D.w;x+=10)GR+=`<line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="${x%50?lc[0]:lc[1]}" stroke-width="${x%50?.5:1}"${go}/>`;
+    for(let y=10;y<D.h;y+=10)GR+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="${y%50?lc[0]:lc[1]}" stroke-width="${y%50?.5:1}"${go}/>`;
+    if(top)GRt=`<g pointer-events="none">${GR}</g>`;else g+=GR;
+    /* rulers: x along the top, y down the left side, in cm from the top-left corner (0, 0) */
+    const f=v=>v.toFixed(1),st=Math.max(D.w,D.h)/50>14?100:50,tk=rfs*.5,ty=-m*.15;
+    let R=`<g font-family="Saira" font-size="${f(rfs)}" fill="#c9ccd3" stroke-linecap="round">`;
+    for(let x=10;x<=D.w;x+=10){const big=x%st===0;R+=`<line x1="${x}" y1="${f(ty)}" x2="${x}" y2="${f(ty-(big?tk:tk*.45))}" stroke="#7d818c" stroke-width="${big?.9:.5}"/>`;if(big)R+=`<text x="${x}" y="${f(ty-tk-rfs*.35)}" text-anchor="middle">${x}</text>`}
+    for(let y=10;y<=D.h;y+=10){const big=y%st===0;R+=`<line x1="${f(-m*.15)}" y1="${y}" x2="${f(-m*.15-(big?tk:tk*.45))}" y2="${y}" stroke="#7d818c" stroke-width="${big?.9:.5}"/>`;if(big)R+=`<text x="${f(-m*.15-tk-rfs*.3)}" y="${f(y+rfs*.35)}" text-anchor="end">${y}</text>`}
+    const al=rfs*3.2,ah=rfs*.45;
+    R+=`<g fill="#f5b800" stroke="#f5b800" stroke-width="${f(rfs*.12)}" font-weight="800"><circle r="${f(rfs*.28)}"/><line x1="0" y1="0" x2="${f(al)}" y2="0"/><path d="M${f(al+ah)} 0L${f(al-ah*.4)} ${f(-ah)}L${f(al-ah*.4)} ${f(ah)}Z" stroke="none"/><text x="${f(al+ah*1.6)}" y="${f(rfs*.35)}" stroke="none">x</text><line x1="0" y1="0" x2="0" y2="${f(al)}"/><path d="M0 ${f(al+ah)}L${f(-ah)} ${f(al-ah*.4)}L${f(ah)} ${f(al-ah*.4)}Z" stroke="none"/><text x="${f(-rfs*.3)}" y="${f(al+ah+rfs*1.05)}" stroke="none" text-anchor="middle">y</text><text x="${f(-tk-rfs*.4)}" y="${f(ty-tk-rfs*.35)}" stroke="none" text-anchor="end" font-size="${f(rfs*.85)}">0 cm</text></g>`;
+    RUL=R+'</g>'}
   else if(FL)g+=FL;
   else if(D.items?.length)g+=`<rect x="0" y="0" width="${D.w}" height="${D.h}" fill="#ffffff0a" rx="2"/>`;
   {const cid='rca'+(++rcClip),room=roomSvg(D,'rp'+rcClip)+'<g class="ppl"></g>';
-    g+=o.edit?room+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/>`
+    g+=o.edit?room+GRt+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/><g pointer-events="none">${RUL}</g>`
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('');g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
@@ -2650,7 +2661,7 @@ function histGo(d){if(bHT!==cfg.track)return;const k=bHi+d;if(k<0||k>=bHist.leng
 function saveDesigns(){store.set('designs',designs);histPush()}
 function renderBuilder(){if(bHT!==cfg.track)histPush();
   const D=bD();$('#bName').value=cfg.track;$('#bW').value=D.w;$('#bH').value=D.h;$('#bTW').value=D.width;$('#bNotes').value=D.notes||'';
-  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
+  if(D.items)D.items=D.items.filter(it=>it&&ROOM[it.k]).map(it=>({k:it.k,x:+it.x||0,y:+it.y||0,w:Math.max(1,+it.w||ROOM[it.k].w),h:Math.max(1,+it.h||ROOM[it.k].h),a:+it.a||0,...(it.c?{c:okCol(it.c,it.k)}:{}),...(it.r?{r:1}:{}),...(it.lk?{lk:1}:{}),...(it.k==='cnum'?{t:String(it.t??'').slice(0,3)}:{}),...(it.k==='carpet'&&it.fc?{fc:Math.max(1,Math.min(4,Math.round(+it.fc)||1)),fs:Math.max(2,+it.fs||30)}:{})}));if(D.items&&!D.ord){D.items=[...D.items.filter(it=>it.k==='carpet'),...D.items.filter(it=>it.k!=='carpet')];D.ord=1}if(rmSel>=(D.items||[]).length)rmSel=-1;$('#bCn').checked=D.cn!==false;$$('[data-dirv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.dirv===(D.dir<0?-1:1)));$('#bDefDir').value=String(cfg.defDir===-1?-1:1);$('#startTools').hidden=btool!=='start';$('#bFloor').value=D.floor==='none'?'none':'herring';$('#bGridTop').value=cfg.gridTop?'1':'0';$('#bRulerSz').value=cfg.rulerSz||'m';if(D.lockPts){D.pts.forEach(p=>{while(p.length<4)p.push(0);p[4]=1});delete D.lockPts}{const all=D.pts.length&&D.pts.every(p=>p[4]);$$('[data-lockpts]').forEach(b=>{b.textContent=all?'Unlock all points':'Lock all points'})}
   bRedraw(true);
   $('#bLoop').textContent=isClosed(D)?'Open loop':'Close loop';
   if(ptSel>=D.pts.length)ptSel=-1;const showPt=ptSel>=0&&['draw','move'].includes(btool);
@@ -2829,6 +2840,8 @@ $('#rmLock').onchange=e=>rmSet(it=>{if(e.target.checked)it.lk=1;else delete it.l
 $('#barLock').onchange=e=>{const b=bD().bars?.[barSel];if(!b)return;if(e.target.checked)b.lk=1;else delete b.lk;saveDesigns();renderBuilder()};
 $('#bPrev').onclick=()=>{if(bPrevOn){bPrevStop();return}const D=bD();if(D.pts.length<3){toast('Draw a track first');return}bPrevOn=true;$('#builder').classList.add('prev');bcur=null;drawTrack($('#bsvg'),D,{});{const L=$('#bsvg .ctr').getTotalLength();$('#bPrevT').textContent=cfg.track+(L?` · ${(L/100).toFixed(2)} m`:'')}const b=$('#bPrev');b.setAttribute('aria-pressed','true');b.querySelector('path').setAttribute('d','M7 5h4v14H7zM13 5h4v14h-4z');requestAnimationFrame(bPrevTick)};
 $('#bCnAuto').onclick=()=>{const D=bD();if(D.items)D.items=D.items.filter(it=>it.k!=='cnum');rmSel=-1;D.cn=true;saveDesigns();renderBuilder();$('#bMenu').close();toast('Corner numbers set automatically again. Tap one to edit them.')};
+$('#bGridTop').onchange=e=>{cfg.gridTop=e.target.value==='1';save();renderBuilder()};
+$('#bRulerSz').onchange=e=>{cfg.rulerSz=e.target.value;save();renderBuilder()};
 $('#bFloor').onchange=e=>{const D=bD();if(e.target.value==='none')D.floor='none';else delete D.floor;saveDesigns();renderBuilder()};
 $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 /* garage */
@@ -3395,7 +3408,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.88';
+const APP_VERSION='2.89';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
