@@ -1591,8 +1591,30 @@ function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map
 let v2Floor=null,v2Gain=[1,1,1];
 function v2Light(sr,sg,sb,cnt){if(cnt<300)return;const m=[sr/cnt,sg/cnt,sb/cnt];v2Floor=v2Floor?v2Floor.map((x,i)=>x+(m[i]-x)*.05):m;
   const L=line();if(v2FloorNeed||!L.floor){v2FloorNeed=false;L.floor=v2Floor.map(x=>Math.round(x));save()}
-  v2Gain=L.floor.map((x,i)=>Math.min(1.7,Math.max(.6,x/Math.max(4,v2Floor[i]))))}
+  const Yr=L.floor[0]*.3+L.floor[1]*.59+L.floor[2]*.11,Yc=Math.max(4,v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11),k=Math.min(3,Math.max(.5,Yr/Yc)); // brightness and tint corrected separately, so a dim warm lamp can be fully undone
+  v2Gain=L.floor.map((x,i)=>k*Math.min(1.7,Math.max(.6,x/Math.max(4,v2Floor[i])/(Yr/Yc))))}
 let v2FloorNeed=false,v2Glob=0;
+/* ===== day and night: each car keeps one set of colours, colour mix and size per light (2 at most); the app switches by itself =====
+   light = how bright the floor is for the camera's shutter and ISO, plus the floor's tint (daylight is blue-ish, lamps are warm) */
+const KF=['h','s','v','hex','hr','smin','vmin','cm','fp','sz','fpN'];
+let lightT=0,lightVote=0,lightWant=-1;
+function lightSig(){if(!v2Floor)return null;const tr=camTrack(),st=tr?.getSettings?.()||{},[r,g,b]=v2Floor,Y=r*.3+g*.59+b*.11,ms=st.exposureMode==='manual'&&st.exposureTime?st.exposureTime/10:10,iso=st.iso||100;
+  return {lum:Math.max(.01,Y/(iso/100*ms)),wb:[r/Math.max(1,g),b/Math.max(1,g)]}}
+const sigDist=(a,b)=>Math.abs(Math.log2(a.lum/b.lum))/1.5+(Math.abs(a.wb[0]-b.wb[0])+Math.abs(a.wb[1]-b.wb[1]))/.12;
+function lightTick(t){if(t-lightT<1000||calib||gt)return;lightT=t;const sig=lightSig();if(!sig)return;const S=cfg.lights||(cfg.lights=[]);
+  if(!S.length){S.push(sig);cfg.lightAct=0;save();return}
+  let best=0,bd=1e9;S.forEach((x,i)=>{const d=sigDist(sig,x);if(d<bd){bd=d;best=i}});
+  const want=bd<1?best:S.length<2?S.length:best,act=cfg.lightAct??0;
+  if(want===act){lightVote=0;if(bd<1){const x=S[act];x.lum*=Math.pow(sig.lum/x.lum,.05);x.wb=x.wb.map((v,i)=>v+(sig.wb[i]-v)*.05)}return}
+  if(want!==lightWant){lightWant=want;lightVote=0}if(++lightVote<4)return;lightVote=0;
+  const fresh=want===S.length;if(fresh)S.push(sig);switchLight(want,fresh)}
+const lightName=i=>{const S=cfg.lights||[];if(S.length<2)return '';return S[i].lum>=S[1-i].lum?'Day':'Night'};
+function switchLight(n,fresh){const o=cfg.lightAct??0,cp=x=>x==null?x:JSON.parse(JSON.stringify(x));
+  for(const c of cfg.cars){const k=c.key;if(!k)continue;const P=k.prof||(k.prof=[]),cur={};for(const f of KF)if(k[f]!=null)cur[f]=cp(k[f]);P[o]=cur;
+    if(P[n]){for(const f of KF)delete k[f];Object.assign(k,cp(P[n]))}else{k.fpN=0;if(k.cm)k.cm.n=0}} // new light: start from the other light's look and learn fast
+  const L=line(),F=L.floors||(L.floors=[]);F[o]=L.floor;if(F[n])L.floor=F[n];
+  cfg.lightAct=n;save();trk=[];
+  const nm=lightName(n);toast(fresh?`The light changed${nm?' ('+nm.toLowerCase()+')':''}. Cars learn this light by themselves as they drive.`:`${nm||'Other'} light: using each car's ${(nm||'other').toLowerCase()} colours`,5000)}
 /* clumps of car-coloured pixels. P[c] = x,y,d,colour index for each pixel given to car c */
 function v2Detect(PP,W,H,pp,zw){const n=PP.length;let tot=0;for(const P of PP)tot+=P.length;if(!tot)return [];
   const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
@@ -1741,7 +1763,7 @@ function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)r
   const rgb=[s[1]/N,s[2]/N,s[3]/N].map(Math.round),[h,sv,v]=rgb2hsv(...rgb),L=s[4]/N,C=s[6]/N,R0=Math.min(.999,Math.hypot(s[8]/N,s[9]/N));
   const cm={L,sL:Math.min(mb<12?24:14,Math.max(5,Math.sqrt(Math.max(0,s[5]/N-L*L))*1.3)),C,sC:Math.min(Math.max(10,C*.45),Math.max(5,Math.sqrt(Math.max(0,s[7]/N-C*C))*1.3)),h:(Math.atan2(s[9]/N,s[8]/N)*180/Math.PI+360)%360,sh:Math.min(20,Math.max(6,Math.sqrt(-2*Math.log(Math.max(.01,R0)))*180/Math.PI*1.3)),n:3};
   const sz=A.sizes.slice().sort((a,b)=>a[0]-b[0])[A.sizes.length>>1];
-  car.key={h,s:sv,v,hex:rgb2hex(...rgb),cm,fp:H.map(x=>+x.toFixed(3)),sz:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)},taught:Date.now()};car.out=false;
+  car.key={h,s:sv,v,hex:rgb2hex(...rgb),cm,fp:H.map(x=>+x.toFixed(3)),sz:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)},taught:Date.now(),prof:car.key?.prof};car.out=false;
   const base=colourName(h,sv,v),defaults=PALETTE.map(p=>p[0]);if(defaults.includes(car.name)&&car.name!==base&&!cfg.cars.some(o=>o!==car&&o.name===base)){car.name=base;car.color=PADS[base]}
   if(R&&!R.over){const rc=R.cars.find(c=>c.src===car);if(rc)rc.key=car.key}
   save();return true}
@@ -1807,7 +1829,7 @@ function frame1(t){
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
   const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t);
-  if(V2){v2Light(fsr,fsg,fsb,fsn);for(const T of v2Track(v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
   else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
@@ -1995,7 +2017,7 @@ function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.car
   const row=(id,ok,txt)=>{const r=$(id);r.className='sumrow '+(ok===true?'ok':ok===false?'warn':'');r.querySelector('span').textContent=txt};
   row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
   row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
-  row('#sumPic',picBad.length?false:true,picBad.length?'⚠ '+picBad[0]:'✓ Picture good')}
+  const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt)}
 function setTool(t){tool=t;syncLow();if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
@@ -2107,7 +2129,7 @@ function teach(x,y){
   setKey(car,h,s,v,rgb2hex(...rgb));
 }
 function setKey(car,h,s,v,hex){
-  car.key={h,s,v,hex};
+  car.key={h,s,v,hex,prof:car.key?.prof};
   const i=cfg.cars.indexOf(car);
   const clash=cfg.cars.find((o,j)=>j!==i&&o.key&&(o.key.s>=.28&&s>=.28?Math.min(Math.abs(o.key.h-h),360-Math.abs(o.key.h-h))<cfg.tol*1.3:(o.key.s<.28&&s<.28&&Math.abs(o.key.v-v)<.2)));
   toast(clash?`Learned, but it looks a lot like ${clash.name}. Use more different colours.`:`${car.name} learned`);beep(1320,.1);setTimeout(()=>beep(1760,.14),110);if(cfg.vOn)say(car.name+' learned',false,2);
@@ -4087,7 +4109,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.16';
+const APP_VERSION='3.17';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
