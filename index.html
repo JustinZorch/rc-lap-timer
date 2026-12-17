@@ -1003,7 +1003,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div id="feed" class="feed"></div>
   <div id="layOv"></div>
   <div id="layEd" class="layed">
-    <div class="lr"><b>Layout editor</b><span>Start from</span><button data-lp="cards">Cards</button><button data-lp="tower">Tower</button><button data-lp="classic">Side by side</button><span>Standings</span><button data-ls="table">Table</button><button data-ls="cards">Cards</button><label><input type="checkbox" id="laySnap" checked> Snap</label><button id="layMv" title="Move this bar to the other edge">⇅</button><button id="layDone" class="go">Done</button></div>
+    <div class="lr"><b>Layout editor</b><span>Start from</span><button data-lp="cards">Cards</button><button data-lp="tower">Tower</button><button data-lp="classic">Side by side</button><span id="layTpls"></span><span>Standings</span><button data-ls="table">Table</button><button data-ls="cards">Cards</button><input id="layName" maxlength="24" placeholder="Template name" aria-label="Template name" style="width:9em;min-height:30px;padding:0 6px;background:#1d1f25;border:1px solid #3a3d46;color:#f2f1ee;border-radius:6px"><button id="laySave">Save template</button><label><input type="checkbox" id="laySnap" checked> Snap</label><button id="layMv" title="Move this bar to the other edge">⇅</button><button id="layDone" class="go">Done</button></div>
     <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
   </div>
   <div id="pboard" class="pboard"></div>
@@ -3495,7 +3495,7 @@ function setTV(on,fromClick){
 $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
 /* TV race screen layout: cards (track on top, driver cards below), tower (full track, standings tower you can move and resize), classic (side by side) */
 const LAYS={cards:'Track with driver cards',tower:'Full track with timing tower',classic:'Side by side',custom:'My own layout'};
-function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);r.classList.toggle('bs-cards',l==='custom'&&tvC().st==='cards');r.classList.toggle('bs-table',l==='custom'&&tvC().st!=='cards');if(l!=='custom')r.classList.remove('ed');$('#tvLay').value=l;placePanels();setTimeout(fitVideo,60)}
+function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);r.classList.toggle('bs-cards',l==='custom'&&tvC().st==='cards');r.classList.toggle('bs-table',l==='custom'&&tvC().st!=='cards');if(l!=='custom')r.classList.remove('ed');$('#tvLay').value=l;tplUI();placePanels();setTimeout(fitVideo,60)}
 const TW0={x:.008,y:.01,w:.3};
 function placeTower(){const B=$('#board');if(!B)return;if(!document.body.classList.contains('tv')||!$('#race').classList.contains('lay-tower')){B.style.removeProperty('width');B.style.removeProperty('left');B.style.removeProperty('top');B.style.removeProperty('font-size');return}
   const t={...TW0,...cfg.tvTw}, V=$('#race'), W=V.clientWidth||innerWidth, H=V.clientHeight||innerHeight, top=$('#race .bar').offsetHeight;
@@ -3509,7 +3509,18 @@ $('#board').addEventListener('dblclick',e=>{if($('#race').classList.contains('la
 addEventListener('resize',placePanels);
 function setLay(l,note){cfg.tvLay=l;save();applyLay();if(note)toast(LAYS[l]+(l==='tower'?'. Drag the table header to move it, the yellow corner to resize it, double-click the header to reset.':''))}
 $('#layBtn').onclick=()=>layEdit(!$('#race').classList.contains('ed'));
-$('#tvLay').onchange=e=>setLay(e.target.value);
+$('#tvLay').onchange=e=>{const v=e.target.value;if(v.startsWith('tpl:'))useTpl(+v.slice(4));else setLay(v)};
+/* saved layout templates: cfg.tvTpl = [{n:name, c:layout}] — one click in the editor or the TV layout setting */
+function tplUI(){const T=cfg.tvTpl||[],cur=cfg.tvTplCur;$('#layTpls').innerHTML=T.map((t,i)=>`<button data-lt="${i}" aria-pressed="${cfg.tvLay==='custom'&&cur===t.n}">${esc(t.n)}</button><button data-ltd="${i}" aria-label="Delete template ${esc(t.n)}" title="Delete" style="min-width:28px;padding:0 6px">✕</button>`).join('');
+  const S=$('#tvLay');S.querySelectorAll('option[data-t]').forEach(o=>o.remove());T.forEach((t,i)=>{const o=document.createElement('option');o.value='tpl:'+i;o.dataset.t=1;o.textContent='Template: '+t.n;S.appendChild(o)});
+  const k=T.findIndex(t=>t.n===cur);S.value=cfg.tvLay==='custom'&&k>=0?'tpl:'+k:(LAYS[cfg.tvLay]?cfg.tvLay:'cards')}
+function useTpl(i){const t=(cfg.tvTpl||[])[i];if(!t)return;cfg.tvC=JSON.parse(JSON.stringify(t.c));cfg.tvTplCur=t.n;cfg.tvLay='custom';save();applyLay();toast('Layout: '+t.n)}
+$('#laySave').onclick=()=>{const n=$('#layName').value.trim()||cfg.tvTplCur||'Layout '+((cfg.tvTpl||[]).length+1);const T=cfg.tvTpl||(cfg.tvTpl=[]);const k=T.findIndex(t=>t.n===n);const it={n,c:JSON.parse(JSON.stringify(tvC()))};
+  const go=()=>{if(k>=0)T[k]=it;else T.push(it);cfg.tvTplCur=n;$('#layName').value='';save();tplUI();toast(`Saved template "${n}"`)};if(k>=0)ask(`Replace the template "${n}" with this layout?`,'Replace').then(ok=>ok&&go());else go()};
+$('#layTpls').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const T=cfg.tvTpl||[];
+  if(b.dataset.lt!=null){useTpl(+b.dataset.lt);return}
+  if(b.dataset.ltd!=null){const i=+b.dataset.ltd,t=T[i];if(t)ask(`Delete the template "${t.n}"?`,'Delete').then(ok=>{if(!ok||T[i]!==t)return;T.splice(i,1);if(cfg.tvTplCur===t.n)delete cfg.tvTplCur;save();tplUI()})}});
+$('#layName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#laySave').click()});
 /* ---- layout editor: the race screen as panels you select, drag, resize, show or hide (stored in cfg.tvC, fractions of the area under the top bar) ---- */
 const PANELS=['map','board','clock','feed','cam'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox'};
 const TVP={
@@ -3551,7 +3562,7 @@ $('#layOv').addEventListener('pointerdown',e=>{const f=e.target.closest('.lyf');
     placeCustom()};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();placeCustom()};addEventListener('pointermove',mv);addEventListener('pointerup',up);placeCustom()});
 $('#layEd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const C=tvC();
-  if(b.dataset.lp){cfg.tvC=JSON.parse(JSON.stringify(TVP[b.dataset.lp]));save();applyLay();return}
+  if(b.dataset.lp){cfg.tvC=JSON.parse(JSON.stringify(TVP[b.dataset.lp]));delete cfg.tvTplCur;save();applyLay();return}
   if(b.dataset.ls){C.st=b.dataset.ls;save();applyLay();return}
   if(b.id==='layMv'){$('#layEd').classList.toggle('up');return}
   if(b.id==='layDone')layEdit(false)});
@@ -4125,7 +4136,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.18';
+const APP_VERSION='3.19';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
