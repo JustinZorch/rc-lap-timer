@@ -785,6 +785,20 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <p class="small" style="margin:0">Finish line: where the camera counts laps. Track builder: draw the layout, sizes and direction for the TV map and speeds.</p>
         <button id="delTrack" class="quiet danger">Delete this track</button>
       </div>
+      <details class="card" id="secCard">
+        <summary><h2>Second camera <span class="small" style="font-family:Saira;font-weight:400">optional · sector 1 and 2 times</span></h2></summary>
+        <ol class="small" style="margin:0;padding-left:20px;display:grid;gap:4px">
+          <li><b>On the device that times the race</b> (phone 1, or the laptop if a phone is its camera): press <i>Add a second camera</i>. A code appears.</li>
+          <li><b>On phone 2:</b> open the app, Tracks → Second camera, type the code and press <i>Connect as camera 2</i>.</li>
+          <li><b>On phone 2:</b> press <i>Set up</i> and do the same 3 steps as camera 1: line, cars, picture. Put it about halfway round the lap.</li>
+          <li><b>Here:</b> press <i>Mark camera 2 on the track map</i> and tap the spot where phone 2 watches.</li>
+        </ol>
+        <button id="secHostBtn" class="go" style="font-size:18px;min-height:48px;width:100%">Add a second camera</button>
+        <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div>
+        <button id="secMark" style="width:100%">Mark camera 2 on the track map</button>
+        <div class="row"><input id="secIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="secJoinBtn" style="flex:0 0 auto">Connect as camera 2</button></div>
+        <p class="small" id="secJoinState" style="margin:0"></p>
+      </details>
       <div class="card" id="statCard">
         <h2 id="statTitle">Track stats</h2>
         <div class="tstats" id="tStats"></div>
@@ -826,8 +840,6 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
             <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p><button id="lkScrNew" class="quiet" hidden>New code</button></div>
           <div><b>Laptop as the main app</b><br><span class="small">Set up and race on the laptop; the phone is only the camera.</span><button id="lkCamHost" class="go" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Use a phone as the camera</button>
             <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><button id="lkCamNew" class="quiet" hidden>New code</button></div>
-          <div><b>Second camera (optional)</b><br><span class="small">A second phone watches another part of the track, so each lap is split into sector 1 and sector 2.</span><button id="secHostBtn" style="font-size:18px;min-height:48px;width:100%;margin-top:6px">Add a second camera</button>
-            <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div></div>
           <div><b>2. On the phone with the camera</b><br><span class="small">Type the code shown on the screen.</span>
             <div class="row" style="margin-top:6px"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div>
             <p class="small" id="lkJoinState" style="margin:0"></p><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
@@ -3607,7 +3619,7 @@ function finish(){
   if(R.P){partyFinish();return}
   const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(R.sec?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v))}:{})})),sec:R.sec?1:0,final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
+  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v))}:{})})),sec:R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?1:0,final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
   if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
@@ -3972,6 +3984,8 @@ let secHost=null,secLink=null,secSend=null;
 function secUI(){const L=secLink;$('#secBtns').hidden=!secHost;$('#secHostBtn').textContent=secHost?'Show the code':'Add a second camera';
   $('#secState').textContent=!secHost?'':L&&L.conn.open?`Second camera connected${L.st?` · ${L.st.fps} fps${L.st.set?'':' · set its line in its Setup'}`:''}. Laps now get sector 1 and sector 2.`:'On the second phone: More → Phone + TV or laptop, type this code under "On the phone with the camera" and press Connect.'}
 $('#secHostBtn').onclick=()=>startSecHost();
+$('#secMark').onclick=()=>{cfg.secEver=true;save();$('#openBuilder').click();const D=bD();if(!D.pts||D.pts.length<3){toast('Draw the track first, then use the Sector tool at the bottom');return}$('#bSecTool').hidden=false;$('#bSecTool').click()};
+$('#secJoinBtn').onclick=()=>{const code=String($('#secIn').value||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the main device');return}audio();clearTimeout(sjT);sjUntil=0;$('#secJoinState').textContent='Looking for the main device ('+code+')…';secJoin(code,true)};
 async function startSecHost(auto){if(secHost){$('#secCode').hidden=false;secUI();return}
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkSec=cfg.lkSec||newCode();cfg.secHostOn=true;cfg.secEver=true;save();
@@ -3981,10 +3995,12 @@ async function startSecHost(auto){if(secHost){$('#secCode').hidden=false;secUI()
         const L=secLink={conn:c,off:null,S:[],st:null,last:''};secCfg();L.pt=setInterval(()=>{try{c.open&&c.send({sping:now()})}catch(e){}secCfg()},1500);try{c.send({sping:now()})}catch(e){}
         if(R&&!R.over&&!R.P)R.sec=true;toast('Second camera connected');say('Second camera connected',false);secUI()});
       c.on('data',m=>onSecMsg(c,m));
-      c.on('close',()=>{if(secLink&&secLink.conn===c){clearInterval(secLink.pt);secLink=null;toast('Second camera disconnected');secUI()}})});
+      c.on('close',()=>{if(secLink&&secLink.conn===c)secLost()})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkSec=newCode();save();start()}else $('#secState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
     me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
   start()}
+/* camera 2 gone: back to one camera straight away, also in the middle of a session */
+function secLost(){clearInterval(secLink.pt);secLink=null;toast('Second camera disconnected: timing with one camera');secUI();if(R&&!R.over&&R.sec){R.sec=false;R.secSig='';R.cars.forEach(x=>x.sp=null);renderPads()}}
 function secStopHost(){try{secLink&&secLink.conn.close();secHost&&secHost.destroy()}catch(e){}if(secLink)clearInterval(secLink.pt);secHost=null;secLink=null;$('#secCode').hidden=true}
 $('#secNew').onclick=()=>ask('Make a new code? The second phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;secStopHost();cfg.lkSec=newCode();save();startSecHost()});
 $('#secOff').onclick=()=>ask('Stop using the second camera? Laps go back to one timing line.','Stop').then(ok=>{if(!ok)return;secStopHost();cfg.secHostOn=false;save();secUI()});
@@ -4109,7 +4125,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.17';
+const APP_VERSION='3.18';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

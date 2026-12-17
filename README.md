@@ -33,9 +33,10 @@ A separate race mode with its own name (rename it in the Race tab), trophies, st
 
 ## Second camera: sector times (optional)
 With one camera nothing changes. A second phone can watch another part of the track, so each lap is split into sector 1 and sector 2.
-- On the timing device: More → Phone + TV or laptop → *Add a second camera*. On the second phone: More → Phone + TV or laptop, type that code under *On the phone with the camera* and press Connect.
+- Everything is in Tracks → *Second camera*. On the timing device press *Add a second camera*; on the second phone type that code and press *Connect as camera 2*.
+- If the second camera is not connected (or drops out mid-session) the app times with one camera as usual.
 - The second phone has its own setup (area, cars, line, calibrate), stored per track. It sends each car's crossing time; the two clocks are synced automatically.
-- In the track builder the *Sector* tool marks where the second camera watches, for the TV map.
+- *Mark camera 2 on the track map* opens the track builder's *Sector* tool to mark where the second camera watches.
 - Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes the second camera. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
 
 ## Privacy and safety
