@@ -2160,8 +2160,12 @@ function updateMap(){
   const e=elapsed(), all=R.cars.flatMap(c=>c.laps), avgAll=all.length?all.reduce((a,b)=>a+b,0)/all.length:(L?L/330*1000:4000), r=carR(D);
   $("#mapT").textContent=R.track+(L?` · ${(L/100).toFixed(2)} m`:"");
   $('#mapB').innerHTML=R.best?`Fastest lap <b>${esc(R.cars[R.best.i]?.driver||R.cars[R.best.i]?.name||'')} ${fmt(R.best.t)}</b>`:'';
-  const st=standings();
+  const st=standings(), gord=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));if(R.rev)gord.reverse();
   const look=[];svg.querySelector('.dots').innerHTML=R.cars.map((c,k)=>{
+    /* before a car starts it waits on the grid behind the start line, staggered left and right, like in the track builder */
+    if(c.start==null&&!c.done&&L){const g=gord.indexOf(c),sm=smoothAt(ctr,L,((D.sf-D.dir*((g+1)*r*3)/L)%1+1)%1,D.dir,r*2.2),off=(g%2?1:-1)*D.width*.22,x=sm.x-sm.uy*off,y=sm.y+sm.ux*off;
+      if(R.mapF)delete R.mapF[c.i];look.push({c:c.color,t:[x,y],n:c.driver||c.name});
+      return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${mapCar(c,Math.atan2(sm.uy,sm.ux)*180/Math.PI,r,g+1)}</g>`}
     let f=0;if(c.start!=null&&!c.done){const last=c.cross.at(-1)??c.start;
       if(R.demo&&R.sim?.[c.i]){const s=R.sim[c.i];f=Math.min(.995,Math.max(0,(e-s.from)/(s.next-s.from)))}
       else{const ex=expLap(c,avgAll),fs=R.sec?secFrac(D):null;
@@ -3739,7 +3743,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.10';
+const APP_VERSION='3.11';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
