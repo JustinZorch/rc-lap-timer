@@ -29,11 +29,11 @@ A separate race mode with its own name (rename it in the Race tab), trophies, st
 - Bonus spots appear at random places where the cars drive: ⚡ boost −1 s, 💧 oil +1 s, ❓ mystery box ±1–2 s. The first car over a spot takes it.
 - Penalty calls the camera checks: freeze (stop in view at the next pass), stop-and-go and drive-through (need a pit box: Tracks → Finish line → 6 Pit) and a slow zone with a speed check. Missed ones add time. Calls come at random, or by voice: "freeze red", "stop and go red", "drive through red", "slow zone".
 - Track direction: Normal, Reversed (the whole race runs against the arrow, the grid is mirrored and the line-up order flips) or Surprise flips (the direction flips mid-race; say "reverse" to flip it yourself).
-- Spectator: on the race phone tap *Let a spectator join*; on a second phone open More → Phone + TV or laptop → Spectator and type the code. It shows the live camera; tap a car as it passes to hit it (+1 s, 6 throws per race).
+- Spectator: on the race phone tap *Let a spectator join*; on a second phone open More → Devices → Spectator and type the code. It shows the live camera; tap a car as it passes to hit it (+1 s, 6 throws per race).
 
 ## Second camera: sector times (optional)
 With one camera nothing changes. A second phone can watch another part of the track, so each lap is split into sector 1 and sector 2.
-- Everything is in Tracks → *Second camera*. On the timing device press *Add a second camera*; on the second phone type that code and press *Connect as camera 2*.
+- More → *Devices* says what each device is: *Main* (runs the race), *Camera 1*, *Camera 2*, *TV / screen* or *Spectator*. On the main device press *Show the camera 2 code*; on phone 2 choose *Camera 2*, type the code and press *Connect as camera 2*. Tracks → *Second camera* shows if it is connected and marks it on the track map.
 - If the second camera is not connected (or drops out mid-session) the app times with one camera as usual.
 - The second phone has its own setup (area, cars, line, calibrate), stored per track. It sends each car's crossing time; the two clocks are synced automatically.
 - *Mark camera 2 on the track map* opens the track builder's *Sector* tool to mark where the second camera watches.
