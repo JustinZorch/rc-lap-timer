@@ -1274,7 +1274,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div class="btns" style="margin-top:12px"><button id="cdDel" class="quiet danger">Remove car</button><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
 </dialog>
 <div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="stage" id="stage" hidden><div class="sh"><h2>Line up on the grid</h2><span id="stageMsg"></span></div><div class="sgrid"><div class="vbox" id="stageBox"></div><div class="slist" id="stageList"></div></div><button id="stageGo" class="go">Start the lights</button><p class="small" style="margin:0;color:#9a9ca5;text-align:center">Or say "start", or press Space on a keyboard.</p></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
-<dialog id="dlg"><p id="dlgMsg"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
+<dialog id="dlg"><p id="dlgMsg" style="white-space:pre-line"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
 
 <script>
@@ -2171,10 +2171,12 @@ function discStep(a){
   if(similarCar(h,s,v,1.6))return; // an existing car just outside its colour match
   addFoundCar(h,s,v,rgb2hex(...rgb),b.t);
 }
+function sameHue(col,h){try{const [r,g,b]=hex2rgb(col),[ch,cs]=rgb2hsv(r,g,b);if(cs<.28)return false;const d=Math.abs(ch-h);return Math.min(d,360-d)<cfg.tol*1.6}catch(e){return false}}
 function addFoundCar(h,s,v,hex,t){
   const base=colourName(h,s,v), key={h,s,v,hex};
   const defaults=PALETTE.map(p=>p[0]);
-  let car=cfg.cars.find(c=>!c.key&&c.name===base)||cfg.cars.find(c=>!c.key&&defaults.includes(c.name))||cfg.cars.find(c=>!c.key);
+  const pool=R&&!R.over?R.cars.map(c=>c.src).filter(c=>!c.key):[];
+  let car=pool.find(c=>c.name===base)||pool.find(c=>sameHue(c.color,h))||pool.find(c=>defaults.includes(c.name))||(R&&!R.over&&pool.length===1?pool[0]:null)||cfg.cars.find(c=>!c.key&&!c.out&&c.name===base)||cfg.cars.find(c=>!c.key&&c.name===base)||cfg.cars.find(c=>!c.key&&defaults.includes(c.name))||cfg.cars.find(c=>!c.key);
   if(car&&!(car.name===base)&&defaults.includes(car.name)){car.name=base;car.color=PADS[base]}
   if(!car){if(cfg.cars.length>=6)return;let name=base,k=2;while(cfg.cars.some(c=>c.name===name))name=base+' '+k++;car={name,color:PADS[base],key:null};cfg.cars.push(car)}
   car.key=key;car.out=false;save();renderCars();
@@ -2239,10 +2241,12 @@ function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));doc
 async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').close();
   if(RM){rmSend({cmd:'start race'});return}
   demoStop();
-  readForm();audio();await goLandscape();
+  readForm();audio();
   const useCam=cfg.src==='cam';
-  if(useCam&&!cfg.autoFind&&!cfg.cars.some(c=>c.key)){toast('Teach the car colours first, or turn on finding cars automatically');return}
-  const raceCars=(useCam?cfg.cars.filter(c=>c.key):cfg.cars).filter(c=>!c.out);
+  const raceCars=cfg.cars.filter(c=>!c.out);
+  if(useCam&&!raceCars.length){toast('Add a car to the race first');return}
+  if(useCam&&!await preStartCheck(raceCars))return;
+  await goLandscape();
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,tyre:tyreCls(c),name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
   R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
@@ -2256,6 +2260,15 @@ async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').clo
   if(!R)return;$('#race').classList.toggle('pnocam',!R.cam);if(R.P)spConns.forEach(c=>{c.ammo=SP_AMMO;c.next=0;specCall(c)});
   beginSession();
 }
+/* before the start: say clearly what will not work, instead of quietly racing fewer cars */
+function preStartCheck(cars){const nk=cars.filter(c=>!c.key),slots=(line().slots||[]).length,stage=cfg.stageOn!==false&&cfg.mode!=='free'&&cfg.mode!=='quali';
+  const names=a=>{const n=a.map(c=>c.name.trim()||'a car');return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]};
+  const p=[];
+  if(nk.length)p.push(cfg.autoFind?`${names(nk)} ${nk.length>1?'have':'has'} no learned colour yet. ${nk.length>1?'They join':'It joins'} the race when ${nk.length>1?'they first cross':'it first crosses'} the line. A white, black or silver car is only found after Teach colours.`:`${names(nk)} ${nk.length>1?'have':'has'} no learned colour, so the camera can't time ${nk.length>1?'them':'it'}. Teach colours first, or turn on Find new cars automatically.`);
+  if(stage&&slots&&slots<cars.length)p.push(`The grid has ${slots} slot${slots>1?'s':''} for ${cars.length} cars. The other ${cars.length-slots} line up behind; they still race.`);
+  if(!p.length)return Promise.resolve(true);
+  say(nk.length?'Check the cars before the start.':'Check the grid before the start.',true);
+  return ask(cars.length+' cars in this race.\n\n'+p.join('\n\n'),'Start anyway',nk.length?'Teach colours':'Cancel').then(ok=>{if(!ok&&nk.length)openCam('cars');return ok})}
 function introHTML(){const t=R.track,S=trackSummary(t),m=R.cfg.mode,tr=m==='party'?{}:records[t]||{};if(m==='party'){const pr=pLapRecs(t),b=[pr.grip,pr.drift].filter(x=>x!=null);S.best=b.length?{t:Math.min(...b),name:pName()}:null;S.party=1}
   const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));
   const kv=(v,k,c)=>`<div><b class="${c||''}">${v}</b><span>${k}</span></div>`;
@@ -2283,11 +2296,11 @@ function stageThen(next){const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(
   say(slotsNow(line()).length?'Line up on the grid. Say start when everyone is ready.':'Line up for the start. Say start when everyone is ready.',true)}
 function renderStage(){const S=R&&R.stage;if(!S)return;const slots=slotsNow(line());
   const rows=S.order.map((c,k)=>{const st=k<slots.length?S.st[k]:S.extra[k-slots.length];
-    const txt=!st?'…':k<slots.length?(st.ok?'In position':st.seen?(st.at>=0?'In P'+(st.at+1)+"'s slot":'Not in slot'):'Not seen'):(st.seen?'Seen':'Not seen');
+    const txt=!c.key?'Joins at the line':!st?'…':k<slots.length?(st.ok?'In position':st.seen?(st.at>=0?'In P'+(st.at+1)+"'s slot":'Not in slot'):'Not seen'):(st.seen?'Seen':'Not seen');
     return `<div style="--c:${esc(c.color)}"><b>P${k+1}</b><i></i><span>${esc(c.driver||c.name)}${c.driver?` <small style="opacity:.6">${esc(c.name)}</small>`:''}</span><span class="s${st&&st.ok?' ok':''}">${txt}</span></div>`}).join('');
   $('#stageList').innerHTML=rows;
-  const all=S.order.length>0&&S.order.every((c,k)=>{const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
-  const m=$('#stageMsg');m.textContent=!slots.length?'No grid slots set: add them in the camera setup, 4 Grid':all?'All cars in position':'Waiting for cars to line up';m.classList.toggle('ok',all);
+  const all=S.order.length>0&&S.order.some(c=>c.key)&&S.order.every((c,k)=>{if(!c.key)return true;const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
+  const m=$('#stageMsg');m.textContent=!slots.length?'No grid slots set: add them in the camera setup, 4 Grid':slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':'Waiting for cars to line up';m.classList.toggle('ok',all);
   $('#stageGo').classList.toggle('ready',all);$('#stageGo').textContent=all?'All set: start the lights':'Start the lights';
   if(all&&!S.all){S.all=true;beep(880,.15);say('All cars in position. Say start.',false,3)}else if(!all&&S.all&&S.st.some(x=>x.seen))S.all=false}
 function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidden=true;$('#lights').hidden=false;placeVideo('#raceBox');setTimeout(fitVideo,80);S.next()}
@@ -4137,7 +4150,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.20';
+const APP_VERSION='3.21';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
