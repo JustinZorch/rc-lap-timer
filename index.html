@@ -2612,12 +2612,12 @@ const bScale=()=>{const m=$('#bsvg').getScreenCTM();return m&&m.a?1/m.a:1};
 function hitPt(D,x,y){let bi=-1,bd=Math.max(26*bScale(),D.width*.3);D.pts.forEach((p,i)=>{const d=Math.hypot(p[0]-x,p[1]-y);if(d<bd){bd=d;bi=i}});return bi}
 const cm=v=>Math.round(v*10)/10;
 function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remove();if(bPrevOn)return;const r=Math.max(3,D.width*.22),sw=Math.max(.8,2*bScale());let g='';
-  if(ptSel>=0&&D.pts[ptSel]){const p=D.pts[ptSel];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.9}" fill="none" stroke="#f5b800" stroke-width="${sw*1.5}"/>`}
+  if(ptSel>=0&&D.pts[ptSel]){const p=D.pts[ptSel];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*1.9}" fill="none" stroke="#f5b800" stroke-width="${sw*1.5}"/>`;g+=ptDims(D,ptSel,sw).map(m=>m.g).join('')}
   const ML=['room','move'].includes(btool)?mSel():[];if(ML.length){ML.forEach(i=>{const it=D.items[i];g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="#f5b80022" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/></g>`})}
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel],hs=9*bScale(),rh=rmRotH(it),[sx,sy]=rmLocal2W(it,it.w/2,it.h/2);
     g+=`<g transform="translate(${it.x} ${it.y}) rotate(${it.a})"><rect x="${-it.w/2}" y="${-it.h/2}" width="${it.w}" height="${it.h}" fill="none" stroke="#f5b800" stroke-width="${sw}" stroke-dasharray="${sw*3} ${sw*2}"/><line x1="0" y1="${-it.h/2}" x2="0" y2="${-it.h/2-22*bScale()}" stroke="#f5b800" stroke-width="${sw}"/></g>`;
     g+=`<circle cx="${rh[0]}" cy="${rh[1]}" r="${hs}" fill="#f5b800" stroke="#000" stroke-width="${sw*.5}"/><rect x="${sx-hs}" y="${sy-hs}" width="${2*hs}" height="${2*hs}" fill="#fff" stroke="#000" stroke-width="${sw*.5}"/>`}
-  let txt=ptSel>=0&&D.pts[ptSel]?`Point ${ptSel+1} · ${cm(D.pts[ptSel][0])}, ${cm(D.pts[ptSel][1])} cm`:'';
+  let txt=ptSel>=0&&D.pts[ptSel]?`Point ${ptSel+1} · ${cm(D.pts[ptSel][0])}, ${cm(D.pts[ptSel][1])} cm · track ${cm(D.pts[ptSel][3]||D.width)} cm wide`+ptDims(D,ptSel,sw).map(m=>` · to ${m.j+1}: ${m.L} cm edge to edge`).join(''):'';
   if(bcur&&['draw','move'].includes(btool)){const [x,y,h]=bcur;
     if(h>=0){const p=D.pts[h];g+=`<circle cx="${p[0]}" cy="${p[1]}" r="${r*2.4}" fill="#f5b80033" stroke="#f5b800" stroke-width="${sw}"/>`;txt=`Point ${h+1} · ${cm(p[0])}, ${cm(p[1])} cm`}
     else if(btool==='draw'){g+=`<line x1="0" y1="${y}" x2="${D.w}" y2="${y}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/><line x1="${x}" y1="0" x2="${x}" y2="${D.h}" stroke="#f5b80088" stroke-width="${sw*.6}" stroke-dasharray="${sw*3} ${sw*3}"/>`;
@@ -2629,6 +2629,14 @@ function bOverlay(){const svg=$('#bsvg'),D=bD();svg.querySelector('.cur')?.remov
   if(ML.length)txt=ML.length+' selected · drag one to move them all';
   else if(['room','move'].includes(btool)&&D.items?.[rmSel]){const it=D.items[rmSel];txt=`${ROOM[it.k].n} · ${Math.round(it.w)} × ${Math.round(it.h)} cm · ${Math.round(it.a)}°`}
   const el=document.createElementNS('http://www.w3.org/2000/svg','g');el.setAttribute('class','cur');el.setAttribute('pointer-events','none');el.innerHTML=g;svg.appendChild(el);$('#bPos').textContent=txt}
+/* measurements from a selected point to its neighbours, edge to edge: the straight distance plus half the track width at each end, like a tape measure on the real track */
+function ptDims(D,i,sw){const n=D.pts.length,cl=isClosed(D),out=[],fs=Math.max(7,D.width*.5,12*bScale()),f=v=>v.toFixed(1);
+  for(const j of [i-1,i+1]){if(n<2)break;let k=j;if(k<0||k>=n){if(!cl||n<3)continue;k=(k+n)%n}if(k===i||out.some(o=>o.j===k))continue;
+    const a=D.pts[i],b=D.pts[k],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy);if(d<1)continue;const ux=dx/d,uy=dy/d,wa=(a[3]||D.width)/2,wb=(b[3]||D.width)/2,L=cm(d+wa+wb);
+    const cx=D.pts.reduce((t,q)=>t+q[0],0)/n,cy=D.pts.reduce((t,q)=>t+q[1],0)/n,sg=((a[0]+b[0])/2-cx)*-uy+((a[1]+b[1])/2-cy)*ux<0?-1:1,off=(Math.max(wa,wb)+fs*1.1)*sg,nx=-uy*off,ny=ux*off,x1=a[0]-ux*wa+nx,y1=a[1]-uy*wa+ny,x2=b[0]+ux*wb+nx,y2=b[1]+uy*wb+ny,tk=fs*.45,mx=(x1+x2)/2,my=(y1+y2)/2;let ang=Math.atan2(uy,ux)*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+    const g=`<g stroke="#f5b800" stroke-width="${f(sw*.8)}"><line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}"/><line x1="${f(x1-uy*tk)}" y1="${f(y1+ux*tk)}" x2="${f(x1+uy*tk)}" y2="${f(y1-ux*tk)}"/><line x1="${f(x2-uy*tk)}" y1="${f(y2+ux*tk)}" x2="${f(x2+uy*tk)}" y2="${f(y2-ux*tk)}"/><line x1="${f(a[0]-ux*wa)}" y1="${f(a[1]-uy*wa)}" x2="${f(x1)}" y2="${f(y1)}" stroke-opacity=".5" stroke-dasharray="${f(sw*2)} ${f(sw*2)}"/><line x1="${f(b[0]+ux*wb)}" y1="${f(b[1]+uy*wb)}" x2="${f(x2)}" y2="${f(y2)}" stroke-opacity=".5" stroke-dasharray="${f(sw*2)} ${f(sw*2)}"/></g><g transform="translate(${f(mx)} ${f(my)}) rotate(${f(ang)})"><rect x="${f(-fs*2.2)}" y="${f(-fs*.75)}" width="${f(fs*4.4)}" height="${f(fs*1.5)}" rx="${f(fs*.3)}" fill="#000d"/><text y="${f(fs*.35)}" text-anchor="middle" font-size="${f(fs)}" font-weight="700" fill="#f5b800" font-family="Saira">${L} cm</text></g>`;
+    out.push({j:k,L,g})}
+  return out}
 function bCursor(e){const D=bD(),[x,y]=bPt(e);if(x<-5||y<-5||x>D.w+5||y>D.h+5){bcur=null;bOverlay();return}const h=hitPt(D,x,y);let ins=h<0?insSeg(D,x,y):-1;if(h<0&&ins<0&&bGap>=0&&bGap<=D.pts.length&&D.pts.length>=2)ins=bGap>0?bGap-1:isClosed(D)?D.pts.length-1:-2;bcur=[Math.min(D.w,Math.max(0,snapV(x))),Math.min(D.h,Math.max(0,snapV(y))),h,ins];bOverlay()}
 function insSeg(D,x,y){const n=D.pts.length;if(n<2)return -1;let bi=-1,bd=Math.max(D.width*.6,16*bScale());for(let i=0;i<(isClosed(D)?n:n-1);i++){const a=D.pts[i],b=D.pts[(i+1)%n],dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy||1,t=((x-a[0])*dx+(y-a[1])*dy)/L;if(t<.08||t>.92)continue;const d=Math.hypot(a[0]+t*dx-x,a[1]+t*dy-y);if(d<bd){bd=d;bi=i}}return bi}
 function sfPoint(D){const P=document.createElementNS('http://www.w3.org/2000/svg','path');P.setAttribute('d',crPath(D.pts,isClosed(D)));$('#bsvg').appendChild(P);const L=P.getTotalLength(),q=P.getPointAtLength(((D.sf%1+1)%1)*L);P.remove();return [q.x,q.y]}
@@ -3387,7 +3395,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='2.87';
+const APP_VERSION='2.88';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
