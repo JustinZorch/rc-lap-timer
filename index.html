@@ -1244,6 +1244,7 @@ const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
 let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+if(!cfg.detSet)cfg.det='v2';if(!cfg.shutSet){cfg.shutter=2;cfg.shutSet=1} // best default: a fast shutter stops the smear (auto if the phone refuses)
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{});let xrecs=store.get('xrecs',{}); // sector bests: track -> tyres -> car -> {s1,s2,driver,date}
 let srecs=store.get('srecs',{});let drecs=store.get('drecs',{});
@@ -1589,7 +1590,7 @@ function v2Upd(T,D,t,first){
       else if(p>0&&d<=0&&Math.max(T.maxD,p)>.04)T.cross={t,dir:-1};
       else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}}} // first seen already past the line
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
-  T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;
+  T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;if(D.body){const B=D.body,f=T.fpA||(T.fpA=new Float64Array(15));for(let k=0;k<15;k++)f[k]+=B.hist[k]*B.N;(T.szA||(T.szA=[])).push([B.len/PW,B.wid/PW])}
   const wgt=Math.min(1,D.N/(3*cfg.minPx));for(let c=0;c<T.votes.length;c++)T.votes[c]+=D.votes[c]*wgt;
   const sc=D.sc!=null?D.sc:v2Arg(D.votes);if(sc>=0)for(let k=0;k<7;k++)T.st[sc*7+k]+=D.st.length===7?D.st[k]:D.st[sc*7+k]}
 function v2End(T){
@@ -1601,11 +1602,18 @@ function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+
   const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
   const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
   if(T.cross.dir<0){if(conf>=.5)wrongWay(c);P.why='against the arrow'}
-  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2)v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7))}
+  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T)}}
   else P.why='not sure which car';
   passLog.unshift(P);if(passLog.length>80)passLog.length=80;passUI()}
 /* a sure pass nudges the car's colour cloud towards what the camera really sees (never wider than reasonable) */
 let v2SaveT=0;
+/* every sure pass also teaches the car's colour mix and size: after 3 passes it is known as well as with Teach by driving, then keeps fine-tuning slowly */
+function bodyLearn(k,T){if(!k||!T.fpA||!T.szA||T.szA.length<2||gt)return;const ks=(R&&!R.over?R.cars:cfg.cars).map(c=>c.key);
+  if(!k.fp&&ks.some(o=>o&&o!==k&&colourClose(k,o)))return; // same colour as another car and not taught yet: can't be sure which one this was
+  let tot=0;for(const v of T.fpA)tot+=v;if(tot<cfg.minPx*2)return;const H=[...T.fpA].map(v=>v/tot),sz=T.szA.slice().sort((a,b)=>a[0]-b[0])[T.szA.length>>1];
+  const n=k.fpN||(k.fp?3:0),w=n<3?1/(n+1):.08;
+  k.fp=(k.fp||H).map((x,i)=>+(x+(H[i]-x)*w).toFixed(3));k.sz=k.sz?{L:+(k.sz.L+(sz[0]-k.sz.L)*w).toFixed(3),W:+(k.sz.W+(sz[1]-k.sz.W)*w).toFixed(3)}:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)};k.fpN=n+1;
+  if(now()-v2SaveT>5000){v2SaveT=now();save()}}
 function v2Learn(k,s){if(!k||s[0]<30)return;const N=s[0],L=s[1]/N,sL=Math.sqrt(Math.max(0,s[2]/N-L*L))*1.25,C=s[3]/N,sC=Math.sqrt(Math.max(0,s[4]/N-C*C))*1.25,ra=s[5]/N,rb=s[6]/N,R0=Math.min(.999,Math.hypot(ra,rb));
   const m=v2Model(k),w=m.n<3?.4:.12,mix=(a,b)=>a+(b-a)*w;
   if(m.C>=14&&C>=10){let h=(Math.atan2(rb,ra)*180/Math.PI+360)%360,dh=h-m.h;if(dh>180)dh-=360;if(dh<-180)dh+=360;if(Math.abs(dh)>30)return;
@@ -1657,7 +1665,7 @@ function carScore(i){const k=cfg.cars[i]?.key;if(!k)return {s:'none'};let worst=
 let gt=null;
 const GT_NEED=3;
 function gtStart(i){if(!stream){toast('Camera is not on');return}audio();const list=gtList();if(!list.length){toast('No cars');return}
-  gt={i:list.includes(i)?i:list[0],n:0,acc:gtAcc(),cur:null};bg=null;bgFrames=0;gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
+  gt={i:list.includes(i)?i:list[0],n:0,acc:gtAcc(),cur:null};gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
 const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
 const gtAcc=()=>({hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0});
 function gtStop(){gt=null;gtUI();renderChips()}
@@ -1767,7 +1775,7 @@ function frame1(t){
 let noiseLvl=0,calib=null;
 /* calibration: learn the empty track, measure the picture noise, then lock focus / brightness / colour */
 $('#calBtn').onclick=async()=>{if(!stream){toast('Camera is not on');return}audio();
-  if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));if(!(await shutterBright()))break}await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
+  if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();if(!shutMsg)for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));if(!(await shutterBright()))break}await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
   $('#calBtn').disabled=true;$('#calBtn').textContent='Keep the track clear…';const st=$('#lineStat');st.textContent='Learning the empty track. Keep cars and hands out of the picture and the phone still.';st.className='msg'};
 async function finishCalib(){const C=calib;calib=null;v2FloorNeed=true;let k=0,acc=0;while(k<63&&(acc+=C.h[k])<C.n*.995)k++;const p995=k*8+4;
   cfg.motion=Math.round(Math.min(120,Math.max(14,p995*1.4+8)));noiseLvl=0;save();syncSliders();
@@ -1797,8 +1805,8 @@ async function shutterBright(){const tr=camTrack();if(!cfg.shutter||!tr?.getCapa
   const Y=(v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11);if(Y>=85&&Y<=175)return false;
   const iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,(st.iso||400)*Math.min(4,Math.max(.25,125/Math.max(5,Y))))));if(Math.abs(iso-(st.iso||0))<(st.iso||1)*.08)return false;
   try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:st.exposureTime,iso}]});cfg.iso=iso;save();v2Floor=null;bg=null;bgFrames=0;return true}catch(e){return false}}
-$$('#shutSeg [data-shut]').forEach(b=>b.onclick=async()=>{cfg.shutter=+b.dataset.shut;cfg.iso=null;save();syncV2();await applyShutter();if(cfg.shutter)setTimeout(()=>shutterBright(),900);toast(cfg.shutter?`Shutter ${cfg.shutter} ms. Calibrate again when the picture has settled.`:'Shutter on auto. Calibrate again.')});
-$$('#detSeg [data-det]').forEach(b=>b.onclick=()=>{cfg.det=b.dataset.det;save();syncV2();trk=[];toast(v2On()?'Smart detection: nearest colour, follows each car, votes who it is':'Classic detection (the old way)')});
+$$('#shutSeg [data-shut]').forEach(b=>b.onclick=async()=>{cfg.shutter=+b.dataset.shut;cfg.shutSet=1;cfg.iso=null;save();syncV2();await applyShutter();if(cfg.shutter)setTimeout(()=>shutterBright(),900);toast(cfg.shutter?`Shutter ${cfg.shutter} ms. Calibrate again when the picture has settled.`:'Shutter on auto. Calibrate again.')});
+$$('#detSeg [data-det]').forEach(b=>b.onclick=()=>{cfg.det=b.dataset.det;cfg.detSet=1;save();syncV2();trk=[];toast(v2On()?'Smart detection: nearest colour, follows each car, votes who it is':'Classic detection (the old way)')});
 function syncV2(){$$('#shutSeg [data-shut]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.shut===(cfg.shutter||0)));$$('#detSeg [data-det]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.det===(v2On()?'v2':'classic')))}
 /* light check: what the camera is doing right now and whether it is good enough */
 let lcT=0;
@@ -2006,7 +2014,7 @@ function tapAdd(x,y){if(!PW)return;audio();{const A=line().area;if(A&&(x<A[0]||x
   if(cfg.cars.filter(c=>c.key).length===before){carMsg('Six cars is the most. Remove one in the Cars tab first.','warn');return}
   if(car&&!learnCar(car,cx,cy))lenLearn={c:cfg.cars.indexOf(car),until:now()+2500};
   beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
-  carMsg(`✓ ${car?car.name:'Car'} added. Put the next car in view and tap it, or go to 3 Line.`,'ok');renderChips()}
+  renderChips();if(car){teachIdx=cfg.cars.indexOf(car);gtStart(teachIdx);carMsg(`✓ ${car.name} added. Now drive it over the line 3 times so it learns its size and colours.`,'ok')}}
 function tapRead(x,y){if(!PW)return;const cx=Math.round(x*PW),cy=Math.round(y*PH),r=3,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
   const med=k=>px.map(p=>p[k]).sort((a,b)=>a-b)[px.length>>1],rgb=[med(0),med(1),med(2)],[h,sv,v]=rgb2hsv(...rgb);
@@ -3989,7 +3997,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.13';
+const APP_VERSION='3.14';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
