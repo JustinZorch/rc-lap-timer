@@ -1,0 +1,88 @@
+/* End-to-end tests with a fake camera (a canvas stream) in Playwright.
+   Run: cd tests && npm install && node run.js            (all tests)
+        node run.js practice grid                          (some tests)
+   The pairing test starts a local PeerJS server on 127.0.0.1:9000. */
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const ROOT=path.join(__dirname,'..');
+const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
+function serve(port){return new Promise(r=>{const s=http.createServer((q,res)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!p.startsWith(ROOT)){res.writeHead(403);res.end();return}if(p.endsWith('/'))p+='index.html';
+  fs.readFile(p,(e,d)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'});res.end(d)})}).listen(port,'127.0.0.1',()=>r(s))})}
+
+/* the fake camera: grey floor, scenes chosen through localStorage 'scene' */
+function camInit(){
+  localStorage.setItem('rclt_peer',JSON.stringify({host:'127.0.0.1',port:9000,path:'/',secure:false,config:{iceServers:[]}}));
+  navigator.mediaDevices.enumerateDevices=async()=>[];
+  navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),t0=performance.now();
+    (function draw(){const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle='#b4b4b4';x.fillRect(0,0,640,480);
+      if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
+      if(sc==='move'){const t=T%3000;if(T>1500&&t<1200){x.fillStyle='#d01818';x.fillRect(200,-40+t/1200*560,40,70)}
+        const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle='#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
+      else if(sc==='grid')JSON.parse(localStorage.getItem('gridpos')||'[]').forEach(([px,py,col])=>{x.fillStyle=col;x.fillRect(px-20,py-35,40,70);x.fillStyle='#222';x.fillRect(px-14,py-10,28,22)});
+      requestAnimationFrame(draw)})();
+    return c.captureStream(30)}}
+const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
+async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
+  await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url);await p.waitForTimeout(1200);return p}
+const S=p=>p.evaluate(()=>{const R=__rclt.R;return R?{t0:R.t0,cars:R.cars.map(c=>({n:c.name,key:!!c.key,start:c.start,laps:c.laps.map(Math.round)}))}:null});
+const anyway=p=>p.evaluate(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>/start anyway/i.test(b.textContent));if(b)b.click()});
+let fails=0;const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
+
+const T={
+  /* practice: cars are found by colour, then every 3 s loop counts as a 3.00 s lap */
+  async practice(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',cars:CARS});
+    await p.click('#start',{force:true});for(let i=0;i<10;i++){await p.waitForTimeout(2000);await anyway(p)}
+    const s=await S(p);for(const c of s.cars){const L=c.laps;ok(L.length>=2,`${c.n}: ${L.length} laps counted`);ok(L.every(x=>Math.abs(x-3000)<60),`${c.n}: laps are 3.00 s (${L.join(', ')})`)}
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* the line-up screen turns each grid slot green only when its own car sits in it, even with something of the same colour elsewhere */
+  async grid(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',intro:false,cars:CARS});
+    await p.click('#start',{force:true});for(let i=0;i<5;i++){await p.waitForTimeout(2000);await anyway(p)}
+    const cases={ok:[[[192,168,'#d01818'],[448,168,'#1530d8']],'All cars in position'],swap:[[[192,168,'#1530d8'],[448,168,'#d01818']],'Waiting'],out:[[[192,168,'#d01818'],[448,330,'#1530d8']],'Waiting'],distract:[[[200,175,'#d01818'],[440,160,'#1530d8']],'All cars in position']};
+    for(const [k,[G,want]] of Object.entries(cases)){
+      await p.evaluate(([G,k])=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));c.mode='laps';c.stageOn=true;c.intro=false;localStorage.setItem('rclt_cfg',JSON.stringify(c));
+        const T=JSON.parse(localStorage.getItem('rclt_tracks')||'{}');for(const n of Object.keys(T)){T[n].slots=[[.3,.35],[.7,.35]];T[n].slotW=.045;T[n].slotH=.075}localStorage.setItem('rclt_tracks',JSON.stringify(T));
+        localStorage.setItem('gridpos',JSON.stringify(G));localStorage.setItem('scene','grid');if(k==='distract')localStorage.setItem('distract','1');else localStorage.removeItem('distract')},[G,k]);
+      await p.goto(U);await p.waitForTimeout(1200);await p.click('#start',{force:true});for(let i=0;i<4;i++){await p.waitForTimeout(1500);await anyway(p)}
+      const msg=await p.evaluate(()=>document.querySelector('#stageMsg')?.innerText||'');ok(msg.startsWith(want),`grid ${k}: "${msg}"`)}
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* More → Setup: each setup shows the right choice and the right connect box */
+  async setup(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
+    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='more'?'block':'none');document.querySelector('#linkCard').open=true});
+    const st=()=>p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));const vis=s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)};return {setup:c.setup,role:c.devRole,screenBox:vis('#lkIn'),cam1Code:vis('#lkCamHost'),cam1Join:vis('#cam1Join'),scrCode:vis('#lkScreen'),pick:vis('#devPick')}});
+    await p.click('[data-recipe=solo]');let s=await st();ok(s.setup==='solo'&&s.role==='main'&&!s.screenBox&&!s.cam1Code&&!s.pick,'phone only: nothing to connect');
+    await p.click('[data-recipe=pair]');s=await st();ok(s.role==='main'&&s.screenBox&&!s.cam1Code,'phone + screen, phone: types the screen code');
+    await p.click('[data-pick="1"]');s=await st();ok(s.role==='screen'&&s.scrCode,'phone + screen, TV: shows a code');
+    await p.click('[data-recipe=lapcam]');s=await st();ok(s.role==='main'&&s.cam1Code&&!s.screenBox,'laptop + phone camera, laptop: shows the camera code');
+    await p.click('[data-pick="1"]');s=await st();ok(s.role==='cam1'&&s.cam1Join,'laptop + phone camera, phone: connects as camera 1');
+    await p.click('#xRoles summary');await p.click('[data-role=cam2]');s=await st();ok(s.role==='cam2'&&!s.pick,'extra role camera 2 reachable');
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* no control lost: every element id the app had stays (ids.json, taken before the 3.40 clean-up) */
+  async features(b,U){const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),ids=JSON.parse(fs.readFileSync(path.join(__dirname,'ids.json'),'utf8'));
+    const gone=ids.filter(i=>!html.includes(` id="${i}"`));ok(!gone.length,`all ${ids.length} controls still there${gone.length?': missing '+gone.join(', '):''}`)},
+  /* the demos run every feature with simulated cars: race with events, pit lane and sectors, then a full weekend */
+  async demo(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{});
+    for(const [k,extra] of [['laps',['#demoSec','#demoPit']],['free',[]],['party',[]]]){await p.goto(U);await p.waitForTimeout(1200);
+      await p.evaluate(([k,extra])=>{document.querySelectorAll('details').forEach(d=>d.open=true);for(const e of extra){const c=document.querySelector(e);if(c&&!c.checked)c.click()}document.querySelector(`[data-demo="${k}"]`).click()},[k,extra]);
+      await p.waitForTimeout(k==='free'?15000:35000);const s=await S(p);ok(s&&s.cars.some(c=>c.laps.length>=1),`demo ${k}: laps are timed (${s?s.cars.map(c=>c.laps.length).join('/'):'no session'})`)}
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* phone = main, laptop = screen; the laptop opens and works the phone's camera setup */
+  async remote(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const ph=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{mode:'free',src:'cam',cars:CARS});
+    const lp=await page(b,U,{viewport:{width:1280,height:800}},{});
+    await ph.evaluate(()=>document.querySelector('#lkHost').onclick());await ph.waitForTimeout(2500);
+    const code=await ph.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).lkCode);ok(!!code,'phone shows a code');
+    await lp.evaluate(c=>{document.querySelector('#scrIn').value=c;document.querySelector('#scrJoin').click()},code);await lp.waitForTimeout(4000);
+    ok(await lp.evaluate(()=>document.querySelector('.view.on')?.id)==='remote','laptop is the remote screen');
+    await lp.click('#rmCamSet');await lp.waitForTimeout(5000);
+    ok(await ph.evaluate(()=>document.querySelector('.view.on')?.id)==='cam','phone opened its camera setup');
+    const fr=lp.frameLocator('#rsFrame'),ib=await fr.locator('#rsImg').boundingBox();ok(!!ib&&ib.width>400,'laptop shows the phone picture big');
+    if(ib){await lp.mouse.move(ib.x+ib.width*.08,ib.y+ib.height*.5);await lp.mouse.down();for(let k=1;k<=10;k++){await lp.mouse.move(ib.x+ib.width*(.08+.012*k),ib.y+ib.height*(.5-.02*k));await lp.waitForTimeout(40)}await lp.mouse.up();await lp.waitForTimeout(800)}
+    const L=await ph.evaluate(()=>Object.values(JSON.parse(localStorage.getItem('rclt_tracks')||'{}')).map(v=>[v.ax,v.ay]));ok(L.some(([x,y])=>Math.abs(x-.2)<.02&&Math.abs(y-.3)<.02),'dragging on the laptop moved the finish line on the phone');
+    await fr.locator('#cam button:visible',{hasText:/Next/}).first().click();await lp.waitForTimeout(3500);
+    ok(/Step 2 of 3/.test(await ph.evaluate(()=>document.querySelector('#cam').innerText)),'Next on the laptop moved the phone to step 2');
+    await lp.click('#rsDone');ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));
+    await ph.context().close();await lp.context().close();ps.close()}};
+
+(async()=>{const srv=await serve(8790),U='http://127.0.0.1:8790/',b=await chromium.launch();
+  const want=process.argv.slice(2).length?process.argv.slice(2):Object.keys(T);
+  for(const k of want){console.log(k);try{await T[k](b,U)}catch(e){ok(false,k+' crashed: '+e.message.split('\n')[0])}}
+  await b.close();srv.close();console.log(fails?`${fails} failed`:'all passed');process.exit(fails?1:0)})();

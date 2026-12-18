@@ -1,0 +1,6 @@
+{
+  "name": "rc-lap-timer-tests",
+  "private": true,
+  "description": "End-to-end tests with a fake camera",
+  "devDependencies": {"express": "^4.21.0", "peer": "^1.0.2", "playwright": "^1.48.0"}
+}

@@ -9,6 +9,8 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+.recipes{display:grid;gap:8px;margin:4px 0}.recipes button{text-align:left;display:block;padding:10px 12px;min-height:0}.recipes button b{display:block;font-size:16px}.recipes button small{display:block;font-weight:400;opacity:.8;margin-top:2px;line-height:1.3}.recipes em{font-style:normal;font-size:11px;background:#14a44d;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}.recipes button[aria-pressed=true]{outline:3px solid #f5b800;outline-offset:-1px;background:#fff6d6}
+.roles.two{grid-template-columns:1fr 1fr}
 #rsBox{position:fixed;inset:0;z-index:80;background:#0b0c10;display:flex;flex-direction:column}#rsBox[hidden]{display:none}
 .rsbar{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ffffff22}.rsbar{color:#fff}.rsbar .small{flex:1;color:#b9bbc3}
 #rsStage{flex:1;position:relative;overflow:hidden}#rsWrap{position:absolute;inset:0}#rsFrame{border:0;display:block;background:#0b0c10}
@@ -720,6 +722,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <li><b>Set the finish line</b> on the camera picture.</li>
           <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
         </ol>
+        <p class="small" style="margin:6px 0 0">Racing on a TV or laptop? Keep the phone on the mount as the timer and pair the screen: <a href="#" id="frSetup">More → Setup</a>.</p>
       </div>
       <div class="card step">
         <h2><span class="sn">1</span>Session</h2>
@@ -870,7 +873,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       </div>
       <details class="card" id="secCard">
         <summary><h2>Sector cameras <span class="small" style="font-family:Saira;font-weight:400">optional · cameras 2 and 3</span></h2></summary>
-        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Devices (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
+        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Setup → Extra cameras (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
         <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
         <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
@@ -892,45 +895,27 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     </div>
 
     <div class="pane" data-tab="more">
-      <details class="card">
-        <summary><h2>Voice and sounds</h2></summary>
-        <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
-      <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
-      <label class="chk"><input type="checkbox" id="vPos" checked> Say position changes</label>
-      <label class="chk"><input type="checkbox" id="vOver" checked> Name who was overtaken</label>
-      <label class="chk"><input type="checkbox" id="vBest" checked> Call out fastest laps and track records</label>
-      <label class="chk"><input type="checkbox" id="vLeft" checked> Laps to go and last lap</label>
-      <label class="chk"><input type="checkbox" id="beep" checked> Beep on every lap</label>
-      <label class="chk"><input type="checkbox" id="buzz" checked> Vibrate on every lap</label>
-      <div class="row">
-        <label><span class="lbl">Voice</span><select id="voice"><option value="">Phone default</option></select></label>
-        <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
-      </div>
-      <button id="testVoice">Test the voice</button>
-      </details>
       <details class="card" id="linkCard">
-        <summary><h2>Devices: cameras, TV, laptop</h2></summary>
-        <p class="small" style="margin:0">One device is the <b>main</b> one: it runs the race and keeps the results. Other devices join it with a code.</p>
-        <div class="lbl" style="margin-top:4px">What is this device?</div>
-        <div class="roles" role="group" aria-label="What is this device">
-          <button data-role="main" aria-pressed="true"><b>Main</b><small>Runs the race</small></button>
-          <button data-role="cam1" aria-pressed="false"><b>Camera 1</b><small>Finish line for a laptop</small></button>
-          <button data-role="cam2" aria-pressed="false"><b>Camera 2</b><small>Sector line 1</small></button>
-          <button data-role="cam3" aria-pressed="false"><b>Camera 3</b><small>Sector line 2</small></button>
-          <button data-role="screen" aria-pressed="false"><b>TV / screen</b><small>Shows the race</small></button>
-          <button data-role="spec" aria-pressed="false"><b>Spectator</b><small>Party race</small></button>
+        <summary><h2>Setup: phone, TV, laptop</h2></summary>
+        <div class="lbl">Pick your setup (the same on every device)</div>
+        <div class="recipes" role="group" aria-label="Setup">
+          <button data-recipe="solo"><b>Phone only</b><small>The phone films, times and shows the race. Simplest.</small></button>
+          <button data-recipe="pair"><b>Phone + TV or laptop <em>Best</em></b><small>The phone on its mount times from its own camera: the sharpest picture and no delay. The TV or laptop shows the race, and you set up the phone camera from the laptop.</small></button>
+          <button data-recipe="lapcam"><b>Laptop + phone camera</b><small>Only if the phone can't keep up. The phone sends its video over Wi-Fi, which adds delay and makes the picture softer, so timing is less sharp.</small></button>
         </div>
+        <div id="devPick"><div class="lbl" style="margin-top:6px">This device is</div><div class="roles two" role="group" aria-label="This device is"><button data-pick="0"></button><button data-pick="1"></button></div></div>
+        
         <div data-rpane="main">
-          <p class="small" style="margin:0">A phone on its own needs nothing here: its own camera is camera 1. Add what you need:</p>
-          <div class="dev"><b>TV or laptop screen</b><span class="small">On the TV or laptop choose <i>TV / screen</i>. Type the code it shows here.</span>
+          <p class="small" data-for="solo" style="margin:0">Nothing to connect: this phone does it all.</p>
+          <div class="dev" data-for="pair"><b>TV or laptop screen</b><span class="small">On the TV or laptop pick the same setup and <i>The TV or laptop</i>. Type the code it shows here.</span>
             <div class="row"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
-          <div class="dev"><b>A phone as camera 1</b><span class="small">For a laptop as the main device: the phone films the finish line.</span><button id="lkCamHost">Show the camera 1 code</button>
+          <div class="dev" data-for="lapcam"><b>The phone on the mount</b><span class="small">On the phone pick the same setup and <i>The phone on the mount</i>, then type this code there.</span><button id="lkCamHost">Show the camera 1 code</button>
             <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><button id="lkCamNew" class="quiet" hidden>New code</button></div>
-          <div class="dev"><b>Camera 2 for sector times</b><span class="small">A second phone watches another spot so each lap gets sector 1 and 2.</span><button id="secHostBtn">Show the camera 2 code</button>
+          <div class="dev" data-for="extra"><b>Camera 2 for sector times</b><span class="small">A second phone watches another spot so each lap gets sector 1 and 2.</span><button id="secHostBtn">Show the camera 2 code</button>
             <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><button class="c2setup go" hidden>Set up camera 2: sector line, cars, picture</button><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div></div>
-          <div class="dev"><b>Camera 3 for 3 sectors</b><span class="small">A third phone watches a spot after camera 2, so each lap gets sector 1, 2 and 3.</span><button id="sec3HostBtn">Show the camera 3 code</button>
+          <div class="dev" data-for="extra"><b>Camera 3 for 3 sectors</b><span class="small">A third phone watches a spot after camera 2, so each lap gets sector 1, 2 and 3.</span><button id="sec3HostBtn">Show the camera 3 code</button>
             <div class="code" id="sec3Code" hidden></div><p class="small" id="sec3State" style="margin:0"></p><button class="c3setup go" hidden>Set up camera 3: sector line, cars, picture</button><div class="btns" id="sec3Btns" hidden><button id="sec3New" class="quiet">New code</button><button id="sec3Off" class="quiet">Stop using it</button></div></div>
-          <details class="sub"><summary>Other way round: this phone shows a code for the screen</summary>
+          <details class="sub" data-for="pair"><summary>Other way round: this phone shows a code for the screen</summary>
             <button id="lkHost" style="width:100%;margin-top:6px">Show a code on this phone</button>
             <div class="code" id="lkCode" hidden></div><p class="small" id="lkHostState" style="margin:0"></p>
             <p class="small" style="margin:6px 0 0">Then on the TV or laptop choose <i>TV / screen</i> and type it under <i>The phone shows a code</i>.</p>
@@ -938,20 +923,20 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <p class="small" style="margin:0">Spectators: start a party race setup and press <i>Let a spectator join</i>.</p>
         </div>
         <div data-rpane="cam1" hidden>
-          <p class="small" style="margin:0">This phone only films the finish line. The laptop (main) does everything else. On the laptop: More → Devices → Main → <i>Show the camera 1 code</i>. Type it here.</p>
+          <p class="small" style="margin:0">This phone only films the finish line and sends the video to the laptop, which does the timing. On the laptop: More → Setup → <i>Laptop + phone camera</i> → <i>The laptop</i>. Type the code it shows here.</p>
           <div class="row"><input id="cam1In" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="cam1Join" class="go" style="flex:0 0 auto;font-size:16px">Connect as camera 1</button></div>
         </div>
         <div data-rpane="cam2" hidden>
-          <p class="small" style="margin:0">Like camera 1, this phone only films: a second spot on the track, for sector times. On the main device: More → Devices → Main → <i>Show the camera 2 code</i>. Type it here. You set up camera 2 on the main device.</p>
+          <p class="small" style="margin:0">Like camera 1, this phone only films: a second spot on the track, for sector times. On the main device: More → Setup → Extra cameras → Main → <i>Show the camera 2 code</i>. Type it here. You set up camera 2 on the main device.</p>
           <div class="row"><input id="secIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="secJoinBtn" class="go" style="flex:0 0 auto;font-size:16px">Connect as camera 2</button></div>
           <p class="small" id="secJoinState" style="margin:0"></p>
         </div>
         <div data-rpane="cam3" hidden>
-          <p class="small" style="margin:0">Like camera 2, this phone only films: the spot after camera 2, for 3 sectors. On the main device: More → Devices → Main → <i>Show the camera 3 code</i>. Type it here. You set up camera 3 on the main device.</p>
+          <p class="small" style="margin:0">Like camera 2, this phone only films: the spot after camera 2, for 3 sectors. On the main device: More → Setup → Extra cameras → Main → <i>Show the camera 3 code</i>. Type it here. You set up camera 3 on the main device.</p>
           <div class="row"><input id="sec3In" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="sec3JoinBtn" class="go" style="flex:0 0 auto;font-size:16px">Connect as camera 3</button></div>
         </div>
         <div data-rpane="screen" hidden>
-          <p class="small" style="margin:0">This TV or laptop shows the race and has the controls. The main phone keeps timing.</p>
+          <p class="small" style="margin:0">This TV or laptop shows the race and has the controls, including the phone's camera setup. The phone on the mount does the timing.</p>
           <button id="lkScreen" class="go" style="font-size:18px;min-height:48px;width:100%">Show a code for the main phone</button>
           <div class="code" id="lkScrCode" hidden></div><p class="small" id="lkScrState" style="margin:0"></p><button id="lkScrNew" class="quiet" hidden>New code</button>
           <details class="sub"><summary>The phone shows a code</summary><div class="row" style="margin-top:6px"><input id="scrIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="scrJoin" style="flex:0 0 auto">Connect</button></div></details>
@@ -961,9 +946,39 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <div class="row"><input id="spIn" placeholder="Spectator code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="spJoin" style="flex:0 0 auto">Join</button></div>
           <p class="small" id="spJoinState" style="margin:0"></p>
         </div>
+        <details class="sub" id="xRoles"><summary>Extra cameras and spectators</summary>
+          <p class="small" style="margin:4px 0">Extra phones can watch more spots for sector times, and spectators can join a party race. Choose here what <b>this</b> device is.</p>
+          <div class="roles" role="group" aria-label="Extra roles">
+            <button data-role="main" aria-pressed="true"><b>Main</b><small>Runs the race</small></button>
+            <button data-role="cam1" aria-pressed="false"><b>Camera 1</b><small>Finish line for a laptop</small></button>
+            <button data-role="cam2" aria-pressed="false"><b>Camera 2</b><small>Sector line 1</small></button>
+            <button data-role="cam3" aria-pressed="false"><b>Camera 3</b><small>Sector line 2</small></button>
+            <button data-role="screen" aria-pressed="false"><b>TV / screen</b><small>Shows the race</small></button>
+            <button data-role="spec" aria-pressed="false"><b>Spectator</b><small>Party race</small></button>
+          </div>
+        </details>
         <p class="small" id="lkJoinState" style="margin:0"></p>
         <p class="small" style="margin:0;opacity:.75">Devices find each other through a free pairing service (PeerJS), then talk directly over your Wi-Fi. Race data is not stored anywhere.</p>
       </details>
+      <details class="card">
+        <summary><h2>Voice and sounds</h2></summary>
+        <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
+      <details class="sub"><summary>What the voice says</summary>
+      <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
+      <label class="chk"><input type="checkbox" id="vPos" checked> Say position changes</label>
+      <label class="chk"><input type="checkbox" id="vOver" checked> Name who was overtaken</label>
+      <label class="chk"><input type="checkbox" id="vBest" checked> Call out fastest laps and track records</label>
+      <label class="chk"><input type="checkbox" id="vLeft" checked> Laps to go and last lap</label>
+      </details>
+      <label class="chk"><input type="checkbox" id="beep" checked> Beep on every lap</label>
+      <label class="chk"><input type="checkbox" id="buzz" checked> Vibrate on every lap</label>
+      <div class="row">
+        <label><span class="lbl">Voice</span><select id="voice"><option value="">Phone default</option></select></label>
+        <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
+      </div>
+      <button id="testVoice">Test the voice</button>
+      </details>
+      
       <details class="card">
         <summary><h2>Couch and TV</h2></summary>
         <label class="chk"><input type="checkbox" id="vc"> Listen for voice commands</label>
@@ -1671,11 +1686,14 @@ async function startCam(){
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
   fillCamList();keepAwake(true);setupExpo();setupTorch();setupZoom();await maxFps();await applyShutter();
-  bg=null;loopCam();fitVideo();return true;
+  bg=null;loopCam();fitVideo();setTimeout(fpsCheck,4000);return true;
 }
 /* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
 async function maxFps(){if(cfg.lowLight)return;const tr=camTrack(),mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
-  const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f<=cur)return;try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
+  const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f>cur){try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
+  /* frame rate beats resolution: the app looks at a 640 px copy of each frame, so 720p at 60 fps times better than 1080p at 30 fps */
+  const st=tr.getSettings();if(f>=50&&(st.frameRate||0)<48&&(st.height||0)>720&&(st.width||0)>720){const land=st.width>st.height;
+    try{await tr.applyConstraints({...tr.getConstraints(),width:{ideal:land?1280:720},height:{ideal:land?720:1280},frameRate:{min:50,ideal:Math.min(f,60)}})}catch(e){try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e2){}}}}
 /* brightness: lower it if bright cars look washed out (white) to the camera */
 function setupExpo(){const tr=camTrack(),c=tr?.getCapabilities?.()?.exposureCompensation;const row=$('#expoRow');if(!c||c.max<=c.min){row.hidden=true;return}
   row.hidden=false;for(const id of ['#expo','#expo2']){const e=$(id);e.min=c.min;e.max=c.max;e.step=c.step||.1;e.value=cfg.expo??0}$('#expoV').textContent=$('#expoV2').textContent=(+(cfg.expo??0)).toFixed(1);applyExpo()}
@@ -1691,7 +1709,7 @@ function applyZoom(){const tr=camTrack();if(!tr||!cfg.zoom)return;tr.applyConstr
 $$('.zoomIn').forEach(z=>z.oninput=e=>{cfg.zoom=+e.target.value;$$('.zoomIn').forEach(o=>o.value=cfg.zoom);$$('.zoomV').forEach(o=>o.textContent=cfg.zoom.toFixed(1)+'×');applyZoom();bg=null;bgFrames=0;trk=[];delete line().carLen;delete line().carArea;save()});
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
-  const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
+  const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),missed:missPct(),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
     settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),sess:R?{mode:R.cfg.mode,cam:!!R.cam,t0:R.t0!=null,over:!!R.over,paused:!!R.paused,minLap:R.cfg.minLap,sec:!!R.sec,ev:!!R.ev,cars:R.cars.map(c=>({name:c.name,key:!!c.key,start:c.start!=null?Math.round(c.start):null,laps:c.laps.map(Math.round),done:!!c.done}))}:null,laps:lapLog.slice(0,60),emits:emitLog.slice(-60).map(([c,t])=>[c,Math.round(t)]),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
 $('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
@@ -1721,10 +1739,17 @@ function frameTime(n,m){if(camLink&&stream===camLink.stream&&m.rtpTimestamp!=nul
     if(rtpLast&&m.rtpTimestamp<rtpLast-2147483648)rtpWrap+=4294967296;rtpLast=m.rtpTimestamp;const ms=(m.rtpTimestamp+rtpWrap)/90,o=m.receiveTime-ms;
     rtpOff=rtpOff==null?o:Math.min(o,rtpOff+.02);return ms+rtpOff}
   return m.captureTime||m.expectedDisplayTime||n}
+/* frames the camera delivered but the app never looked at (the phone was too busy): every missed frame is a missed chance to see a car */
+let pfLast=0,pfSeen=0,pfMiss=0;
+function frameGap(m){const p=m&&m.presentedFrames;if(!p)return;if(pfLast&&p>pfLast){const g=p-pfLast-1;if(g>=0&&g<30){pfMiss=pfMiss*.98+g*.02;pfSeen=pfSeen*.98+.02}}pfLast=p}
+const missPct=()=>pfSeen>.3?Math.round(pfMiss/(pfMiss+pfSeen)*100):0;
+/* after a few seconds: a camera that says 60 fps but delivers far fewer at 1080p goes to 720p, which the app sees just as well */
+async function fpsCheck(){const tr=camTrack();if(!tr||cfg.lowLight||camLink&&stream===camLink.stream)return;const st=tr.getSettings();
+  if(fpsAvg&&fpsAvg<40&&(st.height||0)>720&&(st.width||0)>720){const land=st.width>st.height;try{await tr.applyConstraints({...tr.getConstraints(),width:{ideal:land?1280:720},height:{ideal:land?720:1280},frameRate:{ideal:60}})}catch(e){}}}
 function loopCam(id){
   if(id==null)id=++loopId;
   if(!stream||id!==loopId)return;
-  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback((n,m)=>{if(id===loopId)frame(frameTime(n,m));loopCam(id)});
+  if(video.requestVideoFrameCallback)video.requestVideoFrameCallback((n,m)=>{if(id===loopId){frameGap(m);frame(frameTime(n,m))}loopCam(id)});
   else requestAnimationFrame(()=>{if(id===loopId)frame(now());loopCam(id)});
 }
 /* does a pixel match a car? uses the hue spread and the darkest / palest shades of the whole car, learned when it was tapped */
@@ -2079,9 +2104,10 @@ let picBad=[];
 function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!$('#cam').classList.contains('on'))return;lcT=now();
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
   const expMs=ms||(fps?Math.min(1000/fps,cfg.lowLight?33:16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
-  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');
+  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
+  if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (More → Setup)');
   if(shutMsg&&blur<40)bad.push(shutMsg);
-  const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps','smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
+  const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps'+(missPct()?` (${missPct()}% missed)`:''),'smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
   picBad=bad;if(tool==='sum'){renderSum();return}
   const el=$('#lightChk');el.className='lchk'+(bad.length?' warn':' ok');
   el.innerHTML=`<div class="lgrid">${esc(vals.join(' · '))}</div><div class="lverd">${bad.length?'⚠ '+esc(bad.join(' · ')):'✓ Picture is good for timing'}</div>`}
@@ -3515,7 +3541,7 @@ async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();retur
   start();clearInterval(spT);spT=setInterval(()=>{spConns.forEach(c=>{if(now()-(c.sent||0)>900)specSend(c)})},1000)}
 function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
 $('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
-function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Devices → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
+function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Setup → Extra cameras and spectators → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
 function specCall(c){if(!spHost||!c.open||!stream||!(R&&R.P&&R.cam&&!R.over))return;if(c.call&&c.callStream===stream)return;try{c.call&&c.call.close()}catch(e){}
   try{const call=spHost.call(c.peer,stream);c.call=call;c.callStream=stream;
     const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const Pm=snd.getParameters();(Pm.encodings||(Pm.encodings=[{}])).forEach(x=>{x.maxBitrate=1.5e6;x.maxFramerate=30;x.scaleResolutionDownBy=2});snd.setParameters(Pm).catch(()=>{})}}catch(e){}};
@@ -4617,8 +4643,8 @@ function snapshot(){
   if(R&&!R.over)Object.assign(base,{race:{rev:!!R.rev,e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins,pName:R.cfg.pName||''},grid:R.grid||null,
     pace:R.pace||null,sec:!!R.sec,pit:pitView(),ev:evView(),sec3:!!R.sec3,cars:R.cars.map(c=>({i:c.i,pit:c.pitS?1:0,s3:c.s3||[],sp2:c.sp2??null,...(c.ty?{ty:{k:c.ty.k,age:c.ty.age,stops:c.ty.stops,d:(c.tyL||[]).at(-1)?.d||0},tyT:c.tyT||0,dl:c.dl?{v:c.dl.v,ok:c.dl.ok,age:now()-c.dl.at}:null}:{}),s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
   return base}
-function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Devices → TV / screen → The phone shows a code, and type it.'):''}
-$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to More → Devices → TV / screen → The phone shows a code, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
+function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Setup → Phone + TV or laptop → The TV or laptop → The phone shows a code, and type it.'):''}
+$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to More → Setup → Phone + TV or laptop → The TV or laptop → The phone shows a code, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
 $('#lkHost').onclick=async()=>{
   if(peer&&!RM){$('#lkCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
@@ -4647,8 +4673,19 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-/* More → Devices: one choice says what this device is; only that role's part is shown */
-function setRole(r,open){cfg.devRole=r;save();$$('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===r));$$('[data-rpane]').forEach(p=>p.hidden=p.dataset.rpane!==r);
+/* More → Setup: pick a setup (phone only / phone + screen / laptop + phone camera), then what this device is; extra roles (cameras 2-3, spectator) are folded away */
+const RCP={solo:[],pair:[['main','The phone on the mount','Times the race from its own camera'],['screen','The TV or laptop','Shows the race, sets up the phone camera']],lapcam:[['main','The laptop','Times from the phone\'s video'],['cam1','The phone on the mount','Only films the finish line']]};
+function recipeUI(){const r=cfg.devRole||'main',x=['cam2','cam3','spec'].includes(r);let k=cfg.setup;
+  if(!RCP[k]||!(RCP[k].some(q=>q[0]===r)||(k==='solo'&&r==='main')))k=r==='screen'?'pair':r==='cam1'?'lapcam':x?k:(cfg.lkScrLast?'pair':cfg.camHostOn?'lapcam':'solo');
+  if(RCP[k])cfg.setup=k;
+  $$('[data-recipe]').forEach(b=>b.setAttribute('aria-pressed',!x&&b.dataset.recipe===k));
+  const P=RCP[k]||[];$('#devPick').hidden=x||!P.length;$$('[data-pick]').forEach((b,i)=>{const q=P[i];if(!q)return;b.innerHTML=`<b>${q[1]}</b><small>${q[2]}</small>`;b.setAttribute('aria-pressed',q[0]===r)});
+  const xo=x||$('#xRoles').open||!!(cfg.secHostOn||cfg.sec3HostOn||(()=>{try{return secUp(2)||secUp(3)}catch(e){return false}})());
+  $$('[data-for]').forEach(e=>e.hidden=e.dataset.for==='extra'?!xo:e.dataset.for!==k);if(x)$('#xRoles').open=true}
+$$('[data-recipe]').forEach(b=>b.onclick=()=>{const k=b.dataset.recipe;cfg.setup=k;const P=RCP[k];setRole(P.length&&P.some(q=>q[0]===cfg.devRole)?cfg.devRole:'main')});
+$$('[data-pick]').forEach(b=>b.onclick=()=>{const q=(RCP[cfg.setup]||[])[+b.dataset.pick];if(q)setRole(q[0])});
+$('#xRoles').addEventListener('toggle',()=>recipeUI());
+function setRole(r,open){cfg.devRole=r;$$('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===r));$$('[data-rpane]').forEach(p=>p.hidden=p.dataset.rpane!==r);recipeUI();save();
   if(open){goTab('more');const d=$('#linkCard');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),350)}}
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
@@ -4688,7 +4725,7 @@ async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkScr=cfg.lkScr||newCode();cfg.scrOn=true;save();$('#lkScrNew').hidden=false;
   const start=()=>{const me=scrPeer=new Peer('rcltd-'+cfg.lkScr,PEER_OPTS());
-    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the main phone: More → Devices → Main, type this code under TV or laptop screen and press Connect.'});
+    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: More → Setup → Phone + TV or laptop → The phone on the mount, type this code and press Connect.'});
     me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();say('Phone connected',false)});
       c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkScr=newCode();save();start()}else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
@@ -4712,7 +4749,7 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkCam=cfg.lkCam||newCode();cfg.camHostOn=true;save();$('#lkCamNew').hidden=false;
   const start=()=>{const me=camHost=new Peer('rcltc-'+cfg.lkCam,PEER_OPTS());
-    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Devices → Camera 1, type this code and press Connect as camera 1.'});
+    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Setup → Laptop + phone camera → The phone on the mount, type this code and press Connect as camera 1.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
       c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(await camData(L,c,m))return;if(m.camCaps&&stream===L.stream){setupExpo();setupTorch();setupZoom()}});
@@ -4764,7 +4801,7 @@ let secSend=null;
 const SECS={2:{n:2,pfx:'rclts-',key:'lkSec',on:'secHostOn',ui:'sec',host:null,link:null,L:null,f:null},3:{n:3,pfx:'rcltt-',key:'lkSec3',on:'sec3HostOn',ui:'sec3',host:null,link:null,L:null,f:null}};
 function secUp(n){const L=SECS[n].link;return !!(L&&L.conn.open)}
 function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n;$('#'+u+'Btns').hidden=!K.host;
-    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: More → Devices → Camera ${n}, type this code and press Connect as camera ${n}.`;
+    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: More → Setup → Extra cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
     $$('.c'+n+'setup').forEach(b=>b.hidden=!(L&&L.w))}
   $$('.c2pit').forEach(b=>b.hidden=!(SECS[2].link&&SECS[2].link.w));
   const a=secUp(2),b=secUp(3),pl=SECS[2].link&&SECS[2].link.st&&SECS[2].link.st.pl;
@@ -4924,6 +4961,7 @@ function markTab(i){curTab=i;$$('[data-go]').forEach((b,k)=>k===i?b.setAttribute
 $$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 let tabT;$('#tabs').addEventListener('scroll',()=>{clearTimeout(tabT);tabT=setTimeout(()=>{const el=$('#tabs');markTab(Math.round(el.scrollLeft/el.clientWidth))},60)},{passive:true});
 $('#trackChip').onclick=()=>goTab('tracks');
+$('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
 $('#stLine').onclick=()=>cfg.src==='cam'?openCam('line'):goTab('tracks');
 $('#stCars').onclick=()=>goTab('cars');
@@ -4933,7 +4971,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.39';
+const APP_VERSION='3.40';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

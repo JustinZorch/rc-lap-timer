@@ -1,0 +1,17 @@
+# Tests
+
+End-to-end tests in Playwright with a fake camera (a canvas stream drawn by the test).
+
+```
+cd tests
+npm install
+node run.js            # all tests
+node run.js practice   # one test
+```
+
+- **practice**: cars are found by colour and every 3 s loop counts as a 3.00 s lap.
+- **grid**: the line-up screen turns a slot green only when its own car is in it (also with a same-colour object elsewhere).
+- **setup**: More > Setup shows the right choice and connect box for each setup.
+- **features**: every control id the app had before the 3.40 clean-up still exists (`ids.json`).
+- **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
+- **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.
