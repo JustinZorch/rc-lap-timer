@@ -1952,7 +1952,7 @@ function carScore(i){const k=cfg.cars[i]?.key;if(!k)return {s:'none'};let worst=
 
 /* ===== guided teach: drive each car over the line 3 times; the app learns its colours, size and shape ===== */
 let gt=null;
-const GT_NEED=3;
+const GT_NEED=3, GT_MAX=8; // teaching asks for 3 passes, then more until 3 in a row look the same (8 at most)
 /* what the camera remembers of a car: a small picture from a sure pass, cut out where the car was nearest the line (one for day, one for night) */
 function snapGrab(cx,cy,sz){if(!PW)return null;const z=Math.round(Math.min(PW*.5,Math.max(24,sz*1.6))),x0=Math.round(Math.max(0,Math.min(PW-z,cx-z/2))),y0=Math.round(Math.max(0,Math.min(PH-z,cy-z/2)));
   try{return pctx.getImageData(x0,y0,Math.min(z,PW),Math.min(z,PH))}catch(e){return null}}
@@ -1962,13 +1962,13 @@ function snapKeep(k,img,gap){if(!k||!img)return;if(gap&&k.snap&&Date.now()-(k.sn
   snapCv=snapCv||document.createElement('canvas');snapCv.width=snapCv.height=96;const g=snapCv.getContext('2d');g.drawImage(a,0,0,96,96);
   k.snap=snapCv.toDataURL('image/jpeg',.8);k.snapT=Date.now();clearTimeout(snapKeep.t);snapKeep.t=setTimeout(()=>{save();if($('#carDlg').open&&specIdx>=0)cdMem(cfg.cars[specIdx])},400)}
 function gtStart(i){if(!stream){toast('Camera is not on');return}audio();const list=gtList();if(!list.length){toast('No cars');return}
-  gt={i:list.includes(i)?i:list[0],n:0,acc:gtAcc(),cur:null};gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
+  gt={i:list.includes(i)?i:list[0],n:0,passes:[],cur:null};gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
 const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
 const gtAcc=()=>({hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0});
 function gtStop(){gt=null;gtUI();renderChips()}
 function gtNext(skip){if(gt&&gt.only){const nm=cfg.cars[gt.i].name;gtStop();say(nm+' learned. Now drive it a few times to test.',true);setTool('test');carMsg(`✓ ${nm} learned. Drive it a few times: each pass shows how sure the app was. Press Done to see what it remembers.`,'ok');return}
   const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
-  if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Press Next to test.',bad?'warn':'ok');return}gt={i:nx,n:0,acc:gtAcc(),cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
+  if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Press Next to test.',bad?'warn':'ok');return}gt={i:nx,n:0,passes:[],cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
 function gtFrame(CL,W,t){if(!gt)return;let best=null;
   if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!best||o.N>best.N))best=o}
   let C=gt.cur;
@@ -1980,12 +1980,23 @@ function gtFrame(CL,W,t){if(!gt)return;let best=null;
   C.pd=d;C.minD=Math.min(C.minD,d);C.maxD=Math.max(C.maxD,d);C.t=t;
   if(C.wrong&&!C.done){C.wrong=false;carMsg('That went against the arrow. Drive the way the arrow points.','warn')}
   if(C.done&&t-C.doneT>150){gtCommit(C);if(gt&&gt.cur===C)gt.cur={...C,hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,spent:true}}}
-function gtCommit(C){if(!gt||C.spent||C.N<cfg.minPx*2)return;C.spent=true;const A=gt.acc;if(C.snI&&(A.snD==null||C.snD<A.snD)){A.snD=C.snD;A.snI=C.snI}for(let k=0;k<15;k++)A.hist[k]+=C.hist[k];for(let k=0;k<150;k++)A.bs[k]+=C.bs[k];
-  const sz=C.sizes.slice().sort((a,b)=>a[0]-b[0]);A.sizes.push(sz[sz.length>>1]);A.N+=C.N;gt.n++;beep(1320,.08);
+function gtCommit(C){if(!gt||C.spent||C.N<cfg.minPx*2)return;C.spent=true;
+  const sz=C.sizes.slice().sort((a,b)=>a[0]-b[0]);gt.passes.push({hist:C.hist,bs:C.bs,sz:sz[sz.length>>1],N:C.N,snD:C.snD,snI:C.snI});gt.n++;beep(1320,.08);
   if(gt.n<GT_NEED){gtUI();return}
+  /* sure = the last 3 passes look the same (colour mix and size); until then, ask for one more */
+  const P=gt.passes,last=P.slice(-3),agree=gtAgree(last);
+  if(!agree&&gt.n<GT_MAX){gt.unsure=true;gtUI();if(gt.n===GT_NEED||gt.n%2===0)say('One more',true);return}
+  const ref=last,keep=agree?P.filter(q=>ref.every(o=>o===q||gtSame(o,q))):P,A=gtAcc();
+  for(const q of keep){for(let k=0;k<15;k++)A.hist[k]+=q.hist[k];for(let k=0;k<150;k++)A.bs[k]+=q.bs[k];A.sizes.push(q.sz);A.N+=q.N;if(q.snI&&(A.snD==null||q.snD<A.snD)){A.snD=q.snD;A.snI=q.snI}}
   const r=gtLearn(cfg.cars[gt.i],A);beep(1760,.14);renderCars();
-  if(!r){carMsg('Could not see a clear colour on this car. Try again, a bit slower.','warn');gt.n=0;gt.acc=gtAcc();return}
+  if(!r){carMsg('Could not see a clear colour on this car. Try again, a bit slower.','warn');gt.n=0;gt.passes=[];gt.unsure=false;return}
+  if(!agree){const nm=cfg.cars[gt.i].name;toast(`${nm} looked different on each pass. Learned anyway: more even light or bigger stickers will help.`)}
   gtNext(false)}
+/* two passes look the same: colour mix within 35% and size within 25% */
+function gtMix(q){let t=0;for(const v of q.hist)t+=v;return t?[...q.hist].map(v=>v/t):null}
+function gtSame(a,b){const A=gtMix(a),B=gtMix(b);if(!A||!B)return false;let d=0;for(let k=0;k<15;k++)d+=Math.abs(A[k]-B[k]);
+  const sl=Math.max(a.sz[0],b.sz[0])/Math.max(1e-4,Math.min(a.sz[0],b.sz[0]));return d<.35&&sl<1.25}
+function gtAgree(L){return L.length>=3&&gtSame(L[0],L[1])&&gtSame(L[1],L[2])&&gtSame(L[0],L[2])}
 function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)return false;const H=[...A.hist].map(v=>v/tot);
   let mb=-1;for(let b=0;b<12;b++)if(H[b]>=.06&&(mb<0||H[b]>H[mb]))mb=b;
   if(mb<0)mb=H[14]>=.2?14:H[13]>=H[12]*.6?13:12;
@@ -2000,7 +2011,8 @@ function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)r
   if(R&&!R.over){const rc=R.cars.find(c=>c.src===car);if(rc)rc.key=car.key}
   save();return true}
 function gtUI(){const on=!!gt;$('#autoBtn').textContent=on?'Stop teaching':'Teach by driving';$('#autoBtn').classList.toggle('go',!on);$('#gtSkip').hidden=!on;renderChips();
-  if(on){const c=cfg.cars[gt.i];carMsg(`Drive ${c.name} over the line  ${'●'.repeat(gt.n)}${'○'.repeat(GT_NEED-gt.n)}`)}}
+  if(on){const c=cfg.cars[gt.i];carMsg(gt.unsure?`Not sure yet: drive ${c.name} once more  ${gtDots()}`:`Drive ${c.name} over the line  ${gtDots()}`)}}
+const gtDots=()=>gt?'●'.repeat(gt.n)+'○'.repeat(Math.max(gt.unsure?1:0,GT_NEED-gt.n)):'';
 /* track area: only this part of the picture is looked at (per track) */
 function areaPx(W,H){const A=line().area;if(!A)return [0,0,W,H];return [Math.max(0,Math.floor(A[0]*W)),Math.max(0,Math.floor(A[1]*H)),Math.min(W,Math.ceil(A[2]*W)),Math.min(H,Math.ceil(A[3]*H))]}
 let procMs=0;
@@ -2024,7 +2036,7 @@ function frame1(t){
   const img=pctx.getImageData(x0,y0,bw,bh).data,PFG=PG?[]:null;
   const cars=(R&&!R.over?R.cars:cfg.cars), keys=cars.map(c=>c.key);
   const n=keys.length, PP=keys.map(()=>[]), cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
-  const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
+  const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), motC=Math.max(30,Math.min(120,chromaLvl*2.5)), nh=new Uint32Array(64), ch=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
   const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, VF=(V2||!!gt)&&!init, FG=VF?[]:null, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
@@ -2036,10 +2048,10 @@ function frame1(t){
       const i=(y*bw+x)*4, r=img[i],g=img[i+1],b=img[i+2], bi=(py*W+px)*3;
       if(init){const k=bgFrames?1/(bgFrames+1):1;bg[bi]+=(r-bg[bi])*k;bg[bi+1]+=(g-bg[bi+1])*k;bg[bi+2]+=(b-bg[bi+2])*k;continue}
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
-      nh[Math.min(63,diff>>3)]++;nn++;
+      const cd=Math.abs(r-g-bg[bi]+bg[bi+1])+Math.abs(g-b-bg[bi+1]+bg[bi+2]);nh[Math.min(63,diff>>3)]++;ch[Math.min(63,cd>>3)]++;nn++;
       let hit=-1,h=0,s=0,v=0,q=0;
-      if(VF&&diff>mot*.5){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);if(V2){hit=LUT[q];if(hit===255||(diff<=mot&&!v2Far[q]))hit=-1}}
-      const fgPx=diff>mot||hit>=0, a=fgPx?(inPL?.0008:fgA):.04; // smart: a clear car colour counts with half the motion (dim light, faint stickers)
+      if(VF&&(diff>mot*.5||cd>motC)){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);if(V2){hit=LUT[q];if(hit===255||(diff<=mot&&cd<=motC&&!v2Far[q]))hit=-1}}
+      const fgPx=diff>mot||hit>=0||cd>motC, a=fgPx?(inPL?.0008:fgA):.04; // a clear change of colour counts on its own: in dim, grainy light the grain is mostly brightness, so a darker pink or red car still stands out by its colour
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
       if(!fgPx){if(V2&&!(x&7)&&!(y&7)){fsr+=r;fsg+=g;fsb+=b;fsn++}continue}
@@ -2051,12 +2063,12 @@ function frame1(t){
         hit=c;break}
       if(mask){if(hit>=0){const cc=cols[hit];mask.data[i]=cc[0];mask.data[i+1]=cc[1];mask.data[i+2]=cc[2];mask.data[i+3]=220}}
       if(hit>=0){if(V2)PP[hit].push(px,py,d,q);else PP[hit].push(px,py,d)}
-      else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h,px,py])
+      else if(disc&&((s>.35&&v>.2)||(s>.22&&(v>.8||(cd>motC&&v>.12)))))disc.cur.push([r,g,b,h,px,py])
     }}
   plFG=PFG;
   if(calib&&!init){for(let k=0;k<64;k++)calib.h[k]+=nh[k];calib.n+=nn;if(++calib.f>=45)finishCalib()}
   if(V2&&!calib&&nn>200){if(fgN>nn*.45){if(++v2Glob>=6){bg=null;v2Glob=0}}else v2Glob=0} // the light changed (lamp on/off): learn the empty track again
-  if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
+  if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1;k=0;acc=0;while(k<63&&(acc+=ch[k])<nn*.8)k++;chromaLvl=chromaLvl*.9+(k*8+4)*.1}
   if(auto)autoStep(auto);
   if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
@@ -2074,7 +2086,7 @@ function frame1(t){
   drawOv();
 }
 /* crossing detection: centroid moves from negative to positive side of the line */
-let noiseLvl=0,calib=null;
+let noiseLvl=0,chromaLvl=0,calib=null;
 /* calibration: learn the empty track, measure the picture noise, then lock focus / brightness / colour */
 $('#calBtn').onclick=async()=>{if(!stream){toast('Camera is not on');return}audio();
   if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();if(!shutMsg)for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));if(!(await shutterBright()))break}await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
@@ -2263,12 +2275,12 @@ function hint(){
 }
 function renderChips(){const D=setupDet;
   const html=cfg.cars.map((c,i)=>{if(c.out)return '';const sc=carScore(i),sel=gt?gt.i===i:teachIdx===i,seen=D&&D.found&&D.found[i];
-    const badge=gt&&gt.i===i?'●'.repeat(gt.n)+'○'.repeat(GT_NEED-gt.n):sc.s==='none'?'teach':sc.s==='same'?'⚠':'✓';
+    const badge=gt&&gt.i===i?gtDots():sc.s==='none'?'teach':sc.s==='same'?'⚠':'✓';
     return `<button class="chip tchip${seen?' on':''}" data-teach="${i}" aria-pressed="${sel}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)} <b class="sc ${sc.s}">${badge}</b></button>`}).join('');if(html!==chipsHtml){chipsHtml=html;$('#chips').innerHTML=html}hint()}
 var chipsHtml='';
 function chipMsg(i){const c=cfg.cars[i];if(!c)return;const sc=carScore(i);
   carMsg(sc.s==='none'?`${c.name} isn't taught yet. Press Teach by driving.`:sc.s==='same'?`⚠ ${c.name} and ${sc.like} look the same to the camera. Use different sticker colours.`:sc.s==='body'?`✓ ${c.name} has the same colour as ${sc.like}, but the rest of the car tells them apart.`:`✓ ${c.name} is easy to tell apart.`+(c.key.fp?'':' Teach by driving to also learn its size and shape.'),sc.s==='same'?'warn':sc.s==='none'?'':'ok')}
-$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-teach]');if(!b)return;teachIdx=+b.dataset.teach;if(gt){gt={i:teachIdx,n:0,acc:gtAcc(),cur:null};gtUI();say('Drive '+cfg.cars[teachIdx].name,true)}else{renderChips();chipMsg(teachIdx)}});
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('[data-teach]');if(!b)return;teachIdx=+b.dataset.teach;if(gt){gt={i:teachIdx,n:0,passes:[],cur:null};gtUI();say('Drive '+cfg.cars[teachIdx].name,true)}else{renderChips();chipMsg(teachIdx)}});
 function syncSliders(){
   const L=line();$('#zone').value=L.zone;$('#zoneV').textContent=Math.round(L.zone*100);
   for(const k of ['tol','motion','minPx','maxPx']){$('#'+k).value=cfg[k];$('#'+k+'V').textContent=k==='maxPx'&&!cfg[k]?'off':cfg[k]}
@@ -5004,7 +5016,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.42';
+const APP_VERSION='3.43';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

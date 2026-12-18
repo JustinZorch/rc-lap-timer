@@ -13,10 +13,16 @@ function camInit(){
   localStorage.setItem('rclt_peer',JSON.stringify({host:'127.0.0.1',port:9000,path:'/',secure:false,config:{iceServers:[]}}));
   navigator.mediaDevices.enumerateDevices=async()=>[];
   navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),t0=performance.now();
-    (function draw(){const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle='#b4b4b4';x.fillRect(0,0,640,480);
+    (function draw(){const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
       if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
-      if(sc==='move'||sc==='one'){const t=T%3000;if(T>1500&&t<1200){x.fillStyle='#d01818';x.fillRect(200,-40+t/1200*560,40,70)}
-        if(sc==='one')return requestAnimationFrame(draw);const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle='#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
+      if(sc==='real'){const dim=+(localStorage.getItem('dim')||1),blur=+(localStorage.getItem('blur')||0);
+        const car=(cx,y,col)=>{for(let k=0;k<=blur;k++){x.globalAlpha=blur?1/(blur+1)*1.6:1;const yy=y-k*6;x.fillStyle=col;x.fillRect(cx-20,yy,40,70);x.fillStyle='#111';x.fillRect(cx-15,yy+18,30,14);x.fillStyle='#fff';x.fillRect(cx-12,yy+4,24,3);x.fillStyle='#222';x.fillRect(cx-22,yy+8,4,12);x.fillRect(cx+18,yy+8,4,12);x.fillRect(cx-22,yy+48,4,12);x.fillRect(cx+18,yy+48,4,12)}x.globalAlpha=1};
+        const t=T%3000;if(T>1500&&t<1200)car(200,-40+t/1200*560,localStorage.getItem('colA'));const t2=(T+1500)%3000;if(T>1500&&t2<1200)car(420,-40+t2/1200*560,localStorage.getItem('colB'));
+        if(dim<1){x.fillStyle=`rgba(20,12,0,${1-dim})`;x.fillRect(0,0,640,480)}
+        const id=x.getImageData(0,0,640,480),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*18*(2-dim);d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);
+        return requestAnimationFrame(draw)}
+      if(sc==='move'||sc==='one'){const t=T%3000,L=localStorage.getItem('odd1')&&T<4500?150:70;if(T>1500&&t<1200){x.fillStyle=localStorage.getItem('colA')||'#d01818';x.fillRect(200,-40+t/1200*560,40,L)}
+        if(sc==='one')return requestAnimationFrame(draw);const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle=localStorage.getItem('colB')||'#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
       else if(sc==='grid')JSON.parse(localStorage.getItem('gridpos')||'[]').forEach(([px,py,col])=>{x.fillStyle=col;x.fillRect(px-20,py-35,40,70);x.fillStyle='#222';x.fillRect(px-14,py-10,28,22)});
       requestAnimationFrame(draw)})();
     return c.captureStream(30)}}
@@ -33,6 +39,14 @@ const T={
     await p.click('#start',{force:true});for(let i=0;i<10;i++){await p.waitForTimeout(2000);await anyway(p)}
     const s=await S(p);for(const c of s.cars){const L=c.laps;ok(L.length>=2,`${c.n}: ${L.length} laps counted`);ok(L.every(x=>Math.abs(x-3000)<60),`${c.n}: laps are 3.00 s (${L.join(', ')})`)}
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* pink and yellow cars (found by themselves, then known) count in practice; floor colour and light can be set */
+  async pinkyellow(b,U){for(const [A,B,floor,dim,blur] of [['#ff5fa8','#f5d000','#b4b4b4',1,0],['#f4a6c8','#ffe14d','#c8c8c8',1,3],['#e8559a','#e6c200','#d8d2c4',.55,2],['#ff5fa8','#f5d000','#9a9a9a',.4,4],['#f4a6c8','#ffe14d','#a8a8a8',.4,5],['#d0478a','#c9a800','#808080',.3,4]]){
+    const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',intro:false,cars:[{name:'Pink',color:'#ff69b4',key:null},{name:'Yellow',color:'#fdd835',key:null}]});
+    await p.evaluate(([A,B,F,dm,bl])=>{localStorage.setItem('colA',A);localStorage.setItem('colB',B);localStorage.setItem('floor',F);localStorage.setItem('dim',dm);localStorage.setItem('blur',bl);localStorage.setItem('scene','real')},[A,B,floor,dim,blur]);await p.reload();await p.waitForTimeout(1200);
+    await p.click('#start',{force:true});for(let i=0;i<10;i++){await p.waitForTimeout(2000);await anyway(p)}
+    const s=await S(p),pl=await p.evaluate(()=>JSON.stringify(__rclt.passLog.slice(0,6).map(x=>[x.name,x.ok,x.why,+x.conf.toFixed(2)])));
+    for(const c of s.cars)ok(c.laps.length>=2,`${A}/${B} on ${floor} light ${dim} blur ${blur}: ${c.n} ${c.laps.length} laps (${c.laps.join(', ')}) key ${c.key}`);console.log('   ',pl);
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
   /* the line-up screen turns each grid slot green only when its own car sits in it, even with something of the same colour elsewhere */
   async grid(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',intro:false,cars:CARS});
     await p.click('#start',{force:true});for(let i=0;i<5;i++){await p.waitForTimeout(2000);await anyway(p)}
@@ -77,6 +91,16 @@ const T={
     await p.click('#camBack');await p.waitForTimeout(1200);
     ok(await p.evaluate(()=>document.querySelector('#carDlg').open&&!!document.querySelector('#cdMem img')),'Done goes back to the card, which shows the picture');
     await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-memory.png')}).catch(()=>{});
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* teaching is only sure when 3 passes in a row look the same: an odd first pass (a car twice as long) makes it ask for one more */
+  async teachsure(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Red',color:'#e53935',key:null}]});
+    await p.evaluate(()=>{localStorage.setItem('scene','one');localStorage.setItem('odd1','1')});await p.reload();await p.waitForTimeout(1200);
+    await p.evaluate(()=>{window.__msgs=[];new MutationObserver(()=>__msgs.push(document.querySelector('#carMsg').textContent)).observe(document.querySelector('#carMsg'),{childList:true,characterData:true,subtree:true})});
+    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);await p.click('#cdLearn');
+    await p.waitForTimeout(17000);const m1=await p.evaluate(()=>__msgs.join('|')),i1=m1.indexOf('Not sure yet'),i2=m1.indexOf('learned');
+    ok(i1>0&&i2>i1&&/●●●○/.test(m1),'after 3 passes with an odd one it asks for one more, then learns');
+    const k=await p.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).cars[0].key);
+    ok(k&&k.fp&&k.sz&&k.sz.L<.2,`then learns from the passes that agree (length ${k&&k.sz&&k.sz.L})`);
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* phone = main, laptop = screen; the laptop opens and works the phone's camera setup */
   async remote(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
