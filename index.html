@@ -9,6 +9,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+.cdmem{margin-top:10px;border-top:1px solid #0001;padding-top:8px}.cdmem h3{margin:0 0 6px;font-size:16px}.cdmem .snaps{display:flex;gap:8px;flex-wrap:wrap}.cdmem figure{margin:0;text-align:center;font-size:12px}.cdmem figure img,.cdmem figure .nos{width:96px;height:96px;border-radius:8px;display:block;object-fit:cover;background:#222}.cdmem figure .nos{display:grid;place-items:center;color:#bbb;font-size:11px;padding:6px;box-sizing:border-box}.cdmem .mix{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:4px 0;border:1px solid #0002}.cdmem .facts{font-size:12px;opacity:.8;margin:4px 0}.cdmem .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cdmem .btns button{flex:1 1 30%}
 .recipes{display:grid;gap:8px;margin:4px 0}.recipes button{text-align:left;display:block;padding:10px 12px;min-height:0}.recipes button b{display:block;font-size:16px}.recipes button small{display:block;font-weight:400;opacity:.8;margin-top:2px;line-height:1.3}.recipes em{font-style:normal;font-size:11px;background:#14a44d;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}.recipes button[aria-pressed=true]{outline:3px solid #f5b800;outline-offset:-1px;background:#fff6d6}
 .roles.two{grid-template-columns:1fr 1fr}
 #rsBox{position:fixed;inset:0;z-index:80;background:#0b0c10;display:flex;flex-direction:column}#rsBox[hidden]{display:none}
@@ -1426,7 +1427,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <button class="quiet" id="cdPhDel" hidden style="min-height:32px;padding:0;justify-self:start;font-size:14px">Remove photo</button>
     </div>
   </div>
-  <p class="small" id="cdCam" style="margin:10px 0 0"></p>
+  <p class="small" id="cdCam" style="margin:10px 0 0" hidden></p><div id="cdMem" class="cdmem"></div>
   <div class="specs" style="margin-top:12px">
     <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
     <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
@@ -1813,7 +1814,7 @@ function v2Light(sr,sg,sb,cnt){if(cnt<300)return;const m=[sr/cnt,sg/cnt,sb/cnt];
 let v2FloorNeed=false,v2Glob=0;
 /* ===== day and night: each car keeps one set of colours, colour mix and size per light (2 at most); the app switches by itself =====
    light = how bright the floor is for the camera's shutter and ISO, plus the floor's tint (daylight is blue-ish, lamps are warm) */
-const KF=['h','s','v','hex','hr','smin','vmin','cm','fp','sz','fpN'];
+const KF=['h','s','v','hex','hr','smin','vmin','cm','fp','sz','fpN','snap','snapT'];
 let lightT=0,lightVote=0,lightWant=-1;
 function lightSig(){if(!v2Floor)return null;const tr=camTrack(),st=tr?.getSettings?.()||{},[r,g,b]=v2Floor,Y=r*.3+g*.59+b*.11,ms=st.exposureMode==='manual'&&st.exposureTime?st.exposureTime/10:10,iso=st.iso||100;
   return {lum:Math.max(.01,Y/(iso/100*ms)),wb:[r/Math.max(1,g),b/Math.max(1,g)]}}
@@ -1876,6 +1877,7 @@ function v2Upd(T,D,t,first){
       else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}}} // first seen already past the line
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
   if(D.pit){T.pd=null;T.d=0;T.minD=0;T.maxD=0;T.pit=1} // in the pit lane: never a sector crossing, and a fresh start when it leaves
+  if(D.w&&Math.abs(D.d)<(T.snD??1e9)){T.snD=Math.abs(D.d);T.snI=snapGrab(D.x,D.y,Math.max(D.w,D.h))}
   T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;if(D.body){const B=D.body,f=T.fpA||(T.fpA=new Float64Array(15));for(let k=0;k<15;k++)f[k]+=B.hist[k]*B.N;(T.szA||(T.szA=[])).push([B.len/PW,B.wid/PW])}
   const wgt=Math.min(1,D.N/(3*cfg.minPx));for(let c=0;c<T.votes.length;c++)T.votes[c]+=D.votes[c]*wgt;
   const sc=D.sc!=null?D.sc:v2Arg(D.votes);if(sc>=0)for(let k=0;k<7;k++)T.st[sc*7+k]+=D.st.length===7?D.st[k]:D.st[sc*7+k]}
@@ -1889,7 +1891,7 @@ function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+
   const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
   const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
   if(T.cross.dir<0){if(conf>=.5)wrongWay(c);P.why='against the arrow'}
-  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T)}}
+  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T);snapKeep(cars[c]?.key,T.snI,gt?0:20000)}}
   else P.why='not sure which car';
   passLog.unshift(P);if(passLog.length>80)passLog.length=80;passUI()}
 /* a sure pass nudges the car's colour cloud towards what the camera really sees (never wider than reasonable) */
@@ -1951,24 +1953,34 @@ function carScore(i){const k=cfg.cars[i]?.key;if(!k)return {s:'none'};let worst=
 /* ===== guided teach: drive each car over the line 3 times; the app learns its colours, size and shape ===== */
 let gt=null;
 const GT_NEED=3;
+/* what the camera remembers of a car: a small picture from a sure pass, cut out where the car was nearest the line (one for day, one for night) */
+function snapGrab(cx,cy,sz){if(!PW)return null;const z=Math.round(Math.min(PW*.5,Math.max(24,sz*1.6))),x0=Math.round(Math.max(0,Math.min(PW-z,cx-z/2))),y0=Math.round(Math.max(0,Math.min(PH-z,cy-z/2)));
+  try{return pctx.getImageData(x0,y0,Math.min(z,PW),Math.min(z,PH))}catch(e){return null}}
+let snapCv=null;
+function snapKeep(k,img,gap){if(!k||!img)return;if(gap&&k.snap&&Date.now()-(k.snapT||0)<gap)return;
+  const a=document.createElement('canvas');a.width=img.width;a.height=img.height;a.getContext('2d').putImageData(img,0,0);
+  snapCv=snapCv||document.createElement('canvas');snapCv.width=snapCv.height=96;const g=snapCv.getContext('2d');g.drawImage(a,0,0,96,96);
+  k.snap=snapCv.toDataURL('image/jpeg',.8);k.snapT=Date.now();clearTimeout(snapKeep.t);snapKeep.t=setTimeout(()=>{save();if($('#carDlg').open&&specIdx>=0)cdMem(cfg.cars[specIdx])},400)}
 function gtStart(i){if(!stream){toast('Camera is not on');return}audio();const list=gtList();if(!list.length){toast('No cars');return}
   gt={i:list.includes(i)?i:list[0],n:0,acc:gtAcc(),cur:null};gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
 const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
 const gtAcc=()=>({hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0});
 function gtStop(){gt=null;gtUI();renderChips()}
-function gtNext(skip){const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
+function gtNext(skip){if(gt&&gt.only){const nm=cfg.cars[gt.i].name;gtStop();say(nm+' learned. Now drive it a few times to test.',true);setTool('test');carMsg(`✓ ${nm} learned. Drive it a few times: each pass shows how sure the app was. Press Done to see what it remembers.`,'ok');return}
+  const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
   if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Press Next to test.',bad?'warn':'ok');return}gt={i:nx,n:0,acc:gtAcc(),cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
 function gtFrame(CL,W,t){if(!gt)return;let best=null;
   if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!best||o.N>best.N))best=o}
   let C=gt.cur;
   if(!best){if(C&&t-C.t>250){if(C.done)gtCommit(C);if(gt)gt.cur=null}return}
   if(!C||t-C.t>250){if(C&&C.done)gtCommit(C);if(!gt)return;C=gt.cur={hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,pd:best.d,minD:best.d,maxD:best.d,t,done:false}}
-  const d=best.d;if(!C.done){if(C.pd<0&&d>=0&&C.minD<-.04){C.done=true;C.doneT=t}else if(C.pd>0&&d<=0&&C.maxD>.04){C.wrong=true}}
+  const d=best.d;if(Math.abs(d)<(C.snD??1e9)){C.snD=Math.abs(d);C.snI=snapGrab(best.x,best.y,best.len)}
+  if(!C.done){if(C.pd<0&&d>=0&&C.minD<-.04){C.done=true;C.doneT=t}else if(C.pd>0&&d<=0&&C.maxD>.04){C.wrong=true}}
   for(let k=0;k<15;k++)C.hist[k]+=best.hist[k]*best.N;if(best.bs)for(let k=0;k<150;k++)C.bs[k]+=best.bs[k];C.sizes.push([best.len/W,best.wid/W]);C.N+=best.N;
   C.pd=d;C.minD=Math.min(C.minD,d);C.maxD=Math.max(C.maxD,d);C.t=t;
   if(C.wrong&&!C.done){C.wrong=false;carMsg('That went against the arrow. Drive the way the arrow points.','warn')}
   if(C.done&&t-C.doneT>150){gtCommit(C);if(gt&&gt.cur===C)gt.cur={...C,hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,spent:true}}}
-function gtCommit(C){if(!gt||C.spent||C.N<cfg.minPx*2)return;C.spent=true;const A=gt.acc;for(let k=0;k<15;k++)A.hist[k]+=C.hist[k];for(let k=0;k<150;k++)A.bs[k]+=C.bs[k];
+function gtCommit(C){if(!gt||C.spent||C.N<cfg.minPx*2)return;C.spent=true;const A=gt.acc;if(C.snI&&(A.snD==null||C.snD<A.snD)){A.snD=C.snD;A.snI=C.snI}for(let k=0;k<15;k++)A.hist[k]+=C.hist[k];for(let k=0;k<150;k++)A.bs[k]+=C.bs[k];
   const sz=C.sizes.slice().sort((a,b)=>a[0]-b[0]);A.sizes.push(sz[sz.length>>1]);A.N+=C.N;gt.n++;beep(1320,.08);
   if(gt.n<GT_NEED){gtUI();return}
   const r=gtLearn(cfg.cars[gt.i],A);beep(1760,.14);renderCars();
@@ -1984,6 +1996,7 @@ function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)r
   const sz=A.sizes.slice().sort((a,b)=>a[0]-b[0])[A.sizes.length>>1];
   car.key={h,s:sv,v,hex:rgb2hex(...rgb),cm,fp:H.map(x=>+x.toFixed(3)),sz:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)},taught:Date.now(),prof:car.key?.prof};car.out=false;
   const base=colourName(h,sv,v),defaults=PALETTE.map(p=>p[0]);if(defaults.includes(car.name)&&car.name!==base&&!cfg.cars.some(o=>o!==car&&o.name===base)){car.name=base;car.color=PADS[base]}
+  if(A.snI)snapKeep(car.key,A.snI,0);
   if(R&&!R.over){const rc=R.cars.find(c=>c.src===car);if(rc)rc.key=car.key}
   save();return true}
 function gtUI(){const on=!!gt;$('#autoBtn').textContent=on?'Stop teaching':'Teach by driving';$('#autoBtn').classList.toggle('go',!on);$('#gtSkip').hidden=!on;renderChips();
@@ -2446,7 +2459,8 @@ $('#photoFile').onchange=async e=>{
 $('#openCam').onclick=()=>openCam('line');
 async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;$('#mPlane').hidden=!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
-$('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();if(secSend.done)secSend.done();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
+$('#camBack').onclick=()=>{if(carBack!=null&&!secSend){const i=carBack;carBack=null;stopCam();line().set=true;save();keepAwake(false);renderCars();show('setup');setTimeout(()=>{goTab('cars',false);if(cfg.cars[i])openSpecs(i)},150);return}
+  if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();if(secSend.done)secSend.done();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
 
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
@@ -4214,9 +4228,29 @@ $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 let specIdx=-1;
 function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s.model,s.scale,s.weight&&s.weight+' g',s.tyres&&s.tyres+' tyres',s.motor,s.battery].filter(Boolean).join(' · ')}
 function openSpecs(i,isNew){specIdx=i;const c=cfg.cars[i];$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
-  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Find new cars on.';$('#cdCam').hidden=cfg.src!=='cam';
+  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Find new cars on.';$('#cdCam').hidden=true;
   $('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');
-  $('.cdmore').open=false;$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
+  cdMem(c);$('.cdmore').open=false;$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
+/* the car card shows what the camera remembers: its picture(s), colour mix, size and how often it was seen */
+function labHex(L,a,b){let y=(L+16)/116,x=a/500+y,z=y-b/200;const f=t=>t**3>.008856?t**3:(t-16/116)/7.787;x=.95047*f(x);y=f(y);z=1.08883*f(z);
+  const g=v=>{v=v>.0031308?1.055*v**(1/2.4)-.055:12.92*v;return Math.round(Math.min(1,Math.max(0,v))*255)};return rgb2hex(g(x*3.2406-y*1.5372-z*.4986),g(-x*.9689+y*1.8758+z*.0415),g(x*.0557-y*.204+z*1.057))}
+const FPC=[...Array(12)].map((_,b)=>{const h=(b*30+15)*Math.PI/180;return labHex(55,62*Math.cos(h),62*Math.sin(h))}).concat(['#1b1b1b','#8a8a8a','#f4f4f4']);
+function cdMem(c){const el=$('#cdMem');if(!el)return;if(cfg.src!=='cam'||!c){el.hidden=true;return}el.hidden=false;const k=c.key;
+  if(!k){el.innerHTML='<h3>What the camera remembers</h3><p class="small" style="margin:0">Nothing yet. Tap <b>Learn with the camera</b> and drive this car over the finish line 3 times.</p><div class="btns"><button class="go" id="cdLearn">Learn with the camera</button></div>';return}
+  const S=cfg.lights||[],act=cfg.lightAct??0,two=S.length>=2,pic=(src,lab)=>`<figure>${src?`<img src="${esc(src)}" alt="${esc(lab)}">`:'<span class="nos">No picture yet: drive it over the line</span>'}${esc(lab)}</figure>`;
+  const snaps=two?[0,1].map(i=>{const P=i===act?k:(k.prof||[])[i];return pic(P&&P.snap,(lightName(i)||'Light '+(i+1))+(P&&(P.fp||P.cm)?'':' (not learned yet)'))}).join(''):pic(k.snap,'Last sure pass');
+  const fp=Array.isArray(k.fp)?k.fp:null,mix=fp?fp.map((v,i)=>v>=.03?`<i style="flex:${v};background:${FPC[i]}" title="${Math.round(v*100)}%"></i>`:'').join(''):`<i style="flex:1;background:${esc(k.hex||c.color)}"></i>`;
+  const sz=k.sz?`size ${Math.round(k.sz.L*100)}×${Math.round(k.sz.W*100)}% of the picture width`:'size not learned yet',n=k.fpN||k.cm?.n||0;
+  el.innerHTML=`<h3>What the camera remembers</h3><div class="snaps">${snaps}</div>
+    <div class="facts">Main colour <i style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;background:${esc(k.hex||c.color)}"></i> · colour mix the app looks for:</div><div class="mix">${mix}</div>
+    <div class="facts">${n?`Seen on ${n} sure pass${n===1?'':'es'}`:'Taught'} · ${sz}${two?' · day and night are kept apart and swap by themselves':''}</div>
+    <div class="btns"><button class="go" id="cdLearn">Learn again</button><button id="cdTest">Test runs</button><button class="quiet" id="cdForget">Forget</button></div>`}
+let carBack=null;
+$('#carDlg').addEventListener('click',async e=>{const b=e.target.closest('#cdLearn,#cdTest,#cdForget');if(!b||specIdx<0)return;const i=specIdx,c=cfg.cars[i];
+  if(b.id==='cdForget'){ask(`Forget what the camera learned about ${c.name}? Its name, photo and details stay.`,'Forget').then(ok=>{if(ok){c.key=null;save();renderCars();cdMem(c)}});return}
+  $('#carDlg').close();carBack=i;c.out=false;save();
+  if(b.id==='cdLearn'){await openCam('cars');if(stream){gtStart(i);if(gt)gt.only=true}}
+  else{await openCam('test');carMsg(`Drive ${c.name} over the line a few times. Each pass shows how sure the app was.`)}});
 function cdPhoto(c){$('#cdImg').hidden=!c.photo;if(c.photo)$('#cdImg').src=c.photo;else $('#cdImg').removeAttribute('src');$('#cdPhHint').hidden=!!c.photo;$('#cdPhoto').classList.toggle('has',!!c.photo);$('#cdPhDel').hidden=!c.photo;$('#cdPhoto').setAttribute('aria-label',c.photo?'Change the photo of this car':'Add a photo of this car')}
 /* photos stay on this device only: shrunk to a small 4:3 JPEG and kept with the car */
 function carPhoto(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=320,H=240,cv=document.createElement('canvas');cv.width=W;cv.height=H;const r=Math.max(W/im.naturalWidth,H/im.naturalHeight),w=im.naturalWidth*r,h=im.naturalHeight*r;const g=cv.getContext('2d');g.drawImage(im,(W-w)/2,(H-h)/2,w,h);URL.revokeObjectURL(u);res(cv.toDataURL('image/jpeg',.8))};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
@@ -4970,7 +5004,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.41';
+const APP_VERSION='3.42';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
