@@ -1012,11 +1012,12 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
             <label><span class="lbl">Car outline length (mm)</span><input id="pl_l" type="number" inputmode="decimal" min="30" max="400"></label>
             <label><span class="lbl">Car outline width (mm)</span><input id="pl_w" type="number" inputmode="decimal" min="20" max="250"></label>
             <label><span class="lbl">Room around the car (mm)</span><input id="pl_m" type="number" inputmode="decimal" min="0" max="50"></label>
+            <label><span class="lbl">Still before the stop counts (s)</span><input id="pl_st" type="number" inputmode="decimal" min="0.2" max="2" step="0.1"></label>
             <label><span class="lbl">Perfect stop (s)</span><input id="pl_base" type="number" inputmode="decimal" min="0" max="20" step="0.1"></label>
             <label><span class="lbl">Pit speed limit (% of each car's top speed; 0 = off)</span><input id="pl_lp" type="number" inputmode="decimal" min="0" max="100"></label>
             <label><span class="lbl">Speeding penalty (s, 0 = warning)</span><input id="pl_pen" type="number" inputmode="decimal" min="0" max="60"></label>
           </div>
-          <p class="small" style="margin:6px 0 0">The fit is scored once the car has stood still for half a second, so overshooting and reversing into the box first is fine (it only costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles. 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the car's fastest 0.3 s between the entry and exit lines, in real km/h. The limit is a share of each car's top speed (Cars → car → More details → Top speed, 20 km/h if not set): 25% of 20 km/h is 5 km/h, like F1's 80 of about 330.</p>
+          <p class="small" style="margin:6px 0 0">The countdown starts once the car's centre is inside a box and it has stood completely still for this long (0.5 s by default; it counts from the moment it stopped). A pause to change direction is shorter, and stopping outside a box never counts, so overshooting and reversing into the box first is fine (it only costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles. 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the car's fastest 0.3 s between the entry and exit lines, in real km/h. The limit is a share of each car's top speed (Cars → car → More details → Top speed, 20 km/h if not set): 25% of 20 km/h is 5 km/h, like F1's 80 of about 330.</p>
         </details>
       </div>
     </div>
@@ -2984,7 +2985,7 @@ function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.c
       let tIn=t;if(pv&&t-pv.t<400){const d0=G.inE(pv.x,pv.y),d1=G.inE(x,y);if(d0<0&&d1>=0&&d1>d0)tIn=pv.t+(t-pv.t)*(-d0)/(d1-d0)}
       S=plS[c]={tIn,ph:'lane',P:[],vmax:0,box:-1,seen:t,lk:null,moves:0,need:0,liveT:0,pde:G.outX(x,y),out:0};plSend({k:'in',car:car.name,t:tIn,lp:plLP(p)})}
     S.seen=t;const cm=plCm(G,x,y);S.P.push([t,cm[0],cm[1]]);while(S.P.length&&t-S.P[0][0]>1500)S.P.shift();
-    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,sw=S.P.filter(r=>t-r[0]<=520),still=sw.length>1&&t-sw[0][0]>=450&&sw.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0)<.6; // settled: 0.5 s without moving (overshoot and reverse first is fine)
+    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,stl=Math.max(200,Math.min(2000,(p.st??.5)*1000)),sw=S.P.filter(r=>t-r[0]<=stl+70),still=sw.length>1&&t-sw[0][0]>=stl-50&&sw.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0)<.6; // settled: 0.5 s without moving (overshoot and reverse first is fine)
     if(S.ph!=='lock'&&span>=150){const v=Math.hypot(cm[0]-win[0][1],cm[1]-win[0][2])/span*1000;if(v<2000){S.vmax=Math.max(S.vmax,v);if(t-(S.vT||0)>=250){S.vT=t;plSend({k:'spd',car:car.name,v:Math.round(v),lp:plLP(p)})}}}
     let k=-1;G.boxes.forEach((B,j)=>{if(!B||k>=0)return;const q=plMap(B.h,x,y);if(q[0]>-.5&&q[0]<B.Lo+.5&&q[1]>-.5&&q[1]<B.Wo+.5)k=j});
     const others=pts.filter(q=>q[0]!==x||q[1]!==y),taken=j=>Object.entries(plS).some(([ci,o])=>+ci!==c&&o.box===j&&(o.ph==='lock'||o.ph==='go'));
@@ -3012,7 +3013,7 @@ function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.
 let plSel='en';
 function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;
   $$('#plSeg [data-pls]').forEach(b=>{const k=b.dataset.pls,done=k==='en'?!!p.en:k==='ex'?!!p.ex:!!(p.bx[+k[1]]&&p.bx[+k[1]].length===4);b.setAttribute('aria-pressed',k===plSel);b.classList.toggle('ok',done)});
-  for(const k of ['l','w','m','lp','pen','base'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=k==='lp'?plLP(p):p[k];
+  for(const k of ['l','w','m','lp','pen','base','st'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=k==='lp'?plLP(p):k==='st'?p.st??.5:p[k];
   const [Lo,Wo]=plOuter(p),bx=p.bx[+plSel[1]]||[];
   $('#plMsg').textContent=plSel==='en'?'Drag across the pit lane where it starts: one dot on each side of the lane. Drag a dot or the middle to adjust it, Turn to change its angle.':plSel==='ex'?'Drag across the pit lane where it ends, back onto the track. Drag a dot or the middle to adjust it, Turn to change its angle.':
     `Box ${+plSel[1]+1}: tap the 4 thick black corner marks of the printed sheet, the outer square (${Lo} × ${Wo} cm), not the dashed car outline${bx.length&&bx.length<4?`: ${bx.length} of 4 done`:''}. Check the dashed outline the app draws lands on the printed one; drag a corner, the middle (moves the box) or use Turn to fix it.`;
@@ -3022,7 +3023,7 @@ function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').h
     last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${(last.vmax*.036).toFixed(1)} km/h`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
 $('#plOn').onchange=e=>{const p=plGet();p.on=e.target.checked;save();bg=null;bgFrames=0;plUI()};
 $('#plSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pls]');if(!b)return;plSel=b.dataset.pls;plUI()});
-$('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lp:[0,100],pen:[0,60],base:[0,20]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
+$('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lp:[0,100],pen:[0,60],base:[0,20],st:[.2,2]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
 $('#plClearBox').onclick=()=>{const p=plGet();if(plSel[0]==='b')p.bx[+plSel[1]]=null;else p[plSel]=null;save();plUI()};
 /* turn the selected line or box around its middle (in picture pixels, so the shape keeps its angles) */
 $('#plRot').addEventListener('click',e=>{const b=e.target.closest('[data-plr]');if(!b)return;const p=plGet(),a=+b.dataset.plr*Math.PI/180,W=PW||640,H=PH||480;
@@ -4529,7 +4530,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.30';
+const APP_VERSION='3.31';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
