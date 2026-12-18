@@ -1685,7 +1685,7 @@ $$('.zoomIn').forEach(z=>z.oninput=e=>{cfg.zoom=+e.target.value;$$('.zoomIn').fo
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
-    settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),trace:DBG.slice(-400),events:lineEv,img};
+    settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),sess:R?{mode:R.cfg.mode,cam:!!R.cam,t0:R.t0!=null,over:!!R.over,paused:!!R.paused,minLap:R.cfg.minLap,sec:!!R.sec,ev:!!R.ev,cars:R.cars.map(c=>({name:c.name,key:!!c.key,start:c.start!=null?Math.round(c.start):null,laps:c.laps.map(Math.round),done:!!c.done}))}:null,laps:lapLog.slice(0,60),emits:emitLog.slice(-60).map(([c,t])=>[c,Math.round(t)]),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
 $('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
 $('#expo2').oninput=e=>{$('#expo').value=e.target.value;$('#expo').oninput({target:e.target})};
@@ -2364,7 +2364,9 @@ function addFoundCar(h,s,v,hex,t){
     let i=R.cars.findIndex(c=>c.src===car);
     if(i<0){i=R.cars.length;R.cars.push({i,src:car,name:car.name,color:car.color,key,laps:[],cross:[],done:false,start:(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0})}
     else R.cars[i].key=key;
-    renderPads();say('New car, '+car.name,false);lap(i,t,'cam');
+    renderPads();
+    /* practice and qualifying time from a real line crossing: the moment a new car is spotted is not exact, so its timing starts at its next crossing */
+    if(R.cars[i].start==null&&R.t0!=null){say('New car, '+car.name+'. Timing starts next time across the line.',false);lastHit[i]=t}else{say('New car, '+car.name,false);lap(i,t,'cam')}
   }else{say('New car found, '+car.name,false);if($('#cam').classList.contains('on'))renderChips()}
 }
 function autoStep(a){
@@ -2579,17 +2581,20 @@ const bestOf=c=>c.laps.length?Math.min(...c.laps):1e12;
 const gridPos=c=>{const g=R.grid?R.grid.indexOf(c.name):-1;return g<0?100+c.i:g};
 function standings(){if(bestMode(R.cfg.mode))return [...R.cars].sort((a,b)=>bestOf(a)-bestOf(b)||gridPos(a)-gridPos(b));
   return [...R.cars].sort((a,b)=>b.laps.length-a.laps.length||((a.cross.at(-1)??0)+(a.pen||0))-((b.cross.at(-1)??0)+(b.pen||0))||gridPos(a)-gridPos(b))}
+/* what happened to each crossing that reached the timer, for the test report */
+const lapLog=[];function lapWhy(i,why,lt){lapLog.unshift({at:Date.now(),i,why,lt:lt!=null?Math.round(lt):null});if(lapLog.length>60)lapLog.length=60}
 function lap(i,absT,via){
   if(RM){rmSend({lap:i});return}
   if(R&&R.t0==null&&R.cd&&!R.over&&via!=='tap'&&+R.cfg.jumpPen>0&&raceLike(R.cfg.mode)){const c=R.cars[i];
     flagJump(i);return}
-  if(!R||R.t0==null||R.over||R.paused)return;
-  const c=R.cars[i];if(!c||c.done)return;
-  const t=elapsed(absT);if(t<0)return;
+  if(!R||R.t0==null||R.over||R.paused){lapWhy(i,!R?'no session':R.t0==null?'not started yet':R.over?'session over':'paused');return}
+  const c=R.cars[i];if(!c||c.done){lapWhy(i,!c?'no such car':'car finished');return}
+  const t=elapsed(absT);if(t<0){lapWhy(i,'before the start');return}
   if(c.start==null){c.start=t;R.undo.push({i,kind:'start'});flash(i);beep(990);buzz();say((c.driver||c.name)+' timing',false);renderPads();return}
   const prev=c.cross.at(-1)??c.start, lt=t-prev;
-  if(lt<R.cfg.minLap*1000)return;
-  if(via!=="tap"&&!c.laps.length&&c.start===0&&!bestMode(R.cfg.mode)&&lt<2500)return;
+  if(lt<R.cfg.minLap*1000){lapWhy(i,'shorter than the minimum lap',lt);return}
+  if(via!=="tap"&&!c.laps.length&&c.start===0&&!bestMode(R.cfg.mode)&&lt<2500){lapWhy(i,'still on the grid',lt);return}
+  lapWhy(i,'lap',lt);
   const before=standings().map(x=>x.i), prevBest=R.best, myBest=c.laps.length?Math.min(...c.laps):Infinity;
   c.laps.push(lt);c.cross.push(t);
   const sp=c.sp,okS=sp!=null&&sp>prev&&sp<t,sp2=c.sp2,ok2=!!R.sec3&&sp2!=null&&sp2>prev&&sp2<t&&(!okS||sp2>sp);c.sp=null;c.sp2=null;
@@ -4910,7 +4915,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.36';
+const APP_VERSION='3.37';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
