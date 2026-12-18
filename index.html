@@ -426,6 +426,8 @@ body.cam2w .bar .ttl::after{content:' · camera 2';color:#c77dff}
 .pcr{display:flex;justify-content:space-between;align-items:baseline;margin-top:.2em;font-family:Saira;font-weight:700}.pcr b{font-size:2.2em;line-height:1}.pcr b.go{color:#22d36b}.pcr b.early{color:#ff5a5f;font-size:1.4em}.pcr b.lane{color:#00aaff;font-size:1.4em}
 .pitcard small{color:#b9bbc3}.pitcard small.pover{color:#ff5a5f;font-weight:700}.pitb{font-family:Saira;font-weight:700;font-size:.5em;background:#00aaff;color:#000;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
 #plSeg button.ok::after{content:' ✓';color:#22d36b}
+#pitdemo .pdwrap{display:flex;flex-direction:column;height:calc(100dvh - 64px)}#pdC{flex:1;min-height:0;width:100%;display:block}.pdcap{padding:8px 14px 12px;max-width:1100px;margin:0 auto;width:100%;box-sizing:border-box}.pdcap h2{margin:0 0 4px}.pdcap p{margin:0 0 6px;font-size:15px}
+.pdlog{min-height:3.6em;font-family:Saira;font-weight:700;font-size:14px;line-height:1.25}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.roles button{display:grid;gap:2px;padding:8px 6px;min-height:58px;text-align:center}.roles button small{font-size:11px;opacity:.75;font-weight:400}.roles button[aria-pressed=true]{background:#f5b800;color:#111;border-color:#f5b800}
 .dev{display:grid;gap:6px;padding:10px;border-radius:10px;background:#00000014;border:1px solid #8882}
 .linkbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -768,6 +770,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button><button data-demo="party" class="pbtn"><span class="pname">Mayhem</span></button></div>
         <label class="chk"><input type="checkbox" id="demoSec"> With a second camera: sector 1 and 2 times</label>
         <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
+        <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
@@ -806,7 +809,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <summary><h2>Second camera <span class="small" style="font-family:Saira;font-weight:400">optional · sector 1 and 2 times</span></h2></summary>
         <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Devices (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c2pit" hidden>Pit lane (optional)</button><button id="secMark">Mark it on the track map</button></div>
+        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark it on the track map</button></div>
         <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
       </details>
       <div class="card" id="statCard">
@@ -1085,6 +1088,13 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 <section id="camsend" class="view">
   <div class="bar"><button id="csStop">Stop</button><span class="ttl" id="csTitle">Camera</span><span id="csState" class="small" style="color:#b9bbc3"></span></div>
   <div class="vbox" id="csBox" style="height:calc(100dvh - 64px)"></div>
+</section>
+
+<section id="pitdemo" class="view">
+  <div class="bar"><button id="pdClose">Close</button><span class="ttl">Pit lane demo</span><span id="pdN" class="small" style="color:#b9bbc3"></span></div>
+  <div class="pdwrap"><canvas id="pdC"></canvas>
+    <div class="pdcap"><h2 id="pdT"></h2><p id="pdX" class="small"></p><div id="pdLog" class="pdlog"></div>
+      <div class="btns"><button id="pdPrev">◀ Back</button><button id="pdAgain">Replay</button><button id="pdNext" class="go">Next ▶</button><button id="pdAll" class="quiet">Play all</button></div></div></div>
 </section>
 
 <section id="secview" class="view">
@@ -3120,6 +3130,94 @@ function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=
   const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small class="${over?'pover':''}">${esc(msg)}</small>`;
   if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
 
+/* ================= pit lane demo: a guided, animated lesson (same rules as camera 2, simulated cars, nothing saved) ================= */
+const PD={lim:5,top:20,box:[[57,28.5],[97,28.5]],Lo:14,Wo:9,cl:12,cw:7,en:15,ex:150,settle:500,base:2000};
+const PDK=(...k)=>k; // keyframes [ms, x cm, y cm, angle°]
+const PIN=[[0,-15,10,0],[900,40,10,0],[1450,52,21,28]],POUT=(t,b=57)=>[[t,b+18,19,-28],[t+500,b+38,10,0],[t+1300,185,10,0]];
+const PDS=[
+  {t:'1 · Into the pit lane',x:'Crossing PIT IN starts the pit lane time. The limit is 25% of the car\'s top speed: 5 km/h for a 20 km/h car. The live speed stays green under the limit. This car just drives through.',
+   cars:[{n:'Blue',c:'#1e6bff',K:[[0,-15,10,0],[1800,185,10,0]]}]},
+  {t:'2 · Too fast in the pit lane',x:'Over the limit the speed turns red and the voice warns straight away. At PIT OUT the penalty is added: +5 s.',
+   cars:[{n:'Red',c:'#e8202a',K:[[0,-15,10,0],[1000,185,10,0]]}]},
+  {t:'3 · A perfect stop',x:'Slow down, turn into the box and stop with the car on the dashed outline. Once the car\'s middle is in the box and it stands still for 0.5 s it is locked in: clunk, then the countdown. 95% fit or better = 2.0 s. Wait for GO, then drive out.',
+   cars:[{n:'Blue',c:'#1e6bff',K:[...PIN,[1900,57,28.5,0],[4700,57,28.5,0],...POUT(5000)]}]},
+  {t:'4 · Overshot? Reverse in',x:'The car stops past the box. That never counts: its middle is outside the box, and the pause to change direction is far shorter than 0.5 s. Reverse in and settle; the countdown only starts then. Overshooting just costs time.',
+   cars:[{n:'Yellow',c:'#f5b800',K:[...PIN,[1950,71,28.5,0],[2100,71,28.5,0],[2700,57.2,28.5,0],[5600,57.2,28.5,0],...POUT(5900)]}]},
+  {t:'5 · A messy stop',x:'Crooked and off-centre: the fit is scored the moment it locks in. Every % under 95 adds time, up to +3 s. This one scores about 64%, so the stop is about 3.0 s.',
+   cars:[{n:'Green',c:'#14a44d',K:[...PIN,[1900,58.2,29.2,5],[5700,58.2,29.2,5],...POUT(6000,58)]}]},
+  {t:'6 · Moving in the box',x:'Locked in a bit off the mark, then nudged onto it. Each correction adds 0.5 s and the fit is scored again where it settles, so fixing a bad stop can still pay off.',
+   cars:[{n:'Blue',c:'#1e6bff',K:[...PIN,[1900,59,28.5,0],[3000,59,28.5,0],[3300,57,28.5,0],[6000,57,28.5,0],...POUT(6300)]}]},
+  {t:'7 · Leaving before GO',x:'Driving out of the box before GO costs the time still owed plus 2 s. Wait for the GO tone!',
+   cars:[{n:'Red',c:'#e8202a',K:[...PIN,[1900,57,28.5,0],[3000,57,28.5,0],...POUT(3200)]}]},
+  {t:'8 · Two cars, two boxes',x:'Box 1 and box 2 work at the same time, each with its own countdown. Leave the driving lane free for the car behind.',
+   cars:[{n:'Blue',c:'#1e6bff',K:[...PIN,[1900,57,28.5,0],[4600,57,28.5,0],...POUT(4900)]},{n:'Yellow',c:'#f5b800',K:[[0,-15,10,0],[700,-15,10,0],[1700,80,10,0],[2250,92,21,28],[2700,97,28.5,0],[5400,97,28.5,0],...POUT(5700,97)]}]}];
+let pd=null;
+function pdPose(K,t){if(t<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(t<=K[i][0]){const a=K[i-1],b=K[i],f=(t-a[0])/(b[0]-a[0]||1);return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,a[3]+(b[3]-a[3])*f]}return K.at(-1).slice(1)}
+function pdBox(x,y){return PD.box.findIndex(([bx,by])=>Math.abs(x-bx)<=PD.Lo/2&&Math.abs(y-by)<=PD.Wo/2)}
+function pdFit(k,x,y,a){const [bx,by]=PD.box[k],r=a*Math.PI/180,cs=Math.cos(r),sn=Math.sin(r);let ang=Math.abs(a)%180;if(ang>90)ang=180-ang;let over=0;
+  for(const [su,sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const px=x+su*PD.cl/2*cs-sv*PD.cw/2*sn-bx,py=y+su*PD.cl/2*sn+sv*PD.cw/2*cs-by;over=Math.max(over,Math.abs(px)-PD.Lo/2,Math.abs(py)-PD.Wo/2)}
+  return Math.round(Math.max(0,Math.min(100,100-10*Math.hypot(x-bx,y-by)-1.5*ang-30*Math.max(0,over))))}
+async function pdOpen(){audio();try{await goLandscape()}catch(e){}pd={i:0,auto:true};show('pitdemo');pdScene(0)}
+function pdScene(i){pd.i=(i+PDS.length)%PDS.length;const S=PDS[pd.i];pd.t0=performance.now();$('#pdLog').innerHTML='';pd.end=Math.max(...S.cars.map(c=>c.K.at(-1)[0]))+2600;
+  pd.cars=S.cars.map(c=>({...c,h:[],ph:'',tIn:0,vmax:0,warn:false,box:-1,fit:null,need:0,moves:0,tLock:0,lk:null,tk:null,pen:0,res:null}));
+  $('#pdT').textContent=S.t;$('#pdX').textContent=S.x;$('#pdN').textContent=`${pd.i+1} / ${PDS.length}`;cancelAnimationFrame(pd.raf);pd.raf=requestAnimationFrame(pdLoop)}
+function pdClose(){if(pd)cancelAnimationFrame(pd.raf);pd=null;show('setup')}
+function pdMsg(c,txt,col){const el=document.createElement('div');el.style.color=col||c.c;el.textContent=`${c.n}: ${txt}`;$('#pdLog').prepend(el);while($('#pdLog').children.length>4)$('#pdLog').lastChild.remove()}
+/* the same rules camera 2 uses, applied to the scripted cars */
+function pdStep(c,t){const [x,y,a]=pdPose(c.K,t);c.h.push([t,x,y]);while(c.h.length&&t-c.h[0][0]>800)c.h.shift();c.x=x;c.y=y;c.a=a;
+  const w3=c.h.filter(r=>t-r[0]<=300),sp=w3.length>1?Math.hypot(x-w3[0][1],y-w3[0][2])/((t-w3[0][0])/1000):0;c.v=sp*.036;
+  const ws=c.h.filter(r=>t-r[0]<=PD.settle+40),still=ws.length>1&&t-ws[0][0]>=PD.settle-30&&ws.every(r=>Math.hypot(x-r[1],y-r[2])<.6);
+  let sst=0;for(let i=c.h.length-1;i>=0&&Math.hypot(x-c.h[i][1],y-c.h[i][2])<.6;i--)sst=t-c.h[i][0];c.sst=sst;
+  const k=pdBox(x,y);c.inBox=k;
+  if(!c.ph&&x>=PD.en){c.ph='lane';c.tIn=t;pdMsg(c,'into the pits, lane time running');say(`${c.n} into the pits`,false,1)}
+  if(!c.ph)return;
+  if(c.ph!=='lock'&&c.ph!=='done'){c.vmax=Math.max(c.vmax,c.v);if(c.v>PD.lim&&!c.warn){c.warn=true;playCrowd('pmove');pdMsg(c,`too fast! ${c.v.toFixed(1)} km/h, limit ${PD.lim}`,'#ff5a5f');say(`${c.n}, too fast in the pit lane!`,true,3)}}
+  if(c.ph==='lane'&&k>=0&&still){c.ph='lock';c.box=k;c.tLock=t-sst;c.lk=[x,y];c.fit=pdFit(k,x,y,a);c.need=PD.base+plExtra(c.fit);c.tk=null;playCrowd('pclunk');pdMsg(c,`locked in box ${k+1}: fit ${c.fit}% → stop ${(c.need/1000).toFixed(1)} s`,c.fit>=95?'#22d36b':'#f5b800')}
+  else if(c.ph==='lane'&&k>=0)c.live=pdFit(k,x,y,a);
+  if(c.ph==='lock'){const rem=c.tLock+c.need-t;
+    if(k!==c.box){c.ph='go';c.early=true;const owe=Math.max(0,rem);c.pen+=owe+2000;playCrowd('buzz');pdMsg(c,`left before GO: +${((owe+2000)/1000).toFixed(1)} s`,'#ff5a5f');say(`${c.n} left the box too early!`,false,3)}
+    else if(still&&Math.hypot(x-c.lk[0],y-c.lk[1])>1){c.lk=[x,y];c.moves++;c.fit=pdFit(k,x,y,a);c.need=PD.base+plExtra(c.fit)+500*c.moves;playCrowd('pmove');pdMsg(c,`moved in the box: +0.5 s, fit now ${c.fit}% → stop ${(c.need/1000).toFixed(1)} s`,'#f5b800')}
+    else if(rem<=0){c.ph='go';playCrowd('pgo');pdMsg(c,'GO!','#22d36b')}
+    else{const s=Math.ceil(rem/1000);if(c.tk!==s){if(c.tk!=null)playCrowd('ptick');c.tk=s}}}
+  if((c.ph==='lane'||c.ph==='go')&&x>=PD.ex){const lane=t-c.tIn,spd=c.vmax>PD.lim;if(spd)c.pen+=5000;c.ph='done';
+    c.res=`lane ${fmt(lane)} · top ${c.vmax.toFixed(1)} km/h${spd?' ⚠ +5 s':' ✓'}${c.box>=0?(c.early?' · left the box early':` · stop ${(c.need/1000).toFixed(1)} s`):' · drive-through'}${c.pen?` · penalties +${(c.pen/1000).toFixed(1)} s`:''}`;
+    pdMsg(c,'out: '+c.res,spd||c.pen?'#ff5a5f':'#22d36b');say(`${c.n} out of the pits.${spd?' Speeding, plus 5 seconds.':''}`,false,2)}}
+function pdLoop(){if(!pd||!$('#pitdemo').classList.contains('on'))return;const now2=performance.now(),t=now2-pd.t0;
+  for(const c of pd.cars)pdStep(c,t);pdDraw(t);
+  if(t>pd.end){if(pd.auto&&pd.i<PDS.length-1){pdScene(pd.i+1);return}if(pd.auto)pd.auto=false}
+  pd.raf=requestAnimationFrame(pdLoop)}
+function pdDraw(t){const cv=$('#pdC'),r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);if(!W||!H)return;if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+  const x=cv.getContext('2d'),VX=-18,VW=206,VY=-6,VH=50,hudH=Math.min(150*d,H*.36),s=Math.min(W/VW,(H-hudH-16*d)/VH),ox=(W-VW*s)/2-VX*s,oy=Math.max(8*d,(H-hudH-VH*s)/2)-VY*s,P=(a,b)=>[ox+a*s,oy+b*s];
+  x.fillStyle='#16181d';x.fillRect(0,0,W,H);
+  // floor, track edge, lane
+  x.fillStyle='#c9b48e';x.fillRect(...P(VX,VY),VW*s,VH*s);x.fillStyle='#2b2d33';x.fillRect(...P(VX,-6),VW*s,4*s);
+  x.fillStyle='#3a3d44';x.fillRect(...P(PD.en-4,0),(PD.ex-PD.en+8)*s,38*s);x.strokeStyle='#ddd';x.lineWidth=.4*s;x.setLineDash([2*s,2*s]);x.beginPath();x.moveTo(...P(PD.en-4,19));x.lineTo(...P(PD.ex+4,19));x.stroke();x.setLineDash([]);
+  // boxes (the printed sheet)
+  PD.box.forEach(([bx,by],k)=>{const busy=pd.cars.find(c=>c.box===k&&(c.ph==='lock')),col=busy?(busy.fit>=95?'#22d36b':busy.fit>=75?'#f5b800':'#ff5a5f'):'#111';
+    x.fillStyle='#f4f4f4';x.fillRect(...P(bx-PD.Lo/2-1,by-PD.Wo/2-1),(PD.Lo+2)*s,(PD.Wo+2)*s);x.strokeStyle=col;x.lineWidth=(busy?.5:.25)*s;x.strokeRect(...P(bx-PD.Lo/2,by-PD.Wo/2),PD.Lo*s,PD.Wo*s);
+    x.fillStyle='#111';for(const [sx,sy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){const [cx,cy]=P(bx+sx*PD.Lo/2,by+sy*PD.Wo/2);x.fillRect(cx-(sx<0?.4:2.4)*s,cy-(sy<0?.4:.4)*s,2.8*s,.8*s);x.fillRect(cx-.4*s,cy-(sy<0?.4:2.4)*s,.8*s,2.8*s)}
+    x.strokeStyle='#888';x.lineWidth=.2*s;x.setLineDash([1*s,.8*s]);x.strokeRect(...P(bx-PD.cl/2,by-PD.cw/2),PD.cl*s,PD.cw*s);x.setLineDash([]);
+    x.fillStyle='#111';x.font=`700 ${2.2*s}px Saira`;x.fillText('BOX '+(k+1),...P(bx-PD.Lo/2,by-PD.Wo/2-1.6))});
+  // entry and exit lines
+  for(const [lx,col,lab] of [[PD.en,'#22d36b','PIT IN'],[PD.ex,'#ff5a5f','PIT OUT']]){x.strokeStyle=col;x.lineWidth=.9*s;x.beginPath();x.moveTo(...P(lx,0));x.lineTo(...P(lx,38));x.stroke();x.fillStyle=col;x.font=`700 ${2.4*s}px Saira`;const tw=x.measureText(lab).width;x.fillText(lab,P(lx,0)[0]-tw/2,P(lx,42.5)[1])}
+  x.fillStyle='#fff';x.font=`700 ${2.4*s}px Saira`;x.fillText(`PIT LIMIT ${PD.lim} km/h`,...P(PD.en+3,3.6));
+  // cars
+  for(const c of pd.cars){x.save();x.translate(...P(c.x,c.y));x.rotate(c.a*Math.PI/180);x.fillStyle='#0006';x.fillRect((-PD.cl/2+.5)*s,(-PD.cw/2+.6)*s,PD.cl*s,PD.cw*s);x.fillStyle=c.c;x.beginPath();x.roundRect((-PD.cl/2)*s,(-PD.cw/2)*s,PD.cl*s,PD.cw*s,1.6*s);x.fill();
+    x.fillStyle='#0009';x.fillRect(1*s,(-PD.cw/2+.9)*s,2.6*s,(PD.cw-1.8)*s);x.fillRect(-4.6*s,(-PD.cw/2+1.1)*s,1.8*s,(PD.cw-2.2)*s);x.restore();
+    // speed tag above the car while in the lane
+    if(c.ph==='lane'||c.ph==='go'){const over=c.v>PD.lim,tx=`${c.v.toFixed(1)} km/h`;x.font=`700 ${2.4*s}px Saira`;const tw=x.measureText(tx).width,[px,py]=P(c.x,c.y-6.5);x.fillStyle=over?'#ff5a5f':'#22d36b';x.fillRect(px-tw/2-.8*s,py-2.6*s,tw+1.6*s,3.4*s);x.fillStyle='#000';x.fillText(tx,px-tw/2,py)}}
+  // HUD below the lane: one card per car
+  const hy=Math.min(oy+(VH+VY+2)*s,H-hudH),cw=Math.min(W/pd.cars.length-12*d,380*d);pd.cars.forEach((c,i)=>{const hx=W/2-(pd.cars.length*(cw+12*d))/2+i*(cw+12*d)+6*d,ch=Math.min(hudH,H-hy-8*d);if(ch<40*d)return;
+    x.fillStyle='#22252c';x.fillRect(hx,hy,cw,ch);x.fillStyle=c.c;x.fillRect(hx,hy,5*d,ch);const fs=Math.min(ch/5.2,cw/14);x.font=`700 ${fs}px Saira`;x.fillStyle='#fff';x.fillText(c.n,hx+14*d,hy+fs*1.2);
+    const lock=c.ph==='lock',rem=lock?Math.max(0,c.tLock+c.need-t):0,f=lock?c.fit:c.ph==='lane'&&c.inBox>=0?c.live:null;
+    const big=lock?(rem/1000).toFixed(1):c.ph==='go'?'GO':c.ph==='done'?'OUT':c.ph==='lane'?(c.inBox>=0&&c.sst>80?`settling ${(Math.min(PD.settle,c.sst)/1000).toFixed(1)} s`:'PIT'):'';
+    x.fillStyle=c.ph==='go'?'#22d36b':lock?'#fff':'#00aaff';x.font=`700 ${fs*(lock||c.ph==='go'?1.9:1.2)}px Saira`;const bw=x.measureText(big).width;x.fillText(big,hx+cw-bw-10*d,hy+fs*(lock||c.ph==='go'?1.9:1.3));
+    if(f!=null){const mw=cw*.5;x.fillStyle='#3a3d44';x.fillRect(hx+14*d,hy+fs*1.8,mw,fs*.45);x.fillStyle=f>=95?'#22d36b':f>=75?'#f5b800':'#ff5a5f';x.fillRect(hx+14*d,hy+fs*1.8,mw*f/100,fs*.45);x.font=`700 ${fs*.8}px Saira`;x.fillStyle='#ddd';x.fillText(`FIT ${f}%`,hx+14*d,hy+fs*3.1)}
+    x.font=`600 ${fs*.72}px Saira`;x.fillStyle='#b9bbc3';const ln=c.res?c.res:lock?`box ${c.box+1} · stop ${(c.need/1000).toFixed(1)} s${c.moves?` · moved ${c.moves}×`:''}`:c.ph==='go'&&c.pen?`penalty +${(c.pen/1000).toFixed(1)} s`:c.ph?`limit ${PD.lim} km/h`:'waiting';x.fillText(ln,hx+14*d,hy+ch-fs*.5,cw-20*d)});
+}
+$('#pdPrev').onclick=()=>{pd.auto=false;pdScene(pd.i-1)};$('#pdNext').onclick=()=>{pd.auto=false;pdScene(pd.i+1)};$('#pdAgain').onclick=()=>{pd.auto=false;pdScene(pd.i)};
+$('#pdAll').onclick=()=>{pd.auto=true;pdScene(0)};$('#pdClose').onclick=()=>pdClose();$$('.pdOpen').forEach(b=>b.onclick=()=>pdOpen());
+
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
 $('#spHostBtn').onclick=()=>startSpecHost();
@@ -4509,6 +4607,7 @@ function appBack(){
   if(on('cam'))return $('#camBack').click();
   if(on('builder'))return $('#bBack').click();
   if(on('results'))return $('#home').click();
+  if(on('pitdemo'))return $('#pdClose').click();
   if(on('race')){if(!$('#end').offsetParent)return;return $('#end').click()}
   if(on('setup')&&curTab)return goTab('race');
 }
@@ -4530,7 +4629,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.31';
+const APP_VERSION='3.32';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
