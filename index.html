@@ -1605,17 +1605,19 @@ function capSend(){if(RM)rmSend({cap:{speech:!!synth&&speechOk!==false}})}
 const paired=()=>!RM&&lkConns.some(c=>c.open);
 let scrSpeech=null; // null = unknown, true/false as reported by the paired screen
 const phoneQuiet=()=>paired()&&!cfg.phoneToo&&scrSpeech!==false&&!(cfg.earOn&&isEdge);
-function say(text,urgent,pri){if(CAM2W)return;
+function say(text,urgent,pri,short){if(CAM2W)return;
   pri=pri??(urgent?3:/!/.test(text)?2:1);
-  if(!RM)lkSend({say:text,urgent:!!urgent,pri});
+  if(!RM)lkSend(short?{say:text,urgent:!!urgent,pri,short}:{say:text,urgent:!!urgent,pri});
   if(!cfg.vOn||!synth||phoneQuiet())return;
-  speak(text,urgent,pri)}
-function speak(text,urgent,pri){saidLog.push({t:now(),s:normT(text)});if(saidLog.length>12)saidLog.shift();if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
+  speak(text,urgent,pri,short)}
+/* calls must keep up with the cars: while the voice is busy a plain lap call uses its short form (name and time), and a car's older waiting call is replaced by its newest */
+function speak(text,urgent,pri,short){if(short&&!urgent&&(vBusy||VQ.length||(synth&&synth.speaking)))text=String(short);saidLog.push({t:now(),s:normT(text)});if(saidLog.length>12)saidLog.shift();if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(urgent){VQ=[];clearTimeout(vTimer);vBusy=false;try{synth.cancel()}catch(e){}}
-  VQ.push({text,pri,t:now()});
+  const who=short?String(short).split(',')[0]:null;if(who&&pri<2)VQ=VQ.filter(x=>!(x.who===who&&x.pri<2));
+  VQ.push({text,pri,t:now(),who});
   while(VQ.length>2){let k=0;for(let j=1;j<VQ.length;j++)if(VQ[j].pri<VQ[k].pri)k=j;VQ.splice(k,1)}
   pump()}
-function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=2||now()-x.t<6000);if(!VQ.length)return;
+function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=3||now()-x.t<(x.pri>=2?8000:3000));if(!VQ.length)return;
   const wait=stingAt-now();if(wait>0){clearTimeout(vTimer);vTimer=setTimeout(pump,wait);return}
   const it=VQ.shift();vBusy=true;let done=false;
   const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+1300;setTimeout(pump,220)};
@@ -2660,7 +2662,7 @@ function lap(i,absT,via){
   if(!fin){if(trackRecord)crowd('record');else if(multi&&pos<oldPos&&!bm)crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&multi&&!bm)crowd('fast');else if(bm&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
   if(c.driver&&/^(Track record|Fastest lap|Fastest|Provisional pole)$/.test(tag)&&line.startsWith(nm))line=whoCar(c.driver,c.name)+line.slice(nm.length);
   pushFeed(c.color,line.replace(/!/g,'').replace(/\.$/,''));showPop(c,lt,tag,tk);
-  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length))say(line,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1);
+  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length))say(line,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1,!fin&&!keys.length&&lt?nm+', '+sayTime(lt):null);
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
   buzz();flash(i);renderPads();updateBar();
   if(R.cars.every(c=>c.done))finish();
@@ -4855,7 +4857,7 @@ function onPhoneMsg(m){
   if(m.ear&&!RM.ear)enterEar();
   if(RM.ear){if(m.say!=null){saidLog.push({t:now(),s:normT(m.say)});if(saidLog.length>12)saidLog.shift();window.__busy=now()+1500+String(m.say).length*80}return}
   if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&(cfg.crowd!==false||/^p(clunk|tick|go|move)$/.test(m.fx)))playCrowd(m.fx);return}
-  if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri);return}
+  if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri,typeof m.short==='string'?m.short.slice(0,80):null);return}
   if(m.celeb){celebrate(m.celeb);return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
@@ -4915,7 +4917,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.37';
+const APP_VERSION='3.38';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
