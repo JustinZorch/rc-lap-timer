@@ -9,6 +9,9 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
+#rsBox{position:fixed;inset:0;z-index:80;background:#0b0c10;display:flex;flex-direction:column}#rsBox[hidden]{display:none}
+.rsbar{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ffffff22}.rsbar{color:#fff}.rsbar .small{flex:1;color:#b9bbc3}
+#rsStage{flex:1;position:relative;overflow:hidden}#rsWrap{position:absolute;inset:0}#rsFrame{border:0;display:block;background:#0b0c10}
 /* fonts are served from this site, so no visitor data goes to a font service */
 /* latin-ext */
 @font-face {
@@ -1191,6 +1194,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="seg" role="group" aria-label="Race type"><button data-rmode="laps" aria-pressed="true">Laps</button><button data-rmode="time" aria-pressed="false">Timed</button><button data-rmode="free" aria-pressed="false">Practice</button><button data-rmode="party" aria-pressed="false" class="pbtn"><span class="pname">Mayhem</span></button></div>
       <div class="row"><label id="rmLapsBox"><span class="lbl">Laps to win</span><input id="rmLaps" type="number" min="1" max="999" inputmode="numeric"></label><label id="rmMinsBox" hidden><span class="lbl">Minutes</span><input id="rmMins" type="number" min="0.5" max="120" step="0.5" inputmode="decimal"></label></div>
       <button class="go" id="rmStart">Start race</button>
+      <button id="rmCamSet">Set up the phone camera</button>
       <p class="small" style="margin:0" id="rmInfo"></p>
     </div>
     <div class="card">
@@ -1203,6 +1207,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   </div>
 </section>
 
+<div id="rsBox" hidden><div class="rsbar"><b>Phone camera setup</b><span class="small" id="rsState">Opening the camera on the phone…</span><button id="rsDone" class="go">Done</button></div><div id="rsStage"><div id="rsWrap"><iframe id="rsFrame" sandbox="allow-same-origin" title="Phone camera setup"></iframe></div></div></div>
 <section id="builder" class="view">
   <div class="bar">
     <button id="bBack">Done</button>
@@ -2550,11 +2555,20 @@ function setupSeen(car){beep(990,.07);setTimeout(()=>beep(1320,.1),90)}
 function renderSeen(){if(tool==='cars'&&$('#cam').classList.contains('on'))renderChips()}
 /* line-up screen: is each car in its grid slot? */
 function stageTick(W,H,t){const S=R.stage;if(t-(S.lastT||0)<200)return;S.lastT=t;
-  const cars=R.cars,keys=cars.map(c=>c.key),{cnt,sx,sy}=centroids(W,H,keys),L=line(),slots=slotsNow(L),[sw,sh]=slotWH(L);
-  const pos=cars.map((c,i)=>cnt[i]>=Math.max(3,cfg.minPx/4)?[sx[i]/cnt[i],sy[i]/cnt[i]]:null);
-  const inSlot=p=>p?slots.findIndex(q=>Math.abs(q[0]*W-p[0])<sw*W&&Math.abs(q[1]*H-p[1])<sh*W):-1;
-  S.st=slots.map((q,k)=>{const car=S.order[k];if(!car)return {car:null,ok:true};const p=pos[car.i],at=inSlot(p);return {car,ok:at===k,seen:!!p,at}});
-  S.extra=S.order.slice(slots.length).map(car=>({car,ok:!!pos[car.i],seen:!!pos[car.i]}));
+  const cars=R.cars,keys=cars.map(c=>c.key),n=cars.length,L=line(),slots=slotsNow(L),[sw,sh]=slotWH(L);
+  /* each slot is checked on its own: which taught car colour fills it (the same colour table as the Smart detection, so parked cars match like moving ones) */
+  const img=pctx.getImageData(0,0,W,H).data,V2=v2On(),LUT=V2?v2Table(keys):null,[g0,g1,g2]=v2Gain,hx=sw*W*1.15,hy=sh*W*1.15;
+  const cnt=slots.map(()=>new Float64Array(n)),tot=slots.map(()=>0);
+  slots.forEach((q,k)=>{const cx=q[0]*W,cy=q[1]*H,x0=Math.max(0,Math.floor(cx-hx))&~1,x1=Math.min(W,Math.ceil(cx+hx)),y0=Math.max(0,Math.floor(cy-hy))&~1,y1=Math.min(H,Math.ceil(cy+hy)),C=cnt[k];
+    for(let y=y0;y<y1;y+=2)for(let x=x0;x<x1;x+=2){const i=(y*W+x)*4,r=img[i],g=img[i+1],b=img[i+2];tot[k]++;
+      if(V2){const r2=r*g0,g2b=g*g1,b2=b*g2,qq=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3),c=LUT[qq];if(c!==255&&c<n)C[c]+=v2Far&&v2Far[qq]?1:.5}
+      else{const [h,sv,v]=rgb2hsv(r,g,b);for(let c=0;c<n;c++)if(keys[c]&&km(keys[c],h,sv,v,cfg.tol)){C[c]++;break}}}});
+  const need=k=>Math.max(6,tot[k]*.06),lead=k=>{const C=cnt[k];let bi=-1,bv=0,sv=0;for(let c=0;c<n;c++){if(C[c]>bv){sv=bv;bv=C[c];bi=c}else if(C[c]>sv)sv=C[c]}return bi>=0&&bv>=need(k)&&bv>=sv*1.5?bi:-1};
+  const holder=slots.map((q,k)=>lead(k)),slotOf=i=>holder.indexOf(i);
+  /* a car in no slot: is it anywhere in the picture? */
+  let far=null;const seenAt=i=>{if(slotOf(i)>=0)return true;if(!far){const o=centroids(W,H,keys);far=o.cnt}return far[i]>=Math.max(3,cfg.minPx/4)};
+  S.st=slots.map((q,k)=>{const car=S.order[k];if(!car)return {car:null,ok:true};const at=slotOf(car.i);return {car,ok:at===k,seen:seenAt(car.i),at}});
+  S.extra=S.order.slice(slots.length).map(car=>({car,ok:seenAt(car.i),seen:seenAt(car.i)}));
   renderStage()}
 /* camera watches the cars on the grid while the red lights are on: a car that moves is a jump start */
 function gridWatch(W,H,t){
@@ -4619,6 +4633,7 @@ $('#lkHost').onclick=async()=>{
 };
 function onRemoteMsg(m){
   if(!m||typeof m!=='object')return;
+  if(m.rs!=null){if(typeof m.rs==='string')rsMsg(m);return}
   if(m.cap){scrSpeech=!!m.cap.speech;return}
   if(m.set&&typeof m.set==='object'){for(const k of ['mode','laps','mins','vOn','vTime','vPos','vOver','vBest','vLeft','beep','vLaps','phoneToo'])if(k in m.set){let v=m.set[k];
     if(k==='mode'){if(!MODES.includes(v))continue}else if(k==='laps'){v=Math.max(1,Math.min(999,Math.round(num(v,10))))}else if(k==='mins'){v=Math.max(.5,Math.min(600,num(v,3)))}else if(k==='vLaps'){if(!['all','key','off'].includes(v))continue}else v=!!v;
@@ -4858,6 +4873,7 @@ function onPhoneMsg(m){
   if(RM.ear){if(m.say!=null){saidLog.push({t:now(),s:normT(m.say)});if(saidLog.length>12)saidLog.shift();window.__busy=now()+1500+String(m.say).length*80}return}
   if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&(cfg.crowd!==false||/^p(clunk|tick|go|move)$/.test(m.fx)))playCrowd(m.fx);return}
   if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri,typeof m.short==='string'?m.short.slice(0,80):null);return}
+  if(m.rsH!=null||m.rsF!=null||m.rsC){rsView(m);return}
   if(m.celeb){celebrate(m.celeb);return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
@@ -4917,7 +4933,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.38';
+const APP_VERSION='3.39';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -4930,6 +4946,75 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 setTimeout(checkUpdate,1500);setInterval(()=>{if(updPending)safeReload();else checkUpdate()},5*60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 $('#verLine').textContent='Version '+APP_VERSION;$('#updBtn').onclick=()=>checkUpdate(true);
+/* ===== remote camera setup: a paired laptop sees this phone's camera setup and works it with the mouse; the phone keeps doing all the detection and learning on its own camera ===== */
+let rsOn=false,rsTimer=null,rsRoots=[],rsLastH='',rsN=0;
+{const spc=ov.setPointerCapture.bind(ov),rpc=ov.releasePointerCapture.bind(ov);ov.setPointerCapture=id=>{try{spc(id)}catch(e){}};ov.releasePointerCapture=id=>{try{rpc(id)}catch(e){}}} // taps from the laptop have no real pointer
+function rsHtml(){const roots=[$('#cam'),...$$('dialog[open]')];if($('#toast').classList.contains('on'))roots.push($('#toast'));rsRoots=roots;
+  return roots.map(r=>{const c=r.cloneNode(true),a=r.querySelectorAll('input,select,textarea'),b=c.querySelectorAll('input,select,textarea');
+    a.forEach((e,i)=>{const d=b[i];if(!d)return;if(e.type==='checkbox'||e.type==='radio'){e.checked?d.setAttribute('checked',''):d.removeAttribute('checked')}
+      else if(e.tagName==='SELECT')[...d.options].forEach((o,j)=>j===e.selectedIndex?o.setAttribute('selected',''):o.removeAttribute('selected'));else if(e.tagName==='TEXTAREA')d.textContent=e.value;else d.setAttribute('value',e.value)});
+    c.querySelectorAll('canvas').forEach(x=>x.replaceWith(document.createElement('span')));
+    const v=c.querySelector('video');if(v){const im=document.createElement('img');im.id='rsImg';im.alt='';im.draggable=false;im.setAttribute('style','position:absolute;inset:0;width:100%;height:100%;user-select:none;touch-action:none;cursor:crosshair');v.replaceWith(im)}
+    return c.outerHTML}).join('')}
+let rsCan=null;
+function rsFrame(){const w=$('#vwrap'),W=w.clientWidth,H=w.clientHeight;if(!W||!H||!video.videoWidth)return null;const s=Math.min(1,640/W);
+  rsCan=rsCan||document.createElement('canvas');rsCan.width=Math.round(W*s);rsCan.height=Math.round(H*s);const x=rsCan.getContext('2d');x.drawImage(video,0,0,rsCan.width,rsCan.height);x.drawImage(ov,0,0,rsCan.width,rsCan.height);return rsCan.toDataURL('image/jpeg',.7)}
+function rsTick(){if(!rsOn)return;if(!lkConns.some(c=>c.open)){rsStop();return}
+  if(!$('#cam').classList.contains('on')){lkSend({rsC:1});rsStop();return}
+  if(++rsN%2===0){const h=rsHtml();if(h!==rsLastH){rsLastH=h;{const w=$('#vwrap');lkSend({rsH:h,vr:w.clientWidth/Math.max(1,w.clientHeight),bc:document.body.className})}}}
+  const f=rsFrame();if(f)lkSend({rsF:f})}
+function rsStop(){rsOn=false;clearInterval(rsTimer);rsTimer=null}
+function rsEl(p){if(!Array.isArray(p)||!p.length||p.length>60||!p.every(Number.isInteger))return null;let el=rsRoots[p[0]];for(let i=1;el&&i<p.length;i++)el=el.children[p[i]];return el||null}
+async function rsMsg(m){
+  if(m.rs==='open'){if(R&&!R.over){lkSend({rsC:1,why:'A race is running on the phone. End it first.'});return}
+    rsOn=true;rsLastH='';if(!$('#cam').classList.contains('on'))await openCam('line');if(!$('#cam').classList.contains('on')){lkSend({rsC:1,why:'The phone could not open its camera'});rsStop();return}
+    clearInterval(rsTimer);rsTimer=setInterval(rsTick,200);return}
+  if(m.rs==='close'){rsStop();return}
+  if(!rsOn)return;
+  if(m.rs==='pt'){const k={down:'pointerdown',move:'pointermove',up:'pointerup'}[m.k],x=num(m.x,-1),y=num(m.y,-1);if(!k||!(x>=0&&x<=1&&y>=0&&y<=1))return;
+    const r=ov.getBoundingClientRect();ov.dispatchEvent(new PointerEvent(k,{clientX:r.left+x*r.width,clientY:r.top+y*r.height,pointerId:1,isPrimary:true,pointerType:'mouse',bubbles:true,cancelable:true,button:0,buttons:k==='pointerup'?0:1}));return}
+  const el=rsEl(m.p);if(!el)return;
+  if(m.rs==='click'){audio();el.click()}
+  else if(m.rs==='val'&&'value' in el&&el.type!=='checkbox'&&el.type!=='radio'&&el.type!=='file'){el.value=String(m.v??'').slice(0,200);el.dispatchEvent(new Event('input',{bubbles:true}));if(m.c)el.dispatchEvent(new Event('change',{bubbles:true}))}
+  rsN=1}
+/* the laptop side */
+let rsImgSrc='',rsPend=null,rsMove=0,rsDown=false;
+$('#rmCamSet').onclick=()=>{rsShow();rmSend({rs:'open'})};
+$('#rsDone').onclick=()=>{rmSend({rs:'close'});rsHide()};
+function rsHide(){$('#rsBox').hidden=true;rsImgSrc='';rsPend=null}
+function rsShow(){const B=$('#rsBox'),f=$('#rsFrame');B.hidden=false;$('#rsState').textContent='Opening the camera on the phone…';rsImgSrc='';
+  f.onload=()=>rsHook(f.contentDocument);f.srcdoc='<!DOCTYPE html><html><head><meta charset="utf-8">'+[...document.querySelectorAll('head style')].map(x=>x.outerHTML).join('')+'</head><body></body></html>'}
+function rsClean(html,d){const doc=new DOMParser().parseFromString('<!DOCTYPE html><html><body>'+html+'</body></html>','text/html');
+  doc.body.querySelectorAll('script,iframe,object,embed,link,meta,base,style,frame,frameset,template,form').forEach(x=>x.remove());
+  doc.body.querySelectorAll('*').forEach(e=>{for(const a of [...e.attributes]){const n=a.name.toLowerCase();if(n.startsWith('on')||['href','src','srcset','action','formaction','xlink:href','background','poster','ping','srcdoc'].includes(n)||(n==='style'&&/url\s*\(|expression|@import/i.test(a.value)))e.removeAttribute(a.name)}});
+  return [...doc.body.childNodes].map(n=>d.importNode(n,true))}
+function rsPath(el,d){const p=[];while(el&&el.parentElement&&el!==d.body){p.unshift([...el.parentElement.children].indexOf(el));el=el.parentElement}return p}
+function rsAt(d,p){let el=d.body;for(const i of p)el=el&&el.children[i];return el}
+/* the mirror uses the laptop's own screen size, so the picture is big; only the picture's shape comes from the phone */
+function rsFit(){const f=$('#rsFrame'),S=$('#rsStage'),W=S.clientWidth,H=S.clientHeight;f.style.width=W+'px';f.style.height=H+'px';
+  const d=f.contentDocument,w=d&&d.getElementById('vwrap'),box=w&&w.parentElement;if(!box)return;const ar=+f.dataset.vr||16/9;
+  w.style.width=w.style.height='0px';const bw=box.clientWidth,bh=box.clientHeight;let a=bw,b=bw/ar;if(b>bh){b=bh;a=bh*ar}w.style.width=a+'px';w.style.height=b+'px'}
+addEventListener('resize',()=>{if(!$('#rsBox').hidden)rsFit()});
+function rsApply(m){const f=$('#rsFrame'),d=f.contentDocument;if(!d||!d.body)return;
+  const a=d.activeElement;if(a&&a!==d.body&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|button|range)$/.test(a.type)){rsPend=m;return} // don't swap the page while typing
+  rsPend=null;f.dataset.vr=Math.max(.2,Math.min(5,num(m.vr,16/9)));d.body.className=String(m.bc||'').replace(/[^\w -]/g,'');
+  const sc=[];d.body.querySelectorAll('*').forEach(e=>{if(e.scrollTop>0)sc.push([rsPath(e,d),e.scrollTop])});
+  d.body.replaceChildren(...rsClean(String(m.rsH),d));sc.forEach(([p,t])=>{const e=rsAt(d,p);if(e)e.scrollTop=t});
+  const im=d.getElementById('rsImg');if(im&&rsImgSrc)im.src=rsImgSrc;rsFit();$('#rsState').textContent='Drag on the picture and use the buttons just like on the phone. The phone does all the work.'}
+function rsView(m){if($('#rsBox').hidden)return;
+  if(m.rsC){rsHide();toast(m.why?String(m.why).slice(0,120):'Camera setup closed on the phone',5000);return}
+  if(m.rsH!=null){rsApply(m);return}
+  if(m.rsF!=null){const v=String(m.rsF);if(v.length>3e6||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v))return;rsImgSrc=v;const im=$('#rsFrame').contentDocument?.getElementById('rsImg');if(im)im.src=v}}
+function rsHook(d){if(!d)return;
+  const pt=(k,e)=>{const im=d.getElementById('rsImg');if(!im)return;const r=im.getBoundingClientRect();if(!r.width)return;rmSend({rs:'pt',k,x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))})};
+  d.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#rsImg')))return;e.preventDefault();rsDown=true;pt('down',e)});
+  d.addEventListener('pointermove',e=>{if(!rsDown||performance.now()-rsMove<33)return;rsMove=performance.now();pt('move',e)});
+  d.addEventListener('pointerup',e=>{if(!rsDown)return;rsDown=false;pt('up',e)});
+  d.addEventListener('dragstart',e=>e.preventDefault());
+  d.addEventListener('click',e=>{const t=e.target;if(!t.closest||t.closest('#rsImg'))return;if(t.matches('input:not([type=checkbox]):not([type=radio]),textarea,select'))return;e.preventDefault();rmSend({rs:'click',p:rsPath(t,d)})},true);
+  const val=(e,c)=>{const t=e.target;if(!t.matches||!t.matches('input,textarea,select')||t.type==='checkbox'||t.type==='radio')return;rmSend({rs:'val',p:rsPath(t,d),v:t.value,c:c?1:0})};
+  d.addEventListener('input',e=>val(e,false),true);d.addEventListener('change',e=>val(e,true),true);
+  d.addEventListener('focusout',()=>setTimeout(()=>{if(rsPend)rsApply(rsPend)},50))}
 window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
