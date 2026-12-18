@@ -423,7 +423,9 @@ body.cam2w .bar .ttl::after{content:' · camera 2';color:#c77dff}body.cam3w .bar
 .pitcard.on{display:block}body.tv .pitcard{left:1vw;bottom:19vh;width:24vw;font-size:1.2vw}body.tv #race.lay-custom>.pitcard{position:absolute;overflow:hidden}
 /* race events: banner, tyre chips, speed checks, rain on the map, settings */
 .evban{position:fixed;left:50%;top:62px;transform:translateX(-50%);z-index:8;display:none;align-items:center;gap:.6em;background:#14161bf2;border-radius:10px;padding:.35em .8em;font-size:15px;color:#f2f3f5;box-shadow:0 6px 24px #000a;white-space:nowrap;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
-.evban.on{display:flex}.evban b{font-family:Saira;font-weight:800;letter-spacing:.06em;padding:.1em .5em;border-radius:6px}.evban b.sc{background:#ffd21f;color:#000;animation:evfl 1s steps(2) infinite}.evban b.rn{background:#2f7bff;color:#fff}.evban b.dy{background:#c9a227;color:#000}
+.evban.on{display:flex}.scrun{position:relative;width:5em;height:1.3em;overflow:hidden;border-bottom:2px dashed #ffffff40}.scrun i{position:absolute;left:0;top:0;width:2.2em;animation:scdrive 5s linear infinite}.scrun svg{width:100%;display:block}
+.scrun .sr{fill:#ff2a2a;animation:siren .5s steps(2) infinite}.scrun .sb{fill:#2a6bff;animation:siren .5s steps(2) infinite reverse}@keyframes siren{50%{fill:#330000}}@keyframes scdrive{from{transform:translateX(-2.2em)}to{transform:translateX(5em)}}
+.rnfx{position:relative;width:1.6em;height:1.4em;font-size:1.1em;line-height:1;color:#cfe3ff;overflow:hidden}.rnfx i{position:absolute;top:.75em;width:2px;height:.4em;background:#6aa5ff;border-radius:1px;animation:drop .6s linear infinite}.rnfx i:nth-child(1){left:.3em}.rnfx i:nth-child(2){left:.75em;animation-delay:.2s}.rnfx i:nth-child(3){left:1.15em;animation-delay:.4s}@keyframes drop{from{transform:translateY(-.3em);opacity:1}to{transform:translateY(.7em);opacity:0}}.evban b{font-family:Saira;font-weight:800;letter-spacing:.06em;padding:.1em .5em;border-radius:6px}.evban b.sc{background:#ffd21f;color:#000;animation:evfl 1s steps(2) infinite}.evban b.rn{background:#2f7bff;color:#fff}.evban b.dy{background:#c9a227;color:#000}
 @keyframes evfl{50%{background:#fff08a}}
 body.tv .evban{top:calc(72px + 1vh);font-size:1.5vw;padding:.3em .9em}
 #race.evsc .board{box-shadow:inset 0 0 0 3px #ffd21f}
@@ -827,6 +829,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <label class="chk"><input type="checkbox" id="demoSec"> With a second camera: sector 1 and 2 times</label>
         <label class="chk"><input type="checkbox" id="demoSec3"> With a third camera too: 3 sectors</label>
         <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
+        <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
         <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
@@ -2867,7 +2870,7 @@ const tyWear=(Y,k,age)=>k==='W'||!Y[k]?0:Math.min(999,Math.round(age/Y[k].life*1
 function evLap(c,t,prev,sp,rec,sp2){const E=R.ev,C=E.C,n=c.laps.length;rec.ev={pen:c.pen||0,tyT:c.tyT||0,evP:c.evP||0,evR:!!c.evR,ty:JSON.parse(JSON.stringify(c.ty)),tyL:(c.tyL||[]).slice(),strk:c.strk,prog:c.prog,pt:c.pt};
   /* tyres: a small visible time each lap */
   const T=c.ty;T.age++;let v=0;
-  if(C.ty.on||T.k==='W'){if(T.k==='W'){if(!E.rain&&!(E.rainEnd>prev))v=C.rain.dry*1000}else v=tyDelta(C.ty,T.k,T.age)}
+  if(C.ty.on||T.k==='W'){if(T.k==='W'){if(!E.rain&&!E.fc&&!(E.rainEnd>prev))v=C.rain.dry*1000}else v=tyDelta(C.ty,T.k,T.age)}
   v=Math.round(v/10)*10;if(v){c.tyT=(c.tyT||0)+v;c.pen=(c.pen||0)+v}
   T.d=v;if(C.ty.on||T.k==='W')(c.tyL||(c.tyL=[])).push({k:T.k,d:v,w:tyWear(C.ty,T.k,T.age)});else (c.tyL||(c.tyL=[])).push(null);
   if(C.ty.on&&T.k!=='W'&&T.age===C.ty[T.k].life+1&&!c.done)pushFeed(c.color,`${evWho(c)} · ${TYN[T.k]} worn out`);
@@ -2878,6 +2881,7 @@ function evLeader(n,t){const E=R.ev,C=E.C;
   if(E.sc){E.sc.left--;if(E.sc.left<=0)evScEnd();else if(E.sc.left===1){say('Safety car in this lap.',false,3);pushFeed('#ffd21f','Safety car in this lap')}}
   if(E.rain){E.rain.left--;if(E.rain.left<=0)evRainEnd()}
   if(E.fc&&n>=E.fc.at){E.fc=null;evRainStart(t)}
+  if(E.demo){if(n===2&&!E.nSc)evScStart();else if(n===5&&!E.nRain){E.fc={at:7};E.nRain++;say('Weather update: rain in 2 laps!',false,3);pushFeed('#4aa8ff','Rain expected in 2 laps')}return}
   if(E.sc||E.rain||E.fc||n<=(E.calm||0))return;
   const left=R.cfg.mode==='laps'?R.cfg.laps-n:Infinity,ms=R.cfg.mode==='time'?R.cfg.mins*60000-elapsed():Infinity,avg=n?t/n:0;if(left<=2||ms<avg*3||R.finishing)return;
   if(C.sc.on&&E.nSc<C.sc.max&&Math.random()*100<C.sc.ch){evScStart();return}
@@ -2911,11 +2915,14 @@ function evRules(c){const E=R&&R.ev;if(!E||c.evR)return;c.evR=true;const C=E.C,T
   if(ms)evPen(c,ms,bad.join(', ')+' +'+ms/1000+' s',`${who}: ${bad.join(' and ')}. Plus ${ms/1000} seconds.`)}
 /* ---- what the screens show; a paired TV gets the same view in the state ---- */
 function evView(){if(!R)return null;if(RM)return R.evV||null;const E=R.ev;if(!E)return null;const C=E.C;
-  return {sc:E.sc?E.sc.left:0,rain:E.rain?E.rain.left:0,fc:E.fc?Math.max(1,E.fc.at-evLeadN()):0,dry:E.rainEnd&&!E.rain&&elapsed()-E.rainEnd<15000?1:0,pace:C.sc.pace,slick:C.rain.slick,wet:C.rain.wet,ty:C.ty.on?1:0,life:{S:C.ty.S.life,M:C.ty.M.life,H:C.ty.H.life,W:99}}}
+  const ld=(E.sc||E.rain)?standings().find(c=>!c.done&&c.laps.length):null,lb=ld?evBest(ld,'lap'):null,tgt=lb?Math.round(lb*(E.sc?C.sc.pace:C.rain.slick)/100):0;
+  return {tgt,sc:E.sc?E.sc.left:0,rain:E.rain?E.rain.left:0,fc:E.fc?Math.max(1,E.fc.at-evLeadN()):0,dry:E.rainEnd&&!E.rain&&elapsed()-E.rainEnd<15000?1:0,pace:C.sc.pace,slick:C.rain.slick,wet:C.rain.wet,ty:C.ty.on?1:0,life:{S:C.ty.S.life,M:C.ty.M.life,H:C.ty.H.life,W:99}}}
 function evBan(){const V=evView(),E=$('#evBan');if(!E)return;$('#race').classList.toggle('evsc',!!(V&&V.sc));$('#race').classList.toggle('evrain',!!(V&&V.rain));
   $('#evBtn').hidden=!(R&&(R.ev||R.evV))||!!R.P;
-  let h='';if(V){if(V.sc)h=`<b class="sc">SAFETY CAR</b><span>${V.sc===1?'In this lap':V.sc+' laps'} · ${V.pace}% pace · no overtaking</span>`;
-    else if(V.rain)h=`<b class="rn">RAIN</b><span>${V.rain} lap${V.rain>1?'s':''} · slicks ${V.slick}%${V.wet>100?` · wets ${V.wet}%`:' · wets free'}</span>`;
+  const SCC='<span class="scrun" aria-hidden="true"><i><svg viewBox="0 0 40 20"><rect x="2" y="7" width="36" height="9" rx="3" fill="#ffd21f" stroke="#000" stroke-width="1.2"/><path d="M10 7l4-4h11l4 4z" fill="#ffd21f" stroke="#000" stroke-width="1.2"/><rect class="sr" x="14" y="0" width="6" height="3" rx="1"/><rect class="sb" x="20" y="0" width="6" height="3" rx="1"/><circle cx="10" cy="17" r="3" fill="#111"/><circle cx="30" cy="17" r="3" fill="#111"/></svg></i></span>',
+    RNI='<span class="rnfx" aria-hidden="true">☁<i></i><i></i><i></i></span>',lp=n=>n===1?'about 1 lap':`about ${n} laps`;
+  let h='';if(V){if(V.sc)h=`${SCC}<b class="sc">SAFETY CAR</b><span>${V.sc===1?'in this lap':lp(V.sc)} · no overtaking · ${V.tgt?`leader no faster than ${fmt(V.tgt)} a lap (${V.pace}%)`:`${V.pace}% of own best`}</span>`;
+    else if(V.rain)h=`${RNI}<b class="rn">RAIN</b><span>${lp(V.rain)} · slicks ${V.tgt?`no faster than ${fmt(V.tgt)} (${V.slick}%)`:V.slick+'% of own best'}${V.wet>100?` · wets ${V.wet}%`:' · wets: no limit'}</span>`;
     else if(V.fc)h=`<b class="rn">RAIN IN ${V.fc} LAP${V.fc>1?'S':''}</b>`;else if(V.dry)h=`<b class="dy">TRACK DRYING</b><span>wets: pit for slicks</span>`}
   if(E._h!==h){E._h=h;E.innerHTML=h}E.classList.toggle('on',!!h)}
 /* tyre chip with a wear bar, the tyre time so far, and the latest speed check (safety car / rain) */
@@ -2953,11 +2960,11 @@ function evDemoPit(c){const E=R.ev;if(!E||c.done||c.pitS)return false;const C=E.
   const inW=(!C.pit.from||n+1>=C.pit.from)&&(!C.pit.to||n+1<=C.pit.to);if(C.pit.min>T.cnt&&inW&&(left<=C.pit.min-T.cnt+1||C.pit.to&&n+1>=C.pit.to))return true;return false}
 /* paired screen: what it gets from the phone is checked like everything else */
 function evSanV(v){if(!v||typeof v!=='object')return null;const L=v.life&&typeof v.life==='object'?v.life:{},n=(x,d)=>Math.max(0,Math.round(num(x,d)));
-  return {sc:n(v.sc),rain:n(v.rain),fc:n(v.fc),dry:v.dry?1:0,pace:n(v.pace,140),slick:n(v.slick,130),wet:n(v.wet,100),ty:v.ty?1:0,life:{S:n(L.S,3)||3,M:n(L.M,6)||6,H:n(L.H,10)||10,W:99}}}
+  return {tgt:n(v.tgt),sc:n(v.sc),rain:n(v.rain),fc:n(v.fc),dry:v.dry?1:0,pace:n(v.pace,140),slick:n(v.slick,130),wet:n(v.wet,100),ty:v.ty?1:0,life:{S:n(L.S,3)||3,M:n(L.M,6)||6,H:n(L.H,10)||10,W:99}}}
 function evSanCar(c){const t=c.ty,d=c.dl;return {ty:t&&typeof t==='object'&&TYN[t.k]?{k:t.k,age:Math.max(0,Math.round(num(t.age))),stops:Math.max(0,Math.round(num(t.stops))),d:Math.round(num(t.d))}:null,tyT:num(c.tyT),dl:d&&typeof d==='object'?{v:num(d.v),ok:!!d.ok,at:now()-num(d.age)}:null}}
 /* results: tyres used, tyre time and event penalties */
 function evRes(c){const T=c.ty;if(!T||!Array.isArray(T.st))return '';const st=T.st.map(x=>String(x)[0]).filter(k=>TYN[k]);return st.length?` · tyres ${st.join('→')} (${num(T.stops)} stop${num(T.stops)===1?'':'s'})`:''}
-function evResT(c){const ty=num(c.tyT),pn=num(c.pen)-ty,p=[];if(pn)p.push(`+${Math.round(pn/100)/10} s penalties`);if(ty)p.push(`${ty>0?'+':'−'}${Math.abs(Math.round(ty/100)/10)} s tyres`);return p.length?`<div class="small">incl. ${p.join(', ')}</div>`:''}
+function evResT(c){const ty=Math.round(num(c.tyT)/100)*100,pn=Math.round((num(c.pen)-num(c.tyT))/100)*100,p=[];if(pn)p.push(`+${Math.round(pn/100)/10} s penalties`);if(ty)p.push(`${ty>0?'+':'−'}${Math.abs(Math.round(ty/100)/10)} s tyres`);return p.length?`<div class="small">incl. ${p.join(', ')}</div>`:''}
 /* the safety car on the TV map: it runs just ahead of the leader at the target pace, so staying behind it is the right speed */
 function evGhost(ctr,L,D,r,st,e,avgAll){const V=evView();if(!V||!V.sc||!L)return '';const ld=st.find(c=>!c.done&&c.start!=null);if(!ld)return '';
   const last=ld.cross.at(-1)??ld.start,tg=(evBest(ld,'lap')||expLap(ld,avgAll))*V.pace/100,f=Math.min(.97,Math.max(0,(e-last)/tg))+.06;
@@ -3559,8 +3566,10 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=bestMode(m);R.sec=$('#demoSec').checked&&m!=='party';R.sec3=R.sec&&$('#demoSec3').checked;R.dpit=$('#demoPit').checked&&m!=='party'?R.cars.map((c,i)=>2+i):null;R.cars.forEach(c=>{c.s1=[];c.s2=[];c.s3=[];c.sp=null;c.sp2=null});
   if(m==='party'){R.P=partyInit(R.track);R.cars.forEach(c=>{c.fx=[];c.tyre=tyreCls(c.src)});R.cfg.pSpots=cfg.pSpots??1;R.cfg.pPen=Math.max(1,cfg.pPen??1);R.cfg.pRev=cfg.pRev||0;R.rev=R.cfg.pRev===1}
   if(lapsMode(m))R.cfg.laps=weekend?6:Math.min(Math.max(3,cfg.laps),8);if(m==='quali')R.cfg.qMins=weekend?.75:Math.min(cfg.qMins,1);if(m==='time')R.cfg.mins=Math.min(cfg.mins,1.5);R.demoEnd=m==='free'?(weekend?40000:60000):0;
-  const g=weekend?demoGrid:(demoGrid||cfg.grid);if(g&&(m==='laps'||m==='time'))R.grid=[...g];evInit();if(R.ev)R.dpit=null;
-  const avg=L?L/330*1000:3000, ps=R.cars.map(c=>paceFor(R.track,c.name,c.driver)).filter(Boolean).sort((a,b)=>a-b), basePace=ps.length?ps[ps.length>>1]:avg;
+  const g=weekend?demoGrid:(demoGrid||cfg.grid);if(g&&(m==='laps'||m==='time'))R.grid=[...g];
+  if($('#demoEv').checked&&lapsMode(m)&&m!=='party'){const C=evCfg(cfg.ev);C.on=true;C.rain.on=C.sc.on=C.ty.on=true;C.rain.ch=C.sc.ch=0;R.cfg.ev=C;R.cfg.laps=weekend?10:12;R.evDemo=true}
+  evInit();if(R.ev){R.dpit=null;if(R.evDemo){R.ev.demo=true;const st=['S','M','H','M'];R.cars.forEach((c,i)=>{const k=st[i%4];Object.assign(c.ty,{k,used:[k],st:[{k,lap:0}]})})}}
+  const avg=L?L/330*1000:3000, ps=R.cars.map(c=>paceFor(R.track,c.name,c.driver)).filter(Boolean).sort((a,b)=>a-b), basePace=(ps.length?ps[ps.length>>1]:avg)*1.6; // slower than real so the demo is easy to follow
   /* scripted so every effect shows: car 2 is a bit faster and passes car 1 for the lead, car 3 sets a hot lap (fastest lap + record), car 4 jumps the start */
   const MULT=[1,.968,1.02,1.05];R.sim=R.cars.map((c,i)=>({pace:basePace*(MULT[i%4]+(i>3?.02*i:0)),from:0,next:0}));
   R.hot=Math.min(2,R.cars.length-1);R.demoTR=Math.min(Object.values(records[R.track]||{}).reduce((m,r)=>Math.min(m,r.t),Infinity),basePace*.93);
@@ -4901,7 +4910,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.35';
+const APP_VERSION='3.36';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
