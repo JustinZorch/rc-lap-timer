@@ -424,7 +424,7 @@ body.cam2w .bar .ttl::after{content:' · camera 2';color:#c77dff}
 .pcm{display:flex;gap:.6em;align-items:center;margin:.35em 0}.pcm img{width:5.5em;border-radius:6px}.pcm>div{flex:1}
 .pcf{height:.7em;background:#2a2d35;border-radius:99px;overflow:hidden}.pcf i{display:block;height:100%;background:#888;transition:width .2s}.pcf.g i{background:#22d36b}.pcf.y i{background:#f5b800}.pcf.r i{background:#ff5a5f}
 .pcr{display:flex;justify-content:space-between;align-items:baseline;margin-top:.2em;font-family:Saira;font-weight:700}.pcr b{font-size:2.2em;line-height:1}.pcr b.go{color:#22d36b}.pcr b.early{color:#ff5a5f;font-size:1.4em}.pcr b.lane{color:#00aaff;font-size:1.4em}
-.pitcard small{color:#b9bbc3}.pitb{font-family:Saira;font-weight:700;font-size:.5em;background:#00aaff;color:#000;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
+.pitcard small{color:#b9bbc3}.pitcard small.pover{color:#ff5a5f;font-weight:700}.pitb{font-family:Saira;font-weight:700;font-size:.5em;background:#00aaff;color:#000;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
 #plSeg button.ok::after{content:' ✓';color:#22d36b}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.roles button{display:grid;gap:2px;padding:8px 6px;min-height:58px;text-align:center}.roles button small{font-size:11px;opacity:.75;font-weight:400}.roles button[aria-pressed=true]{background:#f5b800;color:#111;border-color:#f5b800}
 .dev{display:grid;gap:6px;padding:10px;border-radius:10px;background:#00000014;border:1px solid #8882}
@@ -1004,6 +1004,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div id="plBody" hidden>
         <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1">4 Box 2</button></div>
         <div class="msg" id="plMsg"></div>
+        <div class="btns" id="plRot"><span class="small" style="align-self:center;flex:none">Turn</span><button data-plr="-5">⟲ 5°</button><button data-plr="-1">⟲ 1°</button><button data-plr="1">⟳ 1°</button><button data-plr="5">⟳ 5°</button></div>
         <div class="btns"><button id="plPrint" class="go">Print the boxes (true size)</button><button id="plClearBox" class="quiet">Clear this one</button></div>
         <div class="msg ok" id="plLive"></div>
         <details class="sub"><summary>Box size and pit rules</summary>
@@ -1012,10 +1013,10 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
             <label><span class="lbl">Car outline width (mm)</span><input id="pl_w" type="number" inputmode="decimal" min="20" max="250"></label>
             <label><span class="lbl">Room around the car (mm)</span><input id="pl_m" type="number" inputmode="decimal" min="0" max="50"></label>
             <label><span class="lbl">Perfect stop (s)</span><input id="pl_base" type="number" inputmode="decimal" min="0" max="20" step="0.1"></label>
-            <label><span class="lbl">Pit speed limit (km/h, scale; 0 = off)</span><input id="pl_lim" type="number" inputmode="decimal" min="0" max="500"></label>
+            <label><span class="lbl">Pit speed limit (% of each car's top speed; 0 = off)</span><input id="pl_lp" type="number" inputmode="decimal" min="0" max="100"></label>
             <label><span class="lbl">Speeding penalty (s, 0 = warning)</span><input id="pl_pen" type="number" inputmode="decimal" min="0" max="60"></label>
           </div>
-          <p class="small" style="margin:6px 0 0">The fit is scored the moment the car stops: 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the fastest 0.3 s between the entry and exit lines.</p>
+          <p class="small" style="margin:6px 0 0">The fit is scored once the car has stood still for half a second, so overshooting and reversing into the box first is fine (it only costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles. 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the car's fastest 0.3 s between the entry and exit lines, in real km/h. The limit is a share of each car's top speed (Cars → car → More details → Top speed, 20 km/h if not set): 25% of 20 km/h is 5 km/h, like F1's 80 of about 330.</p>
         </details>
       </div>
     </div>
@@ -1337,6 +1338,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
     <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
     <label><span class="lbl">Length × width (mm)</span><input data-spec="size" maxlength="20" placeholder="120 × 70"></label>
+    <label><span class="lbl">Top speed (km/h)</span><input data-spec="top" type="number" inputmode="decimal" min="0" max="200" placeholder="20"></label>
     <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
     <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
     <label><span class="lbl">Map icon</span><select data-spec="icon"><option value="">Car</option><option value="dot">Dot with letter</option></select></label>
@@ -2365,14 +2367,18 @@ function introHTML(){const t=R.track,S=trackSummary(t),m=R.cfg.mode,tr=m==='part
   const rows=order.map((c,k)=>{const my=(m==='party'?phist:history).filter(h=>h.track===t&&!h.demo).flatMap(h=>h.cars.filter(x=>x.name===c.name).flatMap(x=>x.laps));const pb=tr[c.name]?.t??(my.length?Math.min(...my):null);const avg=cleanAvg(my);
     return `<div class="ir" style="--c:${esc(c.color)};animation-delay:${.15+k*.12}s"><span class="p">${R.grid?'P'+(k+1):k+1}</span><i></i><span>${esc(c.driver||c.name)}${c.driver?`<small>${esc(c.name)}</small>`:''}</span><span class="v">${pb?fmt(pb):'–'}<span>best here</span></span><span class="v">${avg?fmt(avg):'–'}<span>average</span></span></div>`}).join('');
   return `<div class="ih"><h2>${esc(t)}</h2><div class="im">${m==='party'?esc(pName())+' · '+R.cfg.laps+' laps'+(R.rev?' · 🔄 reversed':R.cfg.pRev===2?' · 🔄 surprise flips':''):m==='laps'?R.cfg.laps+' lap race':m==='time'?R.cfg.mins+' minute race':m==='quali'?R.cfg.qMins+' min qualifying':'Practice'}${R.grid?'<br>Grid from qualifying':''}${R.demo?'<br>Demo':''}</div></div>
-  <div class="ik">${kv(S.best?fmt(S.best.t):'–','Lap record'+(S.best?' · '+esc(S.best.driver||S.best.name):''),'pu')}${kv(S.races,'Races here')}${kv(S.avg?fmt(S.avg):'–','Average lap')}${kv(len?(len/100).toFixed(2)+' m':'–','Lap length')}</div>
+  <div class="ik">${kv(S.best?fmt(S.best.t):'–','Lap record'+(S.best?' · '+esc(S.best.driver||S.best.name):''),'pu')}${kv(S.races,'Races here')}${kv(S.avg?fmt(S.avg):'–','Average lap')}${kv(len?(len/100).toFixed(2)+' m':'–','Lap length')}${pitIntro()?kv(pitIntro()+' km/h','Pit speed limit'):''}</div>
   ${rows||'<p class="small">Cars are added as they cross the line.</p>'}`}
 function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const order=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));const p=[`Welcome to ${t}.`];
   if(m==='party')p[0]=`Welcome to the ${pName()} at ${t}!`;
   p.push(m==='party'?`${R.cfg.laps} laps${R.rev?', and today the track runs the other way round':''}.${R.cfg.pRev===2?' Watch out: the direction can flip at any moment!':''} Grab the lightning bolts, dodge the oil, and do what race control tells you. Lowest total time wins.`:m==='laps'?`${R.cfg.laps} laps.`:m==='time'?`${R.cfg.mins} minute race.`:m==='quali'?`Qualifying, ${R.cfg.qMins<1?Math.round(R.cfg.qMins*60)+' seconds':R.cfg.qMins+' minutes'}. Fastest lap takes pole.`:'Practice session. Your best lap counts.');
   if(S.best&&m!=='party')p.push(`The lap record is ${sayTime(S.best.t)}, set by ${whoCar(S.best.driver,S.best.name)}.`);
   if(R.grid&&order[0])p.push(`On pole, ${order[0].driver||order[0].name}.`);
+  if(pitIntro())p.push(`Pit lane speed limit, ${pitIntro().replace('–',' to ')} kilometres an hour.`);
   return p.join(' ')}
+/* the pit limit for this session's cars, e.g. "5" or "4–6" (camera 2 with a pit lane, or the demo's pit lane) */
+function pitIntro(){if(!R||R.P||RM)return '';const lp=R.dpit?25:secLink&&secLink.st&&secLink.st.pl?num(secLink.st.lp):0;if(!lp)return '';
+  const L=R.cars.map(c=>pitLim(c,lp));if(!L.length)return '';const a=Math.min(...L),b=Math.max(...L);return a===b?String(a):a+'–'+b}
 function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
   const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();
   const nextStep=()=>{cdTimers.forEach(clearTimeout);cdTimers=[];I.hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;next()};
@@ -2918,8 +2924,12 @@ $('#pitH').oninput=e=>{const p=line().pit;if(!p){toast('Tap the picture to place
 $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
 /* ================= pit lane (optional, camera 2 only): pit entry and exit lines, 2 printed boxes, stop fit and pit lane speed =================
    Camera 2 (the hidden copy of the app on the main device) watches the lane and sends {pit:{k,...}} messages; the main device times, scores and shows them.
-   line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lim (scale km/h),pen (s),base (s)} */
-const PLDEF={on:true,en:null,ex:null,bx:[null,null],l:120,w:70,m:10,lim:80,pen:5,base:2};
+   line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lp (pit limit, % of each car's top speed),pen (s),base (s)} */
+const PLDEF={on:true,en:null,ex:null,bx:[null,null],l:120,w:70,m:10,lp:25,pen:5,base:2};
+const plLP=p=>p&&p.lp!=null?+p.lp:25;
+/* a car's top speed in real km/h (garage), 20 if not set; the pit limit is a share of it */
+const topOf=c=>{const o=c&&(c.src||c),v=parseFloat(o?.specs?.top??o?.top);return v>0?v:20};
+const pitLim=(c,lp)=>Math.round(topOf(c)*lp/10)/10;
 const PL=()=>line().pl||null;
 function plGet(){const L=line();if(!L.pl)L.pl=JSON.parse(JSON.stringify(PLDEF));return L.pl}
 const plOuter=p=>[(+p.l+2*p.m)/10,(+p.w+2*p.m)/10]; // cm
@@ -2972,19 +2982,19 @@ function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.c
   for(const b of blobs){const c=b.c,car=cars[c];if(!car||seen.has(c))continue;seen.add(c);const x=b.x*W,y=b.y*H,inL=plInPoly(G.QX,x,y);let S=plS[c];
     if(!S){const pv=plPrev[c];plPrev[c]={t,x,y};if(!inL||G.outX(x,y)>-G.boxes.reduce((m,B)=>B?Math.max(m,B.len*.3):m,8))continue;
       let tIn=t;if(pv&&t-pv.t<400){const d0=G.inE(pv.x,pv.y),d1=G.inE(x,y);if(d0<0&&d1>=0&&d1>d0)tIn=pv.t+(t-pv.t)*(-d0)/(d1-d0)}
-      S=plS[c]={tIn,ph:'lane',P:[],vmax:0,box:-1,seen:t,lk:null,moves:0,need:0,liveT:0,pde:G.outX(x,y),out:0};plSend({k:'in',car:car.name,t:tIn})}
+      S=plS[c]={tIn,ph:'lane',P:[],vmax:0,box:-1,seen:t,lk:null,moves:0,need:0,liveT:0,pde:G.outX(x,y),out:0};plSend({k:'in',car:car.name,t:tIn,lp:plLP(p)})}
     S.seen=t;const cm=plCm(G,x,y);S.P.push([t,cm[0],cm[1]]);while(S.P.length&&t-S.P[0][0]>1500)S.P.shift();
-    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,mv=win.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0),still=span>=250&&mv<.6;
-    if(S.ph!=='lock'&&span>=150){const v=Math.hypot(cm[0]-win[0][1],cm[1]-win[0][2])/span*1000;if(v<2000)S.vmax=Math.max(S.vmax,v)}
+    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,sw=S.P.filter(r=>t-r[0]<=520),still=sw.length>1&&t-sw[0][0]>=450&&sw.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0)<.6; // settled: 0.5 s without moving (overshoot and reverse first is fine)
+    if(S.ph!=='lock'&&span>=150){const v=Math.hypot(cm[0]-win[0][1],cm[1]-win[0][2])/span*1000;if(v<2000){S.vmax=Math.max(S.vmax,v);if(t-(S.vT||0)>=250){S.vT=t;plSend({k:'spd',car:car.name,v:Math.round(v),lp:plLP(p)})}}}
     let k=-1;G.boxes.forEach((B,j)=>{if(!B||k>=0)return;const q=plMap(B.h,x,y);if(q[0]>-.5&&q[0]<B.Lo+.5&&q[1]>-.5&&q[1]<B.Wo+.5)k=j});
     const others=pts.filter(q=>q[0]!==x||q[1]!==y),taken=j=>Object.entries(plS).some(([ci,o])=>+ci!==c&&o.box===j&&(o.ph==='lock'||o.ph==='go'));
     if(S.ph==='lane'&&k>=0&&!taken(k)){
-      if(still){const F=plFit(G,k,x,y,others,car)||{fit:0,off:0,ang:0,over:0,ox:0,oy:0};S.ph='lock';S.box=k;S.lk=cm;S.tLock=win[0][0];S.fit=F;S.need=Math.round((+p.base||2)*1000+plExtra(F.fit));
+      if(still){const F=plFit(G,k,x,y,others,car)||{fit:0,off:0,ang:0,over:0,ox:0,oy:0};S.ph='lock';S.box=k;S.lk=cm;S.tLock=sw[0][0];S.fit=F;S.need=Math.round((+p.base||2)*1000+plExtra(F.fit));
         plSend({k:'lock',car:car.name,box:k,t:S.tLock,need:S.need,base:Math.round((+p.base||2)*1000),...F,img:plSnap(G,k)})}
       else if(t-S.liveT>200){S.liveT=t;const F=plFit(G,k,x,y,others,car);if(F){S.live=F;plSend({k:'live',car:car.name,box:k,fit:F.fit})}}}
     else if(S.ph==='lock'){const el=t-S.tLock;
       if(k!==S.box){S.ph='left';plSend({k:'early',car:car.name,t,owe:Math.max(0,S.need-el)})}
-      else if(still&&Math.hypot(cm[0]-S.lk[0],cm[1]-S.lk[1])>1){S.lk=cm;S.moves++;S.need+=500;plSend({k:'move',car:car.name,need:S.need,moves:S.moves})}}
+      else if(still&&Math.hypot(cm[0]-S.lk[0],cm[1]-S.lk[1])>1){S.lk=cm;S.moves++;const F=plFit(G,k,x,y,others,car)||S.fit;S.fit=F;S.need=Math.round((+p.base||2)*1000+plExtra(F.fit)+500*S.moves);plSend({k:'move',car:car.name,need:S.need,moves:S.moves,fit:F.fit})}}
     if(S.ph==='lock'&&t-S.tLock>=S.need){S.ph='go';plSend({k:'go',car:car.name,t:S.tLock+S.need})}
     const de=G.outX(x,y);
     if(de>=0&&S.pde<0){const tOut=S.pt&&t-S.pt<400?S.pt+(t-S.pt)*(-S.pde)/(de-S.pde):t;plOut(c,S,tOut,p)}
@@ -2994,7 +3004,7 @@ function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.c
     if(S.ph==='lock'&&t-S.tLock>=S.need){S.ph='go';plSend({k:'go',car:car.name,t:S.tLock+S.need})}
     const gone=t-S.seen;if(S.ph==='lock'?gone>8000:gone>1500){if(S.ph!=='lock'&&S.pde>-G.boxes.reduce((m,B)=>B?Math.max(m,B.len*1.5):m,40))plOut(+ci,S,S.seen,p);else{delete plS[ci];plSend({k:'lost',car:car.name})}}}}
 function plOut(c,S,tOut,p){delete plS[c];const car=cfg.cars[c];if(!car)return;
-  plSend({k:'out',car:car.name,t:tOut,lane:Math.round(tOut-S.tIn),vmax:Math.round(S.vmax),stop:S.tLock!=null,box:S.box,fit:S.fit?S.fit.fit:null,need:S.need||0,moves:S.moves,lim:+p.lim||0,pen:+p.pen||0})}
+  plSend({k:'out',car:car.name,t:tOut,lane:Math.round(tOut-S.tIn),vmax:Math.round(S.vmax),stop:S.tLock!=null,box:S.box,fit:S.fit?S.fit.fit:null,need:S.need||0,moves:S.moves,lp:plLP(p),pen:+p.pen||0})}
 /* pixels: the lane is watched as well as the band around the sector line */
 function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.QX,px,py)}
 
@@ -3002,26 +3012,36 @@ function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.
 let plSel='en';
 function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;
   $$('#plSeg [data-pls]').forEach(b=>{const k=b.dataset.pls,done=k==='en'?!!p.en:k==='ex'?!!p.ex:!!(p.bx[+k[1]]&&p.bx[+k[1]].length===4);b.setAttribute('aria-pressed',k===plSel);b.classList.toggle('ok',done)});
-  for(const k of ['l','w','m','lim','pen','base'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=p[k];
+  for(const k of ['l','w','m','lp','pen','base'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=k==='lp'?plLP(p):p[k];
   const [Lo,Wo]=plOuter(p),bx=p.bx[+plSel[1]]||[];
-  $('#plMsg').textContent=plSel==='en'?'Drag across the pit lane where it starts: one dot on each side of the lane.':plSel==='ex'?'Drag across the pit lane where it ends, back onto the track.':
-    `Tap the 4 outer corners of printed box ${+plSel[1]+1} (${Lo} × ${Wo} cm)${bx.length&&bx.length<4?`: ${bx.length} of 4`:''}. Drag a corner to fix it.`;
+  $('#plMsg').textContent=plSel==='en'?'Drag across the pit lane where it starts: one dot on each side of the lane. Drag a dot or the middle to adjust it, Turn to change its angle.':plSel==='ex'?'Drag across the pit lane where it ends, back onto the track. Drag a dot or the middle to adjust it, Turn to change its angle.':
+    `Box ${+plSel[1]+1}: tap the 4 thick black corner marks of the printed sheet, the outer square (${Lo} × ${Wo} cm), not the dashed car outline${bx.length&&bx.length<4?`: ${bx.length} of 4 done`:''}. Check the dashed outline the app draws lands on the printed one; drag a corner, the middle (moves the box) or use Turn to fix it.`;
   const geo=PW?plGeo(PW,PH):null,miss=geo?(p.bx||[]).map((C,i)=>C&&C.length===4&&!C.every(([x,y])=>plInPoly(geo.QX,x*PW,y*PH))?i+1:0).filter(Boolean):[];
   const last=plLog.find(o=>o.k==='out'||o.k==='lock'||o.k==='live');
   $('#plLive').textContent=(miss.length?`⚠ Box ${miss.join(' and ')} is outside the lane: move the entry or exit line so the lane covers it. `:'')+(!p.en||!p.ex?'Set the entry and exit lines first.':!p.bx.some(C=>C&&C.length===4)?'Now tap the corners of the boxes.':
-    last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${Math.round(last.vmax/100*3.6*43)} km/h (scale)`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
+    last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${(last.vmax*.036).toFixed(1)} km/h`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
 $('#plOn').onchange=e=>{const p=plGet();p.on=e.target.checked;save();bg=null;bgFrames=0;plUI()};
 $('#plSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pls]');if(!b)return;plSel=b.dataset.pls;plUI()});
-$('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lim:[0,500],pen:[0,60],base:[0,20]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
+$('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lp:[0,100],pen:[0,60],base:[0,20]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
 $('#plClearBox').onclick=()=>{const p=plGet();if(plSel[0]==='b')p.bx[+plSel[1]]=null;else p[plSel]=null;save();plUI()};
-$('#plPrint').onclick=()=>plPrint(plGet());
+/* turn the selected line or box around its middle (in picture pixels, so the shape keeps its angles) */
+$('#plRot').addEventListener('click',e=>{const b=e.target.closest('[data-plr]');if(!b)return;const p=plGet(),a=+b.dataset.plr*Math.PI/180,W=PW||640,H=PH||480;
+  const pts=plSel[0]==='b'?p.bx[+plSel[1]]:p[plSel]?[[p[plSel][0],p[plSel][1]],[p[plSel][2],p[plSel][3]]]:null;if(!pts||pts.length<2){toast('Set it first, then turn it');return}
+  const cx=pts.reduce((s,q)=>s+q[0],0)/pts.length*W,cy=pts.reduce((s,q)=>s+q[1],0)/pts.length*H,cs=Math.cos(a),sn=Math.sin(a);
+  const R2=pts.map(([x,y])=>{const dx=x*W-cx,dy=y*H-cy;return [Math.min(1,Math.max(0,(cx+dx*cs-dy*sn)/W)),Math.min(1,Math.max(0,(cy+dx*sn+dy*cs)/H))]});
+  if(plSel[0]==='b')p.bx[+plSel[1]]=R2;else p[plSel]=[R2[0][0],R2[0][1],R2[1][0],R2[1][1]];save();bg=null;bgFrames=0;plUI()});
+$('#plPrint').onclick=()=>{const p=plGet(),lp=plLP(p),L=cfg.cars.filter(c=>c.key).map(c=>pitLim(c,lp)),a=L.length?Math.min(...L):pitLim(null,lp),b=L.length?Math.max(...L):a;plPrint(p,lp?(a===b?a:a+'–'+b):0)};
 function plDown(x,y,r){const p=plGet();if(plSel==='en'||plSel==='ex'){const Ln=p[plSel];
-    if(Ln){if(Math.hypot((x-Ln[0])*r.width,(y-Ln[1])*r.height)<36)return 'pa';if(Math.hypot((x-Ln[2])*r.width,(y-Ln[3])*r.height)<36)return 'pb'}p[plSel]=[x,y,x,y];return 'pb'}
+    if(Ln){if(Math.hypot((x-Ln[0])*r.width,(y-Ln[1])*r.height)<36)return 'pa';if(Math.hypot((x-Ln[2])*r.width,(y-Ln[3])*r.height)<36)return 'pb';
+      if(Math.hypot((x-(Ln[0]+Ln[2])/2)*r.width,(y-(Ln[1]+Ln[3])/2)*r.height)<40){plDrag={x,y,o:[...Ln]};return 'pm'}}p[plSel]=[x,y,x,y];return 'pb'}
   const k=+plSel[1],C=p.bx[k]||(p.bx[k]=[]),j=C.findIndex(q=>Math.hypot((x-q[0])*r.width,(y-q[1])*r.height)<30);if(j>=0)return 'pc'+j;
+  if(C.length===4&&plInPoly(plOrder(C,1,1),x,y)){plDrag={x,y,o:C.map(q=>[...q])};return 'pm'}
   if(C.length>=4){toast('This box has 4 corners. Drag one to move it, or Clear to start again.');return null}C.push([x,y]);return 'pc'+(C.length-1)}
-function plMove(dr,x,y){const p=PL();if(!p)return;if(dr==='pa'||dr==='pb'){const Ln=p[plSel];if(!Ln)return;if(dr==='pa'){Ln[0]=x;Ln[1]=y}else{Ln[2]=x;Ln[3]=y}}else{const C=p.bx[+plSel[1]];const q=C&&C[+dr.slice(2)];if(q){q[0]=x;q[1]=y}}}
-function plUp(){const p=PL();if(!p)return;for(const k of ['en','ex'])if(p[k]&&Math.hypot(p[k][0]-p[k][2],p[k][1]-p[k][3])<.03){p[k]=null;toast('Line too short: drag across the whole lane')}
-  if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
+let plDrag=null;
+function plMove(dr,x,y){const p=PL();if(!p)return;
+  if(dr==='pm'&&plDrag){const dx=x-plDrag.x,dy=y-plDrag.y,cl=v=>Math.min(1,Math.max(0,v));if(plSel[0]==='b')p.bx[+plSel[1]]=plDrag.o.map(q=>[cl(q[0]+dx),cl(q[1]+dy)]);else{const o=plDrag.o;p[plSel]=[cl(o[0]+dx),cl(o[1]+dy),cl(o[2]+dx),cl(o[3]+dy)]}return}if(dr==='pa'||dr==='pb'){const Ln=p[plSel];if(!Ln)return;if(dr==='pa'){Ln[0]=x;Ln[1]=y}else{Ln[2]=x;Ln[3]=y}}else{const C=p.bx[+plSel[1]];const q=C&&C[+dr.slice(2)];if(q){q[0]=x;q[1]=y}}}
+function plUp(){const p=PL();if(!p)return;const moved=!!plDrag;plDrag=null;for(const k of ['en','ex'])if(p[k]&&Math.hypot(p[k][0]-p[k][2],p[k][1]-p[k][3])<.03){p[k]=null;toast('Line too short: drag across the whole lane')}
+  if(moved);else if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
   save();bg=null;bgFrames=0;plUI()}
 /* overlay on camera 2's picture: lane, lines, boxes and the live fit */
 function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const ed=$('#cam').classList.contains('on')&&tool==='plane';
@@ -3033,17 +3053,21 @@ function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const
   (p.bx||[]).forEach((C,k)=>{if(!C||!C.length)return;const S=Object.values(plS).find(o=>o.box===k&&(o.ph==='lock'||o.ph==='go')),lv=Object.values(plS).find(o=>o.ph==='lane'&&o.live&&o.liveT&&now()-o.liveT<600);
     const f=S?S.fit.fit:null,col=f==null?'#f5b800':f>=95?'#22d36b':f>=75?'#f5b800':'#ff5a5f';
     const P=C.length===4&&PW?plOrder(C,PW,PH).map(q=>[q[0]/PW,q[1]/PH]):C;octx.strokeStyle=col;octx.lineWidth=3*d;octx.beginPath();P.forEach((q,i)=>octx[i?'lineTo':'moveTo'](X(q),Y(q)));if(P.length===4)octx.closePath();octx.stroke();
+    if(P.length===4&&PW){const [Lo,Wo]=plOuter(p),m=+p.m/10,hi=plHomog([[0,0],[Lo,0],[Lo,Wo],[0,Wo]],P.map(q=>[q[0]*w,q[1]*h]));
+      if(hi){octx.setLineDash([5*d,4*d]);octx.strokeStyle='rgba(255,255,255,.85)';octx.lineWidth=1.5*d;octx.beginPath();[[m,m],[Lo-m,m],[Lo-m,Wo-m],[m,Wo-m]].forEach(([u,v],i)=>{const [X2,Y2]=plMap(hi,u,v);octx[i?'lineTo':'moveTo'](X2,Y2)});octx.closePath();octx.stroke();
+        const [a1,b1]=plMap(hi,m+.4,Wo/2),[a2,b2]=plMap(hi,Lo-m-.4,Wo/2);octx.beginPath();octx.moveTo(a1,b1);octx.lineTo(a2,b2);octx.stroke();octx.setLineDash([])}}
     if(ed)P.forEach(q=>{octx.fillStyle=plSel==='b'+k?'#fff':'#f5b800';octx.fillRect(X(q)-7*d,Y(q)-7*d,14*d,14*d)});
     const cx=P.reduce((s,q)=>s+X(q),0)/P.length,cy=P.reduce((s,q)=>s+Y(q),0)/P.length,lab=`BOX ${k+1}`+(f!=null?` · FIT ${f}%`:'');octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(lab).width;octx.fillStyle='#000c';octx.fillRect(cx-tw/2-5*d,cy-8*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,cx-tw/2,cy+5*d)})}
 /* a sheet to print at 100%: the outer box (where the car must be), the car outline, nose arrow, corner marks and a 10 cm ruler */
-function plPrint(p){const L=+p.l,Wd=+p.w,m=+p.m,Lo=L+2*m,Wo=Wd+2*m,two=Wo*2+30<=190,f=v=>v.toFixed(1);
+function plPrint(p,lim){const L=+p.l,Wd=+p.w,m=+p.m,Lo=L+2*m,Wo=Wd+2*m,two=Wo*2+30<=190,f=v=>v.toFixed(1);
   const box=(ox,oy,n)=>{const cm=Math.min(15,Lo/5);let s=`<g transform="translate(${ox} ${oy})"><rect x="0" y="0" width="${Lo}" height="${Wo}" fill="none" stroke="#000" stroke-width=".4"/>`;
     for(const [x,y,sx,sy] of [[0,0,1,1],[Lo,0,-1,1],[Lo,Wo,-1,-1],[0,Wo,1,-1]])s+=`<path d="M${x} ${y+sy*cm}V${y}H${x+sx*cm}" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="square"/>`;
     s+=`<rect x="${m}" y="${m}" width="${L}" height="${Wd}" rx="3" fill="none" stroke="#777" stroke-width=".3" stroke-dasharray="2 1.5"/><path d="M${m+4} ${Wo/2}H${Lo-m-10}" stroke="#999" stroke-width=".3"/><path d="M${Lo-m-12} ${Wo/2-4}L${Lo-m-4} ${Wo/2}L${Lo-m-12} ${Wo/2+4}Z" fill="#999"/>`;
     s+=`<text x="${-2}" y="${-3}" font-family="Arial" font-size="5" font-weight="700">BOX ${n}</text></g>`;return s};
   const page=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pit boxes</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0}svg{display:block;width:297mm;height:210mm}p{font:12px Arial;margin:4mm 10mm}@media print{p{display:none}}</style></head><body>
-<p>Print at <b>100%</b> (Actual size), not "Fit to page". Check the 10 cm ruler, then tape the sheet in the pit lane. In camera 2's setup tap the 4 outer corners of each box.</p>
+<p>Print at <b>100%</b> (Actual size), not "Fit to page". Check the 10 cm ruler, then tape the sheet in the pit lane. In camera 2's setup tap the 4 thick black corner marks of each box (the outer square), not the dashed car outline.</p>
 <svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg">${box(20,20,1)}${two?box(20,20+Wo+25,2):''}${!two?box(20+Lo+30,20,2):''}
+${(()=>{const x=two?Lo+45:20,y=two?20:Wo+45;return x+80>290||y+60>185?'':`<g transform="translate(${x} ${y})"><rect width="80" height="58" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="40" y="24" text-anchor="middle" font-family="Arial" font-weight="900" font-size="20">PIT</text>${lim?`<text x="40" y="40" text-anchor="middle" font-family="Arial" font-weight="700" font-size="9" fill="#c00">LIMIT ${lim} km/h</text>`:''}<text x="40" y="52" text-anchor="middle" font-family="Arial" font-size="4.5">Cut out and stand at the pit entry</text></g>`})()}
 <g transform="translate(20 192)"><path d="M0 0H100" stroke="#000" stroke-width=".5"/>${Array.from({length:11},(_,i)=>`<path d="M${i*10} 0V${i%5?-3:-5}" stroke="#000" stroke-width=".4"/>`).join('')}<text x="102" y="1" font-family="Arial" font-size="4">10 cm: measure this to check the print size</text></g>
 <text x="20" y="${f(205)}" font-family="Arial" font-size="3.5" fill="#555">Outer box ${f(Lo/10)} × ${f(Wo/10)} cm · car outline ${f(L/10)} × ${f(Wd/10)} cm · nose points along the arrow</text></svg>
 <script>setTimeout(()=>print(),400)<\/script></body></html>`;
@@ -3056,21 +3080,23 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
   const live=R&&!R.over&&R.t0!=null&&!R.P;
   if(!live){if(k==='lock')toast(`${name} stopped in box ${N(m.box)+1}: fit ${N(m.fit)}%, stop ${(N(m.need)/1000).toFixed(1)} s`);else if(k==='out')toast(`${name} through the pit lane in ${(N(m.lane)/1000).toFixed(1)} s`);return}
   const c=R.cars.find(x=>x.name===name);if(!c)return;const who=c.driver||c.name;let S=c.pitS;
-  if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);say(`${who} into the pits`,false,1);renderPads()}
+  if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0,lim:pitLim(c,N(m.lp)),v:null};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);say(`${who} into the pits`,false,1);renderPads()}
   if(!S)return;
   if(k==='live'){S.box=N(m.box);S.fit=N(m.fit);R.pitI=c.i}
+  else if(k==='spd'){S.lim=pitLim(c,N(m.lp));S.v=Math.round(N(m.v)*.36)/10;S.vAt=now();R.pitI=c.i;
+    if(S.lim>0&&S.v>S.lim&&!S.warned){S.warned=1;pitSnd('pmove');say(`${who}, too fast in the pit lane! Limit ${S.lim} kilometres an hour.`,true,3)}}
   else if(k==='lock'){Object.assign(S,{ph:'lock',box:N(m.box),fit:N(m.fit),tLock:T(m.t),need:N(m.need),base:N(m.base),off:N(m.off),ang:N(m.ang),over:N(m.over),ticks:0,img:isPhoto(m.img)?m.img:null});R.pitI=c.i;pitSnd('pclunk');
     clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
-  else if(k==='move'){S.need=N(m.need);S.moves=N(m.moves);pitSnd('pmove');pushFeed(c.color,`${who} moved in the box +0.5 s`)}
+  else if(k==='move'){S.need=N(m.need);S.moves=N(m.moves);if(m.fit!=null)S.fit=N(m.fit);pitSnd('pmove');pushFeed(c.color,`${who} moved in the box +0.5 s`)}
   else if(k==='early'){if(S.ph!=='lock')return;S.ph='early';const ms=Math.round(N(m.owe)+2000);S.early=ms;pitPen(c,ms,`Left the box early +${(ms/1000).toFixed(1)} s`);say(`${who} left the box too early! ${sayAdj(ms)}.`,false,3);crowd('buzz')}
   else if(k==='go'){if(S.ph==='lock'){S.ph='go';pitSnd('pgo')}}
   else if(k==='lost'){c.pitS=null;renderPads()}
-  else if(k==='out'){const sc=scaleOf(c.src),kmhv=N(m.vmax)/100*3.6*sc,lim=N(m.lim),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
-    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:N(m.need)):null,fit:m.stop?N(m.fit):null,need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv),lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
+  else if(k==='out'){const kmhv=N(m.vmax)*.036,lim=pitLim(c,N(m.lp)),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
+    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:N(m.need)):null,fit:m.stop?N(m.fit):null,need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
     (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;
     if(spd&&pen>0)pitPen(c,pen*1000,`Pit lane speeding ${r.kmh} km/h +${pen} s`);else if(spd)pushFeed(c.color,`${who} · over the pit speed limit: ${r.kmh} km/h (warning)`);
     const best=R.pitBest;if(r.stop!=null&&(!best||lane<best.lane)){R.pitBest={i:c.i,lane};if(best){crowd('ding');pushFeed(c.color,`${who} · fastest pit stop ${fmt(lane)}`)}}
-    say(spd?`${who}, speeding in the pit lane! ${r.kmh} kilometres an hour.${pen>0?` Plus ${pen} seconds.`:''}`:r.stop!=null?`${who} out of the pits. ${r.fit>=95?'Perfect stop!':`Fit ${r.fit} percent.`}`:r.early?`${who} out of the pits.`:`${who} drove through the pits.`,false,spd?3:1);
+    say(spd?`${who}, pit lane speeding! ${r.kmh} kilometres an hour, the limit is ${lim}.${pen>0?` Plus ${pen} seconds.`:''}`:r.stop!=null?`${who} out of the pits. ${r.fit>=95?'Perfect stop!':`Fit ${r.fit} percent.`}`:r.early?`${who} out of the pits.`:`${who} drove through the pits.`,false,spd?3:1);
     pushFeed(c.color,`${who} · pit lane ${fmt(lane)}${r.stop!=null?` · stop ${(r.stop/1000).toFixed(1)} s`:''}`);renderPads()}
   renderPitCard()}
 function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
@@ -3082,14 +3108,15 @@ function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
 function pitView(){if(!R)return null;const c=R.cars[R.pitI];if(!c)return null;const S=c.pitS,L=R.pitLast&&R.pitLast.i===c.i&&!S?R.pitLast.r:null;
   if(!S&&!(L&&now()-L.at<9000))return null;
   return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,rem:S&&S.ph==='lock'?Math.max(0,S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
-    res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img}}
+    res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img,lim:S?S.lim||0:L.lim,v:S&&S.v!=null&&now()-S.vAt<1500&&S.ph!=='lock'?S.v:null}}
 function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=RM?(R&&R.pitV&&now()-R.pitV.at<1500?R.pitV:null):pitView();
   if(!V){if(E.classList.contains('on')&&!$('#race').classList.contains('ed'))E.classList.remove('on');return}
   const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)):0;
   const big=V.ph==='lock'?(rem/1000).toFixed(1):V.ph==='go'?'GO':V.ph==='early'?'EARLY':V.ph==='lane'?'PIT':'';
-  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane'):V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
+  const over=V.v!=null&&V.lim>0&&V.v>V.lim,spdTxt=V.v!=null?`${V.v.toFixed(1)} km/h${V.lim?' · limit '+V.lim:''}`:V.lim?`Limit ${V.lim} km/h`:'';
+  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane')+(spdTxt?' · '+spdTxt:''):V.ph==='go'&&spdTxt?'Go! '+spdTxt:V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
     V.res?`Pit lane ${fmt(V.res.lane)}${V.res.stop!=null?` · stop ${(V.res.stop/1000).toFixed(1)} s`:''}${V.res.lim?` · ${V.res.kmh} km/h${V.res.spd?' ⚠ over '+V.res.lim:' ✓'}`:''}`:'';
-  const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small>${esc(msg)}</small>`;
+  const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small class="${over?'pover':''}">${esc(msg)}</small>`;
   if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
 
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
@@ -3190,12 +3217,12 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   beginSession();
 }
 /* demo pit stop: the same messages camera 2 sends; the stop costs this lap the time spent in the lane */
-function demoPit(c,s){const me=R,nm=c.name,fit=Math.random()<.4?96+Math.floor(Math.random()*4):55+Math.floor(Math.random()*38),need=2000+plExtra(fit),t0=now()+400,lane=need+3200+Math.random()*900,vmax=40+Math.random()*22,early=Math.random()<.15;
+function demoPit(c,s){const me=R,nm=c.name,fit=Math.random()<.4?96+Math.floor(Math.random()*4):55+Math.floor(Math.random()*38),need=2000+plExtra(fit),t0=now()+400,lane=need+3200+Math.random()*900,vmax=95+Math.random()*60,early=Math.random()<.15;
   s.next+=lane+400;const send=(ms,o)=>setTimeout(()=>{if(R===me&&!R.over)pitMsg({car:nm,...o},0)},ms);
-  send(400,{k:'in',t:t0});[900,1200,1500].forEach((ms,j)=>send(ms,{k:'live',box:c.i%2,fit:Math.round(fit*(.5+j*.2))}));
+  send(400,{k:'in',t:t0,lp:25});[500,750,1000].forEach((ms,j)=>send(ms,{k:'spd',v:Math.round(vmax*(1-j*.3)),lp:25}));[900,1200,1500].forEach((ms,j)=>send(ms,{k:'live',box:c.i%2,fit:Math.round(fit*(.5+j*.2))}));
   send(1800,{k:'lock',box:c.i%2,t:t0+1400,need,base:2000,fit,off:+((100-fit)/25).toFixed(1),ang:Math.round((100-fit)/6),over:0});
   if(early)send(1400+need*.6,{k:'early',t:t0+1000+need*.6,owe:need*.4});else send(1400+need,{k:'go',t:t0+1000+need});
-  send(lane+400,{k:'out',t:t0+lane,lane:Math.round(lane),vmax:Math.round(vmax),stop:true,box:c.i%2,fit,need,moves:0,lim:80,pen:5})}
+  send(lane+400,{k:'out',t:t0+lane,lane:Math.round(lane),vmax:Math.round(vmax),stop:true,box:c.i%2,fit,need,moves:0,lp:25,pen:5})}
 function demoLap(s,i){const c=R.cars[i],n=c.laps.length;if(i===R.hot&&n===3)return s.pace*.86;return s.pace*(1+(Math.random()-.5)*.05)*(i>1&&Math.random()<.05?1.4:1)}
 function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();if(!bestMode(R.cfg.mode)&&!R.reactDone){R.reactDone=true;R.cars.forEach((c,i)=>{const ms=140+Math.random()*260;setTimeout(()=>{if(R&&!R.over)setReact(i,ms)},ms)})}if(R.demoEnd&&e>R.demoEnd){say('Practice is over.',true);finish();return}
   for(let i=0;i<R.sim.length;i++){const s=R.sim[i],c=R.cars[i];if(c.done)continue;if(!s.next){s.from=-.4*s.pace;s.next=250+i*230;continue}
@@ -4377,7 +4404,7 @@ $('#secNew').onclick=()=>ask('Make a new code? The second phone will need the ne
 $('#secOff').onclick=()=>ask('Stop using the second camera? Laps go back to one timing line.','Stop').then(ok=>{if(!ok)return;secStopHost();cfg.secHostOn=false;save();secUI()});
 /* the second phone needs the track name (it keeps its own line per track), the minimum lap and the cars with their colours */
 function secCfg(){const L=secLink;if(!L||!L.conn.open)return;const src=R&&!R.over?R.cars:cfg.cars;
-  const S={track:R&&!R.over?R.track:cfg.track,minLap:R&&!R.over?R.cfg.minLap:cfg.minLap,cars:src.map(c=>({name:c.name,color:c.color,key:c.key||null,sz:String((c.src||c).specs?.size||'').slice(0,20)}))},j=JSON.stringify(S);
+  const S={track:R&&!R.over?R.track:cfg.track,minLap:R&&!R.over?R.cfg.minLap:cfg.minLap,cars:src.map(c=>({name:c.name,color:c.color,key:c.key||null,sz:String((c.src||c).specs?.size||'').slice(0,20),top:topOf(c)}))},j=JSON.stringify(S);
   if(j!==L.last){L.last=j;try{L.conn.send({secCfg:S})}catch(e){}}}
 /* clocks: the round trip with the smallest delay gives the best offset between the two devices */
 function onSecMsg(c,m){const L=secLink;if(!L||L.conn!==c||!m)return;
@@ -4395,7 +4422,7 @@ async function enterSecSend(me,c,code){if(secSend)return;secSend={peer:me,conn:c
   secSend.stT=setInterval(()=>{try{c.open&&c.send({sst:{fps:Math.round(fpsAvg),set:!!line().set}})}catch(e){}secStatus()},2000);
   if(!await startCam()){$('#secVState').textContent='Camera could not start';return}fitVideo()}
 function secApply(S){const T=secSend;if(!T)return;const was=T.track;T.track=S.track||null;T.minLap=+S.minLap||0;
-  for(const m of S.cars||[]){if(!m||!m.name)continue;let c=cfg.cars.find(x=>x.name===m.name);if(!c){if(cfg.cars.length>=8)continue;c={name:m.name,color:m.color,key:null};cfg.cars.push(c)}if(!c.key&&m.key)c.key=m.key;c.color=m.color;c.sz=String(m.sz||'').slice(0,20)}
+  for(const m of S.cars||[]){if(!m||!m.name)continue;let c=cfg.cars.find(x=>x.name===m.name);if(!c){if(cfg.cars.length>=8)continue;c={name:m.name,color:m.color,key:null};cfg.cars.push(c)}if(!c.key&&m.key)c.key=m.key;c.color=m.color;c.sz=String(m.sz||'').slice(0,20);c.top=num(m.top)}
   save();if(was!==T.track){bg=null;bgFrames=0;trk=[];lastHit=[];plS={}}secStatus()}
 function secStatus(){const T=secSend;if(!T)return;$('#secVState').textContent=`${T.conn.open?'Connected':'Not connected'}${T.track?' · '+T.track:''} · ${Math.round(fpsAvg)} fps${line().set?'':' · set the line'}`;
   $('#secLog').textContent=T.log.length?'Last cars past this camera: '+T.log.join(', '):'Drive a car past this camera to check it. The main device shows sector times during sessions.'}
@@ -4458,7 +4485,7 @@ function onPhoneMsg(m){
     const t0=now()-r.e;
     const pv=r.pit&&typeof r.pit==='object'?r.pit:null;
     R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),
-      res:pv.res&&typeof pv.res==='object'?{lane:num(pv.res.lane),stop:pv.res.stop==null?null:num(pv.res.stop),kmh:Math.round(num(pv.res.kmh)),lim:num(pv.res.lim),spd:!!pv.res.spd}:null,img:isPhoto(pv.img)?pv.img:null,at:now()}:null,rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
+      res:pv.res&&typeof pv.res==='object'?{lane:num(pv.res.lane),stop:pv.res.stop==null?null:num(pv.res.stop),kmh:num(pv.res.kmh),lim:num(pv.res.lim),spd:!!pv.res.spd}:null,img:isPhoto(pv.img)?pv.img:null,lim:num(pv.lim),v:pv.v==null?null:num(pv.v),at:now()}:null,rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
     $('#pause').textContent=r.paused?'Resume':'Pause';
@@ -4502,7 +4529,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.28';
+const APP_VERSION='3.30';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -4520,7 +4547,7 @@ loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');WZ[1].name='Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
       show('secview');placeVideo('#secBox');startCam().then(()=>fitVideo())},
-    cfg(S){secApply(S)},setup(){openCam('line')},setupPit(){openCam('plane')},stop(){secSend=null;camLink=null;stopCam();plS={}},info(){const p=PL();return {set:!!line().set,fps:Math.round(fpsAvg),pl:!!(p&&p.on&&p.en&&p.ex)}}}}
+    cfg(S){secApply(S)},setup(){openCam('line')},setupPit(){openCam('plane')},stop(){secSend=null;camLink=null;stopCam();plS={}},info(){const p=PL();return {set:!!line().set,fps:Math.round(fpsAvg),pl:!!(p&&p.on&&p.en&&p.ex),lp:plLP(p)}}}}
 }
 </script>
 </body>
