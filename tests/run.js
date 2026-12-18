@@ -15,8 +15,8 @@ function camInit(){
   navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),t0=performance.now();
     (function draw(){const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle='#b4b4b4';x.fillRect(0,0,640,480);
       if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
-      if(sc==='move'){const t=T%3000;if(T>1500&&t<1200){x.fillStyle='#d01818';x.fillRect(200,-40+t/1200*560,40,70)}
-        const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle='#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
+      if(sc==='move'||sc==='one'){const t=T%3000;if(T>1500&&t<1200){x.fillStyle='#d01818';x.fillRect(200,-40+t/1200*560,40,70)}
+        if(sc==='one')return requestAnimationFrame(draw);const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle='#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
       else if(sc==='grid')JSON.parse(localStorage.getItem('gridpos')||'[]').forEach(([px,py,col])=>{x.fillStyle=col;x.fillRect(px-20,py-35,40,70);x.fillStyle='#222';x.fillRect(px-14,py-10,28,22)});
       requestAnimationFrame(draw)})();
     return c.captureStream(30)}}
@@ -63,6 +63,20 @@ const T={
     for(const [k,extra] of [['laps',['#demoSec','#demoPit']],['free',[]],['party',[]]]){await p.goto(U);await p.waitForTimeout(1200);
       await p.evaluate(([k,extra])=>{document.querySelectorAll('details').forEach(d=>d.open=true);for(const e of extra){const c=document.querySelector(e);if(c&&!c.checked)c.click()}document.querySelector(`[data-demo="${k}"]`).click()},[k,extra]);
       await p.waitForTimeout(k==='free'?15000:35000);const s=await S(p);ok(s&&s.cars.some(c=>c.laps.length>=1),`demo ${k}: laps are timed (${s?s.cars.map(c=>c.laps.length).join('/'):'no session'})`)}
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* Cars tab: learn a car with the camera from its card, test runs, then the card shows what the camera remembers */
+  async carmemory(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Red',color:'#e53935',key:null}]});
+    await p.evaluate(()=>{localStorage.setItem('scene','one')});await p.reload();await p.waitForTimeout(1200);
+    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);
+    ok(await p.evaluate(()=>/Nothing yet/.test(document.querySelector('#cdMem').innerText)),'new car: card says nothing learned yet');
+    await p.click('#cdLearn');await p.waitForTimeout(14000);
+    const k=await p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg')).cars[0];return c.key?{snap:!!c.key.snap,fp:!!c.key.fp,sz:!!c.key.sz}:null});
+    ok(k&&k.fp&&k.sz,'3 passes taught the colour mix and size');ok(k&&k.snap,'a picture of the car was kept');
+    ok(await p.evaluate(()=>document.querySelector('[data-pane="test"]')&&!document.querySelector('[data-pane="test"]').hidden),'after teaching it goes to the test step');
+    await p.waitForTimeout(7000);const passes=await p.evaluate(()=>__rclt.passLog.filter(x=>x.ok&&x.name==='Red').length);console.log('   passlog',await p.evaluate(()=>JSON.stringify(__rclt.passLog.slice(0,5).map(x=>[x.name,x.ok,x.why,+x.conf.toFixed(2)]))),await p.evaluate(()=>JSON.stringify(__rclt.blobs)));ok(passes>=1,`test runs counted (${passes})`);
+    await p.click('#camBack');await p.waitForTimeout(1200);
+    ok(await p.evaluate(()=>document.querySelector('#carDlg').open&&!!document.querySelector('#cdMem img')),'Done goes back to the card, which shows the picture');
+    await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-memory.png')}).catch(()=>{});
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* phone = main, laptop = screen; the laptop opens and works the phone's camera setup */
   async remote(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
