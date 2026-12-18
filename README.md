@@ -45,7 +45,7 @@ A lane under camera 2 with 2 printed pit boxes. Set it up in *Tracks → Second 
 - The moment a car stops in a box its fit is scored (how central and straight it sits). 95% or better is a perfect stop (2 s by default); a worse fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s.
 - A clunk when the car is locked in, a tick each second and a GO tone; the pit card on the race screen and TV shows the fit meter, countdown and result.
 - Pit lane time from entry to exit, and the top speed in the lane (real km/h, measured with the printed box as the ruler). The pit limit is a share of each car's top speed (garage: More details → Top speed, 20 km/h if not set); the default 25% makes it 5 km/h, like F1's 80 of about 330. The limit shows in the intro, on the pit card and on a printed PIT sign; the live lane speed turns red when over, with a voice warning and an optional time penalty.
-- Cars in the lane never trigger the sector line, so the other cars keep their sector times. The demo has a "With a pit lane" option.
+- Cars in the lane never trigger the sector line, so the other cars keep their sector times. The demo has a "With a pit lane" option, and Race → Demo → *Pit lane demo* is a guided lesson in 8 short scenes: entry, the speed limit and speeding, a perfect stop, overshooting and reversing, a messy fit, moving in the box, leaving before GO and two cars at once.
 
 ## Privacy and safety
 - No accounts, no cookies, no tracking. Fonts and all code are served from this site; the app talks to nothing else except the pairing service below.
