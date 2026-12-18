@@ -418,6 +418,14 @@ button.quiet.danger{color:#e8202a}
 .card.first{border:2px solid var(--gold)}
 #cam2f{position:fixed;right:0;bottom:0;width:4px;height:4px;border:0;opacity:.01;pointer-events:none;z-index:1}#cam2f.open{inset:0;width:100%;height:100%;opacity:1;pointer-events:auto;z-index:9999;background:#121317}
 body.cam2w .bar .ttl::after{content:' · camera 2';color:#c77dff}
+.pitcard{position:fixed;left:12px;bottom:12px;width:min(340px,80vw);font-size:15px;z-index:7;display:none;background:#14161bf0;border:2px solid var(--c,#f5b800);border-radius:12px;padding:.55em .8em;color:#f2f3f5;box-shadow:0 8px 30px #000a;box-sizing:border-box}
+.pitcard.on{display:block}body.tv .pitcard{left:1vw;bottom:19vh;width:24vw;font-size:1.2vw}body.tv #race.lay-custom>.pitcard{position:absolute;overflow:hidden}
+.pch{display:flex;justify-content:space-between;gap:.5em;font-family:Saira;font-size:1.1em;white-space:nowrap}.pch b{color:var(--c);overflow:hidden;text-overflow:ellipsis}.pch span{color:#00aaff;font-weight:700}
+.pcm{display:flex;gap:.6em;align-items:center;margin:.35em 0}.pcm img{width:5.5em;border-radius:6px}.pcm>div{flex:1}
+.pcf{height:.7em;background:#2a2d35;border-radius:99px;overflow:hidden}.pcf i{display:block;height:100%;background:#888;transition:width .2s}.pcf.g i{background:#22d36b}.pcf.y i{background:#f5b800}.pcf.r i{background:#ff5a5f}
+.pcr{display:flex;justify-content:space-between;align-items:baseline;margin-top:.2em;font-family:Saira;font-weight:700}.pcr b{font-size:2.2em;line-height:1}.pcr b.go{color:#22d36b}.pcr b.early{color:#ff5a5f;font-size:1.4em}.pcr b.lane{color:#00aaff;font-size:1.4em}
+.pitcard small{color:#b9bbc3}.pitb{font-family:Saira;font-weight:700;font-size:.5em;background:#00aaff;color:#000;border-radius:4px;padding:.05em .4em;margin-left:.4em;vertical-align:middle}
+#plSeg button.ok::after{content:' ✓';color:#22d36b}
 .roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}.roles button{display:grid;gap:2px;padding:8px 6px;min-height:58px;text-align:center}.roles button small{font-size:11px;opacity:.75;font-weight:400}.roles button[aria-pressed=true]{background:#f5b800;color:#111;border-color:#f5b800}
 .dev{display:grid;gap:6px;padding:10px;border-radius:10px;background:#00000014;border:1px solid #8882}
 .linkbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
@@ -759,6 +767,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <summary><h2><span class="sn">5</span>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2></summary>
         <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button><button data-demo="party" class="pbtn"><span class="pname">Mayhem</span></button></div>
         <label class="chk"><input type="checkbox" id="demoSec"> With a second camera: sector 1 and 2 times</label>
+        <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
@@ -797,7 +806,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <summary><h2>Second camera <span class="small" style="font-family:Saira;font-weight:400">optional · sector 1 and 2 times</span></h2></summary>
         <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Devices (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button class="c2setup go" hidden>Set up camera 2</button><button id="secMark">Mark it on the track map</button></div>
+        <div class="btns"><button id="secGo" class="go">Connect camera 2</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c2pit" hidden>Pit lane (optional)</button><button id="secMark">Mark it on the track map</button></div>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
       </details>
       <div class="card" id="statCard">
         <h2 id="statTitle">Track stats</h2>
@@ -967,6 +977,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <button data-more="area">Only watch part of the picture<small>Box out the rest of the room · Zoom</small></button>
         <button data-more="grid" id="mGrid">Starting grid spots<small>Where cars line up, for the jump-start check</small></button>
         <button data-more="pit" id="mPit">Pit box<small>Party race only</small></button>
+        <button data-more="plane" id="mPlane" hidden>Pit lane<small>Optional · pit entry and exit, 2 printed boxes, stop fit, pit speed</small></button>
         <button data-more="tune">Fine tuning<small>Shutter, sensitivity, test clip, help report</small></button>
         <button data-more="recal">Learn the empty track again<small>Keep the track clear for 2 seconds</small></button>
       </div>
@@ -987,6 +998,26 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="sl"><span>Box width ↔</span><input type="range" id="pitW" min="0.04" max="0.6" step="0.01"><span id="pitWV"></span></div>
       <div class="sl"><span>Box length ↕</span><input type="range" id="pitH" min="0.04" max="0.6" step="0.01"><span id="pitHV"></span></div>
       <div class="btns"><button id="pitClear">Remove the pit box</button></div>
+    </div>
+    <div data-pane="plane" hidden>
+      <label class="chk"><input type="checkbox" id="plOn"> Use a pit lane on this camera</label>
+      <div id="plBody" hidden>
+        <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1">4 Box 2</button></div>
+        <div class="msg" id="plMsg"></div>
+        <div class="btns"><button id="plPrint" class="go">Print the boxes (true size)</button><button id="plClearBox" class="quiet">Clear this one</button></div>
+        <div class="msg ok" id="plLive"></div>
+        <details class="sub"><summary>Box size and pit rules</summary>
+          <div class="specs" style="margin-top:6px">
+            <label><span class="lbl">Car outline length (mm)</span><input id="pl_l" type="number" inputmode="decimal" min="30" max="400"></label>
+            <label><span class="lbl">Car outline width (mm)</span><input id="pl_w" type="number" inputmode="decimal" min="20" max="250"></label>
+            <label><span class="lbl">Room around the car (mm)</span><input id="pl_m" type="number" inputmode="decimal" min="0" max="50"></label>
+            <label><span class="lbl">Perfect stop (s)</span><input id="pl_base" type="number" inputmode="decimal" min="0" max="20" step="0.1"></label>
+            <label><span class="lbl">Pit speed limit (km/h, scale; 0 = off)</span><input id="pl_lim" type="number" inputmode="decimal" min="0" max="500"></label>
+            <label><span class="lbl">Speeding penalty (s, 0 = warning)</span><input id="pl_pen" type="number" inputmode="decimal" min="0" max="60"></label>
+          </div>
+          <p class="small" style="margin:6px 0 0">The fit is scored the moment the car stops: 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the fastest 0.3 s between the entry and exit lines.</p>
+        </details>
+      </div>
     </div>
     <div data-pane="tune" hidden>
       <div class="sl"><span>Shutter</span><div class="seg" id="shutSeg"><button data-shut="0">Auto</button><button data-shut="4">4 ms</button><button data-shut="2">2 ms</button><button data-shut="1">1 ms</button></div><span></span></div>
@@ -1028,10 +1059,11 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div id="board" class="board"></div>
   <div id="mapBox" class="mapbox"><div class="mt"><span id="mapT"></span><span id="mapB"></span></div><svg id="map" preserveAspectRatio="xMidYMid meet"></svg><div class="tvpop" id="tvPop"></div></div>
   <div id="feed" class="feed"></div>
+  <div id="pitCard" class="pitcard" aria-live="polite"></div>
   <div id="layOv"></div>
   <div id="layEd" class="layed">
     <div class="lr"><b>Layout editor</b><span>Start from</span><button data-lp="cards">Cards</button><button data-lp="tower">Tower</button><button data-lp="classic">Side by side</button><span id="layTpls"></span><span>Standings</span><button data-ls="table">Table</button><button data-ls="cards">Cards</button><input id="layName" maxlength="24" placeholder="Template name" aria-label="Template name" style="width:9em;min-height:30px;padding:0 6px;background:#1d1f25;border:1px solid #3a3d46;color:#f2f1ee;border-radius:6px"><button id="laySave">Save template</button><label><input type="checkbox" id="laySnap" checked> Snap</label><button id="layMv" title="Move this bar to the other edge">⇅</button><button id="layDone" class="go">Done</button></div>
-    <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><label><input type="checkbox" data-lv="pop"> Pop-ups</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
+    <div class="lr"><span>Show</span><label><input type="checkbox" data-lv="map"> Track</label><label><input type="checkbox" data-lv="board"> Standings</label><label><input type="checkbox" data-lv="clock"> Timer</label><label><input type="checkbox" data-lv="feed"> Lap ticker</label><label><input type="checkbox" data-lv="cam"> Camera</label><label><input type="checkbox" data-lv="pop"> Pop-ups</label><label><input type="checkbox" data-lv="pit"> Pit stops</label><span id="laySelN"></span><label>X <input type="number" data-lf="x" step="0.5"></label><label>Y <input type="number" data-lf="y" step="0.5"></label><label>W <input type="number" data-lf="w" step="0.5"></label><label>H <input type="number" data-lf="h" step="0.5"></label><span style="margin:0">%</span></div>
   </div>
   <div id="pboard" class="pboard"></div>
 </section>
@@ -1461,6 +1493,10 @@ function playCrowd(kind){const a=audio();if(!a)return;stingAt=Math.max(stingAt,n
   else if(kind==='splat'){const n=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();n.buffer=noiseBuf(a);f.type='lowpass';f.frequency.setValueAtTime(2200,t);f.frequency.exponentialRampToValueAtTime(300,t+.25);g.gain.setValueAtTime(.5,t);g.gain.exponentialRampToValueAtTime(.001,t+.3);n.connect(f).connect(g).connect(out);n.start(t);n.stop(t+.32);tone(a,out,90,t,.25,'sine',.3)}
   else if(kind==='buzz'){tone(a,out,NOTE(43),t,.45,'square',.07);tone(a,out,NOTE(44),t,.45,'sawtooth',.05)}
   else if(kind==='ding')seq([79,86],.1,.45,bell);
+  else if(kind==='pclunk'){tone(a,out,95,t,.14,'square',.13);tone(a,out,NOTE(67),t+.03,.18,'triangle',.13)}
+  else if(kind==='ptick')tone(a,out,NOTE(84),t,.05,'square',.06);
+  else if(kind==='pgo')seq([84,91],.07,.4,(a,o,f,st,d)=>tone(a,o,f,st,d,'square',.1));
+  else if(kind==='pmove')tone(a,out,NOTE(52),t,.2,'square',.07);
   else if(kind==='jump'){tone(a,out,NOTE(64),t,.22,'square',.07);tone(a,out,NOTE(58),t+.2,.4,'square',.07)}
   else if(kind==='win'){const ch=[[60,64,67],[62,65,69],[64,67,72]];seq([67,67,67],.14,.12,(a,o,f,st,d)=>tone(a,o,f,st,d,'square',.06));
     ch.forEach((c,k)=>c.forEach(n=>tone(a,out,NOTE(n),t+.5+k*.22,k===2?1.6:.2,'triangle',.11)));seq([84,88,91,96],.09,.5,(a,o,f,st,d)=>bell(a,o,f,st+1.0,d,.08))}
@@ -1713,19 +1749,21 @@ const v2Arg=v=>{let b=-1,bv=0;for(let c=0;c<v.length;c++)if(v[c]>bv){bv=v[c];b=c
 function v2Upd(T,D,t,first){
   if(!first){const dt=Math.max(1,t-T.t),px=T.x+T.vx*dt,py=T.y+T.vy*dt,ex=D.x-px,ey=D.y-py;T.vx=T.n>1?T.vx+.6*ex/dt:(D.x-T.x)/dt;T.vy=T.n>1?T.vy+.6*ey/dt:(D.y-T.y)/dt;T.x=D.x;T.y=D.y;
     const d=D.d,p=T.d;
-    if(!T.cross){
+    if(!T.cross&&!D.pit){
       if(p<0&&d>=0&&Math.min(T.minD,p)<-.04)T.cross={t:T.t+(-p)/(d-p)*(t-T.t),dir:1};
       else if(p>0&&d<=0&&Math.max(T.maxD,p)>.04)T.cross={t,dir:-1};
       else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}}} // first seen already past the line
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
+  if(D.pit){T.pd=null;T.d=0;T.minD=0;T.maxD=0;T.pit=1} // in the pit lane: never a sector crossing, and a fresh start when it leaves
   T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;if(D.body){const B=D.body,f=T.fpA||(T.fpA=new Float64Array(15));for(let k=0;k<15;k++)f[k]+=B.hist[k]*B.N;(T.szA||(T.szA=[])).push([B.len/PW,B.wid/PW])}
   const wgt=Math.min(1,D.N/(3*cfg.minPx));for(let c=0;c<T.votes.length;c++)T.votes[c]+=D.votes[c]*wgt;
   const sc=D.sc!=null?D.sc:v2Arg(D.votes);if(sc>=0)for(let k=0;k<7;k++)T.st[sc*7+k]+=D.st.length===7?D.st[k]:D.st[sc*7+k]}
 function v2End(T){
   if(!T.cross){
     if(T.n>=2&&T.pd!=null&&T.d<0&&T.d>T.pd&&T.minD<-.04){const v=(T.d-T.pd)/(T.t-T.pt),tc=T.t+(-T.d)/v;if(tc-T.t<EXTRA&&v>.008)T.cross={t:tc,dir:1}} // vanished just before the line
-    else if(T.n===1&&Math.abs(T.d)<.6)T.cross={t:T.t,dir:1}} // very fast car seen in one frame only
+    else if(T.n===1&&Math.abs(T.d)<.6&&!T.pit)T.cross={t:T.t,dir:1}} // very fast car seen in one frame only
   if(T.cross&&!T.done)v2Decide(T)}
+function plMark(G,D){if(G)for(const x of D)x.pit=plInPoly(G.QX,x.x,x.y);return D}
 function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+=x;const c=v2Arg(v);if(c<0||!tot)return;
   const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
   const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
@@ -1846,9 +1884,10 @@ function frame1(t){
   if(R&&R.cam&&!R.over&&raceLike(R.cfg.mode)&&((R.cd&&R.t0==null)||(R.t0!=null&&R.gw&&now()-R.t0<3000)))gridWatch(W,H,t);
   const L=line();
   const ax=L.ax*W,ay=L.ay*H,bx=L.bx*W,by=L.by*H, dx=bx-ax,dy=by-ay, len=Math.hypot(dx,dy)||1, ux=dx/len,uy=dy/len, nx=-uy*L.dir*rdir(), ny=ux*L.dir*rdir(), zw=L.zone*W;
-  const AR=areaPx(W,H), x0=Math.max(AR[0],Math.floor(Math.min(ax,bx)-zw)), x1=Math.min(AR[2],Math.ceil(Math.max(ax,bx)+zw)), y0=Math.max(AR[1],Math.floor(Math.min(ay,by)-zw)), y1=Math.min(AR[3],Math.ceil(Math.max(ay,by)+zw));
+  const AR=areaPx(W,H), PG=secSend?plGeo(W,H):null;let x0=Math.max(AR[0],Math.floor(Math.min(ax,bx)-zw)), x1=Math.min(AR[2],Math.ceil(Math.max(ax,bx)+zw)), y0=Math.max(AR[1],Math.floor(Math.min(ay,by)-zw)), y1=Math.min(AR[3],Math.ceil(Math.max(ay,by)+zw));
+  if(PG){x0=Math.min(x0,Math.max(AR[0],PG.x0));x1=Math.max(x1,Math.min(AR[2],PG.x1));y0=Math.min(y0,Math.max(AR[1],PG.y0));y1=Math.max(y1,Math.min(AR[3],PG.y1))}
   const bw=x1-x0,bh=y1-y0;if(bw<2||bh<2)return;
-  const img=pctx.getImageData(x0,y0,bw,bh).data;
+  const img=pctx.getImageData(x0,y0,bw,bh).data,PFG=PG?[]:null;
   const cars=(R&&!R.over?R.cars:cfg.cars), keys=cars.map(c=>c.key);
   const n=keys.length, PP=keys.map(()=>[]), cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), nh=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
@@ -1859,19 +1898,18 @@ function frame1(t){
   const S=W>=480?2:1, fgA=R&&R.P&&!R.over?.0008:.004; // party: stopped cars must stay visible
   for(let y=0;y<bh;y+=S){const py=y0+y;
     for(let x=0;x<bw;x+=S){const px=x0+x, rx=px-ax, ry=py-ay;
-      const along=(rx*ux+ry*uy)/len;if(along<-.03||along>1.03)continue;
-      const d=rx*nx+ry*ny;if(d>zw||d<-zw)continue;
+      const along=(rx*ux+ry*uy)/len,d=rx*nx+ry*ny,inPL=PG&&plPix(PG,px,py);if(!inPL&&(along<-.03||along>1.03||d>zw||d<-zw))continue;
       const i=(y*bw+x)*4, r=img[i],g=img[i+1],b=img[i+2], bi=(py*W+px)*3;
       if(init){const k=bgFrames?1/(bgFrames+1):1;bg[bi]+=(r-bg[bi])*k;bg[bi+1]+=(g-bg[bi+1])*k;bg[bi+2]+=(b-bg[bi+2])*k;continue}
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
       nh[Math.min(63,diff>>3)]++;nn++;
       let hit=-1,h=0,s=0,v=0,q=0;
       if(VF&&diff>mot*.5){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);if(V2){hit=LUT[q];if(hit===255||(diff<=mot&&!v2Far[q]))hit=-1}}
-      const fgPx=diff>mot||hit>=0, a=fgPx?fgA:.04; // smart: a clear car colour counts with half the motion (dim light, faint stickers)
+      const fgPx=diff>mot||hit>=0, a=fgPx?(inPL?.0008:fgA):.04; // smart: a clear car colour counts with half the motion (dim light, faint stickers)
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
       if(!fgPx){if(V2&&!(x&7)&&!(y&7)){fsr+=r;fsg+=g;fsb+=b;fsn++}continue}
-      fgN++;if(FG)FG.push(px,py,(rx*nx+ry*ny),q);
+      fgN++;if(FG)FG.push(px,py,(rx*nx+ry*ny),q);if(inPL)PFG.push(px,py);
       if(!V2||auto||disc)[h,s,v]=rgb2hsv(r,g,b);
       if(auto){auto.fg++;if(s>.3&&v>.18){auto.cur.push([r,g,b,h])}else if(auto.grey.length<6000)auto.grey.push([r,g,b])}
       if(!V2)for(let c=0;c<n;c++){const k=keys[c];if(!k)continue;
@@ -1881,6 +1919,7 @@ function frame1(t){
       if(hit>=0){if(V2)PP[hit].push(px,py,d,q);else PP[hit].push(px,py,d)}
       else if(disc&&(s>.35||(s>.22&&v>.8))&&v>.2)disc.cur.push([r,g,b,h,px,py])
     }}
+  plFG=PFG;
   if(calib&&!init){for(let k=0;k<64;k++)calib.h[k]+=nh[k];calib.n+=nn;if(++calib.f>=45)finishCalib()}
   if(V2&&!calib&&nn>200){if(fgN>nn*.45){if(++v2Glob>=6){bg=null;v2Glob=0}}else v2Glob=0} // the light changed (lamp on/off): learn the empty track again
   if(init){bgFrames++}else if(nn>200){let k=0,acc=0;while(k<63&&(acc+=nh[k])<nn*.8)k++;noiseLvl=noiseLvl*.9+(k*8+4)*.1}
@@ -1889,14 +1928,15 @@ function frame1(t){
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
   const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t);
-  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(plMark(PG,v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys)),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
   else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
-    if(bb&&bb.n>=cfg.minPx&&!(cfg.maxPx>0&&bb.n>cfg.maxPx)){const dn=bb.ex[0]/zw;blobs.push({c,x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,d:dn,n:bb.n});track(c,dn,t)}
+    if(bb&&bb.n>=cfg.minPx&&!(cfg.maxPx>0&&bb.n>cfg.maxPx)){const dn=bb.ex[0]/zw;blobs.push({c,x:bb.x/W,y:bb.y/H,w:bb.w/W,h:bb.h/H,d:dn,n:bb.n});if(PG&&plInPoly(PG.QX,bb.x,bb.y))trk[c]={};else track(c,dn,t)}
     else endTrack(c,t);
   }
   if(R&&R.P&&!R.over)partyFrame(t,W,H);
+  if(PG&&!init)pitFrame(t,W,H);
   drawOv();
 }
 /* crossing detection: centroid moves from negative to positive side of the line */
@@ -2046,13 +2086,14 @@ function drawOv(){lineStatus();lightCheck();
   const cars=(R&&!R.over?R.cars:cfg.cars);
   if(T==='line'||T==='test'||T==='race')for(const b of blobs){const c=cars[b.c];if(!c)continue;const bw=Math.max(14*d,b.w*w),bh=Math.max(14*d,b.h*h),X=b.x*w-bw/2,Y=b.y*h-bh/2;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.strokeRect(X,Y,bw,bh);octx.fillStyle='#fff';octx.beginPath();octx.arc(b.x*w,b.y*h,2.5*d,0,7);octx.fill();octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillStyle=c.color;octx.fillRect(X,Y-17*d,tw+10*d,17*d);octx.fillStyle=fg(c.color);octx.fillText(c.name,X+5*d,Y-5*d)}
   if((R&&R.P&&!R.over)||T==='pit')drawParty(w,h,d);
+  if(PL())drawPit(w,h,d);
   if($('#cam').classList.contains('on'))$('#fps').textContent=`${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`;
 }
 
 /* camera setup UI */
 /* ===== camera setup: 3 guided steps (finish line, cars, test), a summary when done, everything else under More ===== */
 let wz={step:1,single:false};
-const WZ=[null,{t:'line',name:'Finish line'},{t:'cars',name:'Cars'},{t:'test',name:'Test'}],WZX={more:'More',area:'Only watch part of the picture',grid:'Starting grid spots',pit:'Pit box',tune:'Fine tuning'};
+const WZ=[null,{t:'line',name:'Finish line'},{t:'cars',name:'Cars'},{t:'test',name:'Test'}],WZX={more:'More',area:'Only watch part of the picture',grid:'Starting grid spots',pit:'Pit box',plane:'Pit lane',tune:'Fine tuning'};
 const camCars=()=>cfg.cars.filter(c=>c.key&&!c.out);
 function camDone(){return !!(line().set&&camCars().length)}
 function wzFirst(){return !line().set?1:!camCars().length?2:3}
@@ -2062,7 +2103,7 @@ function wzBar(){const t=tool,w=WZ.findIndex(x=>x&&x.t===t),isW=w>0;if(isW)wz.st
   $('#wzTitle').innerHTML=isW?(wz.single?esc(WZ[w].name):`${esc(WZ[w].name)}<small>Step ${w} of 3</small>`):t==='sum'?'Camera':esc(WZX[t]||'');
   $('#wzBack').style.visibility=t==='sum'||(isW&&!wz.single&&w===1)?'hidden':'';
   $('#wzNext').hidden=!isW;$('#wzNext').textContent=wz.single||w===3?'Done ✓':'Next ▶';$('#wzMore').hidden=t==='more'}
-$('#wzBack').onclick=()=>{const t=tool;if(['area','grid','pit','tune'].includes(t)){setTool('more');return}
+$('#wzBack').onclick=()=>{const t=tool;if(['area','grid','pit','plane','tune'].includes(t)){setTool('more');return}
   if(t==='more'){camHome();return}if(!wz.single&&wz.step>1){wzGo(wz.step-1);return}camHome()};
 $('#wzMore').onclick=()=>setTool('more');
 function runCalib(){return new Promise(res=>{if(!stream){res(false);return}const b=$('#wzNext');b.disabled=true;const was=b.textContent;b.textContent='Keep the track clear…';$('#calBtn').onclick();const t0=now();
@@ -2078,11 +2119,11 @@ function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.car
   row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
   row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
   const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt)}
-function setTool(t){tool=t;syncLow();if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
+function setTool(t){tool=t;syncLow();if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
-  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots across the track. The yellow arrow points the way the cars drive.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Drive a few laps over the line.',tune:'Coloured pixels = what matched.',sum:'',more:'',pit:'Tap to place the pit box, drag to move it.'};
+  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots across the track. The yellow arrow points the way the cars drive.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Drive a few laps over the line.',tune:'Coloured pixels = what matched.',sum:'',more:'',pit:'Tap to place the pit box, drag to move it.',plane:'Pick a step, then drag a line or tap the box corners.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){const D=setupDet;
@@ -2123,6 +2164,7 @@ ov.addEventListener('pointerdown',e=>{
     const k=[[0,1],[2,1],[0,3],[2,3]].findIndex(([i,j])=>near(A[i],A[j]));
     if(L.area&&k>=0)drag='r'+k;else if(L.area&&x>A[0]&&x<A[2]&&y>A[1]&&y<A[3])drag='rm'+[x-A[0],y-A[1]].join(',');else{L.area=[x,y,x,y];drag='r3'}
     ov.setPointerCapture(e.pointerId);return}
+  if(tool==='plane'){const dr=plDown(x,y,ov.getBoundingClientRect());if(dr){drag=dr;ov.setPointerCapture(e.pointerId)}plUI();return}
   if(tool==='cars'){tapAdd(x,y);return}
   if(C&&tool!=='grid'&&tool!=='pit'&&Math.abs(x-C.x)<C.w/2+.03&&Math.abs(y-C.y)<C.h/2+.03&&!(tool==='line'&&nearHandle(x,y))){const [h,sv,v]=C.hsv;addFoundCar(h,sv,v,rgb2hex(...C.rgb),now());setupDet.cand=null;tapInfo=null;beep(1320,.12);setTimeout(()=>beep(1760,.15),120);return}
   tapRead(x,y);
@@ -2140,10 +2182,10 @@ ov.addEventListener('pointerdown',e=>{
 ov.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=rel(e).map(v=>Math.min(1,Math.max(0,v)));const L=line();
   if(drag[0]==='r'&&L.area){const A=L.area;if(drag.startsWith('rm')){const [ox,oy]=drag.slice(2).split(',').map(Number),ww=A[2]-A[0],hh=A[3]-A[1];A[0]=Math.min(1-ww,Math.max(0,x-ox));A[1]=Math.min(1-hh,Math.max(0,y-oy));A[2]=A[0]+ww;A[3]=A[1]+hh}
     else{const k=+drag[1];A[k&1?2:0]=x;A[k&2?3:1]=y}return}
-if(drag==='pit'){if(L.pit){L.pit.x=x;L.pit.y=y}return}if(drag[0]==='s'){const q=L.slots[+drag.slice(1)];if(q){q[0]=x;q[1]=y}return}L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
+if(tool==='plane'){plMove(drag,x,y);return}if(drag==='pit'){if(L.pit){L.pit.x=x;L.pit.y=y}return}if(drag[0]==='s'){const q=L.slots[+drag.slice(1)];if(q){q[0]=x;q[1]=y}return}L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
 ov.addEventListener('pointerup',()=>{if(!drag)return;
   if(drag[0]==='r'){drag=null;const L=line(),A=L.area;if(A){const n=[Math.min(A[0],A[2]),Math.min(A[1],A[3]),Math.max(A[0],A[2]),Math.max(A[1],A[3])];L.area=(n[2]-n[0]<.08||n[3]-n[1]<.08)?null:n;if(!L.area)toast('Box too small: using the whole picture')}save();bg=null;bgFrames=0;trk=[];return}
-if(drag==='pit'||drag[0]==='s'){drag=null;save();return}drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
+if(tool==='plane'){drag=null;plUp();return}if(drag==='pit'||drag[0]==='s'){drag=null;save();return}drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
 
 function nearHandle(x,y){const L=line(),r=ov.getBoundingClientRect();return Math.hypot((x-L.ax)*r.width,(y-L.ay)*r.height)<36||Math.hypot((x-L.bx)*r.width,(y-L.by)*r.height)<36}
 let lastWeak=null;
@@ -2278,7 +2320,7 @@ $('#photoFile').onchange=async e=>{
   }catch(err){toast('Could not read that photo')}
 };
 $('#openCam').onclick=()=>openCam('line');
-async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
+async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;$('#mPlane').hidden=!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
 $('#camBack').onclick=()=>{if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();if(secSend.done)secSend.done();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
 
@@ -2431,7 +2473,7 @@ function setReact(i,ms){const c=R.cars[i];if(!c||c.jumped||c.react!=null)return;
   const rs=R.cars.filter(x=>x.react!=null);if(rs.length===R.cars.filter(x=>!x.jumped).length){const b=rs.reduce((a,x)=>x.react<a.react?x:a);pushFeed(b.color,`Best start: ${b.driver||b.name} · reaction ${(b.react/1000).toFixed(2)} s`)}
   renderPads()}
 
-function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();
+function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();renderPitCard();
   if(R.sec&&!R.P){const sig=R.cars.map(c=>secView(c).map(x=>x.c+x.v).join()).join('|');if(sig!==R.secSig){R.secSig=sig;renderPads()}}if(R.P)partyTick();if(!R)return;
   if(R.cfg.mode==='time'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.mins*60000){R.finishing=true;beep(660,.4);say('Time is up. Next time across the line is your last.',true);updateBar()}
   if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
@@ -2549,7 +2591,7 @@ function renderPads(){
     if(c.pen)gap=(gap?gap+' ':'')+`(+${c.pen/1000}s pen)`;
     const waiting=c.start==null?(R.cam?'Waiting for first crossing':'Tap to start'):n?'':'Waiting for lap 1';
     return `<button class="pad${c.done?' done':''}" style="--c:${esc(c.color)};--fg:${fg(c.color)}" data-i="${c.i}" aria-label="${esc(c.name)} lap">
-      <div class="top"><span class="nm">${esc(c.name)}${c.driver?`<small style="font-weight:600;opacity:.75"> · ${esc(c.driver)}</small>`:''}</span><span class="pos num">${R.cfg.mode==='free'?'':'P'+pos}</span></div>
+      <div class="top"><span class="nm">${esc(c.name)}${c.driver?`<small style="font-weight:600;opacity:.75"> · ${esc(c.driver)}</small>`:''}${c.pitS||c.pit?'<span class="pitb">PIT</span>':''}</span><span class="pos num">${R.cfg.mode==='free'?'':'P'+pos}</span></div>
       <div class="num last">${waiting?`<span style="font-size:.4em">${waiting}</span>`:fmt(last)}</div>
       <div><div class="meta"><span>Lap ${n}${lapsMode(R.cfg.mode)?'/'+R.cfg.laps:''}</span><span>Best ${fmt(best)} ${c.tr?'<span class="tag tr">Record</span>':isFast&&!bestMode(R.cfg.mode)?'<span class="tag">Fastest</span>':''}</span></div><div class="delta">${c.done?'Finished':esc(gap)}</div>${secOn()?`<div class="secs">${secView(c).map((x,k)=>`<span class="${x.c}">S${k+1} ${secTxt(x)}</span>`).join('')}</div>`:''}</div>
       <span class="chq"></span></button>`}).join('');
@@ -2570,7 +2612,7 @@ function renderBoard(){
     else if(ah&&n){const d=ah.laps.length-n;iv=d>0?`+${d}L`:'+'+fmt(c.cross[n-1]+(c.pen||0)-ah.cross[n-1]-(ah.pen||0))}
     const last=c.laps.at(-1), lc=last==null?'':(R.best&&n===R.best.lap&&isF)?'lp':last===best?'lg':'ly', gc=c===lead?'ld':'gp';
     const SW='<svg class="stw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-label="Fastest lap"><circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M18.5 6.5l1.5-1.5"/></svg>';
-    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v" data-l="Laps">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map((x,j)=>`<span class="v ${x.c}" data-l="S${j+1}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}" data-l="Last">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}" data-l="Best">${fmt(best)}</span><span class="v ${gc}" data-l="${L3}">${esc(gap)}</span><span class="v gp" data-l="${L4}">${esc(iv)}</span></button>`}).join('')+'<span class="twgrip" title="Drag to resize" aria-hidden="true">⇲</span>';placePanels();
+    return `<button class="brow${c.done?' done':''}${R.gain&&now()-(R.gain[c.i]||-1e9)<3500?' gain':''}" data-i="${c.i}" style="--c:${esc(c.color)}"><span class="p">${k+1}</span><i>${document.body.classList.contains('tv')?carSvg(c.color):''}</i><span class="n">${esc(c.driver||c.name)}${isF&&!bestMode(R.cfg.mode)?SW:''}${isF&&c.tr?'<span class="trb">RECORD</span>':''}${c.pen?`<span class="pen">+${c.pen/1000}s</span>`:''}${c.pitS||c.pit?'<span class="pitb">PIT</span>':''}${c.react!=null&&n===0?`<span class="rt${R.cars.every(x=>x.react==null||x.react>=c.react)?' b':''}" title="Reaction time">⚡${(c.react/1000).toFixed(2)}</span>`:''}${c.done?' 🏁':''}${c.driver?`<span class="dr">${esc(c.name)}</span>`:''}</span><span class="v" data-l="Laps">${n}${lapsMode(R.cfg.mode)?'<small style="opacity:.5">/'+R.cfg.laps+'</small>':''}</span>${SEC?secView(c).map((x,j)=>`<span class="v ${x.c}" data-l="S${j+1}">${secTxt(x)}</span>`).join(''):''}<span class="v ${lc}" data-l="Last">${fmt(last)}</span><span class="v ${best==null?'':isF?'b':'lg'}" data-l="Best">${fmt(best)}</span><span class="v ${gc}" data-l="${L3}">${esc(gap)}</span><span class="v gp" data-l="${L4}">${esc(iv)}</span></button>`}).join('')+'<span class="twgrip" title="Drag to resize" aria-hidden="true">⇲</span>';placePanels();
   renderFeed();
 }
 function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,text});R.feed.length=Math.min(R.feed.length,12);renderFeed()}
@@ -2874,6 +2916,182 @@ function syncPit(){const p=line().pit;$('#pitW').value=p?p.w:.14;$('#pitH').valu
 $('#pitW').oninput=e=>{const p=line().pit;if(!p){toast('Tap the picture to place the pit box first');return}p.w=+e.target.value;syncPit();save()};
 $('#pitH').oninput=e=>{const p=line().pit;if(!p){toast('Tap the picture to place the pit box first');return}p.h=+e.target.value;syncPit();save()};
 $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
+/* ================= pit lane (optional, camera 2 only): pit entry and exit lines, 2 printed boxes, stop fit and pit lane speed =================
+   Camera 2 (the hidden copy of the app on the main device) watches the lane and sends {pit:{k,...}} messages; the main device times, scores and shows them.
+   line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lim (scale km/h),pen (s),base (s)} */
+const PLDEF={on:true,en:null,ex:null,bx:[null,null],l:120,w:70,m:10,lim:80,pen:5,base:2};
+const PL=()=>line().pl||null;
+function plGet(){const L=line();if(!L.pl)L.pl=JSON.parse(JSON.stringify(PLDEF));return L.pl}
+const plOuter=p=>[(+p.l+2*p.m)/10,(+p.w+2*p.m)/10]; // cm
+function plSolve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;if(Math.abs(M[p][c])<1e-12)return null;[M[c],M[p]]=[M[p],M[c]];
+  for(let r=0;r<n;r++){if(r===c)continue;const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[n]/r[i])}
+function plHomog(src,dst){const A=[],B=[];for(let i=0;i<4;i++){const [x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y]);B.push(u);A.push([0,0,0,x,y,1,-v*x,-v*y]);B.push(v)}const h=plSolve(A,B);return h?[...h,1]:null}
+const plMap=(h,x,y)=>{const w=h[6]*x+h[7]*y+h[8];return [(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]};
+function plInPoly(Q,x,y){let r=false;for(let i=0,j=Q.length-1;i<Q.length;j=i++){const a=Q[i],b=Q[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])r=!r}return r}
+/* 4 tapped corners in any order → convex order, long side first (so box x = length, y = width) */
+function plOrder(C,W,H){const P=C.map(([x,y])=>[x*W,y*H]),cx=P.reduce((a,p)=>a+p[0],0)/4,cy=P.reduce((a,p)=>a+p[1],0)/4;
+  const o=P.map((p,i)=>[Math.atan2(p[1]-cy,p[0]-cx),i]).sort((a,b)=>a[0]-b[0]).map(x=>P[x[1]]),d=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  return d(o[0],o[1])+d(o[2],o[3])>=d(o[1],o[2])+d(o[3],o[0])?o:[o[1],o[2],o[3],o[0]]}
+/* everything the detection needs, in processing pixels; rebuilt when the setup or the picture size changes */
+let plG=null,plGK='';
+function plGeo(W,H){const p=PL();if(!p||!p.on||!p.en||!p.ex)return null;const k=W+'x'+H+JSON.stringify(p);if(k===plGK)return plG;plGK=k;
+  const a=[p.en[0]*W,p.en[1]*H],b=[p.en[2]*W,p.en[3]*H];let c=[p.ex[0]*W,p.ex[1]*H],d=[p.ex[2]*W,p.ex[3]*H];
+  if(Math.hypot(b[0]-c[0],b[1]-c[1])>Math.hypot(b[0]-d[0],b[1]-d[1]))[c,d]=[d,c];
+  const Q=[a,b,c,d],mx=Q.reduce((s,q)=>s+q[0],0)/4,my=Q.reduce((s,q)=>s+q[1],0)/4,QX=Q.map(q=>[mx+(q[0]-mx)*1.1,my+(q[1]-my)*1.1]);
+  const em=[(a[0]+b[0])/2,(a[1]+b[1])/2],xm=[(c[0]+d[0])/2,(c[1]+d[1])/2];
+  /* signed distance to a line, positive on the side `to` lies on */
+  const sd=(A,B,to)=>{const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1;let nx=-dy/l,ny=dx/l;if((to[0]-A[0])*nx+(to[1]-A[1])*ny<0){nx=-nx;ny=-ny}return (x,y)=>(x-A[0])*nx+(y-A[1])*ny};
+  const [Lo,Wo]=plOuter(p),boxes=(p.bx||[]).map(C=>{if(!C||C.length<4)return null;const P=plOrder(C,W,H),h=plHomog(P,[[0,0],[Lo,0],[Lo,Wo],[0,Wo]]);if(!h)return null;
+    return {P,h,Lo,Wo,len:Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),cx:P.reduce((s,q)=>s+q[0],0)/4,cy:P.reduce((s,q)=>s+q[1],0)/4}});
+  const hb=boxes.find(Boolean);
+  plG={Q,QX,inE:sd(a,b,xm),outX:(()=>{const f=sd(c,d,em);return (x,y)=>-f(x,y)})(),boxes,h:hb?hb.h:null,cmPx:hb?Lo/hb.len:((+p.l||120)/10)/(((line().carLen)||.12)*W),
+    x0:Math.max(0,Math.floor(Math.min(...QX.map(q=>q[0])))),x1:Math.min(W,Math.ceil(Math.max(...QX.map(q=>q[0])))),y0:Math.max(0,Math.floor(Math.min(...QX.map(q=>q[1])))),y1:Math.min(H,Math.ceil(Math.max(...QX.map(q=>q[1]))))};
+  return plG}
+const plCm=(G,x,y)=>G.h?plMap(G.h,x,y):[x*G.cmPx,y*G.cmPx];
+/* how well a stopped car sits in box k: its silhouette (moving pixels near it) in box centimetres */
+function plFit(G,k,x,y,others,car){const B=G.boxes[k];if(!B||!plFG)return null;const r=B.len*.75,r2=r*r,U=[],V=[];
+  for(let i=0;i<plFG.length;i+=2){const px=plFG[i],py=plFG[i+1],d=(px-x)**2+(py-y)**2;if(d>r2)continue;if(others.some(o=>(px-o[0])**2+(py-o[1])**2<d))continue;const q=plMap(B.h,px,py);U.push(q[0]);V.push(q[1])}
+  const n=U.length;if(n<20)return null;let mu=0,mv=0;for(let i=0;i<n;i++){mu+=U[i];mv+=V[i]}mu/=n;mv/=n;let a=0,b=0,c=0;for(let i=0;i<n;i++){const du=U[i]-mu,dv=V[i]-mv;a+=du*du;b+=du*dv;c+=dv*dv}
+  const th=.5*Math.atan2(2*b,a-c),cs=Math.cos(th),sn=Math.sin(th),A=[],Bv=[];for(let i=0;i<n;i++){const du=U[i]-mu,dv=V[i]-mv;A.push(du*cs+dv*sn);Bv.push(-du*sn+dv*cs)}
+  A.sort((p,q)=>p-q);Bv.sort((p,q)=>p-q);const pc=(S,f)=>S[Math.min(S.length-1,Math.max(0,Math.round(f*(S.length-1))))];
+  const a0=pc(A,.03),a1=pc(A,.97),b0=pc(Bv,.03),b1=pc(Bv,.97),ca=(a0+a1)/2,cb=(b0+b1)/2,ccx=mu+ca*cs-cb*sn,ccy=mv+ca*sn+cb*cs;
+  const sz=String(car?.specs?.size||car?.sz||'').match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/i),cl=sz?+sz[1]/10:Math.max(1,a1-a0),cw=sz?+sz[2]/10:Math.max(1,b1-b0);
+  let ang=Math.abs(th*180/Math.PI)%180;if(ang>90)ang=180-ang;
+  const offx=ccx-B.Lo/2,offy=ccy-B.Wo/2;let over=0;for(const [su,sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const px=ccx+su*cl/2*cs-sv*cw/2*sn,py=ccy+su*cl/2*sn+sv*cw/2*cs;over=Math.max(over,-px,px-B.Lo,-py,py-B.Wo)}
+  const off=Math.hypot(offx,offy),fit=Math.round(Math.max(0,Math.min(100,100-10*off-1.5*ang-30*over)));
+  return {fit,off:+off.toFixed(1),ang:Math.round(ang),over:+over.toFixed(1),ox:+offx.toFixed(1),oy:+offy.toFixed(1)}}
+/* extra stop time for a fit: 95% or better is perfect, 0% adds 3 s */
+const plExtra=f=>f>=95?0:Math.round((95-f)/95*3000/100)*100;
+function plSnap(G,k){try{const B=G.boxes[k];if(!B)return null;const xs=B.P.map(q=>q[0]),ys=B.P.map(q=>q[1]),m=B.len*.25,x0=Math.max(0,Math.min(...xs)-m),y0=Math.max(0,Math.min(...ys)-m),w=Math.min(pc.width-x0,Math.max(...xs)-x0+m),h=Math.min(pc.height-y0,Math.max(...ys)-y0+m);
+  if(w<8||h<8)return null;const s=Math.min(1,200/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);const x=cv.getContext('2d');x.drawImage(pc,x0,y0,w,h,0,0,cv.width,cv.height);
+  x.strokeStyle='#f5b800';x.lineWidth=2;x.beginPath();B.P.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-x0)*s,(q[1]-y0)*s));x.closePath();x.stroke();return cv.toDataURL('image/jpeg',.7)}catch(e){return null}}
+let plS={},plPrev={},plFG=null,plLog=[];
+function plSend(o){plLog.unshift(o);plLog.length=Math.min(plLog.length,6);if(tool==='plane')plUI();try{secSend&&secSend.conn.open&&secSend.conn.send({pit:o})}catch(e){}}
+/* every camera-2 frame: who is in the lane, how fast, stopped in which box, how well */
+function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.cars,seen=new Set(),pts=blobs.map(b=>[b.x*W,b.y*H]);
+  for(const b of blobs){const c=b.c,car=cars[c];if(!car||seen.has(c))continue;seen.add(c);const x=b.x*W,y=b.y*H,inL=plInPoly(G.QX,x,y);let S=plS[c];
+    if(!S){const pv=plPrev[c];plPrev[c]={t,x,y};if(!inL||G.outX(x,y)>-G.boxes.reduce((m,B)=>B?Math.max(m,B.len*.3):m,8))continue;
+      let tIn=t;if(pv&&t-pv.t<400){const d0=G.inE(pv.x,pv.y),d1=G.inE(x,y);if(d0<0&&d1>=0&&d1>d0)tIn=pv.t+(t-pv.t)*(-d0)/(d1-d0)}
+      S=plS[c]={tIn,ph:'lane',P:[],vmax:0,box:-1,seen:t,lk:null,moves:0,need:0,liveT:0,pde:G.outX(x,y),out:0};plSend({k:'in',car:car.name,t:tIn})}
+    S.seen=t;const cm=plCm(G,x,y);S.P.push([t,cm[0],cm[1]]);while(S.P.length&&t-S.P[0][0]>1500)S.P.shift();
+    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,mv=win.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0),still=span>=250&&mv<.6;
+    if(S.ph!=='lock'&&span>=150){const v=Math.hypot(cm[0]-win[0][1],cm[1]-win[0][2])/span*1000;if(v<2000)S.vmax=Math.max(S.vmax,v)}
+    let k=-1;G.boxes.forEach((B,j)=>{if(!B||k>=0)return;const q=plMap(B.h,x,y);if(q[0]>-.5&&q[0]<B.Lo+.5&&q[1]>-.5&&q[1]<B.Wo+.5)k=j});
+    const others=pts.filter(q=>q[0]!==x||q[1]!==y),taken=j=>Object.entries(plS).some(([ci,o])=>+ci!==c&&o.box===j&&(o.ph==='lock'||o.ph==='go'));
+    if(S.ph==='lane'&&k>=0&&!taken(k)){
+      if(still){const F=plFit(G,k,x,y,others,car)||{fit:0,off:0,ang:0,over:0,ox:0,oy:0};S.ph='lock';S.box=k;S.lk=cm;S.tLock=win[0][0];S.fit=F;S.need=Math.round((+p.base||2)*1000+plExtra(F.fit));
+        plSend({k:'lock',car:car.name,box:k,t:S.tLock,need:S.need,base:Math.round((+p.base||2)*1000),...F,img:plSnap(G,k)})}
+      else if(t-S.liveT>200){S.liveT=t;const F=plFit(G,k,x,y,others,car);if(F){S.live=F;plSend({k:'live',car:car.name,box:k,fit:F.fit})}}}
+    else if(S.ph==='lock'){const el=t-S.tLock;
+      if(k!==S.box){S.ph='left';plSend({k:'early',car:car.name,t,owe:Math.max(0,S.need-el)})}
+      else if(still&&Math.hypot(cm[0]-S.lk[0],cm[1]-S.lk[1])>1){S.lk=cm;S.moves++;S.need+=500;plSend({k:'move',car:car.name,need:S.need,moves:S.moves})}}
+    if(S.ph==='lock'&&t-S.tLock>=S.need){S.ph='go';plSend({k:'go',car:car.name,t:S.tLock+S.need})}
+    const de=G.outX(x,y);
+    if(de>=0&&S.pde<0){const tOut=S.pt&&t-S.pt<400?S.pt+(t-S.pt)*(-S.pde)/(de-S.pde):t;plOut(c,S,tOut,p)}
+    else if(!inL&&G.inE(x,y)<0){if(!S.out)S.out=t;else if(t-S.out>800){delete plS[c];plSend({k:'lost',car:car.name})}}else S.out=0;
+    if(plS[c]){S.pde=de;S.pt=t}}
+  for(const [ci,S] of Object.entries(plS)){if(seen.has(+ci))continue;const car=cars[ci];if(!car){delete plS[ci];continue}
+    if(S.ph==='lock'&&t-S.tLock>=S.need){S.ph='go';plSend({k:'go',car:car.name,t:S.tLock+S.need})}
+    const gone=t-S.seen;if(S.ph==='lock'?gone>8000:gone>1500){if(S.ph!=='lock'&&S.pde>-G.boxes.reduce((m,B)=>B?Math.max(m,B.len*1.5):m,40))plOut(+ci,S,S.seen,p);else{delete plS[ci];plSend({k:'lost',car:car.name})}}}}
+function plOut(c,S,tOut,p){delete plS[c];const car=cfg.cars[c];if(!car)return;
+  plSend({k:'out',car:car.name,t:tOut,lane:Math.round(tOut-S.tIn),vmax:Math.round(S.vmax),stop:S.tLock!=null,box:S.box,fit:S.fit?S.fit.fit:null,need:S.need||0,moves:S.moves,lim:+p.lim||0,pen:+p.pen||0})}
+/* pixels: the lane is watched as well as the band around the sector line */
+function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.QX,px,py)}
+
+/* ---- setup (camera 2's own screen: More → Pit lane) ---- */
+let plSel='en';
+function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;
+  $$('#plSeg [data-pls]').forEach(b=>{const k=b.dataset.pls,done=k==='en'?!!p.en:k==='ex'?!!p.ex:!!(p.bx[+k[1]]&&p.bx[+k[1]].length===4);b.setAttribute('aria-pressed',k===plSel);b.classList.toggle('ok',done)});
+  for(const k of ['l','w','m','lim','pen','base'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=p[k];
+  const [Lo,Wo]=plOuter(p),bx=p.bx[+plSel[1]]||[];
+  $('#plMsg').textContent=plSel==='en'?'Drag across the pit lane where it starts: one dot on each side of the lane.':plSel==='ex'?'Drag across the pit lane where it ends, back onto the track.':
+    `Tap the 4 outer corners of printed box ${+plSel[1]+1} (${Lo} × ${Wo} cm)${bx.length&&bx.length<4?`: ${bx.length} of 4`:''}. Drag a corner to fix it.`;
+  const geo=PW?plGeo(PW,PH):null,miss=geo?(p.bx||[]).map((C,i)=>C&&C.length===4&&!C.every(([x,y])=>plInPoly(geo.QX,x*PW,y*PH))?i+1:0).filter(Boolean):[];
+  const last=plLog.find(o=>o.k==='out'||o.k==='lock'||o.k==='live');
+  $('#plLive').textContent=(miss.length?`⚠ Box ${miss.join(' and ')} is outside the lane: move the entry or exit line so the lane covers it. `:'')+(!p.en||!p.ex?'Set the entry and exit lines first.':!p.bx.some(C=>C&&C.length===4)?'Now tap the corners of the boxes.':
+    last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${Math.round(last.vmax/100*3.6*43)} km/h (scale)`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
+$('#plOn').onchange=e=>{const p=plGet();p.on=e.target.checked;save();bg=null;bgFrames=0;plUI()};
+$('#plSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pls]');if(!b)return;plSel=b.dataset.pls;plUI()});
+$('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lim:[0,500],pen:[0,60],base:[0,20]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
+$('#plClearBox').onclick=()=>{const p=plGet();if(plSel[0]==='b')p.bx[+plSel[1]]=null;else p[plSel]=null;save();plUI()};
+$('#plPrint').onclick=()=>plPrint(plGet());
+function plDown(x,y,r){const p=plGet();if(plSel==='en'||plSel==='ex'){const Ln=p[plSel];
+    if(Ln){if(Math.hypot((x-Ln[0])*r.width,(y-Ln[1])*r.height)<36)return 'pa';if(Math.hypot((x-Ln[2])*r.width,(y-Ln[3])*r.height)<36)return 'pb'}p[plSel]=[x,y,x,y];return 'pb'}
+  const k=+plSel[1],C=p.bx[k]||(p.bx[k]=[]),j=C.findIndex(q=>Math.hypot((x-q[0])*r.width,(y-q[1])*r.height)<30);if(j>=0)return 'pc'+j;
+  if(C.length>=4){toast('This box has 4 corners. Drag one to move it, or Clear to start again.');return null}C.push([x,y]);return 'pc'+(C.length-1)}
+function plMove(dr,x,y){const p=PL();if(!p)return;if(dr==='pa'||dr==='pb'){const Ln=p[plSel];if(!Ln)return;if(dr==='pa'){Ln[0]=x;Ln[1]=y}else{Ln[2]=x;Ln[3]=y}}else{const C=p.bx[+plSel[1]];const q=C&&C[+dr.slice(2)];if(q){q[0]=x;q[1]=y}}}
+function plUp(){const p=PL();if(!p)return;for(const k of ['en','ex'])if(p[k]&&Math.hypot(p[k][0]-p[k][2],p[k][1]-p[k][3])<.03){p[k]=null;toast('Line too short: drag across the whole lane')}
+  if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
+  save();bg=null;bgFrames=0;plUI()}
+/* overlay on camera 2's picture: lane, lines, boxes and the live fit */
+function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const ed=$('#cam').classList.contains('on')&&tool==='plane';
+  const X=v=>v[0]*w,Y=v=>v[1]*h,G=PW?plGeo(PW,PH):null;
+  if(G){octx.fillStyle='rgba(0,170,255,.10)';octx.strokeStyle='rgba(0,170,255,.6)';octx.lineWidth=1.5*d;octx.setLineDash([6*d,5*d]);octx.beginPath();G.Q.forEach((q,i)=>octx[i?'lineTo':'moveTo'](q[0]/PW*w,q[1]/PH*h));octx.closePath();octx.fill();octx.stroke();octx.setLineDash([])}
+  for(const [k,col,lab] of [['en','#22d36b','PIT IN'],['ex','#ff5a5f','PIT OUT']]){const Ln=p[k];if(!Ln)continue;octx.strokeStyle=col;octx.lineWidth=5*d;octx.beginPath();octx.moveTo(Ln[0]*w,Ln[1]*h);octx.lineTo(Ln[2]*w,Ln[3]*h);octx.stroke();
+    octx.font=`700 ${12*d}px Saira`;const mx=(Ln[0]+Ln[2])/2*w,my=(Ln[1]+Ln[3])/2*h,tw=octx.measureText(lab).width;octx.fillStyle='#000c';octx.fillRect(mx-tw/2-5*d,my-22*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,mx-tw/2,my-9*d);
+    if(ed&&plSel===k)for(const P of [[Ln[0]*w,Ln[1]*h],[Ln[2]*w,Ln[3]*h]]){octx.fillStyle='#fff';octx.strokeStyle='#000';octx.lineWidth=2*d;octx.beginPath();octx.arc(P[0],P[1],10*d,0,7);octx.fill();octx.stroke()}}
+  (p.bx||[]).forEach((C,k)=>{if(!C||!C.length)return;const S=Object.values(plS).find(o=>o.box===k&&(o.ph==='lock'||o.ph==='go')),lv=Object.values(plS).find(o=>o.ph==='lane'&&o.live&&o.liveT&&now()-o.liveT<600);
+    const f=S?S.fit.fit:null,col=f==null?'#f5b800':f>=95?'#22d36b':f>=75?'#f5b800':'#ff5a5f';
+    const P=C.length===4&&PW?plOrder(C,PW,PH).map(q=>[q[0]/PW,q[1]/PH]):C;octx.strokeStyle=col;octx.lineWidth=3*d;octx.beginPath();P.forEach((q,i)=>octx[i?'lineTo':'moveTo'](X(q),Y(q)));if(P.length===4)octx.closePath();octx.stroke();
+    if(ed)P.forEach(q=>{octx.fillStyle=plSel==='b'+k?'#fff':'#f5b800';octx.fillRect(X(q)-7*d,Y(q)-7*d,14*d,14*d)});
+    const cx=P.reduce((s,q)=>s+X(q),0)/P.length,cy=P.reduce((s,q)=>s+Y(q),0)/P.length,lab=`BOX ${k+1}`+(f!=null?` · FIT ${f}%`:'');octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(lab).width;octx.fillStyle='#000c';octx.fillRect(cx-tw/2-5*d,cy-8*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,cx-tw/2,cy+5*d)})}
+/* a sheet to print at 100%: the outer box (where the car must be), the car outline, nose arrow, corner marks and a 10 cm ruler */
+function plPrint(p){const L=+p.l,Wd=+p.w,m=+p.m,Lo=L+2*m,Wo=Wd+2*m,two=Wo*2+30<=190,f=v=>v.toFixed(1);
+  const box=(ox,oy,n)=>{const cm=Math.min(15,Lo/5);let s=`<g transform="translate(${ox} ${oy})"><rect x="0" y="0" width="${Lo}" height="${Wo}" fill="none" stroke="#000" stroke-width=".4"/>`;
+    for(const [x,y,sx,sy] of [[0,0,1,1],[Lo,0,-1,1],[Lo,Wo,-1,-1],[0,Wo,1,-1]])s+=`<path d="M${x} ${y+sy*cm}V${y}H${x+sx*cm}" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="square"/>`;
+    s+=`<rect x="${m}" y="${m}" width="${L}" height="${Wd}" rx="3" fill="none" stroke="#777" stroke-width=".3" stroke-dasharray="2 1.5"/><path d="M${m+4} ${Wo/2}H${Lo-m-10}" stroke="#999" stroke-width=".3"/><path d="M${Lo-m-12} ${Wo/2-4}L${Lo-m-4} ${Wo/2}L${Lo-m-12} ${Wo/2+4}Z" fill="#999"/>`;
+    s+=`<text x="${-2}" y="${-3}" font-family="Arial" font-size="5" font-weight="700">BOX ${n}</text></g>`;return s};
+  const page=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pit boxes</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0}svg{display:block;width:297mm;height:210mm}p{font:12px Arial;margin:4mm 10mm}@media print{p{display:none}}</style></head><body>
+<p>Print at <b>100%</b> (Actual size), not "Fit to page". Check the 10 cm ruler, then tape the sheet in the pit lane. In camera 2's setup tap the 4 outer corners of each box.</p>
+<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg">${box(20,20,1)}${two?box(20,20+Wo+25,2):''}${!two?box(20+Lo+30,20,2):''}
+<g transform="translate(20 192)"><path d="M0 0H100" stroke="#000" stroke-width=".5"/>${Array.from({length:11},(_,i)=>`<path d="M${i*10} 0V${i%5?-3:-5}" stroke="#000" stroke-width=".4"/>`).join('')}<text x="102" y="1" font-family="Arial" font-size="4">10 cm: measure this to check the print size</text></g>
+<text x="20" y="${f(205)}" font-family="Arial" font-size="3.5" fill="#555">Outer box ${f(Lo/10)} × ${f(Wo/10)} cm · car outline ${f(L/10)} × ${f(Wd/10)} cm · nose points along the arrow</text></svg>
+<script>setTimeout(()=>print(),400)<\/script></body></html>`;
+  const u=URL.createObjectURL(new Blob([page],{type:'text/html'}));const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download='pit-boxes.html';a.click();toast('Saved the sheet: open it and print at 100%')}}
+
+/* ---- main device: pit messages from camera 2 → timing, penalties, sounds, the pit card ---- */
+let pitT=0;
+function pitSnd(k){if(!RM)lkSend({fx:k});if(!phoneQuiet())playCrowd(k)}
+function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||''),name=String(m.car||'').slice(0,40),T=v=>num(v)-off,N=v=>Math.max(0,num(v));
+  const live=R&&!R.over&&R.t0!=null&&!R.P;
+  if(!live){if(k==='lock')toast(`${name} stopped in box ${N(m.box)+1}: fit ${N(m.fit)}%, stop ${(N(m.need)/1000).toFixed(1)} s`);else if(k==='out')toast(`${name} through the pit lane in ${(N(m.lane)/1000).toFixed(1)} s`);return}
+  const c=R.cars.find(x=>x.name===name);if(!c)return;const who=c.driver||c.name;let S=c.pitS;
+  if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);say(`${who} into the pits`,false,1);renderPads()}
+  if(!S)return;
+  if(k==='live'){S.box=N(m.box);S.fit=N(m.fit);R.pitI=c.i}
+  else if(k==='lock'){Object.assign(S,{ph:'lock',box:N(m.box),fit:N(m.fit),tLock:T(m.t),need:N(m.need),base:N(m.base),off:N(m.off),ang:N(m.ang),over:N(m.over),ticks:0,img:isPhoto(m.img)?m.img:null});R.pitI=c.i;pitSnd('pclunk');
+    clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
+  else if(k==='move'){S.need=N(m.need);S.moves=N(m.moves);pitSnd('pmove');pushFeed(c.color,`${who} moved in the box +0.5 s`)}
+  else if(k==='early'){if(S.ph!=='lock')return;S.ph='early';const ms=Math.round(N(m.owe)+2000);S.early=ms;pitPen(c,ms,`Left the box early +${(ms/1000).toFixed(1)} s`);say(`${who} left the box too early! ${sayAdj(ms)}.`,false,3);crowd('buzz')}
+  else if(k==='go'){if(S.ph==='lock'){S.ph='go';pitSnd('pgo')}}
+  else if(k==='lost'){c.pitS=null;renderPads()}
+  else if(k==='out'){const sc=scaleOf(c.src),kmhv=N(m.vmax)/100*3.6*sc,lim=N(m.lim),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
+    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:N(m.need)):null,fit:m.stop?N(m.fit):null,need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv),lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
+    (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;
+    if(spd&&pen>0)pitPen(c,pen*1000,`Pit lane speeding ${r.kmh} km/h +${pen} s`);else if(spd)pushFeed(c.color,`${who} · over the pit speed limit: ${r.kmh} km/h (warning)`);
+    const best=R.pitBest;if(r.stop!=null&&(!best||lane<best.lane)){R.pitBest={i:c.i,lane};if(best){crowd('ding');pushFeed(c.color,`${who} · fastest pit stop ${fmt(lane)}`)}}
+    say(spd?`${who}, speeding in the pit lane! ${r.kmh} kilometres an hour.${pen>0?` Plus ${pen} seconds.`:''}`:r.stop!=null?`${who} out of the pits. ${r.fit>=95?'Perfect stop!':`Fit ${r.fit} percent.`}`:r.early?`${who} out of the pits.`:`${who} drove through the pits.`,false,spd?3:1);
+    pushFeed(c.color,`${who} · pit lane ${fmt(lane)}${r.stop!=null?` · stop ${(r.stop/1000).toFixed(1)} s`:''}`);renderPads()}
+  renderPitCard()}
+function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
+function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
+  for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;const rem=S.tLock+S.need-now();
+    if(rem<=0){S.ph='go';pitSnd('pgo');continue}const s=Math.ceil(rem/1000);if(S.tk!==s){if(S.tk!=null)pitSnd('ptick');S.tk=s}}
+  renderPitCard();if(!any)clearInterval(pitT)}
+/* the card: on the main screen and on a paired TV (it gets pitView() in the state) */
+function pitView(){if(!R)return null;const c=R.cars[R.pitI];if(!c)return null;const S=c.pitS,L=R.pitLast&&R.pitLast.i===c.i&&!S?R.pitLast.r:null;
+  if(!S&&!(L&&now()-L.at<9000))return null;
+  return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,rem:S&&S.ph==='lock'?Math.max(0,S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
+    res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img}}
+function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=RM?(R&&R.pitV&&now()-R.pitV.at<1500?R.pitV:null):pitView();
+  if(!V){if(E.classList.contains('on')&&!$('#race').classList.contains('ed'))E.classList.remove('on');return}
+  const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)):0;
+  const big=V.ph==='lock'?(rem/1000).toFixed(1):V.ph==='go'?'GO':V.ph==='early'?'EARLY':V.ph==='lane'?'PIT':'';
+  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane'):V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
+    V.res?`Pit lane ${fmt(V.res.lane)}${V.res.stop!=null?` · stop ${(V.res.stop/1000).toFixed(1)} s`:''}${V.res.lim?` · ${V.res.kmh} km/h${V.res.spd?' ⚠ over '+V.res.lim:' ✓'}`:''}`:'';
+  const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small>${esc(msg)}</small>`;
+  if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
+
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
 $('#spHostBtn').onclick=()=>startSpecHost();
@@ -2957,7 +3175,7 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   const base=cfg.cars.filter(c=>!c.out).slice(0,4).map(c=>({...c}));for(const [n,col] of PALETTE){if(base.length>=4)break;if(!base.some(b=>b.color===col))base.push({name:n,color:col,key:null})}
   const D=designs[cfg.track], L=D&&D.pts.length>2?trackLen(D):0;
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:false,demo:true,cars:base.map((c,i)=>({i,src:c,name:c.name||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
-  R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=bestMode(m);R.sec=$('#demoSec').checked&&m!=='party';R.cars.forEach(c=>{c.s1=[];c.s2=[];c.sp=null});
+  R.cfg.mode=m;R.weekend=weekend||null;R.cfg.firstCross=bestMode(m);R.sec=$('#demoSec').checked&&m!=='party';R.dpit=$('#demoPit').checked&&m!=='party'?R.cars.map((c,i)=>2+i):null;R.cars.forEach(c=>{c.s1=[];c.s2=[];c.sp=null});
   if(m==='party'){R.P=partyInit(R.track);R.cars.forEach(c=>{c.fx=[];c.tyre=tyreCls(c.src)});R.cfg.pSpots=cfg.pSpots??1;R.cfg.pPen=Math.max(1,cfg.pPen??1);R.cfg.pRev=cfg.pRev||0;R.rev=R.cfg.pRev===1}
   if(lapsMode(m))R.cfg.laps=weekend?6:Math.min(Math.max(3,cfg.laps),8);if(m==='quali')R.cfg.qMins=weekend?.75:Math.min(cfg.qMins,1);if(m==='time')R.cfg.mins=Math.min(cfg.mins,1.5);R.demoEnd=m==='free'?(weekend?40000:60000):0;
   const g=weekend?demoGrid:(demoGrid||cfg.grid);if(g&&(m==='laps'||m==='time'))R.grid=[...g];
@@ -2971,11 +3189,19 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   if(cfg.countdown&&+cfg.jumpPen>0&&raceLike(m)){const j=R.cars.length-1,me=R;const iv=setInterval(()=>{if(R!==me||R.t0!=null){clearInterval(iv);return}if(R.cd&&$$('#lights i.r').length>=3){clearInterval(iv);lap(j,null,'demo')}},150)}
   beginSession();
 }
+/* demo pit stop: the same messages camera 2 sends; the stop costs this lap the time spent in the lane */
+function demoPit(c,s){const me=R,nm=c.name,fit=Math.random()<.4?96+Math.floor(Math.random()*4):55+Math.floor(Math.random()*38),need=2000+plExtra(fit),t0=now()+400,lane=need+3200+Math.random()*900,vmax=40+Math.random()*22,early=Math.random()<.15;
+  s.next+=lane+400;const send=(ms,o)=>setTimeout(()=>{if(R===me&&!R.over)pitMsg({car:nm,...o},0)},ms);
+  send(400,{k:'in',t:t0});[900,1200,1500].forEach((ms,j)=>send(ms,{k:'live',box:c.i%2,fit:Math.round(fit*(.5+j*.2))}));
+  send(1800,{k:'lock',box:c.i%2,t:t0+1400,need,base:2000,fit,off:+((100-fit)/25).toFixed(1),ang:Math.round((100-fit)/6),over:0});
+  if(early)send(1400+need*.6,{k:'early',t:t0+1000+need*.6,owe:need*.4});else send(1400+need,{k:'go',t:t0+1000+need});
+  send(lane+400,{k:'out',t:t0+lane,lane:Math.round(lane),vmax:Math.round(vmax),stop:true,box:c.i%2,fit,need,moves:0,lim:80,pen:5})}
 function demoLap(s,i){const c=R.cars[i],n=c.laps.length;if(i===R.hot&&n===3)return s.pace*.86;return s.pace*(1+(Math.random()-.5)*.05)*(i>1&&Math.random()<.05?1.4:1)}
 function demoTick(){if(!R.t0||R.paused||R.over)return;const e=elapsed();if(!bestMode(R.cfg.mode)&&!R.reactDone){R.reactDone=true;R.cars.forEach((c,i)=>{const ms=140+Math.random()*260;setTimeout(()=>{if(R&&!R.over)setReact(i,ms)},ms)})}if(R.demoEnd&&e>R.demoEnd){say('Practice is over.',true);finish();return}
   for(let i=0;i<R.sim.length;i++){const s=R.sim[i],c=R.cars[i];if(c.done)continue;if(!s.next){s.from=-.4*s.pace;s.next=250+i*230;continue}
     if(R.sec&&s.sx&&e>=s.sx&&s.sx<s.next){const at=s.sx;s.sx=0;secHit(i,R.t0+R.pausedTotal+at);if(!R||R.over)return}
     if(e>=s.next){const at=s.next;lap(i,R.t0+R.pausedTotal+at,'demo');if(!R||R.over)return;s.from=at;s.next=at+demoLap(s,i);
+      if(R.dpit&&R.dpit[i]===c.laps.length){R.dpit[i]=-1;demoPit(c,s)}
       if(R.sec){const fs=secFrac(designs[R.track])??.45;s.sx=Math.random()<.04?0:at+(s.next-at)*fs*(1+(Math.random()-.5)*.1)}}}}
 $$('[data-demo]').forEach(b=>b.onclick=()=>{const d=b.dataset.demo;if(d==='weekend'){demoGrid=null;startDemo('free',true)}else startDemo(d)});
 /* ================= track layouts ================= */
@@ -3606,16 +3832,16 @@ $('#layTpls').addEventListener('click',e=>{const b=e.target.closest('button');if
   if(b.dataset.ltd!=null){const i=+b.dataset.ltd,t=T[i];if(t)ask(`Delete the template "${t.n}"?`,'Delete').then(ok=>{if(!ok||T[i]!==t)return;T.splice(i,1);if(cfg.tvTplCur===t.n)delete cfg.tvTplCur;save();tplUI()})}});
 $('#layName').addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')$('#laySave').click()});
 /* ---- layout editor: the race screen as panels you select, drag, resize, show or hide (stored in cfg.tvC, fractions of the area under the top bar) ---- */
-const PANELS=['map','board','clock','feed','cam','pop'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera',pop:'Pop-ups'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox',pop:'#tvPop'};
+const PANELS=['map','board','clock','feed','cam','pop','pit'], PNAME={map:'Track',board:'Standings',clock:'Timer',feed:'Lap ticker',cam:'Camera',pop:'Pop-ups',pit:'Pit stops'}, PEL={map:'#mapBox',board:'#board',clock:'#tvClock',feed:'#feed',cam:'#raceBox',pop:'#tvPop',pit:'#pitCard'};
 const TVP={
-  cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27},pop:{x:.3,y:.72,w:.4,h:.09}}},
-  tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27},pop:{x:.3,y:.84,w:.4,h:.09}}},
-  classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28},pop:{x:.55,y:.84,w:.4,h:.09}}}};
+  cards:{st:'cards',p:{map:{x:0,y:0,w:1,h:.84},board:{x:.004,y:.845,w:.992,h:.15},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045,off:1},cam:{x:.75,y:.55,w:.24,h:.27},pop:{x:.3,y:.72,w:.4,h:.09},pit:{x:.01,y:.5,w:.24,h:.3}}},
+  tower:{st:'table',p:{map:{x:0,y:0,w:1,h:.955},board:{x:.006,y:.01,w:.3,h:.4},clock:{x:.84,y:.01,w:.15,h:.08},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.75,y:.66,w:.24,h:.27},pop:{x:.3,y:.84,w:.4,h:.09},pit:{x:.006,y:.5,w:.24,h:.3}}},
+  classic:{st:'table',p:{map:{x:.5,y:0,w:.5,h:.95},board:{x:.01,y:.13,w:.48,h:.8},clock:{x:.01,y:.01,w:.3,h:.11},feed:{x:0,y:.955,w:1,h:.045},cam:{x:.74,y:.66,w:.25,h:.28},pop:{x:.55,y:.84,w:.4,h:.09},pit:{x:.51,y:.6,w:.22,h:.3}}}};
 function tvC(){if(!cfg.tvC||!cfg.tvC.p)cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]&&cfg.tvLay!=='custom'?cfg.tvLay:'cards']));for(const k of PANELS)if(!cfg.tvC.p[k])cfg.tvC.p[k]={...TVP.cards.p[k]};if(!cfg.tvC.bc){cfg.tvC.bc=1;cfg.tvC.p.clock.off=1}return cfg.tvC}
 let laySel='map';
 function placePanels(){if(document.body.classList.contains('tv')&&$('#race').classList.contains('lay-custom'))placeCustom();else{unplaceCustom();placeTower()}}
 function unplaceCustom(){{const P=$('#tvPop');if(P&&P.parentNode!==$('#mapBox'))$('#mapBox').appendChild(P)}for(const k of PANELS){const el=$(PEL[k]);if(!el)continue;delete el.dataset.off;if(k==='board')continue;for(const pr of ['left','top','width','height','font-size','align-items'])el.style.removeProperty(pr)}$('#layOv').innerHTML=''}
-function placeCustom(){{const P=$('#tvPop');if(P&&P.parentNode!==$('#race'))$('#race').appendChild(P);if($('#race').classList.contains('ed')&&!P.textContent.trim())P.innerHTML='<span>Driver</span><span>LAP 3</span><span class="num">3.41</span><small>Personal best</small>';P.style.setProperty('--c',P.style.getPropertyValue('--c')||'#f5b800')}const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeight,W=r.clientWidth||innerWidth,H=(r.clientHeight||innerHeight)-top;
+function placeCustom(){if($('#race').classList.contains('ed')&&!$('#pitCard').classList.contains('on'))renderPitCard({name:'Driver',color:'#00aaff',ph:'lock',box:0,fit:92,rem:1800,need:2300,base:2000,moves:0,early:0,res:null,img:null,at:now()});{const P=$('#tvPop');if(P&&P.parentNode!==$('#race'))$('#race').appendChild(P);if($('#race').classList.contains('ed')&&!P.textContent.trim())P.innerHTML='<span>Driver</span><span>LAP 3</span><span class="num">3.41</span><small>Personal best</small>';P.style.setProperty('--c',P.style.getPropertyValue('--c')||'#f5b800')}const r=$('#race'),C=tvC(),top=$('#race .bar').offsetHeight,W=r.clientWidth||innerWidth,H=(r.clientHeight||innerHeight)-top;
   for(const k of PANELS){const el=$(PEL[k]),q=C.p[k];if(!el)continue;
     if(q.off){el.dataset.off=1;continue}delete el.dataset.off;
     if(k==='cam'&&(el.hidden||el.classList.contains('camoff')))continue;
@@ -3625,7 +3851,8 @@ function placeCustom(){{const P=$('#tvPop');if(P&&P.parentNode!==$('#race'))$('#
     if(k==='board')S('font-size',(C.st!=='cards'?w/(el.classList.contains('sec')?36:27):Math.min(w/Math.max(1,R?.cars?.length||4)/24,h/4.8)).toFixed(1)+'px');
     if(k==='clock'){S('font-size',Math.min(h*.66,w/4.6).toFixed(1)+'px');el.style.alignItems=q.x+q.w/2<.5?'flex-start':'flex-end'}
     if(k==='feed')S('font-size',Math.max(10,h*.48).toFixed(1)+'px');
-    if(k==='pop')S('font-size',Math.max(12,Math.min(h*.6,w/9)).toFixed(1)+'px')}
+    if(k==='pop')S('font-size',Math.max(12,Math.min(h*.6,w/9)).toFixed(1)+'px');
+    if(k==='pit')S('font-size',Math.max(11,Math.min(h/7.5,w/15)).toFixed(1)+'px')}
   layFrames()}
 function layFrames(){const o=$('#layOv'),r=$('#race');if(!r.classList.contains('ed')){o.innerHTML='';return}
   const top=$('#race .bar').offsetHeight;o.style.top=top+'px';const C=tvC();
@@ -3637,7 +3864,7 @@ function layFields(){const C=tvC(),q=C.p[laySel];$$('[data-lv]').forEach(c=>c.ch
   $('#laySelN').textContent=PNAME[laySel];$$('[data-lf]').forEach(f=>{if(document.activeElement!==f)f.value=+(q[f.dataset.lf]*100).toFixed(1);f.disabled=f.dataset.lf==='h'&&laySel==='board'&&C.st!=='cards'})}
 function layEdit(on){if(on){if(cfg.tvLay!=='custom'){cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]?cfg.tvLay:'cards']));if(cfg.tvLay==='tower'&&cfg.tvTw){const t=cfg.tvTw;Object.assign(cfg.tvC.p.board,{x:t.x??.006,y:t.y??.01,w:t.w??.3})}cfg.tvLay='custom';save()}
     $('#race').classList.add('ed');applyLay();toast('Drag a panel to move it, the yellow dot to resize it. Tap Done when it looks right.',5000)}
-  else{$('#race').classList.remove('ed');save();placePanels()}}
+  else{$('#race').classList.remove('ed');save();placePanels();renderPitCard()}}
 $('#layOv').addEventListener('pointerdown',e=>{const f=e.target.closest('.lyf');if(!f)return;e.preventDefault();const k=f.dataset.k,rs=!!e.target.closest('[data-rs]');laySel=k;
   const r=$('#race'),top=$('#race .bar').offsetHeight,W=r.clientWidth,H=r.clientHeight-top,q=tvC().p[k],q0={...q},x0=e.clientX,y0=e.clientY,snap=$('#laySnap').checked,sn=v=>snap?Math.round(v*200)/200:v;
   const bh=f.offsetHeight/H;
@@ -3715,7 +3942,7 @@ function finish(){
   if(R.P){partyFinish();return}
   const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v))}:{})})),sec:R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?1:0,final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
+  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(c.pits&&c.pits.length?{pits:c.pits.map(p=>({lap:p.lap,lane:p.lane,stop:p.stop,fit:p.fit,kmh:p.kmh,spd:p.spd?1:0}))}:{}),...(R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v))}:{})})),sec:R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?1:0,final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
   if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
@@ -3736,10 +3963,11 @@ function showResults(h){
   $('#rTitle').textContent=(h.demo?'Demo: ':'')+(h.mode==='free'?'Practice results':h.mode==='quali'?(w?(w.driver||w.name)+' on pole':'Qualifying'):(w?(w.driver||w.name)+' wins':'Results'));$('#gridRace').hidden=!(h.mode==='quali'&&h.grid&&!RM);
   $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='quali'?'Qualifying '+(h.qMins||'')+' min':h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
   const mnv=a=>{const v=(a||[]).filter(x=>x!=null);return v.length?Math.min(...v):null},SB={s1:mnv(cs.flatMap(c=>c.s1||[])),s2:mnv(cs.flatMap(c=>c.s2||[]))};
+  const pitRes=c=>{const P=Array.isArray(c.pits)?c.pits:[];if(!P.length)return '';const b=Math.min(...P.map(p=>num(p&&p.lane,1e9))),f=P.map(p=>p&&p.fit).filter(v=>v!=null).map(v=>num(v));return ` · ${P.length} pit stop${P.length>1?'s':''} (best lane ${fmt(b)}${f.length?`, best fit ${Math.max(...f)}%`:''})`};
   const secRes=c=>{if(!h.sec)return '';const a=mnv(c.s1),b=mnv(c.s2);return a==null?'':` · S1 ${fmt(a)} · S2 ${fmt(b)} · ideal lap ${fmt(a+b)}`};
   const secCell=(c,k)=>{if(!h.sec)return '';const a=(c.s1||[])[k],b=(c.s2||[])[k];if(a==null)return c.laps[k]!=null?'<br><small class="small">no sectors</small>':'';const q=(v,key)=>`<span style="color:${v<=SB[key]?'#c77dff':v<=mnv(c[key])?'#22d36b':'#ffd21f'}">${fmt(v)}</span>`;return `<br><small>${q(a,'s1')} · ${q(b,'s2')}</small>`};
   $('#podium').innerHTML=h.final.map((i,k)=>{const c=cs[i],b=c.laps.length?Math.min(...c.laps):null,avg=c.laps.length?total(c)/c.laps.length:null;
-    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${secRes(c)}${c.react!=null?` · start ${(c.react/1000).toFixed(2)} s`:''}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${bestMode(h.mode)?fmt(b):fmt(total(c)+(c.pen||0))}${c.pen?`<div class="small">incl. +${c.pen/1000}s penalty</div>`:''}</div></div>`}).join('');
+    return `<div class="pr" style="--c:${esc(c.color)}"><span class="p num">${k+1}</span><div><div class="n">${esc(c.name)}${c.driver?` <span class="small">· ${esc(c.driver)}</span>`:''}</div><div class="s">${c.laps.length} laps · avg ${fmt(avg)} · best ${fmt(b)}${secRes(c)}${pitRes(c)}${c.react!=null?` · start ${(c.react/1000).toFixed(2)} s`:''}${h.len&&b?` · ${kmh(h.len,b).toFixed(1)} km/h (${Math.round(kmh(h.len,b)*scaleOf(c))} km/h at ${scaleOf(c)}× scale)`:''}</div>${c.specs&&specLine(c)?`<div class="s">${esc(specLine(c))}</div>`:''}</div><div class="t num">${bestMode(h.mode)?fmt(b):fmt(total(c)+(c.pen||0))}${c.pen?`<div class="small">incl. +${c.pen/1000}s penalty</div>`:''}</div></div>`}).join('');
   const all=cs.flatMap(c=>c.laps), mx=Math.max(...all,1), mn=Math.min(...all,mx);
   $('#bars').innerHTML=cs.map(c=>{const b=Math.min(...c.laps);return `<div class="br" style="--c:${esc(c.color)}"><b title="${esc(c.name)}">${esc(c.name.slice(0,3))}</b><div>${c.laps.map(l=>`<span class="${l===b?'b':''}" style="height:${(15+85*(l-mn*.8)/(mx-mn*.8||1)).toFixed(0)}%" title="${fmt(l)}"></span>`).join('')||'<small class="small">No laps</small>'}</div></div>`}).join('');
   const maxN=Math.max(0,...cs.map(c=>c.laps.length));
@@ -3969,7 +4197,7 @@ function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.op
 function snapshot(){
   const base={type:'state',ear:!!(cfg.earOn&&isEdge),view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{rev:!!R.rev,e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins,pName:R.cfg.pName||''},grid:R.grid||null,
-    pace:R.pace||null,sec:!!R.sec,cars:R.cars.map(c=>({i:c.i,s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
+    pace:R.pace||null,sec:!!R.sec,pit:pitView(),cars:R.cars.map(c=>({i:c.i,pit:c.pitS?1:0,s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
   return base}
 function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Devices → TV / screen → The phone shows a code, and type it.'):''}
 $('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to More → Devices → TV / screen → The phone shows a code, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
@@ -4005,7 +4233,7 @@ function setRole(r,open){cfg.devRole=r;save();$$('[data-role]').forEach(b=>b.set
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
-$('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());
+$('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());$$('.c2pit').forEach(b=>b.onclick=()=>cam2Setup(true));
 setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
@@ -4113,7 +4341,7 @@ async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||sc
 let secHost=null,secLink=null,secSend=null;
 function secUI(){const L=secLink;$('#secBtns').hidden=!secHost;$('#secTrk').textContent=L&&L.conn.open?'Camera 2 is connected.':secHost?'Waiting for camera 2 to connect.':'Camera 2 is not connected: laps are timed with one camera.';
   $('#secState').textContent=!secHost?'':L&&L.conn.open?`Camera 2 connected${L.st?` · ${L.st.fps} fps${L.st.set?'':' · set its sector line: Set up camera 2'}`:''}. Laps now get sector 1 and sector 2.`:cam2L?'Phone 2 connected, waiting for its picture…':'On phone 2: More → Devices → Camera 2, type this code and press Connect as camera 2.';
-  $$('.c2setup').forEach(b=>b.hidden=!(L&&L.w))}
+  $$('.c2setup,.c2pit').forEach(b=>b.hidden=!(L&&L.w));if(L&&L.st&&L.st.pl)$('#secTrk').textContent+=' Pit lane on.'}
 $('#secHostBtn').onclick=()=>startSecHost();
 $('#secMark').onclick=()=>{cfg.secEver=true;save();$('#openBuilder').click();const D=bD();if(!D.pts||D.pts.length<3){toast('Draw the track first, then use the Sector tool at the bottom');return}$('#bSecTool').hidden=false;$('#bSecTool').click()};
 $('#secJoinBtn').onclick=()=>rmConnect($('#secIn').value);$('#secIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
@@ -4140,7 +4368,7 @@ async function cam2Start(L){const W=await cam2Worker();if(cam2L!==L)return;
   W.attach(L,{msg:m=>onSecMsg(secLink.conn,m),done:cam2Close});secCfg();secLink.pt=setInterval(()=>{secCfg();secLink&&(secLink.st=W.info());secUI()},1500);
   if(R&&!R.over&&!R.P)R.sec=true;toast('Camera 2 connected');say('Camera 2 connected',false);secUI()}
 function cam2Stop(){try{c2f&&c2f.contentWindow.__cam2w&&c2f.contentWindow.__cam2w.stop()}catch(e){}cam2Close()}
-function cam2Setup(){if(!secLink||!secLink.w){toast('Connect camera 2 first');return}c2f.classList.add('open');secLink.w.setup()}
+function cam2Setup(pit){if(!secLink||!secLink.w){toast('Connect camera 2 first');return}c2f.classList.add('open');if(pit)secLink.w.setupPit();else secLink.w.setup()}
 function cam2Close(){if(c2f)c2f.classList.remove('open');secUI()}
 /* camera 2 gone: back to one camera straight away, also in the middle of a session */
 function secLost(){clearInterval(secLink.pt);secLink=null;toast('Second camera disconnected: timing with one camera');secUI();if(R&&!R.over&&R.sec){R.sec=false;R.secSig='';R.cars.forEach(x=>x.sp=null);renderPads()}}
@@ -4149,12 +4377,13 @@ $('#secNew').onclick=()=>ask('Make a new code? The second phone will need the ne
 $('#secOff').onclick=()=>ask('Stop using the second camera? Laps go back to one timing line.','Stop').then(ok=>{if(!ok)return;secStopHost();cfg.secHostOn=false;save();secUI()});
 /* the second phone needs the track name (it keeps its own line per track), the minimum lap and the cars with their colours */
 function secCfg(){const L=secLink;if(!L||!L.conn.open)return;const src=R&&!R.over?R.cars:cfg.cars;
-  const S={track:R&&!R.over?R.track:cfg.track,minLap:R&&!R.over?R.cfg.minLap:cfg.minLap,cars:src.map(c=>({name:c.name,color:c.color,key:c.key||null}))},j=JSON.stringify(S);
+  const S={track:R&&!R.over?R.track:cfg.track,minLap:R&&!R.over?R.cfg.minLap:cfg.minLap,cars:src.map(c=>({name:c.name,color:c.color,key:c.key||null,sz:String((c.src||c).specs?.size||'').slice(0,20)}))},j=JSON.stringify(S);
   if(j!==L.last){L.last=j;try{L.conn.send({secCfg:S})}catch(e){}}}
 /* clocks: the round trip with the smallest delay gives the best offset between the two devices */
 function onSecMsg(c,m){const L=secLink;if(!L||L.conn!==c||!m)return;
   if(m.spong!=null){const t1=now(),rtt=t1-m.spong;if(rtt<0||rtt>3000)return;L.S.push({rtt,off:m.ts-(m.spong+t1)/2,t:t1});L.S=L.S.filter(x=>t1-x.t<60000).slice(-40);const b=L.S.reduce((a,x)=>x.rtt<a.rtt?x:a);L.off=b.off;L.rtt=b.rtt;return}
   if(m.sst){L.st=m.sst;secUI();return}
+  if(m.pit){pitMsg(m.pit,L.off||0);return}
   if(m.sx!=null&&L.off!=null){const t=m.t-L.off;
     if(R&&!R.over){const i=R.cars.findIndex(x=>x.name===m.sx);if(i>=0)secHit(i,t)}
     else toast(m.sx+' passed the second camera')}}
@@ -4166,8 +4395,8 @@ async function enterSecSend(me,c,code){if(secSend)return;secSend={peer:me,conn:c
   secSend.stT=setInterval(()=>{try{c.open&&c.send({sst:{fps:Math.round(fpsAvg),set:!!line().set}})}catch(e){}secStatus()},2000);
   if(!await startCam()){$('#secVState').textContent='Camera could not start';return}fitVideo()}
 function secApply(S){const T=secSend;if(!T)return;const was=T.track;T.track=S.track||null;T.minLap=+S.minLap||0;
-  for(const m of S.cars||[]){if(!m||!m.name)continue;let c=cfg.cars.find(x=>x.name===m.name);if(!c){if(cfg.cars.length>=8)continue;c={name:m.name,color:m.color,key:null};cfg.cars.push(c)}if(!c.key&&m.key)c.key=m.key;c.color=m.color}
-  save();if(was!==T.track){bg=null;bgFrames=0;trk=[];lastHit=[]}secStatus()}
+  for(const m of S.cars||[]){if(!m||!m.name)continue;let c=cfg.cars.find(x=>x.name===m.name);if(!c){if(cfg.cars.length>=8)continue;c={name:m.name,color:m.color,key:null};cfg.cars.push(c)}if(!c.key&&m.key)c.key=m.key;c.color=m.color;c.sz=String(m.sz||'').slice(0,20)}
+  save();if(was!==T.track){bg=null;bgFrames=0;trk=[];lastHit=[];plS={}}secStatus()}
 function secStatus(){const T=secSend;if(!T)return;$('#secVState').textContent=`${T.conn.open?'Connected':'Not connected'}${T.track?' · '+T.track:''} · ${Math.round(fpsAvg)} fps${line().set?'':' · set the line'}`;
   $('#secLog').textContent=T.log.length?'Last cars past this camera: '+T.log.join(', '):'Drive a car past this camera to check it. The main device shows sector times during sessions.'}
 function secEmit(c,t){const T=secSend;if(lastHit[c]&&t-lastHit[c]<Math.max(400,(T.minLap||0)*1000))return;lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
@@ -4213,7 +4442,7 @@ function onPhoneMsg(m){
   if(!m||!RM)return;
   if(m.ear&&!RM.ear)enterEar();
   if(RM.ear){if(m.say!=null){saidLog.push({t:now(),s:normT(m.say)});if(saidLog.length>12)saidLog.shift();window.__busy=now()+1500+String(m.say).length*80}return}
-  if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&cfg.crowd!==false)playCrowd(m.fx);return}
+  if(m.fx){fxVisual(m.fx);if($('#rmSpeak').checked&&(cfg.crowd!==false||/^p(clunk|tick|go|move)$/.test(m.fx)))playCrowd(m.fx);return}
   if(m.say!=null){if($('#rmSpeak').checked)speak(m.say,m.urgent,m.pri);return}
   if(m.celeb){celebrate(m.celeb);return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
@@ -4227,11 +4456,13 @@ function onPhoneMsg(m){
     r.cfg={mode:MODES.includes(rc.mode)?rc.mode:'laps',laps:Math.max(1,Math.round(num(rc.laps,10))),mins:num(rc.mins,3),qMins:num(rc.qMins,5),pName:String(rc.pName||'')};
     r.cars=r.cars.filter(c=>c&&typeof c==='object').map((c,i)=>Object.assign(c,{i,color:hexCol(c.color),name:String(c.name||''),driver:String(c.driver||''),laps:(Array.isArray(c.laps)?c.laps:[]).map(x=>num(x)),cross:(Array.isArray(c.cross)?c.cross:[]).map(x=>num(x))}));
     const t0=now()-r.e;
-    R={rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
+    const pv=r.pit&&typeof r.pit==='object'?r.pit:null;
+    R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),
+      res:pv.res&&typeof pv.res==='object'?{lane:num(pv.res.lane),stop:pv.res.stop==null?null:num(pv.res.stop),kmh:Math.round(num(pv.res.kmh)),lim:num(pv.res.lim),spd:!!pv.res.spd}:null,img:isPhoto(pv.img)?pv.img:null,at:now()}:null,rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
     $('#pause').textContent=r.paused?'Resume':'Pause';
-    renderPads();updateBar();updateMap();
+    renderPads();updateBar();updateMap();renderPitCard();
     if(n>rmLapCount){for(const c of r.cars)if(c.cross.length&&now()-(t0+c.cross.at(-1))<400){flash(c.i);showPop(c,c.laps.at(-1),R.best&&R.best.i===c.i&&R.best.lap===c.laps.length&&c.laps.length>1?'Fastest lap':'')}}rmLapCount=n;
     $('#raceBox').hidden=true;$('#camBtn').hidden=true;
   }else if($('#race').classList.contains('on')){show('remote')}
@@ -4271,7 +4502,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.27';
+const APP_VERSION='3.28';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -4289,7 +4520,7 @@ loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');WZ[1].name='Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
       show('secview');placeVideo('#secBox');startCam().then(()=>fitVideo())},
-    cfg(S){secApply(S)},setup(){openCam('line')},stop(){secSend=null;camLink=null;stopCam()},info(){return {set:!!line().set,fps:Math.round(fpsAvg)}}}}
+    cfg(S){secApply(S)},setup(){openCam('line')},setupPit(){openCam('plane')},stop(){secSend=null;camLink=null;stopCam();plS={}},info(){const p=PL();return {set:!!line().set,fps:Math.round(fpsAvg),pl:!!(p&&p.on&&p.en&&p.ex)}}}}
 }
 </script>
 </body>

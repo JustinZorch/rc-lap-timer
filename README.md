@@ -39,6 +39,13 @@ With one camera nothing changes. A second phone can watch another part of the tr
 - Tracks → *Second camera* → *Mark it on the track map* marks the sector line for the TV map.
 - Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes camera 2. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
 
+## Pit lane on camera 2 (optional)
+A lane under camera 2 with 2 printed pit boxes. Set it up in *Tracks → Second camera → Pit lane*: drag the pit entry and exit lines across the lane, print the boxes at 100% (*Print the boxes*), tape them down and tap each box's 4 outer corners.
+- The moment a car stops in a box its fit is scored (how central and straight it sits). 95% or better is a perfect stop (2 s by default); a worse fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s.
+- A clunk when the car is locked in, a tick each second and a GO tone; the pit card on the race screen and TV shows the fit meter, countdown and result.
+- Pit lane time from entry to exit, and the top speed in the lane (scale km/h, from the printed box size) against the pit speed limit, with an optional time penalty.
+- Cars in the lane never trigger the sector line, so the other cars keep their sector times. The demo has a "With a pit lane" option.
+
 ## Privacy and safety
 - No accounts, no cookies, no tracking. Fonts and all code are served from this site; the app talks to nothing else except the pairing service below.
 - The camera picture is processed on the phone and never recorded or uploaded. It only leaves the phone when you choose to: to a spectator (during a party race) or to your own laptop in "phone as the camera" mode.
