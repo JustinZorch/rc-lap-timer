@@ -11,7 +11,7 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
    - **Cars:** drive each car over the line 3 times (*Teach by driving*), or tap a car in the picture to add it.
    - **Test:** drive a few laps; every pass shows the car and how sure the app was.
 3. Next time the camera opens on a short summary (line, cars, picture) with a button to redo each part.
-4. **More** holds the rest: *Only watch part of the picture* (and Zoom), *Starting grid spots*, *Pit box*, *Fine tuning* (shutter, sensitivity sliders, detection mode, low light, test clip, help report) and *Learn the empty track again*.
+4. **More** holds the rest: *Only watch part of the picture* (and Zoom), *Starting grid spots*, *Pit box*, *Fine tuning* (shutter, sensitivity sliders, detection mode, test clip, help report) and *Learn the empty track again*.
 
 ## Notes
 - All data (cars, tracks, records, history) stays in the phone's browser. Use *Export* / *Import* for backups.
@@ -20,7 +20,7 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 - **Smart detection** (5 Tune, on by default): colours are compared in Lab so shadows matter less, each pixel goes to the nearest car, the empty floor is used as a white reference when the light changes, and every car is followed through the picture and identified by votes over the whole pass. *Classic* switches back to the old way.
 - **Teach by driving** (2 Cars): starts by itself when you add a car by tapping it; or pick a car and press it. Drive the car over the line 3 times. Cars added any other way learn the same things from their first sure passes, and every car keeps fine-tuning while you drive. The app learns its main colour, its whole colour mix (body, sticker, windows) and its size. Cars with the same sticker colour are then told apart by the rest of the car, and clumps far too big for the car (hands, feet) are ignored. Each car shows ✓ when it's easy to tell apart, or ⚠ when two cars look the same.
 - **Day and night:** each car keeps a second set of colours, colour mix and size for a different light (for example lamps in the evening). The app notices when the light changes, switches by itself, and learns the new light from the first passes. The camera summary shows ☀ day or ☾ night once both exist.
-- **Shutter** (5 Tune, 2 ms by default): 2 ms stops the stickers smearing at speed (about 9 cm at 20 km/h with the normal shutter). ISO is raised automatically; add light if the check says it's too dark. Calibrate again after changing it.
+- **Shutter** (5 Tune, 2 ms by default): 2 ms stops the stickers smearing at speed (about 9 cm at 20 km/h with the normal shutter). ISO is raised automatically. In a dark room, where ISO is not enough, the shutter slows to 4 or 8 ms by itself and speeds up again when there is light. A lamp over the line still gives the best picture. Calibrate again after changing it.
 - **Light check and test passes** (5 Tune): live shutter, ISO, fps, smear, floor light and grain, plus every pass with how sure the app was. *Record a 15 s test clip* saves a video to your downloads, nothing is uploaded.
 
 ## Party race (Mini Mayhem)

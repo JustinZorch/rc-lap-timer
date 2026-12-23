@@ -13,7 +13,11 @@ function camInit(){
   localStorage.setItem('rclt_peer',JSON.stringify({host:'127.0.0.1',port:9000,path:'/',secure:false,config:{iceServers:[]}}));
   navigator.mediaDevices.enumerateDevices=async()=>[];
   navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),t0=performance.now();
-    (function draw(){const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
+    /* 'lux' = a room with that much light: the picture's brightness follows the shutter and ISO the app sets */
+    let cam={exposureMode:'continuous',exposureTime:167,iso:400};const lux=()=>+localStorage.getItem('lux');
+    if(lux()){cam.iso=Math.min(3200,Math.max(50,8.1e6/lux()/167));window.__cam=()=>cam}
+    (function draw(){if(lux()){const v=Math.min(1,.2*cam.iso*cam.exposureTime*lux()/8.1e6),g=Math.round(255*Math.pow(v,1/2.2));x.fillStyle=`rgb(${g},${g},${g})`;x.fillRect(0,0,640,480);return requestAnimationFrame(draw)}
+      const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
       if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
       if(sc==='real'){const dim=+(localStorage.getItem('dim')||1),blur=+(localStorage.getItem('blur')||0);
         const car=(cx,y,col)=>{for(let k=0;k<=blur;k++){x.globalAlpha=blur?1/(blur+1)*1.6:1;const yy=y-k*6;x.fillStyle=col;x.fillRect(cx-20,yy,40,70);x.fillStyle='#111';x.fillRect(cx-15,yy+18,30,14);x.fillStyle='#fff';x.fillRect(cx-12,yy+4,24,3);x.fillStyle='#222';x.fillRect(cx-22,yy+8,4,12);x.fillRect(cx+18,yy+8,4,12);x.fillRect(cx-22,yy+48,4,12);x.fillRect(cx+18,yy+48,4,12)}x.globalAlpha=1};
@@ -25,7 +29,8 @@ function camInit(){
         if(sc==='one')return requestAnimationFrame(draw);const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle=localStorage.getItem('colB')||'#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
       else if(sc==='grid')JSON.parse(localStorage.getItem('gridpos')||'[]').forEach(([px,py,col])=>{x.fillStyle=col;x.fillRect(px-20,py-35,40,70);x.fillStyle='#222';x.fillRect(px-14,py-10,28,22)});
       requestAnimationFrame(draw)})();
-    return c.captureStream(30)}}
+    const st=c.captureStream(30);if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
+    return st}}
 const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
 async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
   await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url);await p.waitForTimeout(1200);return p}
@@ -47,6 +52,21 @@ const T={
     const s=await S(p),pl=await p.evaluate(()=>JSON.stringify(__rclt.passLog.slice(0,6).map(x=>[x.name,x.ok,x.why,+x.conf.toFixed(2)])));
     for(const c of s.cars)ok(c.laps.length>=2,`${A}/${B} on ${floor} light ${dim} blur ${blur}: ${c.n} ${c.laps.length} laps (${c.laps.join(', ')}) key ${c.key}`);console.log('   ',pl);
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* the shutter follows the light: 2 ms in a lit room, 4 or 8 ms in a dark one, and back to 2 ms when a lamp goes on */
+  async darkroom(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam'});
+    const open=async lux=>{await p.evaluate(l=>localStorage.setItem('lux',l),lux);await p.reload();await p.waitForTimeout(1000);await p.evaluate(()=>document.querySelector('#openCam').onclick());await p.waitForTimeout(5500);
+      return p.evaluate(()=>{const f=__rclt.v2().floor;return {...__cam(),floor:f&&Math.round(f[1])}})};
+    for(const [lux,want,why] of [[400,20,'lit room'],[60,40,'dim room'],[15,80,'dark room'],[400,20,'lamp on again']]){const c=await open(lux);ok(c.exposureMode==='manual'&&c.exposureTime===want&&c.floor>=70&&c.floor<=180,`${why} (${lux} lux): shutter ${c.exposureTime/10} ms, ISO ${Math.round(c.iso)}, floor ${c.floor}`)}
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* with 2 cars a lap call is only name and time (plus one highlight); while the voice is busy it is shorter still */
+  async calls(b,U){const ctx=await b.newContext(),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
+    await p.addInitScript(()=>{window.__said=[];const S={speaking:false,pending:false,getVoices:()=>[],cancel(){},speak(u){__said.push(u.text);S.speaking=true;setTimeout(()=>{S.speaking=false;u.onend&&u.onend()},1500)}};Object.defineProperty(window,'speechSynthesis',{value:S});window.SpeechSynthesisUtterance=function(t){this.text=t}});
+    await p.addInitScript(c=>localStorage.setItem('rclt_cfg',c),JSON.stringify({mode:'laps',laps:30,src:'tap',countdown:false,intro:false,stageOn:false,minLap:.5,cars:CARS}));
+    await p.goto(U);await p.waitForTimeout(800);await p.click('#start',{force:true});await p.waitForTimeout(3500);
+    for(let k=0;k<5;k++){for(const n of ['1','2']){await p.keyboard.press(n);await p.waitForTimeout(250)}await p.waitForTimeout(2400+k*60)}
+    await p.waitForTimeout(3000);const said=(await p.evaluate(()=>__said)).filter(t=>/^(Red|Blue),/.test(t));console.log('   ',said.join(' | '));
+    ok(said.some(t=>/^Red, \d+\.\d\d\./.test(t)),'voice free: name and exact time');ok(said.some(t=>/^Blue, \d+\.\d($|\. )/.test(t)),'voice busy: time rounded to 0.1 s');ok(!said.some(t=>/lap \d/.test(t)),'no lap number with 2 cars');
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await ctx.close()},
   /* the line-up screen turns each grid slot green only when its own car sits in it, even with something of the same colour elsewhere */
   async grid(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',intro:false,cars:CARS});
     await p.click('#start',{force:true});for(let i=0;i<5;i++){await p.waitForTimeout(2000);await anyway(p)}
@@ -120,7 +140,7 @@ const T={
     await lp.click('#rsDone');ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));
     await ph.context().close();await lp.context().close();ps.close()}};
 
-(async()=>{const srv=await serve(8790),U='http://127.0.0.1:8790/',b=await chromium.launch();
+(async()=>{const port=+process.env.PORT||8790,srv=await serve(port),U=`http://127.0.0.1:${port}/`,b=await chromium.launch();
   const want=process.argv.slice(2).length?process.argv.slice(2):Object.keys(T);
   for(const k of want){console.log(k);try{await T[k](b,U)}catch(e){ok(false,k+' crashed: '+e.message.split('\n')[0])}}
   await b.close();srv.close();console.log(fails?`${fails} failed`:'all passed');process.exit(fails?1:0)})();
