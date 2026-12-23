@@ -1118,7 +1118,6 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="sl"><span>Min car size</span><input type="range" id="minPx" min="4" max="300" step="2"><span id="minPxV"></span></div>
       <div class="sl"><span>Max car size</span><input type="range" id="maxPx" min="0" max="4000" step="50"><span id="maxPxV"></span></div>
       <div class="sl" id="expoRow" hidden><span>Brightness</span><input type="range" id="expo"><span id="expoV"></span></div>
-      <label class="chk"><input type="checkbox" id="lowLight"> Low light: 30 fps</label>
       <label class="chk"><input type="checkbox" id="dbg" checked> Show what the camera matches</label>
       <div class="row"><label><span class="lbl" style="color:#b9bbc3">Camera</span><select id="camSel"></select></label></div>
       <div class="btns"><button id="clipBtn">Record a 15 s test clip</button><button id="passClr">Clear passes</button></div>
@@ -1485,7 +1484,7 @@ const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
 let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
-if(!cfg.detSet)cfg.det='v2';if(!cfg.shutSet){cfg.shutter=2;cfg.shutSet=1} // best default: a fast shutter stops the smear (auto if the phone refuses)
+delete cfg.lowLight;if(!cfg.detSet)cfg.det='v2';if(!cfg.shutSet){cfg.shutter=2;cfg.shutSet=1} // best default: a fast shutter stops the smear (auto if the phone refuses)
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{});let xrecs=store.get('xrecs',{}); // sector bests: track -> tyres -> car -> {s1,s2,driver,date}
 let srecs=store.get('srecs',{});let drecs=store.get('drecs',{});
@@ -1633,14 +1632,14 @@ function say(text,urgent,pri,short){if(CAM2W)return;
 /* calls must keep up with the cars: while the voice is busy a plain lap call uses its short form (name and time), and a car's older waiting call is replaced by its newest */
 function speak(text,urgent,pri,short){if(short&&!urgent&&(vBusy||VQ.length||(synth&&synth.speaking)))text=String(short);saidLog.push({t:now(),s:normT(text)});if(saidLog.length>12)saidLog.shift();if(!synth)return;pri=pri??(urgent?3:/!/.test(text)?2:1);
   if(urgent){VQ=[];clearTimeout(vTimer);vBusy=false;try{synth.cancel()}catch(e){}}
-  const who=short?String(short).split(',')[0]:null;if(who&&pri<2)VQ=VQ.filter(x=>!(x.who===who&&x.pri<2));
+  const who=short?String(short).split(',')[0]:null;if(who)VQ=VQ.filter(x=>!(x.who===who&&x.pri<2));
   VQ.push({text,pri,t:now(),who});
-  while(VQ.length>2){let k=0;for(let j=1;j<VQ.length;j++)if(VQ[j].pri<VQ[k].pri)k=j;VQ.splice(k,1)}
+  while(VQ.length>(who?4:2)){let k=0;for(let j=1;j<VQ.length;j++)if(VQ[j].pri<VQ[k].pri)k=j;VQ.splice(k,1)}
   pump()}
 function pump(){if(vBusy)return;VQ=VQ.filter(x=>x.pri>=3||now()-x.t<(x.pri>=2?8000:3000));if(!VQ.length)return;
   const wait=stingAt-now();if(wait>0){clearTimeout(vTimer);vTimer=setTimeout(pump,wait);return}
   const it=VQ.shift();vBusy=true;let done=false;
-  const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+1300;setTimeout(pump,220)};
+  const fin=()=>{if(done)return;done=true;clearTimeout(vTimer);vBusy=false;window.__busy=now()+1300;setTimeout(pump,VQ.some(x=>x.who)?60:220)};
   window.__busy=now()+1500+it.text.length*80;clearTimeout(vTimer);vTimer=setTimeout(fin,2500+it.text.length*110);
   try{const u=utter(it.text);let started=false;u.onstart=()=>{started=true;if(speechOk!==true){speechOk=true;capSend()}};u.onend=fin;u.onerror=()=>{if(!started&&speechOk!==true){speechOk=false;capSend()}fin()};synth.speak(u);
     setTimeout(()=>{if(!started&&!synth.speaking&&speechOk==null){speechOk=false;capSend()}},4000)}catch(e){speechOk=false;capSend();fin()}}
@@ -1660,14 +1659,14 @@ let blobs=[], trk=[], lastHit=[], camListener=null, maskBox=null;
 const camOn=()=>!!stream;
 
 async function startCam(){
-  if(stream)return true;
+  if(stream){shutAuto();return true}
   if(camLink&&camLink.stream){stream=camLink.stream;rtpOff=null;video.srcObject=stream;try{await video.play()}catch(e){}
     await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
-    keepAwake(true);setupExpo();setupTorch();setupZoom();bg=null;loopCam();fitVideo();return true}
+    keepAwake(true);setupExpo();setupTorch();setupZoom();bg=null;loopCam();fitVideo();shutAuto();return true}
   if(!navigator.mediaDevices?.getUserMedia){toast('This browser cannot use the camera here. Open the app from its https link.');return false}
   /* try the best settings first, then simpler ones: laptop webcams (Edge, Windows) often refuse 1080p / 60 fps */
   const dev=cfg.camId?{deviceId:{exact:cfg.camId}}:{facingMode:{ideal:'environment'}};
-  const fr=cfg.lowLight?30:60;
+  const fr=60;
   const tries=[{...dev,width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:fr}},{...dev,width:{ideal:1280},height:{ideal:720}},dev,{facingMode:{ideal:'environment'}},true];
   let err=null;
   for(const v of tries){try{stream=await navigator.mediaDevices.getUserMedia({video:v,audio:false});break}catch(e){err=e;if(e&&(e.name==='NotAllowedError'||e.name==='SecurityError'))break}}
@@ -1686,10 +1685,10 @@ async function startCam(){
   try{await video.play()}catch(e){}
   await new Promise(r=>{if(video.videoWidth)r();else{video.onloadedmetadata=()=>r();setTimeout(r,4000)}});
   fillCamList();keepAwake(true);setupExpo();setupTorch();setupZoom();await maxFps();await applyShutter();
-  bg=null;loopCam();fitVideo();setTimeout(fpsCheck,4000);return true;
+  bg=null;loopCam();fitVideo();shutAuto();setTimeout(fpsCheck,4000);return true;
 }
-/* use the highest frame rate the camera offers (up to 120), keeping the resolution; low light keeps 30 */
-async function maxFps(){if(cfg.lowLight)return;const tr=camTrack(),mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
+/* use the highest frame rate the camera offers (up to 120), keeping the resolution */
+async function maxFps(){const tr=camTrack(),mx=tr?.getCapabilities?.()?.frameRate?.max;if(!mx)return;
   const f=Math.min(120,Math.floor(mx)),cur=tr.getSettings().frameRate||0;if(f>cur){try{await tr.applyConstraints({...tr.getConstraints(),frameRate:{ideal:f}})}catch(e){}}
   /* frame rate beats resolution: the app looks at a 640 px copy of each frame, so 720p at 60 fps times better than 1080p at 30 fps */
   const st=tr.getSettings();if(f>=50&&(st.frameRate||0)<48&&(st.height||0)>720&&(st.width||0)>720){const land=st.width>st.height;
@@ -1710,9 +1709,8 @@ $$('.zoomIn').forEach(z=>z.oninput=e=>{cfg.zoom=+e.target.value;$$('.zoomIn').fo
 function applyExpo(){const tr=camTrack();if(!tr||cfg.expo==null)return;tr.applyConstraints({advanced:[{exposureCompensation:+cfg.expo}]}).catch(()=>{})}
 $('#repBtn').onclick=()=>{let img='';try{const c=document.createElement('canvas');c.width=PW;c.height=PH;c.getContext('2d').drawImage(video,0,0,PW,PH);img=c.toDataURL('image/jpeg',.7)}catch(e){}
   const tr=camTrack();const rep={app:'rc-lap-timer-report',v:APP_VERSION,when:new Date().toISOString(),ua:navigator.userAgent,video:[video.videoWidth,video.videoHeight],fps:Math.round(fpsAvg),missed:missPct(),procMs:+procMs.toFixed(1),noise:Math.round(noiseLvl),
-    settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,lowLight:!!cfg.lowLight,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),sess:R?{mode:R.cfg.mode,cam:!!R.cam,t0:R.t0!=null,over:!!R.over,paused:!!R.paused,minLap:R.cfg.minLap,sec:!!R.sec,ev:!!R.ev,cars:R.cars.map(c=>({name:c.name,key:!!c.key,start:c.start!=null?Math.round(c.start):null,laps:c.laps.map(Math.round),done:!!c.done}))}:null,laps:lapLog.slice(0,60),emits:emitLog.slice(-60).map(([c,t])=>[c,Math.round(t)]),trace:DBG.slice(-400),events:lineEv,img};
+    settings:tr?.getSettings?.()||null,tune:{det:cfg.det,shutter:cfg.shutter||0,iso:cfg.iso||null,floor:v2Floor,gain:v2Gain,passes:passLog.slice(0,40),tol:cfg.tol,motion:cfg.motion,minPx:cfg.minPx,minLap:cfg.minLap,expo:cfg.expo??null},line:line(),cars:cfg.cars.map(c=>({name:c.name,key:c.key})),sess:R?{mode:R.cfg.mode,cam:!!R.cam,t0:R.t0!=null,over:!!R.over,paused:!!R.paused,minLap:R.cfg.minLap,sec:!!R.sec,ev:!!R.ev,cars:R.cars.map(c=>({name:c.name,key:!!c.key,start:c.start!=null?Math.round(c.start):null,laps:c.laps.map(Math.round),done:!!c.done}))}:null,laps:lapLog.slice(0,60),emits:emitLog.slice(-60).map(([c,t])=>[c,Math.round(t)]),trace:DBG.slice(-400),events:lineEv,img};
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(rep)],{type:'application/json'}));a.download='lap-timer-report.json';a.click();toast('Report saved to your downloads. Send it in the chat.',6000)};
-$('#lowLight').onchange=async e=>{cfg.lowLight=e.target.checked;save();stopCam();bg=null;await startCam();toast(cfg.lowLight?'Low light: 30 fps':'Normal: 60 fps')};
 $('#expo2').oninput=e=>{$('#expo').value=e.target.value;$('#expo').oninput({target:e.target})};
 $('#expo').oninput=e=>{cfg.expo=+e.target.value;$('#expoV').textContent=$('#expoV2').textContent=cfg.expo.toFixed(1);$('#expo2').value=cfg.expo;applyExpo();bg=null;save()};
 function stopCam(){if(!stream)return;if(!(camLink&&stream===camLink.stream))stream.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;rtpOff=null}
@@ -1744,7 +1742,7 @@ let pfLast=0,pfSeen=0,pfMiss=0;
 function frameGap(m){const p=m&&m.presentedFrames;if(!p)return;if(pfLast&&p>pfLast){const g=p-pfLast-1;if(g>=0&&g<30){pfMiss=pfMiss*.98+g*.02;pfSeen=pfSeen*.98+.02}}pfLast=p}
 const missPct=()=>pfSeen>.3?Math.round(pfMiss/(pfMiss+pfSeen)*100):0;
 /* after a few seconds: a camera that says 60 fps but delivers far fewer at 1080p goes to 720p, which the app sees just as well */
-async function fpsCheck(){const tr=camTrack();if(!tr||cfg.lowLight||camLink&&stream===camLink.stream)return;const st=tr.getSettings();
+async function fpsCheck(){const tr=camTrack();if(!tr||camLink&&stream===camLink.stream)return;const st=tr.getSettings();
   if(fpsAvg&&fpsAvg<40&&(st.height||0)>720&&(st.width||0)>720){const land=st.width>st.height;try{await tr.applyConstraints({...tr.getConstraints(),width:{ideal:land?1280:720},height:{ideal:land?720:1280},frameRate:{ideal:60}})}catch(e){}}}
 function loopCam(id){
   if(id==null)id=++loopId;
@@ -2089,7 +2087,7 @@ function frame1(t){
 let noiseLvl=0,chromaLvl=0,calib=null;
 /* calibration: learn the empty track, measure the picture noise, then lock focus / brightness / colour */
 $('#calBtn').onclick=async()=>{if(!stream){toast('Camera is not on');return}audio();
-  if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();if(!shutMsg)for(let k=0;k<4;k++){await new Promise(r=>setTimeout(r,800));if(!(await shutterBright()))break}await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
+  if(cfg.shutter){$('#calBtn').disabled=true;$('#calBtn').textContent='Setting the shutter…';await applyShutter();if(!shutMsg)await shutFit(4,()=>!stream);await new Promise(r=>setTimeout(r,500))}bg=null;bgFrames=0;trk=[];calib={h:new Uint32Array(64),n:0,f:0};
   $('#calBtn').disabled=true;$('#calBtn').textContent='Keep the track clear…';const st=$('#lineStat');st.textContent='Learning the empty track. Keep cars and hands out of the picture and the phone still.';st.className='msg'};
 async function finishCalib(){const C=calib;calib=null;v2FloorNeed=true;let k=0,acc=0;while(k<63&&(acc+=C.h[k])<C.n*.995)k++;const p995=k*8+4;
   cfg.motion=Math.round(Math.min(120,Math.max(14,p995*1.4+8)));noiseLvl=0;save();syncSliders();
@@ -2107,19 +2105,29 @@ let shutMsg='';
 async function applyShutter(){const tr=camTrack();shutMsg='';if(!tr?.getCapabilities)return;let c={};try{c=tr.getCapabilities()||{}}catch(e){}
   if(!cfg.shutter){if(c.exposureMode&&c.exposureMode.includes('continuous')&&tr.getSettings().exposureMode==='manual')await tr.applyConstraints({advanced:[{exposureMode:'continuous'}]}).catch(()=>{});return}
   if(!c.exposureTime||!(c.exposureMode||[]).includes('manual')){shutMsg='This camera does not let the browser set the shutter, so it stays on auto.';return}
-  const st=tr.getSettings(),want=Math.min(c.exposureTime.max,Math.max(c.exposureTime.min,cfg.shutter*10)); // exposureTime is in 1/10 ms
-  const autoE=st.exposureMode==='manual'?null:st.exposureTime;let iso=cfg.iso||null;
-  if(!iso&&c.iso&&st.iso&&autoE)iso=st.iso*autoE/want;
-  if(!iso&&c.iso)iso=Math.min(c.iso.max,Math.max(c.iso.min,800));
-  if(iso&&c.iso)iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,iso)));
+  const st=tr.getSettings();let want=shutSteps(c)[0],iso=null; // exposureTime is in 1/10 ms
+  if(c.iso){if(cfg.iso){iso=cfg.iso;want=cfg.shutUse||want}else if(st.iso&&st.exposureTime)[want,iso]=shutPick(st.iso*st.exposureTime,c,1.5);else iso=800;
+    iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,iso)))}
   try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:want,...(iso?{iso}:{})}]})}catch(e){try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:want}]})}catch(e2){shutMsg='The camera refused the fast shutter.'}}
   bg=null;bgFrames=0}
-/* keep the floor at a useful brightness by moving ISO (only while setting up, never mid-race) */
-async function shutterBright(){const tr=camTrack();if(!cfg.shutter||!tr?.getCapabilities||!v2Floor)return false;const c=tr.getCapabilities(),st=tr.getSettings();if(!c.iso||st.exposureMode!=='manual')return false;
-  const Y=(v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11);if(Y>=85&&Y<=175)return false;
-  const iso=Math.round(Math.min(c.iso.max,Math.max(c.iso.min,(st.iso||400)*Math.min(4,Math.max(.25,125/Math.max(5,Y))))));if(Math.abs(iso-(st.iso||0))<(st.iso||1)*.08)return false;
-  try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:st.exposureTime,iso}]});cfg.iso=iso;save();v2Floor=null;bg=null;bgFrames=0;return true}catch(e){return false}}
-$$('#shutSeg [data-shut]').forEach(b=>b.onclick=async()=>{cfg.shutter=+b.dataset.shut;cfg.shutSet=1;cfg.iso=null;save();syncV2();await applyShutter();if(cfg.shutter)setTimeout(()=>shutterBright(),900);toast(cfg.shutter?`Shutter ${cfg.shutter} ms. Calibrate again when the picture has settled.`:'Shutter on auto. Calibrate again.')});
+/* the chosen shutter is the fastest one used. In a dark room, where the highest ISO is not enough, it slows to 4 or 8 ms: still inside one 60 fps frame */
+function shutSteps(c){const f=v=>Math.min(c.exposureTime.max,Math.max(c.exposureTime.min,v*10));return [cfg.shutter,...[4,8].filter(v=>v>cfg.shutter)].map(f)}
+/* need = shutter x ISO for a well lit floor. Takes the fastest shutter whose ISO the camera (nearly) has */
+function shutPick(need,c,slack){const S=shutSteps(c),t=S.find(t=>need/t<=c.iso.max*slack)??S.at(-1);return [t,Math.round(Math.min(c.iso.max,Math.max(c.iso.min,need/t)))]}
+/* keep the floor at a useful brightness with ISO first, then the shutter (never while cars are being timed) */
+async function shutterBright(){const tr=camTrack();if(!cfg.shutter||!tr?.getCapabilities||!v2Floor)return false;const c=tr.getCapabilities()||{},st=tr.getSettings();if(!c.iso||!c.exposureTime||!st.iso||!st.exposureTime||st.exposureMode!=='manual')return false;
+  const Y=v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11,fine=Y>=85&&Y<=175,lin=v=>Math.pow(Math.max(3,v)/255,2.2);
+  if(fine&&st.exposureTime<=shutSteps(c)[0]*1.1)return false;
+  const [t,iso]=shutPick(st.iso*st.exposureTime*Math.min(16,lin(125)/lin(Y)),c,fine?1.2:1.5),same=Math.abs(t-st.exposureTime)<=st.exposureTime*.1;
+  if(same&&(fine||Math.abs(iso-st.iso)<st.iso*.08))return false;
+  try{await tr.applyConstraints({advanced:[{exposureMode:'manual',exposureTime:t,iso}]});cfg.iso=iso;cfg.shutUse=t;save();v2Floor=null;bg=null;bgFrames=0;return true}catch(e){return false}}
+/* a few rounds of measuring the floor and correcting; frames from before a change are thrown away */
+async function shutFit(n,quit){const nap=ms=>new Promise(r=>setTimeout(r,ms));
+  for(let k=0;k<n;k++){await nap(600);if(quit()||!(await shutterBright()))return;await nap(300);if(quit())return;v2Floor=null;bg=null;bgFrames=0}}
+/* the light may have changed since last time: check it when the camera is opened, and stop as soon as cars are being timed */
+let shutBusy=false;
+async function shutAuto(){if(shutBusy||!cfg.shutter||camSend)return;shutBusy=true;try{await shutFit(4,()=>!stream||!!calib||!!gt||!!(R&&!R.over&&(R.cd||R.t0!=null&&R.cars.some(c=>c.start!=null))))}finally{shutBusy=false}}
+$$('#shutSeg [data-shut]').forEach(b=>b.onclick=async()=>{cfg.shutter=+b.dataset.shut;cfg.shutSet=1;cfg.iso=null;cfg.shutUse=null;save();syncV2();await applyShutter();shutAuto();toast(cfg.shutter?`Shutter ${cfg.shutter} ms. Calibrate again when the picture has settled.`:'Shutter on auto. Calibrate again.')});
 $$('#detSeg [data-det]').forEach(b=>b.onclick=()=>{cfg.det=b.dataset.det;cfg.detSet=1;save();syncV2();trk=[];toast(v2On()?'Smart detection: nearest colour, follows each car, votes who it is':'Classic detection (the old way)')});
 function syncV2(){$$('#shutSeg [data-shut]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.shut===(cfg.shutter||0)));$$('#detSeg [data-det]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.det===(v2On()?'v2':'classic')))}
 /* light check: what the camera is doing right now and whether it is good enough */
@@ -2127,8 +2135,8 @@ let lcT=0;
 let picBad=[];
 function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!$('#cam').classList.contains('on'))return;lcT=now();
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
-  const expMs=ms||(fps?Math.min(1000/fps,cfg.lowLight?33:16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
-  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45&&!cfg.lowLight)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
+  const expMs=ms||(fps?Math.min(1000/fps,16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
+  const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(ms&&cfg.shutter?`dark room: the shutter slowed to ${Math.round(ms)} ms, a lamp gives a sharper picture`:shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
   if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (More → Setup)');
   if(shutMsg&&blur<40)bad.push(shutMsg);
   const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps'+(missPct()?` (${missPct()}% missed)`:''),'smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
@@ -2266,7 +2274,7 @@ function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.car
   row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
   row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
   const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt)}
-function setTool(t){tool=t;syncLow();if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
+function setTool(t){tool=t;if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
@@ -2290,7 +2298,6 @@ $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx','maxPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
 $('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
-function syncLow(){$('#lowLight').checked=!!cfg.lowLight}
 const slotWH=L=>[L.slotW||L.slotR||.05,L.slotH||(L.slotR||.05)*1.8];
 function syncSlot(){const [a,b]=slotWH(line());$('#slotW').value=a;$('#slotH').value=b;$('#slotWV').textContent=Math.round(a*200)+'%';$('#slotHV').textContent=Math.round(b*200)+'%'}
 $('#slotW').oninput=e=>{const L=line();L.slotH=slotWH(L)[1];L.slotW=+e.target.value;syncSlot();save()};
@@ -2727,11 +2734,17 @@ function lap(i,absT,via){
   if(!fin){if(trackRecord)crowd('record');else if(multi&&pos<oldPos&&!bm)crowd(pos===1?'lead':'pass');else if(fastest&&n>1&&multi&&!bm)crowd('fast');else if(bm&&pos===1&&oldPos!==1&&n>0)crowd('lead')}
   if(c.driver&&/^(Track record|Fastest lap|Fastest|Provisional pole)$/.test(tag)&&line.startsWith(nm))line=whoCar(c.driver,c.name)+line.slice(nm.length);
   pushFeed(c.color,line.replace(/!/g,'').replace(/\.$/,''));showPop(c,lt,tag,tk);
-  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length))say(line,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1,!fin&&!keys.length&&lt?nm+', '+sayTime(lt):null);
+  const vl=R.cfg.vLaps||'all';if(fin||vl==='all'||(vl==='key'&&keys.length)){const [full,short]=fin?[line,null]:lapCall(nm,n,lt,T,keys,line,multi&&!bm);say(full,false,tag==='Winner'||trackRecord?3:fin||keys.length?2:1,short)}
   if(R.cfg.beep&&!fin)beep(fastest?1320:990);
   buzz();flash(i);renderPads();updateBar();
   if(R.cars.every(c=>c.done))finish();
 }
+/* what is said for a lap: with 2 or more cars only name, time and the one thing that matters most; the short form, for when the voice is busy, also rounds the time to 0.1 s and leaves out the small extras */
+const CALLTOP=[/record/i,/last lap/i,/pole|session!/i,/ best!/i,/overtakes|lead|up to/i,/fastest/i,/personal/i,/to go/i];
+function lapCall(nm,n,lt,T,keys,line,brief){const rank=k=>{const i=CALLTOP.findIndex(x=>x.test(k));return i<0?99:i},top=keys.slice().sort((a,b)=>rank(a)-rank(b))[0]||'';
+  const say1=(who,tm,key)=>who+', '+[tm||(key?'':'lap '+n),key&&tm?key[0].toUpperCase()+key.slice(1):key].filter(Boolean).join('. ');
+  const short=say1(nm,T&&(lt<60000?(lt/1000).toFixed(1):T),rank(top)<=4?top:'');if(!brief)return [line,short];
+  const full=say1(line.startsWith(nm)?nm:line.split(', lap ')[0],T,top);return [full+(/[.!]$/.test(full)?'':'.'),short]}
 function buzz(){if(R?.cfg.buzz&&navigator.vibrate)try{navigator.vibrate(40)}catch(e){}}
 function undo(){
   if(RM){rmSend({cmd:'undo'});return}
@@ -4526,7 +4539,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','lowLight','land'];
+const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','iso','shutUse','land'];
 async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
@@ -5016,7 +5029,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.43';
+const APP_VERSION='3.44';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
