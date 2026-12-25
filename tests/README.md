@@ -14,6 +14,8 @@ node run.js practice   # one test
 - **darkroom**: the shutter stays at 2 ms in a lit room, slows to 4 or 8 ms in a dark one and goes back when a lamp is on.
 - **calls**: with 2 cars a lap call is only name and time, shorter still while the voice is busy.
 - **camview**: a tapped car of known size gives the cm the picture shows (within 4.5%) and the phone's height.
+- **viewlaptop**: the same measuring done from the laptop, with the phone as main and with the phone as camera only.
+- **lens**: the typed height is remembered per camera and resolution and follows the zoom.
 - **model**: picking a car model fills in its details and data sheet.
 - **battery**: a camera phone's battery shows on the main device, with one warning when low.
 - **setup**: More > Setup shows the right choice and connect box for each setup.

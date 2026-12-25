@@ -1079,13 +1079,13 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
     </div>
     <div data-pane="size" hidden>
+      <div class="msg ok" id="szOut" hidden></div>
       <div class="msg" id="szMsg"></div>
       <div class="chips" id="szCars"></div>
       <div class="specs"><label><span class="lbl" style="color:#b9bbc3">Car length (mm)</span><input id="szL" style="color:#1a1b1f;background:#fff" type="number" inputmode="decimal" min="20" max="600"></label>
         <label><span class="lbl" style="color:#b9bbc3">Car width (mm)</span><input id="szW" style="color:#1a1b1f;background:#fff" type="number" inputmode="decimal" min="10" max="400"></label></div>
-      <div class="msg ok" id="szOut" hidden></div>
       <details class="sub" id="szFix" hidden><summary>Make the height exact</summary>
-        <p class="small" style="margin:6px 0">Measure once from the floor to the phone's camera and type it here. The app then knows this camera, and later heights are exact too.</p>
+        <p class="small" style="margin:6px 0">Measure once from the floor to the phone's camera and type it here. The app remembers it for this phone and lens. Another phone or lens starts with an estimate until you do the same there.</p>
         <div class="row"><input id="szH" type="number" inputmode="decimal" min="10" max="400" placeholder="cm" aria-label="Real height in cm" style="color:#1a1b1f;background:#fff;flex:1 1 90px"><button id="szHset" style="flex:0 0 auto">Save</button></div></details>
     </div>
     <div data-pane="grid" hidden>
@@ -2270,10 +2270,20 @@ function drawOv(){lineStatus();lightCheck();
 const LENS=.69,SZ_UP=1; // SZ_UP: a small car's outline is widest about 1 cm above the floor
 let sz=null,szI=-1,szG=null;
 const camSet=()=>{try{return camTrack()?.getSettings?.()||{}}catch(e){return {}}},camZ=()=>+camSet().zoom||1;
-const lensK=()=>{const k=cfg.lensK;return k&&k.k>0&&k.id===(camSet().deviceId||'')?k.k:0};
-function viewNow(){const v=line().view;if(!v||!(v.w>0&&v.h>0))return null;const f=(v.z||1)/camZ();return {w:v.w*f,h:v.h*f}}
+/* the typed heights, one per phone and lens: {camera id: {"1280x720": k}}. The id is the random one the browser gives this site for a camera.
+   Kept in this browser only (also for cameras 2 and 3, which run in a hidden copy of the app), never exported. */
+const camId=()=>String(camSet().deviceId||''),camRes=()=>{const s=camSet();return [s.width||0,s.height||0].sort((a,b)=>b-a).join('x')};
+/* tracks can be exported, so a measured view only keeps a number of 1-4096 made from the id: enough to notice another camera */
+const camNo=()=>{let h=0;for(const c of camId())h=(h*31+c.charCodeAt(0))>>>0;return camId()?h%4096+1:0};
+const lensAll=()=>{try{const o=JSON.parse(localStorage.getItem('rclt_lens')||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return {}}};
+function lensSave(k){const id=camId();if(!id)return false;const o=lensAll(),mine={...o[id],[camRes()]:+k.toFixed(4)};delete o[id];o[id]=mine;for(const x of Object.keys(o).slice(0,-20))delete o[x];try{localStorage.setItem('rclt_lens',JSON.stringify(o))}catch(e){return false}return true}
+/* {k, ex}: ex = measured with this lens at this resolution. At another resolution the same lens may crop a little, so then it is "about" again */
+function lens(){const m=lensAll()[camId()],ok=v=>v>.1&&v<5;if(m&&camId()){if(ok(m[camRes()]))return {k:m[camRes()],ex:true};const v=Object.values(m).find(ok);if(v)return {k:v,ex:false}}return {k:LENS,ex:false}}
+if(cfg.lensK){const o=cfg.lensK;if(o.id&&o.k>0&&!lensAll()[o.id])try{localStorage.setItem('rclt_lens',JSON.stringify({...lensAll(),[o.id]:{'':o.k}}))}catch(e){}delete cfg.lensK;save()}
+function viewNow(){const v=line().view;if(!v||!(v.w>0&&v.h>0)||(v.c&&camNo()&&v.c!==camNo())||(video.videoWidth&&Math.abs(video.videoWidth/video.videoHeight/(v.w/v.h)-1)>.03))return null; // measured with another camera or picture shape
+  const f=(v.z||1)/camZ();return {w:v.w*f,h:v.h*f}}
 function viewTxt(){const v=viewNow();return v?`${Math.round(v.w)} × ${Math.round(v.h)} cm`:''}
-const viewHigh=v=>Math.max(v.w,v.h)*camZ()*(lensK()||LENS);
+const viewHigh=v=>Math.max(v.w,v.h)*camZ()*lens().k;
 function szMsg(t,c){const m=$('#szMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
 function szOpen(){sz=szG=null;if(!cfg.cars[szI]||cfg.cars[szI].out){szI=cfg.cars.findIndex(c=>!c.out&&carMM(c)[0]);if(szI<0)szI=cfg.cars.findIndex(c=>!c.out)}szCars();szOut()}
 function szCars(){$('#szCars').innerHTML=cfg.cars.map((c,i)=>c.out?'':`<button class="chip tchip" data-sz="${i}" aria-pressed="${i===szI}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('');
@@ -2282,14 +2292,16 @@ function szAsk(){const m=carMM(cfg.cars[szI]);if(!cfg.cars[szI])szMsg('Add a car
 $('#szCars').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;szI=+b.dataset.sz;szCars();szCalc()};
 for(const id of ['#szL','#szW'])$(id).oninput=()=>{const c=cfg.cars[szI];if(!c)return;setMM(c,$('#szL').value,$('#szW').value);szAsk();szCalc()};
 $('#szHset').onclick=()=>{const v=line().view&&viewNow(),h=+$('#szH').value;if(!v)return;if(!(h>=10&&h<=400)){toast('Type the height in cm');return}
-  cfg.lensK={id:camSet().deviceId||'',k:h/(Math.max(v.w,v.h)*camZ())};save();szOut();toast('Saved. Heights are exact now')};
+  if(!lensSave(h/(Math.max(v.w,v.h)*camZ()))){toast('This browser does not tell which camera it is, so the height cannot be remembered');return}
+  szOut();toast('Saved for this phone and lens')};
 function szOut(){const v=viewNow(),o=$('#szOut');o.hidden=$('#szFix').hidden=!v;if(!v)return;
-  o.textContent=`The camera sees ${viewTxt()}. Phone ${lensK()?'':'about '}${Math.round(viewHigh(v))} cm high${lensK()?'':' (estimate)'}.`}
+  const ex=lens().ex;
+  o.textContent=`Floor in the picture: ${viewTxt()}. Phone: ${ex?'':'about '}${Math.round(viewHigh(v))} cm above the floor${ex?'':' (estimate)'}.`}
 /* box + real size -> cm in the picture */
 function szCalc(){const c=cfg.cars[szI],[L,W]=carMM(c);if(!sz||!(L||W)||!video.videoWidth)return;
   const a=L?sz.l:0,b=W?sz.w:0,per=(a*L+b*W)/(L*L+W*W);if(!(per>0))return; // picture widths per mm, best fit of both sides
-  const w=1/per/10,h=w*video.videoHeight/video.videoWidth,D=Math.max(w,h)*camZ()*(lensK()||LENS),f=(D+SZ_UP)/D;
-  line().view={w:+(w*f).toFixed(2),h:+(h*f).toFixed(2),z:camZ()};save();szOut();
+  const w=1/per/10,h=w*video.videoHeight/video.videoWidth,D=Math.max(w,h)*camZ()*lens().k,f=(D+SZ_UP)/D;
+  line().view={w:+(w*f).toFixed(2),h:+(h*f).toFixed(2),z:camZ(),c:camNo()};save();szOut();
   const r=L&&W?(sz.l/sz.w)/(L/W):1;
   if(r>1.13||r<.88)szMsg('The box does not have this car\'s shape. Drag the corners onto the car, or check the length and width.','warn');
   else szMsg('Does the box fit the car exactly? If not, drag its corners.')}
@@ -2328,7 +2340,7 @@ function szMove(x,y){const G=szG,r=ov.getBoundingClientRect(),X=x,Y=y*r.height/r
   else{const px=X+G.dx,py=Y+G.dy,c=Math.cos(sz.a),s=Math.sin(sz.a),ex=px-G.f[0],ey=py-G.f[1],su=G.k===1||G.k===2?1:-1,sv=G.k>1?1:-1,u=Math.max(.02,(ex*c+ey*s)*su),v=Math.max(.01,(-ex*s+ey*c)*sv);
     sz.l=u;sz.w=v;sz.cx=G.f[0]+(u*su*c-v*sv*s)/2;sz.cy=G.f[1]+(u*su*s+v*sv*c)/2}}
 function szDraw(w,h,d){const lab=(t,x,y)=>{octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(t).width;octx.fillStyle='#000c';octx.fillRect(x-tw/2-5*d,y-10*d,tw+10*d,19*d);octx.fillStyle='#fff';octx.fillText(t,x-tw/2,y+4.5*d)};
-  const v=viewNow();if(v){lab(`↔ ${Math.round(v.w)} cm`,w/2,h-16*d);lab(`↕ ${Math.round(v.h)} cm`,38*d,h/2)}
+  const v=viewNow();if(v){lab(`Floor ↔ ${Math.round(v.w)} cm`,w/2,h-16*d);lab(`Floor ↕ ${Math.round(v.h)} cm`,58*d,h/2)}
   if(!sz)return;const P=szPts();octx.strokeStyle='#f5b800';octx.lineWidth=2*d;octx.beginPath();P.c.forEach((p,k)=>octx[k?'lineTo':'moveTo'](p[0]*w,p[1]*w));octx.closePath();octx.stroke();
   const m=[(P.c[1][0]+P.c[2][0])/2*w,(P.c[1][1]+P.c[2][1])/2*w];octx.lineWidth=1.5*d;octx.beginPath();octx.moveTo(...m);octx.lineTo(P.t[0]*w,P.t[1]*w);octx.stroke();
   octx.fillStyle='#fff';octx.beginPath();octx.arc(P.t[0]*w,P.t[1]*w,8*d,0,7);octx.fill();octx.stroke();
@@ -2362,8 +2374,8 @@ function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.car
   const row=(id,ok,txt)=>{const r=$(id);r.className='sumrow '+(ok===true?'ok':ok===false?'warn':'');r.querySelector('span').textContent=txt};
   row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
   row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
-  const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt+(viewTxt()?' · sees '+viewTxt():''))}
-function setTool(t){tool=t;if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='size')szOpen();if(t==='more')$('#szSub').textContent=viewTxt()||'How many cm it sees, and how high the phone is';if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
+  const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt+(viewTxt()?` · ${viewTxt()} of floor`:''))}
+function setTool(t){tool=t;if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='size')szOpen();if(t==='more')$('#szSub').textContent=viewTxt()&&'Now '+viewTxt()+' of floor'||'How many cm it sees, and how high the phone is';if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
@@ -5162,7 +5174,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.45';
+const APP_VERSION='3.46';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5236,7 +5248,7 @@ function rsView(m){if($('#rsBox').hidden)return;
   if(m.rsF!=null){const v=String(m.rsF);if(v.length>3e6||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v))return;rsImgSrc=v;const im=$('#rsFrame').contentDocument?.getElementById('rsImg');if(im)im.src=v}}
 function rsHook(d){if(!d)return;
   const pt=(k,e)=>{const im=d.getElementById('rsImg');if(!im)return;const r=im.getBoundingClientRect();if(!r.width)return;rmSend({rs:'pt',k,x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))})};
-  d.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#rsImg')))return;e.preventDefault();rsDown=true;pt('down',e)});
+  d.addEventListener('pointerdown',e=>{if(!(e.target.closest&&e.target.closest('#rsImg')))return;e.preventDefault();d.activeElement?.blur?.();rsDown=true;pt('down',e)});
   d.addEventListener('pointermove',e=>{if(!rsDown||performance.now()-rsMove<33)return;rsMove=performance.now();pt('move',e)});
   d.addEventListener('pointerup',e=>{if(!rsDown)return;rsDown=false;pt('up',e)});
   d.addEventListener('dragstart',e=>e.preventDefault());
