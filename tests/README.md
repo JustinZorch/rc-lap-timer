@@ -26,4 +26,5 @@ node run.js practice   # one test
 - **setup**: More > Setup shows the right choice and connect box for each setup.
 - **features**: every control id the app had before the 3.40 clean-up still exists (`ids.json`).
 - **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
+- **tyre**: the tyre change game: its rules on every level, practice with keys, and pit stops with 1 and 2 simulated controllers, including everything that must let a car go.
 - **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.

@@ -819,6 +819,10 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
           <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
           <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
+          <label class="chk"><input type="checkbox" id="tgOn" checked> Tyre change game in the pit box (needs a pit lane and the laptop with the Race Box)</label>
+          <div class="row"><label><span class="lbl">Wheels to change</span><select id="tgWheels"><option value="1">1 wheel</option><option value="2">2 wheels</option><option value="4">4 wheels</option></select></label><label><span class="lbl">Level</span><select id="tgLevel"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div>
+          <button class="tgOpen" type="button">Try the tyre change</button>
+          <p class="small" style="margin:0">Your car stops in the box and you are the pit crew, with the car's own controller. The stop lasts until the wheels are on. Tick "Race effects slow the cars" in the Race Box panel, or the game doesn't start.</p>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
@@ -1014,6 +1018,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
         <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
         <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
+        <button class="tgOpen" style="width:100%">Tyre change game: try it</button>
       </details>
       <details class="card">
         <summary><h2>Help and tips</h2></summary>
@@ -1486,6 +1491,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 <dialog id="dlg"><p id="dlgMsg" style="white-space:pre-line"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
 
+<script src="tyregame.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -2145,6 +2151,7 @@ function frame1(t){
   const cols=cars.map(c=>hex2rgb(/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#ffffff'));
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, VF=(V2||!!gt)&&!init, FG=VF?[]:null, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
   const disc=!auto&&!gt&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
+  const plHeld=!!PG&&Object.values(plS).some(o=>(o.ph==='lock'||o.ph==='go')&&t-o.tLock<60000); // a car in its box keeps standing out, also during a long tyre change
   const S=W>=480?2:1, fgA=R&&R.P&&!R.over?.0008:.004; // party: stopped cars must stay visible
   for(let y=0;y<bh;y+=S){const py=y0+y;
     for(let x=0;x<bw;x+=S){const px=x0+x, rx=px-ax, ry=py-ay;
@@ -2155,7 +2162,7 @@ function frame1(t){
       const cd=Math.abs(r-g-bg[bi]+bg[bi+1])+Math.abs(g-b-bg[bi+1]+bg[bi+2]);nh[Math.min(63,diff>>3)]++;ch[Math.min(63,cd>>3)]++;nn++;
       let hit=-1,h=0,s=0,v=0,q=0;
       if(VF&&(diff>mot*.5||cd>motC)){const r2=r*g0,g2b=g*g1,b2=b*g2;q=(((r2>255?255:r2)>>3)<<10)|(((g2b>255?255:g2b)>>3)<<5)|((b2>255?255:b2)>>3);if(V2){hit=LUT[q];if(hit===255||(diff<=mot&&cd<=motC&&!v2Far[q]))hit=-1}}
-      const fgPx=diff>mot||hit>=0||cd>motC, a=fgPx?(inPL?.0008:fgA):.04; // a clear change of colour counts on its own: in dim, grainy light the grain is mostly brightness, so a darker pink or red car still stands out by its colour
+      const fgPx=diff>mot||hit>=0||cd>motC, a=fgPx?(inPL?(plHeld?.0001:.0008):fgA):.04; // a clear change of colour counts on its own: in dim, grainy light the grain is mostly brightness, so a darker pink or red car still stands out by its colour
       bg[bi]+=(r-bg[bi])*a;bg[bi+1]+=(g-bg[bi+1])*a;bg[bi+2]+=(b-bg[bi+2])*a;
       if(mask&&!fgPx){mask.data[i+3]=0}
       if(!fgPx){if(V2&&!(x&7)&&!(y&7)){fsr+=r;fsg+=g;fsb+=b;fsn++}continue}
@@ -3672,17 +3679,18 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
   const c=R.cars.find(x=>x.name===name);if(!c)return;const who=c.driver||c.name;let S=c.pitS;
   if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0,lim:pitLim(c,N(m.lp)),v:null};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);if(sayOk('pit'))say(`${who} into the pits`,false,1);renderPads()}
   if(!S)return;S.at=now();
+  if(S.tg&&tgMsg(c,S,k))return;
   if(k==='live'){S.box=N(m.box);S.fit=N(m.fit);R.pitI=c.i}
   else if(k==='spd'){S.lim=pitLim(c,N(m.lp));S.v=Math.round(N(m.v)*.36)/10;S.vAt=now();R.pitI=c.i;
     if(S.lim>0&&S.v>S.lim&&!S.warned){S.warned=1;pitSnd('pmove');if(sayOk('pit'))say(`${who}, too fast in the pit lane! Limit ${S.lim} kilometres an hour.`,true,3)}}
   else if(k==='lock'){Object.assign(S,{ph:'lock',box:N(m.box),fit:N(m.fit),tLock:T(m.t),need:N(m.need),base:N(m.base),off:N(m.off),ang:N(m.ang),over:N(m.over),ticks:0,img:isPhoto(m.img)?m.img:null});R.pitI=c.i;pitSnd('pclunk');
-    clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
+    tgStart(c,S);clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
   else if(k==='move'){S.need=N(m.need);S.moves=N(m.moves);if(m.fit!=null)S.fit=N(m.fit);pitSnd('pmove');pushFeed(c.color,`${who} moved in the box +0.5 s`)}
   else if(k==='early'){if(S.ph!=='lock')return;S.ph='early';const ms=Math.round(N(m.owe)+2000);S.early=ms;pitPen(c,ms,`Left the box early +${(ms/1000).toFixed(1)} s`);if(sayOk('pit'))say(`${who} left the box too early! ${sayAdj(ms)}.`,false,3);crowd('buzz')}
   else if(k==='go'){if(S.ph==='lock'){S.ph='go';pitSnd('pgo')}}
   else if(k==='lost'){c.pitS=null;renderPads()}
   else if(k==='out'){const kmhv=N(m.vmax)*.036,lim=pitLim(c,N(m.lp)),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
-    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:N(m.need)):null,fit:m.stop?N(m.fit):null,need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
+    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:S.tgMs?S.need:N(m.need)):null,fit:m.stop?N(m.fit):null,need:S.tgMs?S.need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
     (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;if(R.ev)evPit(c,'lane');
     if(spd&&pen>0)pitPen(c,pen*1000,`Pit lane speeding ${r.kmh} km/h +${pen} s`);else if(spd)pushFeed(c.color,`${who} · over the pit speed limit: ${r.kmh} km/h (warning)`);
     const best=R.pitBest;if(r.stop!=null&&(!best||lane<best.lane)){R.pitBest={i:c.i,lane};if(best){crowd('ding');pushFeed(c.color,`${who} · fastest pit stop ${fmt(lane)}`)}}
@@ -3690,23 +3698,36 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
     pushFeed(c.color,`${who} · pit lane ${fmt(lane)}${r.stop!=null?` · stop ${(r.stop/1000).toFixed(1)} s`:''}`);renderPads()}
   renderPitCard()}
 /* a car is only 'in the pit lane' while camera 2 keeps telling us so: silent for 15 s (camera gone, car lost) clears it, so a Race Box pit limit can never stick */
+/* the tyre change game (tyregame.js): with the car's own controller connected, the stop lasts until the wheels are on.
+   A crooked stop makes the crew start later. Without the controller, or if the game breaks off, the normal countdown counts. */
+const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo'}[k]||'ptick')},
+  level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre',b)}):null;
+function tgCfg(){const g=cfg.tg&&typeof cfg.tg==='object'?cfg.tg:{};return {on:g.on!==false,wheels:[1,2,4].includes(g.wheels)?g.wheels:2,level:[0,1,2].includes(g.level)?g.level:1}}
+function tgUI(){const g=tgCfg();$('#tgOn').checked=g.on;$('#tgWheels').value=g.wheels;$('#tgLevel').value=g.level}
+function tgStart(c,S){if(!TG||!tgCfg().on||RM||R.demo)return;const id=TG.who(c.name);if(!id)return;const race=R;
+  const ok=TG.run(id,{name:c.driver||c.name,color:c.color,ty:c.pitTy||c.ty?.k,wait:Math.max(0,S.need-S.base)/1000,alive:()=>R===race&&!R.over&&c.pitS===S&&S.ph==='lock',
+    done:r=>{S.tg=null;S.at=now();if(c.pitS!==S||R!==race)return;if(r.ok){S.need=Math.max(S.need,Math.round(now()-S.tLock));S.tgMs=r.ms;pushFeed(c.color,`${c.driver||c.name} · wheels on in ${(r.ms/1000).toFixed(1)} s${r.slips+r.jams?'':' · no mistakes'}`)}if(S.lost){c.pitS=null;renderPads()}}});
+  if(ok)S.tg=id}
+/* what the camera says during the game: true = nothing more to do for this message */
+function tgMsg(c,S,k){if(k==='go')return true;if(k==='lost'){S.lost=1;return true}
+  if(k==='early'||k==='out'){const id=S.tg;S.tg=null;if(k==='out'){S.ph='early';S.early=2000;pitPen(c,2000,'Left before the wheels were on +2.0 s')}TG.stop(id)}return false}
 function pitStale(){if(!R||RM||R.over)return;let ch=false;for(const c of R.cars){const S=c.pitS;if(S&&now()-(S.at||0)>15000){c.pitS=null;ch=true}}if(ch)renderPads()}
 function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
 function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
-  for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;const rem=S.tLock+S.need-now();
+  for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;if(S.tg){S.at=now();continue}const rem=S.tLock+S.need-now();
     if(rem<=0){S.ph='go';pitSnd('pgo');continue}const s=Math.ceil(rem/1000);if(S.tk!==s){if(S.tk!=null)pitSnd('ptick');S.tk=s}}
   renderPitCard();if(!any)clearInterval(pitT)}
 /* the card: on the main screen and on a paired TV (it gets pitView() in the state) */
 function pitView(){if(!R)return null;const c=R.cars[R.pitI];if(!c)return null;const S=c.pitS,L=R.pitLast&&R.pitLast.i===c.i&&!S?R.pitLast.r:null;
   if(!S&&!(L&&now()-L.at<9000))return null;
-  return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,rem:S&&S.ph==='lock'?Math.max(0,S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
+  return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,tg:S&&S.ph==='lock'&&S.tg?1:0,rem:S&&S.ph==='lock'?Math.max(0,S.tg?now()-S.tLock:S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
     res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img,lim:S?S.lim||0:L.lim,v:S&&S.v!=null&&now()-S.vAt<1500&&S.ph!=='lock'?S.v:null}}
 function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=RM?(R&&R.pitV&&now()-R.pitV.at<1500?R.pitV:null):pitView();
   if(!V){if(E.classList.contains('on')&&!$('#race').classList.contains('ed'))E.classList.remove('on');return}
-  const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)):0;
+  const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)*(V.tg?-1:1)):0;
   const big=V.ph==='lock'?(rem/1000).toFixed(1):V.ph==='go'?'GO':V.ph==='early'?'EARLY':V.ph==='lane'?'PIT':'';
   const over=V.v!=null&&V.lim>0&&V.v>V.lim,spdTxt=V.v!=null?`${V.v.toFixed(1)} km/h${V.lim?' · limit '+V.lim:''}`:V.lim?`Limit ${V.lim} km/h`:'';
-  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane')+(spdTxt?' · '+spdTxt:''):V.ph==='go'&&spdTxt?'Go! '+spdTxt:V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
+  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane')+(spdTxt?' · '+spdTxt:''):V.ph==='go'&&spdTxt?'Go! '+spdTxt:V.tg?`Box ${V.box+1} · changing the wheels`:V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
     V.res?`Pit lane ${fmt(V.res.lane)}${V.res.stop!=null?` · stop ${(V.res.stop/1000).toFixed(1)} s`:''}${V.res.lim?` · ${V.res.kmh} km/h${V.res.spd?' ⚠ over '+V.res.lim:' ✓'}`:''}`:'';
   const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small class="${over?'pover':''}">${esc(msg)}</small>`;
   if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
@@ -3798,6 +3819,7 @@ function pdDraw(t){const cv=$('#pdC'),r=cv.getBoundingClientRect(),d=devicePixel
 }
 $('#pdPrev').onclick=()=>{pd.auto=false;pdScene(pd.i-1)};$('#pdNext').onclick=()=>{pd.auto=false;pdScene(pd.i+1)};$('#pdAgain').onclick=()=>{pd.auto=false;pdScene(pd.i)};
 $('#pdAll').onclick=()=>{pd.auto=true;pdScene(0)};$('#pdClose').onclick=()=>pdClose();$$('.pdOpen').forEach(b=>b.onclick=()=>pdOpen());
+$$('.tgOpen').forEach(b=>b.onclick=()=>{if(TG)TG.open()});$('#tgOn').onchange=e=>{cfg.tg={...tgCfg(),on:e.target.checked};save()};$('#tgWheels').onchange=e=>{cfg.tg={...tgCfg(),wheels:+e.target.value};save()};$('#tgLevel').onchange=e=>{cfg.tg={...tgCfg(),level:+e.target.value};save()};tgUI();
 
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
@@ -5253,7 +5275,7 @@ function onPhoneMsg(m){
     r.cars=r.cars.filter(c=>c&&typeof c==='object').map((c,i)=>Object.assign(c,{i,color:hexCol(c.color),name:String(c.name||''),driver:String(c.driver||''),laps:(Array.isArray(c.laps)?c.laps:[]).map(x=>num(x)),cross:(Array.isArray(c.cross)?c.cross:[]).map(x=>num(x)),...Object.fromEntries(['s1','s2','s3'].map(k=>[k,(Array.isArray(c[k])?c[k]:[]).map(x=>x==null?null:num(x))])),sp:c.sp==null?null:num(c.sp),sp2:c.sp2==null?null:num(c.sp2)},evSanCar(c)));
     const t0=now()-r.e;
     const pv=r.pit&&typeof r.pit==='object'?r.pit:null;
-    R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),
+    R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),tg:pv.tg?1:0,need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),
       res:pv.res&&typeof pv.res==='object'?{lane:num(pv.res.lane),stop:pv.res.stop==null?null:num(pv.res.stop),kmh:num(pv.res.kmh),lim:num(pv.res.lim),spd:!!pv.res.spd}:null,img:isPhoto(pv.img)?pv.img:null,lim:num(pv.lim),v:pv.v==null?null:num(pv.v),at:now()}:null,rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,sec3:!!r.sec3,evV:evSanV(r.ev),cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
@@ -5274,6 +5296,7 @@ function armBack(){if(backGuard)return;backGuard=true;try{window.history.pushSta
 function appBack(){
   const dl=[...$$('dialog')].find(d=>d.open);if(dl){if(dl.id==='dlg')$('#dlgNo').click();else dl.close();return}
   const on=id=>$('#'+id).classList.contains('on');
+  if(TG&&TG.isOpen)return TG.close();
   if(on('cam'))return $('#camBack').click();
   if(on('builder'))return $('#bBack').click();
   if(on('results'))return $('#home').click();
@@ -5301,7 +5324,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.55';
+const APP_VERSION='3.56';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5383,7 +5406,7 @@ function rsHook(d){if(!d)return;
   const val=(e,c)=>{const t=e.target;if(!t.matches||!t.matches('input,textarea,select')||t.type==='checkbox'||t.type==='radio')return;rmSend({rs:'val',p:rsPath(t,d),v:t.value,c:c?1:0})};
   d.addEventListener('input',e=>val(e,false),true);d.addEventListener('change',e=>val(e,true),true);
   d.addEventListener('focusout',()=>setTimeout(()=>{if(rsPend)rsApply(rsPend)},50))}
-window.__rclt={cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
+window.__rclt={tyre:TG,cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};

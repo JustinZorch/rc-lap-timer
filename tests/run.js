@@ -316,6 +316,45 @@ const T={
     const k=await p.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).cars[0].key);
     ok(k&&k.fp&&k.sz&&k.sz.L<.2,`then learns from the passes that agree (length ${k&&k.sz&&k.sz.L})`);
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* the tyre change game: its rules, the practice screen, and the pit stop with 1 and 2 simulated car controllers */
+  async tyre(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'tap',cars:CARS,tg:{on:true,wheels:2,level:1}});
+    /* players who react 0.2 s late on what the screen shows, on every level */
+    const sim=await p.evaluate(()=>{const out={};for(const level of [0,1,2])for(const style of ['good','floor','idle']){const T=[];for(let n=0;n<40;n++){const S=new __rclt.tyre.Sim({level,wheels:2}),Q=[];let g=0,s=0,t=0;for(;t<45&&S.ph!=='done';t+=.05){Q.push({s,ph:S.ph,mid:S.mid,x:S.x,tq:S.tq,z:S.z0+S.L.zone/2,jam:S.jam,stun:S.stun});const v=Q.length>4?Q.shift():Q[0];
+        if(style!=='idle'){if(v.ph==='loosen'){s=-1;g=style==='floor'?1:v.stun>0?0:v.mid}else if(v.ph==='pull'){s=0;g=-1}else if(v.ph==='place'){g=0;s=style==='floor'?0:Math.max(-1,Math.min(1,v.s-v.x/1.15))}else if(v.ph==='tight'){s=v.jam?-1:1;g=v.jam?.8:style==='floor'?(t%2<1.6?1:0):v.tq+.13<v.z?.6:0}else{g=0;s=0}}
+        for(let k=0;k<5;k++)S.step(.01,g,s)}T.push(S.ph==='done'?t:99)}T.sort((a,b)=>a-b);out[style+level]=T[20]}return out});
+    console.log('    seconds (middle of 40):',JSON.stringify(sim));
+    ok([0,1,2].every(l=>sim['good'+l]>4&&sim['good'+l]<20),'a careful player finishes 2 wheels in 4 to 20 s on every level');
+    ok([1,2].every(l=>sim['floor'+l]>sim['good'+l]*1.3),'just holding full gas is clearly slower');ok(sim.idle1===99,'doing nothing never finishes');
+    /* practice with the keyboard opens, plays and closes */
+    await p.evaluate(()=>document.querySelector('.tgOpen').onclick());await p.click('[data-start]');await p.waitForTimeout(1700);await p.keyboard.down('ArrowLeft');await p.keyboard.down('ArrowUp');await p.waitForTimeout(700);
+    ok(await p.evaluate(()=>document.querySelector('.tgt').textContent)==='Too much gas!','practice listens to the keys');await p.keyboard.up('ArrowLeft');await p.keyboard.up('ArrowUp');await p.keyboard.press('Escape');ok(!await p.$('#tyreGame'),'Escape closes it');
+    await p.context().close();
+    /* a pit stop: the page's own pit messages, with controllers that play */
+    const q=await b.newContext({viewport:{width:1280,height:800}}).then(c=>c.newPage());q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+    await q.route(u=>u.pathname==='/',async r=>{const x=await r.fetch();r.fulfill({response:x,body:(await x.text()).replace('window.__rclt={','window.__ev=s=>eval(s);window.__rclt={')})});
+    await q.addInitScript(c=>localStorage.setItem('rclt_cfg',c),JSON.stringify({mode:'free',src:'tap',countdown:false,introOn:false,stageOn:false,cars:CARS,tg:{on:true,wheels:1,level:0}}));await q.goto(U);await q.waitForTimeout(900);
+    await q.click('#start');await q.waitForTimeout(1500);if(!await q.evaluate(()=>__rclt.R&&__rclt.R.t0!=null)){await q.evaluate(()=>{const R=__rclt.R;if(R&&R.stage)__ev('stageGo()')});await q.waitForTimeout(2500)}
+    ok(await q.evaluate(()=>!!__rclt.R&&__rclt.R.t0!=null),'a session runs');
+    await q.evaluate(()=>{const T=__rclt.tyre,st=window.__c={};window.__plug=(id,name,o)=>{let g=0,s=0;const Q=[];st[id]={held:true,play:true,...o};st[id].t=setInterval(()=>{const c=st[id];if(c.off)return;const el=[...document.querySelectorAll('.tgp')].find(e=>e.querySelector('.tgh span').textContent===name);
+        Q.push(el?{t:el.querySelector('.tgt').textContent,l:el.querySelector('.st small').textContent}:{t:'',l:''});const v=Q.length>3?Q.shift():Q[0];
+        if(c.play){s=/left/.test(v.l)?-45:/right/.test(v.l)?45:0;if(!/Steer the/.test(v.t))s*=2;g=/green\.|Too tight|Pull again/.test(v.t)?(/Turn left and pull\. Stay/.test(v.t)?52:60):/Push/.test(v.t)?-90:0}else{g=0;s=0}
+        T.feed(id,g,s,{name:'Box '+name,color:'#e53935',app:name,held:c.held&&T.holds(id)})},50)}});
+    const stop=(n,need=2000)=>q.evaluate(([n,need])=>{const t=performance.now();__ev(`pitMsg({k:'in',car:'${n}',t:${t-900},lp:0},0)`);__ev(`pitMsg({k:'lock',car:'${n}',box:0,t:${t},need:${need},base:2000,fit:96},0)`)},[n,need]);
+    const st=n=>q.evaluate(n=>{const c=__rclt.R.cars.find(c=>c.name===n),S=c.pitS;return {ph:S&&S.ph,tg:!!(S&&S.tg),need:S&&S.need,pen:c.pen||0,pits:c.pits||[],h1:__rclt.tyre.holds(1),h2:__rclt.tyre.holds(2),n:document.querySelectorAll('.tgp').length}},n);
+    const till=async(f,ms)=>{const t=Date.now();while(Date.now()-t<ms){if(await f())return true;await q.waitForTimeout(80)}return false};
+    const msg=(k,n,x='')=>q.evaluate(([k,n,x])=>__ev(`pitMsg({k:'${k}',car:'${n}',t:performance.now()${x}},0)`),[k,n,x]);
+    await stop('Red');await q.waitForTimeout(2400);let s=await st('Red');ok(s.ph==='go'&&!s.n,'without a controller the normal countdown counts');await msg('out','Red',",stop:1,need:2000,lane:4000,vmax:10");
+    await q.evaluate(()=>{__plug(1,'Red',{});__plug(2,'Blue',{})});await q.waitForTimeout(200);ok(!(await st('Red')).h1,'no hold outside a stop');
+    await stop('Red');await q.waitForTimeout(2600);await msg('go','Red');s=await st('Red');ok(s.tg&&s.ph==='lock'&&s.h1&&!s.h2,'the game runs, only that car is held, the camera\'s GO waits');
+    await stop('Blue',3200);await q.waitForTimeout(500);s=await st('Blue');ok(s.n===2&&s.h2,'two cars play side by side');await q.waitForTimeout(700);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT});
+    ok(await till(async()=>(await st('Red')).ph==='go',30000),'Red gets GO when the wheel is on');s=await st('Red');ok(!s.h1&&s.need>2600,`Red is free again after ${s.need} ms`);
+    ok(await till(async()=>(await st('Blue')).ph==='go',30000),'Blue too');await msg('out','Red',",stop:1,need:2000,lane:9000,vmax:10");await msg('out','Blue',",stop:1,need:3200,lane:9000,vmax:10");s=await st('Red');ok(s.pits.at(-1).stop>2600&&!s.pen,'the pit result shows the real stop, no penalty');
+    /* everything that can break off lets the car go */
+    await stop('Red');await q.waitForTimeout(500);ok((await st('Red')).h1,'held again');await q.evaluate(()=>{__c[1].off=true});await q.waitForTimeout(2300);s=await st('Red');ok(!s.h1&&!s.n&&s.ph==='go','controller gone: game off, normal countdown');await msg('lost','Red');
+    await q.evaluate(()=>{__c[1].off=false;__c[1].held=false});await q.waitForTimeout(150);await stop('Red');await q.waitForTimeout(2300);s=await st('Red');ok(!s.h1&&!s.n&&s.ph==='go','a box that can\'t hold the car: no game');await msg('lost','Red');
+    await q.evaluate(()=>{__c[1].held=true;__c[1].play=false});await stop('Red');await q.waitForTimeout(500);await msg('lost','Red');ok((await st('Red')).h1,'camera loses the car: the driver may finish');await msg('out','Red',",stop:1,need:2000,lane:4000,vmax:10");s=await st('Red');ok(!s.h1&&s.pen===2000,'driving off before the wheels are on: free, 2 s penalty');
+    await stop('Red');await q.waitForTimeout(400);await q.evaluate(()=>{__rclt.R.over=true});ok(!(await st('Red')).h1,'race over: free');await q.evaluate(()=>{__rclt.R.over=false});await q.waitForTimeout(300);
+    ok(!q.errors.length,'no page errors '+q.errors.join('; '));await q.context().close()},
   /* phone = main, laptop = screen; the laptop opens and works the phone's camera setup */
   async remote(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
     const ph=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{mode:'free',src:'cam',cars:CARS});
