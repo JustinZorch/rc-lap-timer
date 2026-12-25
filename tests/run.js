@@ -19,6 +19,11 @@ function camInit(){
     (function draw(){if(lux()){const v=Math.min(1,.2*cam.iso*cam.exposureTime*lux()/8.1e6),g=Math.round(255*Math.pow(v,1/2.2));x.fillStyle=`rgb(${g},${g},${g})`;x.fillRect(0,0,640,480);return requestAnimationFrame(draw)}
       const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
       if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
+      if(sc==='size'){const S=JSON.parse(localStorage.getItem('sizecar')),[cx,cy,a,ppm]=S; // a 102 x 44 mm car with wheels, windows and a soft shadow
+        if(localStorage.getItem('pattern'))for(let i=0;i<640;i+=16)for(let j=0;j<480;j+=48){x.fillStyle=['#b98b5a','#a87a4a','#c79a68'][(i/16+j/48*2)%3];x.fillRect(i,j,16,48)}
+        x.save();x.translate(cx+5,cy+5);x.rotate(a);x.filter='blur(4px)';x.fillStyle='rgba(0,0,0,.3)';x.fillRect(-51*ppm,-22*ppm,102*ppm,44*ppm);x.filter='none';x.restore();
+        x.save();x.translate(cx,cy);x.rotate(a);x.scale(ppm,ppm);x.fillStyle=localStorage.getItem('colA')||'#f5d000';x.beginPath();x.roundRect(-51,-20,102,40,9);x.fill();x.fillStyle='#111';for(const u of [-32,32])for(const v of [-22,16])x.fillRect(u-8,v,16,6);x.fillRect(-20,-15,14,30);x.fillRect(12,-16,16,32);x.fillStyle='#fff';x.fillRect(-45,-6,20,12);x.restore();
+        const id=x.getImageData(0,0,640,480),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*16;d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);return requestAnimationFrame(draw)}
       if(sc==='real'){const dim=+(localStorage.getItem('dim')||1),blur=+(localStorage.getItem('blur')||0);
         const car=(cx,y,col)=>{for(let k=0;k<=blur;k++){x.globalAlpha=blur?1/(blur+1)*1.6:1;const yy=y-k*6;x.fillStyle=col;x.fillRect(cx-20,yy,40,70);x.fillStyle='#111';x.fillRect(cx-15,yy+18,30,14);x.fillStyle='#fff';x.fillRect(cx-12,yy+4,24,3);x.fillStyle='#222';x.fillRect(cx-22,yy+8,4,12);x.fillRect(cx+18,yy+8,4,12);x.fillRect(cx-22,yy+48,4,12);x.fillRect(cx+18,yy+48,4,12)}x.globalAlpha=1};
         const t=T%3000;if(T>1500&&t<1200)car(200,-40+t/1200*560,localStorage.getItem('colA'));const t2=(T+1500)%3000;if(T>1500&&t2<1200)car(420,-40+t2/1200*560,localStorage.getItem('colB'));
@@ -78,6 +83,39 @@ const T={
       await p.goto(U);await p.waitForTimeout(1200);await p.click('#start',{force:true});for(let i=0;i<4;i++){await p.waitForTimeout(1500);await anyway(p)}
       const msg=await p.evaluate(()=>document.querySelector('#stageMsg')?.innerText||'');ok(msg.startsWith(want),`grid ${k}: "${msg}"`)}
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* a car of known size is the ruler: tap it and the app says how many cm the picture shows and how high the phone is */
+  async camview(b,U){const cases=[['yellow, straight','#f5d000',[320,240,0,1.1],''],['pink, turned 30°','#ff5fa8',[300,250,.52,1.1],''],['yellow on a wood floor, turned','#f5d000',[340,230,1.2,1.3],'1'],['black car','#1a1a1a',[320,240,.2,1.1],''],['small (high phone)','#ff5fa8',[320,240,.9,.6],'']];
+    for(const [nm,col,car,pat] of cases){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Test',color:'#f5d000',key:null,specs:{size:'102 × 44'}}]});
+      await p.evaluate(([c,s,q])=>{localStorage.setItem('scene','size');localStorage.setItem('colA',c);localStorage.setItem('sizecar',JSON.stringify(s));if(q)localStorage.setItem('pattern','1')},[col,car,pat]);await p.reload();await p.waitForTimeout(1200);
+      await p.evaluate(()=>document.querySelector('#openCam').onclick());await p.waitForTimeout(2500);await p.click('#wzMore');await p.click('[data-more=size]');
+      const o=await p.locator('#ov').boundingBox();await p.touchscreen.tap(o.x+car[0]/640*o.width,o.y+car[1]/480*o.height);await p.waitForTimeout(1500);
+      const v=await p.evaluate(()=>({v:__rclt.line().view,t:document.querySelector('#szOut').textContent,m:document.querySelector('#szMsg').textContent})),want=640/car[3]/10;
+      ok(v.v&&Math.abs(v.v.w/want-1)<.045,`${nm}: sees ${v.v&&v.v.w} cm, real ${want.toFixed(1)} · ${v.t}`);ok(/fit the car exactly/.test(v.m),'  box has the shape of the car');
+      if(nm[0]==='p'){await p.screenshot({path:path.join(__dirname,'cam-view.png')});
+        const before=v.v.w;await p.evaluate(()=>{const i=document.querySelector('#szL');i.value='120';i.oninput();const w=document.querySelector('#szW');w.value='51.8';w.oninput()});ok(await p.evaluate(b=>Math.abs(__rclt.line().view.w/b-1.176)<.02,before),'  a longer car on paper = a bigger view');
+        await p.evaluate(()=>{document.querySelector('#szH').value='61';document.querySelector('#szHset').click()});ok(/Phone 61 cm high/.test(await p.textContent('#szOut')),'  a typed height makes the height exact')}
+      ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* car card: picking a model fills in its details and shows the data sheet; everything stays editable */
+  async model(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Test',color:'#f5d000',key:null}]});
+    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.selectOption('#cdModel','absima-supra-43');
+    ok(await p.inputValue('#cdLen')==='120'&&await p.inputValue('#cdWid')==='50','length and width filled in');ok(/75 g[\s\S]*33 mm[\s\S]*USB-C/.test(await p.innerText('#cdSheetL')),'data sheet shown');
+    await p.click('[data-mcol="3"]');ok(await p.inputValue('#cdColor')==='#e53935'&&/Red/.test(await p.innerText('#cdSheetL')),'colour picked from the model\'s four');
+    await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-model.png')});
+    await p.fill('#cdLen','118.5');ok(/118.5 × 50 mm/.test(await p.innerText('#cdSheetL')),'own measurement goes into the data sheet');
+    await p.selectOption('#cdModel','other');ok(await p.isVisible('#cdModelBox')&&!await p.isVisible('#cdSheet')&&await p.inputValue('#cdLen')==='118.5','Other: type your own name, sizes stay');
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* camera phone battery: shown on the main device, warned about once when low */
+  async battery(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const lp=await page(b,U,{viewport:{width:1280,height:800}},{}),ph=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
+    await ph.addInitScript(()=>{const B={level:.64,charging:false};window.__bat=B;navigator.getBattery=async()=>B});await ph.reload();await ph.waitForTimeout(1000);
+    await lp.evaluate(()=>document.querySelector('#lkCamHost').onclick());await lp.waitForTimeout(2500);const code=await lp.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).lkCam);
+    await ph.evaluate(c=>{document.querySelector('#cam1In').value=c;document.querySelector('#cam1Join').onclick()},code);await ph.waitForTimeout(9000);
+    const txt=()=>lp.evaluate(()=>document.querySelector('.bats').textContent);ok(/1 🔋64%/.test(await txt()),'main device shows camera 1: '+await txt());
+    await lp.evaluate(()=>{window.__t=[];const t=document.querySelector('#toast');new MutationObserver(()=>__t.push(t.textContent)).observe(t,{childList:true})});
+    await ph.evaluate(()=>{__bat.level=.18;__bat.onlevelchange()});await lp.waitForTimeout(8000);
+    ok(await lp.evaluate(()=>!!document.querySelector('.bat.low')),'red at 18%');const n=await lp.evaluate(()=>__t.filter(x=>/battery 18%/.test(x)).length);ok(n===1,`warned once (${n})`);
+    await ph.evaluate(()=>{__bat.charging=true;__bat.onchargingchange()});await lp.waitForTimeout(6000);ok(/⚡18%/.test(await txt())&&await lp.evaluate(()=>!document.querySelector('.bat.low')),'charging: no warning colour');
+    ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close();ps.close()},
   /* More → Setup: each setup shows the right choice and the right connect box */
   async setup(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
     await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='more'?'block':'none');document.querySelector('#linkCard').open=true});
@@ -140,7 +178,7 @@ const T={
     await lp.click('#rsDone');ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));
     await ph.context().close();await lp.context().close();ps.close()}};
 
-(async()=>{const port=+process.env.PORT||8790,srv=await serve(port),U=`http://127.0.0.1:${port}/`,b=await chromium.launch();
+(async()=>{const port=+process.env.PORT||8790,srv=await serve(port),U=`http://127.0.0.1:${port}/`,b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
   const want=process.argv.slice(2).length?process.argv.slice(2):Object.keys(T);
   for(const k of want){console.log(k);try{await T[k](b,U)}catch(e){ok(false,k+' crashed: '+e.message.split('\n')[0])}}
   await b.close();srv.close();console.log(fails?`${fails} failed`:'all passed');process.exit(fails?1:0)})();
