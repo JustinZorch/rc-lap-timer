@@ -13,6 +13,9 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 3. Next time the camera opens on a short summary (line, cars, picture) with a button to redo each part.
 4. **More** holds the rest: *Only watch part of the picture* (and Zoom), *Starting grid spots*, *Pit box*, *Fine tuning* (shutter, sensitivity sliders, detection mode, test clip, help report) and *Learn the empty track again*.
 
+## Measure the camera view
+Camera setup → *More* → *Measure the camera view*. Fill in a car's length and width (or pick its model in the car card), put it in the middle of the picture and tap it. The app draws a box round the car and tells how many cm of floor the picture shows and about how high the phone is. Drag the corners if the box doesn't fit. The area comes straight from the car's size; the height is an estimate, because browsers don't tell the camera's viewing angle. Measure the height once with a ruler and type it in, and later heights are exact.
+
 ## Notes
 - All data (cars, tracks, records, history) stays in the phone's browser. Use *Export* / *Import* for backups.
 - You can still tap a car's pad during a race if the camera misses a lap, and *Undo* removes the last lap.
@@ -20,7 +23,7 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 - **Smart detection** (5 Tune, on by default): colours are compared in Lab so shadows matter less, each pixel goes to the nearest car, the empty floor is used as a white reference when the light changes, and every car is followed through the picture and identified by votes over the whole pass. *Classic* switches back to the old way.
 - **Teach by driving** (2 Cars): starts by itself when you add a car by tapping it; or pick a car and press it. Drive the car over the line 3 times. Cars added any other way learn the same things from their first sure passes, and every car keeps fine-tuning while you drive. The app learns its main colour, its whole colour mix (body, sticker, windows) and its size. Cars with the same sticker colour are then told apart by the rest of the car, and clumps far too big for the car (hands, feet) are ignored. Each car shows ✓ when it's easy to tell apart, or ⚠ when two cars look the same.
 - **Day and night:** each car keeps a second set of colours, colour mix and size for a different light (for example lamps in the evening). The app notices when the light changes, switches by itself, and learns the new light from the first passes. The camera summary shows ☀ day or ☾ night once both exist.
-- **Shutter** (5 Tune, 2 ms by default): 2 ms stops the stickers smearing at speed (about 9 cm at 20 km/h with the normal shutter). ISO is raised automatically. In a dark room, where ISO is not enough, the shutter slows to 4 or 8 ms by itself and speeds up again when there is light. A lamp over the line still gives the best picture. Calibrate again after changing it.
+- **Shutter** (5 Tune, 2 ms by default): 2 ms stops the stickers smearing at speed (about 7 cm at 15 km/h with the normal shutter). ISO is raised automatically. In a dark room, where ISO is not enough, the shutter slows to 4 or 8 ms by itself and speeds up again when there is light. A lamp over the line still gives the best picture. Calibrate again after changing it.
 - **Light check and test passes** (5 Tune): live shutter, ISO, fps, smear, floor light and grain, plus every pass with how sure the app was. *Record a 15 s test clip* saves a video to your downloads, nothing is uploaded.
 
 ## Party race (Mini Mayhem)
@@ -44,7 +47,7 @@ A lane under camera 2 with 2 printed pit boxes. Set it up in *Tracks → Second 
 - Overshooting is fine: the stop only counts once the car has stood still for half a second inside a box, so a driver can overshoot and reverse in (it just costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles; leaving the box before GO is the early-release penalty.
 - The moment a car stops in a box its fit is scored (how central and straight it sits). 95% or better is a perfect stop (2 s by default); a worse fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s.
 - A clunk when the car is locked in, a tick each second and a GO tone; the pit card on the race screen and TV shows the fit meter, countdown and result.
-- Pit lane time from entry to exit, and the top speed in the lane (real km/h, measured with the printed box as the ruler). The pit limit is a share of each car's top speed (garage: More details → Top speed, 20 km/h if not set); the default 25% makes it 5 km/h, like F1's 80 of about 330. The limit shows in the intro, on the pit card and on a printed PIT sign; the live lane speed turns red when over, with a voice warning and an optional time penalty.
+- Pit lane time from entry to exit, and the top speed in the lane (real km/h, measured with the printed box as the ruler). The pit limit is a share of each car's top speed (garage: More details → Top speed, 15 km/h if not set); the default 25% makes it 3.8 km/h, like F1's 80 of about 330. The limit shows in the intro, on the pit card and on a printed PIT sign; the live lane speed turns red when over, with a voice warning and an optional time penalty.
 - Cars in the lane never trigger the sector line, so the other cars keep their sector times. The demo has a "With a pit lane" option, and Race → Demo → *Pit lane demo* is a guided lesson in 8 short scenes: entry, the speed limit and speeding, a perfect stop, overshooting and reversing, a messy fit, moving in the box, leaving before GO and two cars at once.
 
 ## Privacy and safety
@@ -53,4 +56,5 @@ A lane under camera 2 with 2 printed pit boxes. Set it up in *Tracks → Second 
 - Pairing uses the public PeerJS service only to introduce the two devices; the video and data then go directly between them, encrypted (WebRTC).
 - Spectator codes are new every time and the race phone can stop spectators at any moment. When a phone reconnects to its laptop by itself, the laptop must first prove it is the same one the code was typed on.
 - A link can fill in a pairing code but never connects by itself.
+- Camera phone battery: shown on the main device and the paired screen as 📷1 🔋64%, red with a spoken warning from 20%. A web page can't read a phone's temperature; "slow, hot?" only means the picture has stayed much slower than before.
 - Voice commands use the browser's speech recognition. In Chrome this sends microphone audio to Google while listening; turn voice commands off when you don't need them.

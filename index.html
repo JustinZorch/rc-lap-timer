@@ -504,6 +504,8 @@ body.remote #raceBox{display:none!important}
 .lgrid{color:#b9bbc3}.lverd{font-weight:700;margin-top:4px}
 .plog{max-height:150px}.hint:empty{display:none}.wzbar{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center}.wzbar #wzBack{min-height:38px;padding:0}#wzTitle{font-family:"Saira Condensed";font-weight:800;font-size:20px;letter-spacing:.3px}#wzTitle small{display:block;font-family:inherit;font-weight:600;font-size:12px;color:#9aa0ab;letter-spacing:0}
 .sumrow{display:flex;align-items:center;gap:10px;background:#1f232b;border-radius:10px;padding:8px 10px;font-weight:600}.sumrow span{flex:1}.sumrow button{min-height:36px}.sumrow.warn span{color:#ffd36b}.sumrow.ok span{color:#7dffae}
+.sheetdl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0;font-size:15px}.sheetdl dt{opacity:.7}.sheetdl dd{margin:0;font-weight:600}
+.bats{display:flex;flex-wrap:wrap;gap:4px;flex:none}.bats:empty{display:none}.bat{background:#1f232b;color:#cfd1d8;border-radius:8px;padding:3px 7px;font-size:13px;font-weight:600;white-space:nowrap}.bat.low{background:#c62828;color:#fff}.bat.slow{background:#3a2a00;color:#ffd36b}
 .mlist{display:grid;gap:6px}.mlist button{text-align:left;display:block;min-height:52px;padding:6px 12px;font-weight:700}.mlist small{display:block;font-weight:500;font-size:13px;color:#9aa0ab}.tchip{min-height:36px}.tchip.on{box-shadow:0 0 0 2px #22d36b inset}.tchip .sc{font-weight:700;font-size:13px}.tchip .sc.good,.tchip .sc.body{color:#22d36b}.tchip .sc.same{color:#ffb020}.tchip .sc.none{color:#9aa0ab;font-weight:500}.tchip[aria-pressed=true] .sc.good,.tchip[aria-pressed=true] .sc.body{color:#0a7a3a}.plog i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}.plog .pbad{color:#ffb4b4}.plog .psum{font-weight:600}.plog .pdim{color:#9aa0ab}
 .msg{background:#1f232b;border-radius:10px;padding:10px 12px;font-size:16px;font-weight:600;line-height:1.35}.msg.ok{background:#12351f;color:#7dffae}.msg.warn{background:#3a2a00;color:#ffd36b}
 .vflash{max-width:92%;white-space:normal!important;text-align:center;position:absolute;left:50%;top:82%;transform:translate(-50%,-50%) scale(.9);background:#000d;color:#fff;border-left:8px solid var(--c);border-radius:12px;padding:10px 18px;font-family:'Saira Condensed';font-weight:800;font-size:28px;opacity:0;transition:all .2s;pointer-events:none;white-space:nowrap}.vflash.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -911,7 +913,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <div class="dev" data-for="pair"><b>3. Connect the TV or laptop</b><span class="small">Type the code shown on the TV or laptop.</span>
             <div class="row"><input id="lkIn" placeholder="Code" maxlength="8" autocomplete="off" style="text-transform:uppercase;letter-spacing:.15em;flex:1 1 120px"><button id="lkJoin" style="flex:0 0 auto">Connect</button></div><button id="lkDrop" class="quiet" hidden>Disconnect the screen</button></div>
           <div class="dev" data-for="lapcam"><b>3. Connect the phone</b><span class="small">Show a code here, then type it on the phone.</span><button id="lkCamHost">Show code</button>
-            <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><button id="lkCamNew" class="quiet" hidden>New code</button></div>
+            <div class="code" id="lkCamCode" hidden></div><p class="small" id="lkCamState" style="margin:0"></p><span class="bats"></span><button id="lkCamNew" class="quiet" hidden>New code</button></div>
           <div class="dev" data-for="extra"><b>Sector camera 2</b><span class="small">A second phone films another spot, for 2 split times a lap.</span><button id="secHostBtn">Show code for camera 2</button>
             <div class="code" id="secCode" hidden></div><p class="small" id="secState" style="margin:0"></p><button class="c2setup go" hidden>Set up camera 2: sector line, cars, picture</button><div class="btns" id="secBtns" hidden><button id="secNew" class="quiet">New code</button><button id="secOff" class="quiet">Stop using it</button></div></div>
           <div class="dev" data-for="extra"><b>Sector camera 3</b><span class="small">A third phone, for 3 split times a lap.</span><button id="sec3HostBtn">Show code for camera 3</button>
@@ -1063,6 +1065,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div data-pane="more" hidden>
       <div class="mlist">
         <button data-more="area">Only watch part of the picture<small>Box out the rest of the room · Zoom</small></button>
+        <button data-more="size">Measure the camera view<small id="szSub"></small></button>
         <button data-more="grid" id="mGrid">Starting grid spots<small>Where cars line up, for the jump-start check</small></button>
         <button data-more="pit" id="mPit">Pit box<small>Party race only</small></button>
         <button data-more="plane" id="mPlane" hidden>Pit lane<small>Optional · pit entry and exit, 2 printed boxes, stop fit, pit speed</small></button>
@@ -1074,6 +1077,16 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="msg">Drag the box over the track. Everything outside it is ignored.</div>
       <div class="btns"><button id="areaFull">Use the whole picture</button></div>
       <div class="sl zoomRow" hidden><span>Zoom</span><input type="range" class="zoomIn"><span class="zoomV"></span></div>
+    </div>
+    <div data-pane="size" hidden>
+      <div class="msg" id="szMsg"></div>
+      <div class="chips" id="szCars"></div>
+      <div class="specs"><label><span class="lbl" style="color:#b9bbc3">Car length (mm)</span><input id="szL" style="color:#1a1b1f;background:#fff" type="number" inputmode="decimal" min="20" max="600"></label>
+        <label><span class="lbl" style="color:#b9bbc3">Car width (mm)</span><input id="szW" style="color:#1a1b1f;background:#fff" type="number" inputmode="decimal" min="10" max="400"></label></div>
+      <div class="msg ok" id="szOut" hidden></div>
+      <details class="sub" id="szFix" hidden><summary>Make the height exact</summary>
+        <p class="small" style="margin:6px 0">Measure once from the floor to the phone's camera and type it here. The app then knows this camera, and later heights are exact too.</p>
+        <div class="row"><input id="szH" type="number" inputmode="decimal" min="10" max="400" placeholder="cm" aria-label="Real height in cm" style="color:#1a1b1f;background:#fff;flex:1 1 90px"><button id="szHset" style="flex:0 0 auto">Save</button></div></details>
     </div>
     <div data-pane="grid" hidden>
       <div class="msg">Tap P1, P2… where the cars line up. Drag to move.</div>
@@ -1105,7 +1118,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
             <label><span class="lbl">Pit speed limit (% of each car's top speed; 0 = off)</span><input id="pl_lp" type="number" inputmode="decimal" min="0" max="100"></label>
             <label><span class="lbl">Speeding penalty (s, 0 = warning)</span><input id="pl_pen" type="number" inputmode="decimal" min="0" max="60"></label>
           </div>
-          <p class="small" style="margin:6px 0 0">The countdown starts once the car's centre is inside a box and it has stood completely still for this long (0.5 s by default; it counts from the moment it stopped). A pause to change direction is shorter, and stopping outside a box never counts, so overshooting and reversing into the box first is fine (it only costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles. 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the car's fastest 0.3 s between the entry and exit lines, in real km/h. The limit is a share of each car's top speed (Cars → car → More details → Top speed, 20 km/h if not set): 25% of 20 km/h is 5 km/h, like F1's 80 of about 330.</p>
+          <p class="small" style="margin:6px 0 0">The countdown starts once the car's centre is inside a box and it has stood completely still for this long (0.5 s by default; it counts from the moment it stopped). A pause to change direction is shorter, and stopping outside a box never counts, so overshooting and reversing into the box first is fine (it only costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles. 95% or better is a perfect stop, a bad fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s. Speed is the car's fastest 0.3 s between the entry and exit lines, in real km/h. The limit is a share of each car's top speed (Cars → car → More details → Top speed, 15 km/h if not set): 25% of 15 km/h is 3.8 km/h, like F1's 80 of about 330.</p>
         </details>
       </div>
     </div>
@@ -1132,7 +1145,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <div class="bar">
     <div class="tvinfo" id="tvInfo"><span class="tk" id="tvTrack"></span><span class="md" id="tvMode"></span></div>
     <div class="clock num" id="clock">0:00.0<span class="sub">Get ready</span></div>
-    <button id="camBtn" aria-pressed="true" hidden>Cam</button>
+    <span class="bats"></span><button id="camBtn" aria-pressed="true" hidden>Cam</button>
     <button class="mic" id="micR" hidden aria-label="Voice control">Mic</button>
     <button id="voxBtn" aria-label="Announcement settings">Voice</button>
     <button id="tvBtn" aria-label="TV layout">TV</button>
@@ -1201,7 +1214,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 </section>
 
 <section id="remote" class="view">
-  <div class="bar"><button id="rmLeave">Disconnect</button><span class="ttl">Remote</span><span id="rmState" class="small" style="color:#b9bbc3"></span><button class="fsBtn" aria-label="Full screen" title="Full screen">⛶</button></div>
+  <div class="bar"><button id="rmLeave">Disconnect</button><span class="ttl">Remote</span><span id="rmState" class="small" style="color:#b9bbc3"></span><span class="bats"></span><button class="fsBtn" aria-label="Full screen" title="Full screen">⛶</button></div>
   <div class="wrap rmwrap">
     <div class="card">
       <h2>Next race</h2>
@@ -1427,17 +1440,21 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     </div>
   </div>
   <p class="small" id="cdCam" style="margin:10px 0 0" hidden></p><div id="cdMem" class="cdmem"></div>
+  <label style="display:block;margin-top:12px"><span class="lbl">Model</span><select id="cdModel" style="width:100%"></select></label>
+  <div class="chips" id="cdCols" style="margin-top:8px" hidden></div>
+  <label id="cdModelBox" style="display:block;margin-top:8px" hidden><span class="lbl">Model name</span><input data-spec="model" maxlength="40" placeholder="e.g. Toyota Supra" style="width:100%"></label>
+  <details class="cdmore" id="cdSheet" hidden><summary>Data sheet</summary><dl class="sheetdl" id="cdSheetL"></dl></details>
   <div class="specs" style="margin-top:12px">
     <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
     <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
+    <label><span class="lbl">Length (mm)</span><input id="cdLen" data-dim="0" type="number" inputmode="decimal" min="20" max="600" placeholder="e.g. 102"></label>
+    <label><span class="lbl">Width (mm)</span><input id="cdWid" data-dim="1" type="number" inputmode="decimal" min="10" max="400" placeholder="e.g. 44"></label>
   </div>
   <details class="cdmore"><summary>More details</summary>
   <div class="specs">
-    <label><span class="lbl">Model</span><input data-spec="model" maxlength="40" placeholder="e.g. Toyota Supra"></label>
     <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
     <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
-    <label><span class="lbl">Length × width (mm)</span><input data-spec="size" maxlength="20" placeholder="120 × 70"></label>
-    <label><span class="lbl">Top speed (km/h)</span><input data-spec="top" type="number" inputmode="decimal" min="0" max="200" placeholder="20"></label>
+    <label><span class="lbl">Top speed (km/h)</span><input data-spec="top" type="number" inputmode="decimal" min="0" max="200" placeholder="15"></label>
     <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
     <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
     <label><span class="lbl">Map icon</span><select data-spec="icon"><option value="">Car</option><option value="dot">Dot with letter</option></select></label>
@@ -2135,7 +2152,7 @@ let lcT=0;
 let picBad=[];
 function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!$('#cam').classList.contains('on'))return;lcT=now();
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
-  const expMs=ms||(fps?Math.min(1000/fps,16.7):16.7),blur=Math.round(expMs*5.56),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
+  const expMs=ms||(fps?Math.min(1000/fps,16.7):16.7),blur=Math.round(expMs*Math.max(...(cfg.cars.some(c=>!c.out)?cfg.cars.filter(c=>!c.out).map(topOf):[TOP]))/3.6),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
   const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(ms&&cfg.shutter?`dark room: the shutter slowed to ${Math.round(ms)} ms, a lamp gives a sharper picture`:shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
   if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (More → Setup)');
   if(shutMsg&&blur<40)bad.push(shutMsg);
@@ -2242,13 +2259,85 @@ function drawOv(){lineStatus();lightCheck();
   if(T==='line'||T==='test'||T==='race')for(const b of blobs){const c=cars[b.c];if(!c)continue;const bw=Math.max(14*d,b.w*w),bh=Math.max(14*d,b.h*h),X=b.x*w-bw/2,Y=b.y*h-bh/2;octx.strokeStyle=c.color;octx.lineWidth=3*d;octx.strokeRect(X,Y,bw,bh);octx.fillStyle='#fff';octx.beginPath();octx.arc(b.x*w,b.y*h,2.5*d,0,7);octx.fill();octx.font=`700 ${12*d}px Saira`;const tw=octx.measureText(c.name).width;octx.fillStyle=c.color;octx.fillRect(X,Y-17*d,tw+10*d,17*d);octx.fillStyle=fg(c.color);octx.fillText(c.name,X+5*d,Y-5*d)}
   if((R&&R.P&&!R.over)||T==='pit')drawParty(w,h,d);
   if(PL())drawPit(w,h,d);
+  if(T==='size')szDraw(w,h,d);
   if($('#cam').classList.contains('on'))$('#fps').textContent=`${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`;
 }
+
+/* ===== measure the camera view: a car of known length and width is the ruler =====
+   sz = the box round the car: middle (cx,cy), angle, length and width, all in picture widths.
+   line().view = {w,h: cm of floor the picture shows, z: camera zoom then}. The camera's viewing angle isn't given by the browser,
+   so the height uses a typical main phone camera (LENS = distance / long side of the view) until the real height is typed once. */
+const LENS=.69,SZ_UP=1; // SZ_UP: a small car's outline is widest about 1 cm above the floor
+let sz=null,szI=-1,szG=null;
+const camSet=()=>{try{return camTrack()?.getSettings?.()||{}}catch(e){return {}}},camZ=()=>+camSet().zoom||1;
+const lensK=()=>{const k=cfg.lensK;return k&&k.k>0&&k.id===(camSet().deviceId||'')?k.k:0};
+function viewNow(){const v=line().view;if(!v||!(v.w>0&&v.h>0))return null;const f=(v.z||1)/camZ();return {w:v.w*f,h:v.h*f}}
+function viewTxt(){const v=viewNow();return v?`${Math.round(v.w)} × ${Math.round(v.h)} cm`:''}
+const viewHigh=v=>Math.max(v.w,v.h)*camZ()*(lensK()||LENS);
+function szMsg(t,c){const m=$('#szMsg');m.textContent=t;m.className='msg'+(c?' '+c:'')}
+function szOpen(){sz=szG=null;if(!cfg.cars[szI]||cfg.cars[szI].out){szI=cfg.cars.findIndex(c=>!c.out&&carMM(c)[0]);if(szI<0)szI=cfg.cars.findIndex(c=>!c.out)}szCars();szOut()}
+function szCars(){$('#szCars').innerHTML=cfg.cars.map((c,i)=>c.out?'':`<button class="chip tchip" data-sz="${i}" aria-pressed="${i===szI}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('');
+  const m=carMM(cfg.cars[szI]);$('#szL').value=m[0]||'';$('#szW').value=m[1]||'';szAsk()}
+function szAsk(){const m=carMM(cfg.cars[szI]);if(!cfg.cars[szI])szMsg('Add a car first (Cars tab).','warn');else if(!m[0]&&!m[1])szMsg('Type the length and width of this car.');else if(!sz)szMsg('Put the car in the middle of the picture, then tap it.')}
+$('#szCars').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;szI=+b.dataset.sz;szCars();szCalc()};
+for(const id of ['#szL','#szW'])$(id).oninput=()=>{const c=cfg.cars[szI];if(!c)return;setMM(c,$('#szL').value,$('#szW').value);szAsk();szCalc()};
+$('#szHset').onclick=()=>{const v=line().view&&viewNow(),h=+$('#szH').value;if(!v)return;if(!(h>=10&&h<=400)){toast('Type the height in cm');return}
+  cfg.lensK={id:camSet().deviceId||'',k:h/(Math.max(v.w,v.h)*camZ())};save();szOut();toast('Saved. Heights are exact now')};
+function szOut(){const v=viewNow(),o=$('#szOut');o.hidden=$('#szFix').hidden=!v;if(!v)return;
+  o.textContent=`The camera sees ${viewTxt()}. Phone ${lensK()?'':'about '}${Math.round(viewHigh(v))} cm high${lensK()?'':' (estimate)'}.`}
+/* box + real size -> cm in the picture */
+function szCalc(){const c=cfg.cars[szI],[L,W]=carMM(c);if(!sz||!(L||W)||!video.videoWidth)return;
+  const a=L?sz.l:0,b=W?sz.w:0,per=(a*L+b*W)/(L*L+W*W);if(!(per>0))return; // picture widths per mm, best fit of both sides
+  const w=1/per/10,h=w*video.videoHeight/video.videoWidth,D=Math.max(w,h)*camZ()*(lensK()||LENS),f=(D+SZ_UP)/D;
+  line().view={w:+(w*f).toFixed(2),h:+(h*f).toFixed(2),z:camZ()};save();szOut();
+  const r=L&&W?(sz.l/sz.w)/(L/W):1;
+  if(r>1.13||r<.88)szMsg('The box does not have this car\'s shape. Drag the corners onto the car, or check the length and width.','warn');
+  else szMsg('Does the box fit the car exactly? If not, drag its corners.')}
+/* find the car round the tapped spot: everything that doesn't have a floor colour (or a shadow of one) and hangs together */
+function szFind(img,W,H,tx,ty){const N=W*H,Q=16,q=i=>(img[i]>>4)*256+(img[i+1]>>4)*16+(img[i+2]>>4),S=Math.min(W,H),R2=(S*.3)**2,hist=new Float32Array(4096);let n=0;
+  for(let y=0;y<H;y+=2)for(let x=0;x<W;x+=2)if((x-tx)**2+(y-ty)**2>R2){hist[q((y*W+x)*4)]++;n++}
+  if(!n)return null;const fl=new Uint8Array(4096),is=new Uint8Array(4096);
+  for(let r=0;r<Q;r++)for(let g=0;g<Q;g++)for(let b=0;b<Q;b++){let s=0;for(let i=-1;i<2;i++)for(let j=-1;j<2;j++)for(let k=-1;k<2;k++){const a=r+i,c=g+j,e=b+k;if(a>=0&&c>=0&&e>=0&&a<Q&&c<Q&&e<Q)s+=hist[a*256+c*16+e]}fl[r*256+g*16+b]=s>n*.012?1:0}
+  for(let v=0;v<4096;v++){const r=(v>>8)+.5,g=((v>>4)&15)+.5,b=(v&15)+.5;is[v]=[1,.88,.76,.66,.58].some(k=>{const a=(r/k)|0,c=(g/k)|0,e=(b/k)|0;return a<Q&&c<Q&&e<Q&&fl[a*256+c*16+e]})?0:1}
+  const m=new Uint8Array(N),d=new Uint8Array(N);for(let i=0;i<N;i++)m[i]=is[q(i*4)];
+  for(let y=2;y<H-2;y++)for(let x=2;x<W-2;x++){const i=y*W+x;if(!m[i])continue;let c=0;for(let j=-1;j<2;j++)for(let k=-1;k<2;k++)c+=m[i+j*W+k];if(c<5)continue;for(let j=-2;j<3;j++)for(let k=-2;k<3;k++)d[i+j*W+k]=1}
+  let s=-1,bd=(S*.08)**2;const z=Math.ceil(S*.08);for(let y=Math.max(0,ty-z);y<Math.min(H,ty+z);y++)for(let x=Math.max(0,tx-z);x<Math.min(W,tx+z);x++){const e=(x-tx)**2+(y-ty)**2;if(d[y*W+x]&&e<bd){bd=e;s=y*W+x}}
+  if(s<0)return null;const st=[s],X=[],Y=[];d[s]=0;while(st.length){const i=st.pop(),x=i%W,y=(i/W)|0;if(x<1||y<1||x>W-2||y>H-2)return null;if(m[i]){X.push(x);Y.push(y)}for(const j of [i-1,i+1,i-W,i+W])if(d[j]){d[j]=0;st.push(j)}}
+  if(X.length<150||X.length>N*.3)return null;
+  const span=(c,s2)=>{const o=W+H,B=new Uint32Array(o*2);for(let i=0;i<X.length;i++)B[Math.floor(X[i]*c+Y[i]*s2)+o]++;const t=[...B].filter(v=>v).sort((a,b)=>a-b),th=Math.max(2,t[Math.floor(t.length*.8)]*.12);let a=0,b=o*2-1;while(B[a]<th&&a<b)a++;while(B[b]<th&&b>a)b--;return [a-o,b-o+1]};
+  let best=null;const at=g=>{const c=Math.cos(g),s2=Math.sin(g),U=span(c,s2),V=span(-s2,c),l=U[1]-U[0],w=V[1]-V[0];if(!best||l*w<best.A){const u=(U[0]+U[1])/2,v=(V[0]+V[1])/2;best={A:l*w,g,l,w,cx:u*c-v*s2,cy:u*s2+v*c}}};
+  for(let k=0;k<90;k+=3)at(k*Math.PI/180);const g0=best.g;for(let k=-2.5;k<=2.5;k+=.5)at(g0+k*Math.PI/180);
+  if(best.w>best.l)[best.l,best.w,best.g]=[best.w,best.l,best.g+Math.PI/2];
+  return best.l>S*.75||best.w<S*.02?null:best}
+async function szTap(x,y){if(!video.videoWidth||!cfg.cars[szI])return;const m=carMM(cfg.cars[szI]);if(!m[0]&&!m[1]){szAsk();beep(440,.15);return}
+  szMsg('Looking for the car…');const my=szG={};await new Promise(r=>setTimeout(r,500)); // the tap itself shakes the phone a little
+  if(szG!==my||tool!=='size')return;const k=Math.min(1,1280/Math.max(video.videoWidth,video.videoHeight)),W=Math.round(video.videoWidth*k),H=Math.round(video.videoHeight*k),c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(video,0,0,W,H);
+  const b=szFind(g.getImageData(0,0,W,H).data,W,H,Math.round(x*W),Math.round(y*H));
+  if(b){sz={cx:b.cx/W,cy:b.cy/W,a:b.g,l:b.l/W,w:b.w/W};beep(1320,.1);szCalc()}
+  else{const l=.28*Math.min(1,H/W),[L,Wd]=m;sz={cx:x,cy:y*H/W,a:H>W?Math.PI/2:0,l,w:l*(L&&Wd?Wd/L:.45)};beep(440,.15);szMsg('The edges of the car are not clear here. Drag the corners of the box onto the car.','warn')}}
+/* corners, and the turn handle in front of the box, in picture widths */
+function szPts(){const c=Math.cos(sz.a),s=Math.sin(sz.a),p=(u,v)=>[sz.cx+u*c-v*s,sz.cy+u*s+v*c],l=sz.l/2,w=sz.w/2;return {c:[p(-l,-w),p(l,-w),p(l,w),p(-l,w)],t:p(l+.09,0)}}
+function szDown(x,y){const r=ov.getBoundingClientRect(),X=x,Y=y*r.height/r.width;if(!sz){szTap(x,y);return false}
+  const P=szPts(),near=p=>Math.hypot(p[0]-X,p[1]-Y)*r.width,best=P.c.map((p,k)=>[near(p),k]).sort((a,b)=>a[0]-b[0])[0];
+  if(near(P.t)<24&&near(P.t)<best[0])szG={k:'t',o:Math.atan2(Y-sz.cy,X-sz.cx)-sz.a};
+  else if(best[0]<30)szG={k:best[1],dx:P.c[best[1]][0]-X,dy:P.c[best[1]][1]-Y,f:P.c[(best[1]+2)%4]};
+  else{const c=Math.cos(sz.a),s=Math.sin(sz.a),u=(X-sz.cx)*c+(Y-sz.cy)*s,v=-(X-sz.cx)*s+(Y-sz.cy)*c;if(Math.abs(u)<sz.l/2&&Math.abs(v)<sz.w/2)szG={k:'m',dx:sz.cx-X,dy:sz.cy-Y};else{sz=null;szTap(x,y);return false}}
+  return true}
+function szMove(x,y){const G=szG,r=ov.getBoundingClientRect(),X=x,Y=y*r.height/r.width;if(!sz||!G||G.k==null)return;
+  if(G.k==='t')sz.a=Math.atan2(Y-sz.cy,X-sz.cx)-G.o;else if(G.k==='m'){sz.cx=X+G.dx;sz.cy=Y+G.dy}
+  else{const px=X+G.dx,py=Y+G.dy,c=Math.cos(sz.a),s=Math.sin(sz.a),ex=px-G.f[0],ey=py-G.f[1],su=G.k===1||G.k===2?1:-1,sv=G.k>1?1:-1,u=Math.max(.02,(ex*c+ey*s)*su),v=Math.max(.01,(-ex*s+ey*c)*sv);
+    sz.l=u;sz.w=v;sz.cx=G.f[0]+(u*su*c-v*sv*s)/2;sz.cy=G.f[1]+(u*su*s+v*sv*c)/2}}
+function szDraw(w,h,d){const lab=(t,x,y)=>{octx.font=`700 ${13*d}px Saira`;const tw=octx.measureText(t).width;octx.fillStyle='#000c';octx.fillRect(x-tw/2-5*d,y-10*d,tw+10*d,19*d);octx.fillStyle='#fff';octx.fillText(t,x-tw/2,y+4.5*d)};
+  const v=viewNow();if(v){lab(`↔ ${Math.round(v.w)} cm`,w/2,h-16*d);lab(`↕ ${Math.round(v.h)} cm`,38*d,h/2)}
+  if(!sz)return;const P=szPts();octx.strokeStyle='#f5b800';octx.lineWidth=2*d;octx.beginPath();P.c.forEach((p,k)=>octx[k?'lineTo':'moveTo'](p[0]*w,p[1]*w));octx.closePath();octx.stroke();
+  const m=[(P.c[1][0]+P.c[2][0])/2*w,(P.c[1][1]+P.c[2][1])/2*w];octx.lineWidth=1.5*d;octx.beginPath();octx.moveTo(...m);octx.lineTo(P.t[0]*w,P.t[1]*w);octx.stroke();
+  octx.fillStyle='#fff';octx.beginPath();octx.arc(P.t[0]*w,P.t[1]*w,8*d,0,7);octx.fill();octx.stroke();
+  for(const p of P.c){octx.strokeStyle='#000';octx.lineWidth=3.5*d;octx.beginPath();octx.arc(p[0]*w,p[1]*w,8*d,0,7);octx.stroke();octx.strokeStyle='#f5b800';octx.lineWidth=2*d;octx.stroke()}} // open rings: the corner of the car stays visible
 
 /* camera setup UI */
 /* ===== camera setup: 3 guided steps (finish line, cars, test), a summary when done, everything else under More ===== */
 let wz={step:1,single:false};
-const WZ=[null,{t:'line',name:'Finish line'},{t:'cars',name:'Cars'},{t:'test',name:'Test'}],WZX={more:'More',area:'Only watch part of the picture',grid:'Starting grid spots',pit:'Pit box',plane:'Pit lane',tune:'Fine tuning'};
+const WZ=[null,{t:'line',name:'Finish line'},{t:'cars',name:'Cars'},{t:'test',name:'Test'}],WZX={more:'More',area:'Only watch part of the picture',size:'Measure the camera view',grid:'Starting grid spots',pit:'Pit box',plane:'Pit lane',tune:'Fine tuning'};
 const camCars=()=>cfg.cars.filter(c=>c.key&&!c.out);
 function camDone(){return !!(line().set&&camCars().length)}
 function wzFirst(){return !line().set?1:!camCars().length?2:3}
@@ -2258,7 +2347,7 @@ function wzBar(){const t=tool,w=WZ.findIndex(x=>x&&x.t===t),isW=w>0;if(isW)wz.st
   $('#wzTitle').innerHTML=isW?(wz.single?esc(WZ[w].name):`${esc(WZ[w].name)}<small>Step ${w} of 3</small>`):t==='sum'?'Camera':esc(WZX[t]||'');
   $('#wzBack').style.visibility=t==='sum'||(isW&&!wz.single&&w===1)?'hidden':'';
   $('#wzNext').hidden=!isW;$('#wzNext').textContent=wz.single||w===3?'Done ✓':'Next ▶';$('#wzMore').hidden=t==='more'}
-$('#wzBack').onclick=()=>{const t=tool;if(['area','grid','pit','plane','tune'].includes(t)){setTool('more');return}
+$('#wzBack').onclick=()=>{const t=tool;if(['area','size','grid','pit','plane','tune'].includes(t)){setTool('more');return}
   if(t==='more'){camHome();return}if(!wz.single&&wz.step>1){wzGo(wz.step-1);return}camHome()};
 $('#wzMore').onclick=()=>setTool('more');
 function runCalib(){return new Promise(res=>{if(!stream){res(false);return}const b=$('#wzNext');b.disabled=true;const was=b.textContent;b.textContent='Keep the track clear…';$('#calBtn').onclick();const t0=now();
@@ -2273,12 +2362,12 @@ function renderSum(){const L=line(),cs=camCars(),same=cs.map(c=>carScore(cfg.car
   const row=(id,ok,txt)=>{const r=$(id);r.className='sumrow '+(ok===true?'ok':ok===false?'warn':'');r.querySelector('span').textContent=txt};
   row('#sumLine',L.set?true:null,L.set?'✓ Finish line set':'○ Finish line not set');
   row('#sumCars',cs.length?(same?false:true):null,!cs.length?'○ No cars yet':same?`⚠ ${same.like} looks like another car`:`✓ ${cs.length} car${cs.length>1?'s':''}: ${cs.map(c=>c.name).join(', ')}`);
-  const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt)}
-function setTool(t){tool=t;if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
+  const ln=lightName(cfg.lightAct??0),lt=ln?` · ${ln==='Day'?'☀':'☾'} ${ln.toLowerCase()} light`:'';row('#sumPic',picBad.length?false:true,(picBad.length?'⚠ '+picBad[0]:'✓ Picture good')+lt+(viewTxt()?' · sees '+viewTxt():''))}
+function setTool(t){tool=t;if(t==='test')passUI();if(t==='tune')syncV2();if(t==='sum')renderSum();if(t==='size')szOpen();if(t==='more')$('#szSub').textContent=viewTxt()||'How many cm it sees, and how high the phone is';if(t==='grid')syncSlot();if(t==='pit')syncPit();if(t==='plane'){if(!PL())plGet();plUI()}if(t!=='cars'&&gt){gt=null;gtUI()}if(t!=='cars'&&autoArm){autoArm=false;$('#autoBtn').textContent='Learn by driving over the line'}$$('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));$$('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==t);hint();wzBar()}
 $$('[data-tool]').forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 $('#areaFull').onclick=()=>{line().area=null;save();bg=null;bgFrames=0};
 function hint(){
-  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots across the track. The yellow arrow points the way the cars drive.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Drive a few laps over the line.',tune:'Coloured pixels = what matched.',sum:'',more:'',pit:'Tap to place the pit box, drag to move it.',plane:'Pick a step, then drag a line or tap the box corners.'};
+  const H={area:'Drag a corner to resize, drag inside to move, or draw a new box.',line:'Drag the white dots across the track. The yellow arrow points the way the cars drive.',grid:'Tap P1, P2… where cars line up. Drag to move.',cars:'Tap a car to add it.',test:'Drive a few laps over the line.',tune:'Coloured pixels = what matched.',sum:'',more:'',size:'Tap the car.',pit:'Tap to place the pit box, drag to move it.',plane:'Pick a step, then drag a line or tap the box corners.'};
   $('#hint').textContent=H[tool];
 }
 function renderChips(){const D=setupDet;
@@ -2320,6 +2409,7 @@ ov.addEventListener('pointerdown',e=>{
     ov.setPointerCapture(e.pointerId);return}
   if(tool==='plane'){const dr=plDown(x,y,ov.getBoundingClientRect());if(dr){drag=dr;ov.setPointerCapture(e.pointerId)}plUI();return}
   if(tool==='cars'){tapAdd(x,y);return}
+  if(tool==='size'){if(szDown(x,y)){drag='z';ov.setPointerCapture(e.pointerId)}return}
   if(C&&tool!=='grid'&&tool!=='pit'&&Math.abs(x-C.x)<C.w/2+.03&&Math.abs(y-C.y)<C.h/2+.03&&!(tool==='line'&&nearHandle(x,y))){const [h,sv,v]=C.hsv;addFoundCar(h,sv,v,rgb2hex(...C.rgb),now());setupDet.cand=null;tapInfo=null;beep(1320,.12);setTimeout(()=>beep(1760,.15),120);return}
   tapRead(x,y);
   if(tool==='line'){
@@ -2336,8 +2426,10 @@ ov.addEventListener('pointerdown',e=>{
 ov.addEventListener('pointermove',e=>{if(!drag)return;const [x,y]=rel(e).map(v=>Math.min(1,Math.max(0,v)));const L=line();
   if(drag[0]==='r'&&L.area){const A=L.area;if(drag.startsWith('rm')){const [ox,oy]=drag.slice(2).split(',').map(Number),ww=A[2]-A[0],hh=A[3]-A[1];A[0]=Math.min(1-ww,Math.max(0,x-ox));A[1]=Math.min(1-hh,Math.max(0,y-oy));A[2]=A[0]+ww;A[3]=A[1]+hh}
     else{const k=+drag[1];A[k&1?2:0]=x;A[k&2?3:1]=y}return}
+if(drag==='z'){szMove(x,y);return}
 if(tool==='plane'){plMove(drag,x,y);return}if(drag==='pit'){if(L.pit){L.pit.x=x;L.pit.y=y}return}if(drag[0]==='s'){const q=L.slots[+drag.slice(1)];if(q){q[0]=x;q[1]=y}return}L[drag==='a'?'ax':'bx']=x;L[drag==='a'?'ay':'by']=y});
 ov.addEventListener('pointerup',()=>{if(!drag)return;
+  if(drag==='z'){drag=null;szCalc();return}
   if(drag[0]==='r'){drag=null;const L=line(),A=L.area;if(A){const n=[Math.min(A[0],A[2]),Math.min(A[1],A[3]),Math.max(A[0],A[2]),Math.max(A[1],A[3])];L.area=(n[2]-n[0]<.08||n[3]-n[1]<.08)?null:n;if(!L.area)toast('Box too small: using the whole picture')}save();bg=null;bgFrames=0;trk=[];return}
 if(tool==='plane'){drag=null;plUp();return}if(drag==='pit'||drag[0]==='s'){drag=null;save();return}drag=null;const L=line();L.set=true;if(Math.hypot(L.ax-L.bx,L.ay-L.by)<.05){Object.assign(L,DEF_LINE,{zone:L.zone,dir:L.dir});toast('Line too short, reset it')}save();trk=[]});
 
@@ -3285,8 +3377,12 @@ $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
    line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lp (pit limit, % of each car's top speed),pen (s),base (s)} */
 const PLDEF={on:true,en:null,ex:null,bx:[null,null],l:120,w:70,m:10,lp:25,pen:5,base:2};
 const plLP=p=>p&&p.lp!=null?+p.lp:25;
-/* a car's top speed in real km/h (garage), 20 if not set; the pit limit is a share of it */
-const topOf=c=>{const o=c&&(c.src||c),v=parseFloat(o?.specs?.top??o?.top);return v>0?v:20};
+/* a car's top speed in real km/h (garage), else that of its model, else 15 (what these 1:43 cars do); the pit limit is a share of it */
+/* a car's real length and width in mm ([0,0] = not filled in), kept as "102 × 44" in its specs */
+const carMM=c=>{const m=String(c?.specs?.size||c?.sz||'').replace(/,/g,'.').match(/(\d+(?:\.\d+)?)?\s*[x×*]\s*(\d+(?:\.\d+)?)?/i),k=m&&+m[1]>0&&+m[1]<20?10:1;return m?[(+m[1]||0)*k,(+m[2]||0)*k]:[0,0]};
+const setMM=(c,l,w)=>{const f=v=>+v>0?String(+v):'',t=f(l)||f(w)?f(l)+' × '+f(w):'';(c.specs||(c.specs={})).size=t;if('sz' in c)c.sz=t;save()};
+const TOP=15;
+const topOf=c=>{const o=c&&(c.src||c),v=parseFloat(o?.specs?.top??o?.top);return v>0?v:+modelOf(o)?.fill.top||TOP};
 const pitLim=(c,lp)=>Math.round(topOf(c)*lp/10)/10;
 const PL=()=>line().pl||null;
 function plGet(){const L=line();if(!L.pl)L.pl=JSON.parse(JSON.stringify(PLDEF));return L.pl}
@@ -3323,7 +3419,7 @@ function plFit(G,k,x,y,others,car){const B=G.boxes[k];if(!B||!plFG)return null;c
   const th=.5*Math.atan2(2*b,a-c),cs=Math.cos(th),sn=Math.sin(th),A=[],Bv=[];for(let i=0;i<n;i++){const du=U[i]-mu,dv=V[i]-mv;A.push(du*cs+dv*sn);Bv.push(-du*sn+dv*cs)}
   A.sort((p,q)=>p-q);Bv.sort((p,q)=>p-q);const pc=(S,f)=>S[Math.min(S.length-1,Math.max(0,Math.round(f*(S.length-1))))];
   const a0=pc(A,.03),a1=pc(A,.97),b0=pc(Bv,.03),b1=pc(Bv,.97),ca=(a0+a1)/2,cb=(b0+b1)/2,ccx=mu+ca*cs-cb*sn,ccy=mv+ca*sn+cb*cs;
-  const sz=String(car?.specs?.size||car?.sz||'').match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)/i),cl=sz?+sz[1]/10:Math.max(1,a1-a0),cw=sz?+sz[2]/10:Math.max(1,b1-b0);
+  const [ml,mw]=carMM(car),cl=ml&&mw?ml/10:Math.max(1,a1-a0),cw=ml&&mw?mw/10:Math.max(1,b1-b0);
   let ang=Math.abs(th*180/Math.PI)%180;if(ang>90)ang=180-ang;
   const offx=ccx-B.Lo/2,offy=ccy-B.Wo/2;let over=0;for(const [su,sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const px=ccx+su*cl/2*cs-sv*cw/2*sn,py=ccy+su*cl/2*sn+sv*cw/2*cs;over=Math.max(over,-px,px-B.Lo,-py,py-B.Wo)}
   const off=Math.hypot(offx,offy),fit=Math.round(Math.max(0,Math.min(100,100-10*off-1.5*ang-30*over)));
@@ -3478,12 +3574,12 @@ function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=
   if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
 
 /* ================= pit lane demo: a guided, animated lesson (same rules as camera 2, simulated cars, nothing saved) ================= */
-const PD={lim:5,top:20,box:[[57,28.5],[97,28.5]],Lo:14,Wo:9,cl:12,cw:7,en:15,ex:150,settle:500,base:2000};
+const PD={lim:3.8,top:15,box:[[57,28.5],[97,28.5]],Lo:14,Wo:9,cl:12,cw:7,en:15,ex:150,settle:500,base:2000};
 const PDK=(...k)=>k; // keyframes [ms, x cm, y cm, angle°]
-const PIN=[[0,-15,10,0],[900,40,10,0],[1450,52,21,28]],POUT=(t,b=57)=>[[t,b+18,19,-28],[t+500,b+38,10,0],[t+1300,185,10,0]];
+const PIN=[[0,-15,10,0],[900,40,10,0],[1450,52,21,28]],POUT=(t,b=57)=>[[t,b+18,19,-28],[t+500,b+38,10,0],[t+1600,185,10,0]];
 const PDS=[
-  {t:'1 · Into the pit lane',x:'Crossing PIT IN starts the pit lane time. The limit is 25% of the car\'s top speed: 5 km/h for a 20 km/h car. The live speed stays green under the limit. This car just drives through.',
-   cars:[{n:'Blue',c:'#1e6bff',K:[[0,-15,10,0],[1800,185,10,0]]}]},
+  {t:'1 · Into the pit lane',x:'Crossing PIT IN starts the pit lane time. The limit is 25% of the car\'s top speed: 3.8 km/h for a 15 km/h car. The live speed stays green under the limit. This car just drives through.',
+   cars:[{n:'Blue',c:'#1e6bff',K:[[0,-15,10,0],[2200,185,10,0]]}]},
   {t:'2 · Too fast in the pit lane',x:'Over the limit the speed turns red and the voice warns straight away. At PIT OUT the penalty is added: +5 s.',
    cars:[{n:'Red',c:'#e8202a',K:[[0,-15,10,0],[1000,185,10,0]]}]},
   {t:'3 · A perfect stop',x:'Slow down, turn into the box and stop with the car on the dashed outline. Once the car\'s middle is in the box and it stands still for 0.5 s it is locked in: clunk, then the countdown. 95% fit or better = 2.0 s. Wait for GO, then drive out.',
@@ -3665,7 +3761,7 @@ async function startDemo(mode,weekend){clearTimeout(demoNext);const m=mode||cfg.
   beginSession();
 }
 /* demo pit stop: the same messages camera 2 sends; the stop costs this lap the time spent in the lane */
-function demoPit(c,s){const me=R,nm=c.name,fit=Math.random()<.4?96+Math.floor(Math.random()*4):55+Math.floor(Math.random()*38),need=2000+plExtra(fit),t0=now()+400,lane=need+3200+Math.random()*900,vmax=95+Math.random()*60,early=Math.random()<.15;
+function demoPit(c,s){const me=R,nm=c.name,fit=Math.random()<.4?96+Math.floor(Math.random()*4):55+Math.floor(Math.random()*38),need=2000+plExtra(fit),t0=now()+400,lane=need+3200+Math.random()*900,vmax=72+Math.random()*45,early=Math.random()<.15;
   s.next+=lane+400;const send=(ms,o)=>setTimeout(()=>{if(R===me&&!R.over)pitMsg({car:nm,...o},0)},ms);
   send(400,{k:'in',t:t0,lp:25});[500,750,1000].forEach((ms,j)=>send(ms,{k:'spd',v:Math.round(vmax*(1-j*.3)),lp:25}));[900,1200,1500].forEach((ms,j)=>send(ms,{k:'live',box:c.i%2,fit:Math.round(fit*(.5+j*.2))}));
   send(1800,{k:'lock',box:c.i%2,t:t0+1400,need,base:2000,fit,off:+((100-fit)/25).toFixed(1),ang:Math.round((100-fit)/6),over:0});
@@ -4255,7 +4351,7 @@ function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s
 function openSpecs(i,isNew){specIdx=i;const c=cfg.cars[i];$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
   $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Find new cars on.';$('#cdCam').hidden=true;
   $('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');
-  cdMem(c);$('.cdmore').open=false;$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
+  {const m=carMM(c);$('#cdLen').value=m[0]||'';$('#cdWid').value=m[1]||''}cdMem(c);$$('#carDlg .cdmore').forEach(d=>d.open=false);cdModelUI(c);$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
 /* the car card shows what the camera remembers: its picture(s), colour mix, size and how often it was seen */
 function labHex(L,a,b){let y=(L+16)/116,x=a/500+y,z=y-b/200;const f=t=>t**3>.008856?t**3:(t-16/116)/7.787;x=.95047*f(x);y=f(y);z=1.08883*f(z);
   const g=v=>{v=v>.0031308?1.055*v**(1/2.4)-.055:12.92*v;return Math.round(Math.min(1,Math.max(0,v))*255)};return rgb2hex(g(x*3.2406-y*1.5372-z*.4986),g(-x*.9689+y*1.8758+z*.0415),g(x*.0557-y*.204+z*1.057))}
@@ -4286,6 +4382,25 @@ $('#cdName').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].name=e.target.val
 $('#cdName').onchange=e=>{if(specIdx<0)return;const c=cfg.cars[specIdx],v=e.target.value.trim();c.name=v||'Car '+(specIdx+1);e.target.value=c.name;save();renderCars()};
 $('#cdColor').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].color=e.target.value;save()};
 $('#carDlg').addEventListener('input',e=>{const f=e.target.closest('[data-spec]');if(!f||specIdx<0)return;const c=cfg.cars[specIdx];(c.specs||(c.specs={}))[f.dataset.spec]=f.value;save()});
+/* car models to pick from: add a model by adding a line. fill = what goes into the car's own (editable) details, sheet = extra facts to show */
+const MODELS=[
+  {id:'absima-supra-43',name:'Absima Toyota Supra 1:43 4WD',fill:{model:'Absima Toyota Supra',scale:'1:43',size:'120 × 50',weight:'75',top:'15',motor:'716'},
+   colors:[['Yellow','#fdd835'],['White','#f5f5f5'],['Pink','#ff69b4'],['Red','#e53935']],
+   sheet:[['Height','33 mm'],['Drive','4WD, permanent'],['Speeds','about 10 and 15 km/h'],['Steering','2 g servo, proportional'],['Gyro','adjustable'],['Radio','2.4 GHz, about 50 m'],['Tyres','drift and rubber street'],['Driving time','about 30 min'],['Charging','about 60 min, USB-C'],['Lights','LED, underglow with 8 modes']]}];
+const modelOf=c=>MODELS.find(m=>m.id===c?.specs?.modelId);
+function cdModelUI(c){const m=modelOf(c),s=c.specs||{};
+  $('#cdModel').innerHTML='<option value="">Choose a model</option>'+MODELS.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')+'<option value="other">Other: type your own</option>';
+  $('#cdModel').value=m?m.id:s.modelId==='other'||s.model?'other':'';$('#cdModelBox').hidden=$('#cdModel').value!=='other';
+  const K=m&&m.colors||[];$('#cdCols').hidden=!K.length;$('#cdCols').innerHTML=K.map(([n,h],i)=>`<button class="chip tchip" data-mcol="${i}" aria-pressed="${s.colour===n}" style="--c:${h}"><i></i>${n}</button>`).join('');cdSheet(c)}
+$('#cdCols').onclick=e=>{const b=e.target.closest('[data-mcol]'),c=cfg.cars[specIdx],m=modelOf(c);if(!b||!m)return;const [n,h]=m.colors[+b.dataset.mcol];c.specs.colour=n;c.color=h;$('#cdColor').value=h;
+  if(!c.name||isColourName(c.name)||/^Car \d+$/.test(c.name)){c.name=n;$('#cdName').value=n}save();cdModelUI(c)};
+function cdSheet(c){const m=modelOf(c),s=c.specs||{},[l,w]=carMM(c);$('#cdSheet').hidden=!m;if(!m)return;
+  $('#cdSheetL').innerHTML=[['Colour',s.colour],['Scale',s.scale],['Length × width',l&&w?`${l} × ${w} mm`:''],['Weight',s.weight&&s.weight+' g'],['Top speed',s.top&&s.top+' km/h'],['Motor',s.motor],...m.sheet].filter(x=>x[1]).map(([a,b])=>`<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}
+$('#cdModel').onchange=e=>{const c=cfg.cars[specIdx];if(!c)return;const s=c.specs||(c.specs={}),was=modelOf(c),m=MODELS.find(x=>x.id===e.target.value);s.modelId=e.target.value;
+  if(m)Object.assign(s,m.fill);else if(was&&s.model===was.fill.model)s.model='';save();
+  $$('[data-spec]').forEach(f=>f.value=s[f.dataset.spec]||'');{const d=carMM(c);$('#cdLen').value=d[0]||'';$('#cdWid').value=d[1]||''}cdModelUI(c);if(m)$('#cdSheet').open=true};
+$('#carDlg').addEventListener('input',e=>{const c=cfg.cars[specIdx];if(c&&e.target.id!=='cdModel')cdSheet(c)});
+for(const id of ['#cdLen','#cdWid'])$(id).oninput=()=>{if(specIdx>=0)setMM(cfg.cars[specIdx],$('#cdLen').value,$('#cdWid').value)};
 $('#carDlg').addEventListener('close',()=>{const c=cfg.cars[specIdx];if(c&&!c.name.trim()){c.name='Car '+(specIdx+1);save()}renderCars()});
 $('#cdClose').onclick=()=>$('#carDlg').close();
 $('#cdDel').onclick=()=>{const k=specIdx,c=cfg.cars[k];if(!c)return;$('#carDlg').close();ask(`Remove ${c.name||'this car'} from your garage? Its colour, photo and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);save();renderCars()}else if(cfg.cars[k]===c)openSpecs(k)})};
@@ -4539,7 +4654,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','expo','iso','shutUse','land'];
+const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','zoom','lensK','expo','iso','shutUse','land'];
 async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
@@ -4697,7 +4812,7 @@ const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDE
 const newKey=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
 function lkSend(m){if(!lkConns.length)return;for(const c of lkConns){try{if(c.open)c.send(m)}catch(e){}}}
 function snapshot(){
-  const base={type:'state',ear:!!(cfg.earOn&&isEdge),view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
+  const base={type:'state',ear:!!(cfg.earOn&&isEdge),view:[...$$('.view')].find(v=>v.classList.contains('on'))?.id,bats:batAll().map(b=>({...b,me:false})),cfg:{mode:cfg.mode,laps:cfg.laps,mins:cfg.mins,vOn:cfg.vOn,vox:{vOn:cfg.vOn,vTime:cfg.vTime,vPos:cfg.vPos,vBest:cfg.vBest,vLeft:cfg.vLeft,beep:cfg.beep,vLaps:cfg.vLaps,vOver:cfg.vOver!==false},phoneToo:!!cfg.phoneToo},track:cfg.track};
   if(R&&!R.over)Object.assign(base,{race:{rev:!!R.rev,e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins,pName:R.cfg.pName||''},grid:R.grid||null,
     pace:R.pace||null,sec:!!R.sec,pit:pitView(),ev:evView(),sec3:!!R.sec3,cars:R.cars.map(c=>({i:c.i,pit:c.pitS?1:0,s3:c.s3||[],sp2:c.sp2??null,...(c.ty?{ty:{k:c.ty.k,age:c.ty.age,stops:c.ty.stops,d:(c.tyL||[]).at(-1)?.d||0},tyT:c.tyT||0,dl:c.dl?{v:c.dl.v,ok:c.dl.ok,age:now()-c.dl.at}:null}:{}),s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
   return base}
@@ -4795,11 +4910,27 @@ let camLink=null,camHost=null,camSend=null;
 function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.proxy;return stream?.getVideoTracks()[0]}
 function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
   return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
+/* ===== battery of every phone that films. A web page can't read a phone's temperature; a picture that stays much slower than it was is only a possible sign of heat ===== */
+let myBat=null,fpsTop=0,fpsLow=0,batRemote=[];const batSaid={};
+if(navigator.getBattery&&!CAM2W)navigator.getBattery().then(b=>{const f=()=>{myBat={l:Math.round(b.level*100),c:!!b.charging}};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{});
+/* what this phone tells about itself: level, charging, slow picture for 30 s */
+function batMine(){if(!stream||document.hidden||now()-lastFrameT>2000){fpsTop=fpsLow=0}else{fpsTop=Math.max(fpsTop*.9995,fpsAvg);if(fpsTop>20&&fpsAvg<fpsTop*.7)fpsLow=fpsLow||now();else fpsLow=0}
+  return myBat?{...myBat,s:!!fpsLow&&now()-fpsLow>30000}:null}
+const batClean=b=>b&&typeof b==='object'&&Number.isFinite(b.l)?{n:[1,2,3].includes(b.n)?b.n:1,l:Math.max(0,Math.min(100,Math.round(b.l))),c:!!b.c,s:!!b.s,me:!!b.me}:null;
+function batAll(){if(RM)return batRemote;const mine=batMine(),out=[];
+  if(camLink)out.push(batClean({...camLink.bat,n:1}));else if(mine&&stream&&!camSend)out.push(batClean({...mine,n:1,me:true}));
+  for(const K of Object.values(SECS))if(K.L)out.push(batClean({...K.L.bat,n:K.n}));return out.filter(Boolean)}
+function batUI(){if(CAM2W)return;const B=batAll();
+  const html=B.filter(b=>!b.me||(b.l<=20&&!b.c)||b.s).map(b=>`<span class="bat${b.l<=20&&!b.c?' low':b.s?' slow':''}" title="Camera ${b.n}: battery ${b.l}%${b.c?', charging':''}${b.s?'. The picture became slower: the phone may be hot':''}">📷${b.n} ${b.c?'⚡':'🔋'}${b.l}%${b.s?' · slow, hot?':''}</span>`).join('');
+  $$('.bats').forEach(e=>{if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}});
+  if(RM)return;for(const b of B){const S=batSaid[b.n]||(batSaid[b.n]={l:101,s:false}),st=b.c?101:b.l<=10?10:b.l<=20?20:101;
+    if(st<S.l){toast(`Camera ${b.n}: battery ${b.l}%. Plug it in.`,6000);say(`Camera ${b.n} battery low, ${b.l} percent`,false)}S.l=b.c||b.l>25?101:Math.min(S.l,st);
+    if(b.s&&!S.s)toast(`Camera ${b.n} films slower than before. It may be hot: turn its light off or let it cool.`,7000);S.s=b.s}}
 /* laptop side */
 /* messages from a camera phone: pairing secret, reconnect proof, camera abilities and settings, answers to setting changes */
 /* a phone that vanishes (tab closed, battery, Wi-Fi) often never says goodbye: once its camera runs it reports every 3 s, so 12 s of silence means it is gone */
 function camWatch(c){c.seen=now();if(c.wd)return;c.wd=setInterval(()=>{if(!c.open){clearInterval(c.wd);return}if(now()-c.seen>12000){clearInterval(c.wd);try{c.close()}catch(e){}}},2000)}
-async function camData(L,c,m){c.seen=now();if(m.camCaps)camWatch(c);if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
+async function camData(L,c,m){c.seen=now();if(m.camBat)L.bat=batClean(m.camBat);if(m.camCaps)camWatch(c);if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
   if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return true}
   if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null&&L.onR)L.onR(m);return false}
 $('#lkCamHost').onclick=()=>startCamHost();
@@ -4837,7 +4968,7 @@ async function enterCamSend(me,c,code,auto,pfx){
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
   const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}};
-  sendCaps();camSend.capT=setInterval(()=>{try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}},3000);
+  sendCaps();camSend.capT=setInterval(()=>{try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings())),camBat:batMine()})}catch(e){}},3000);
   c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
@@ -4857,6 +4988,7 @@ let secSend=null;
 /* cameras 2 and 3: phones that only film a sector line. The main device runs a hidden copy of the app for each one (an iframe).
    Camera 2 is the first sector line after the finish, camera 3 the second. With only one of them, its line is the one sector line. */
 const SECS={2:{n:2,pfx:'rclts-',key:'lkSec',on:'secHostOn',ui:'sec',host:null,link:null,L:null,f:null},3:{n:3,pfx:'rcltt-',key:'lkSec3',on:'sec3HostOn',ui:'sec3',host:null,link:null,L:null,f:null}};
+setInterval(batUI,2000);
 function secUp(n){const L=SECS[n].link;return !!(L&&L.conn.open)}
 function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n;$('#'+u+'Btns').hidden=!K.host;
     $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: More → Setup → Extra cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
@@ -4972,6 +5104,7 @@ function onPhoneMsg(m){
   if(m.celeb){celebrate(m.celeb);return}
   if(m.results){rmLastRes=m.results;R=null;showResults(m.results);rmLobby();return}
   if(m.type!=='state')return;
+  batRemote=(Array.isArray(m.bats)?m.bats:[]).slice(0,3).map(batClean).filter(Boolean);
   if(!$('#remote').classList.contains('on')&&!$('#race').classList.contains('on'))return; // looking at results
   Object.assign(rmCfg,m.cfg);$('#rmMute').checked=!!m.cfg.phoneToo;
   $('#rmInfo').textContent=`Track: ${m.track}. The phone is on its ${{setup:'home',cam:'camera setup',race:'race',results:'results',builder:'track builder',remote:'remote'}[m.view]||m.view} screen.`;
@@ -5029,7 +5162,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.44';
+const APP_VERSION='3.45';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

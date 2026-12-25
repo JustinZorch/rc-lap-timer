@@ -13,6 +13,9 @@ node run.js practice   # one test
 - **grid**: the line-up screen turns a slot green only when its own car is in it (also with a same-colour object elsewhere).
 - **darkroom**: the shutter stays at 2 ms in a lit room, slows to 4 or 8 ms in a dark one and goes back when a lamp is on.
 - **calls**: with 2 cars a lap call is only name and time, shorter still while the voice is busy.
+- **camview**: a tapped car of known size gives the cm the picture shows (within 4.5%) and the phone's height.
+- **model**: picking a car model fills in its details and data sheet.
+- **battery**: a camera phone's battery shows on the main device, with one warning when low.
 - **setup**: More > Setup shows the right choice and connect box for each setup.
 - **features**: every control id the app had before the 3.40 clean-up still exists (`ids.json`).
 - **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
