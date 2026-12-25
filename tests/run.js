@@ -27,6 +27,15 @@ function camInit(){
           else{y=H/k/2+13*Math.sin(tt*v/13)}}
         if(y!=null){x.fillStyle='rgba(0,0,0,.2)';x.fillRect(303,y*k-54,51,122);x.fillStyle='#ff5fa8';x.beginPath();x.roundRect(295,y*k-61,51,122,10);x.fill();x.fillStyle='#111';x.fillRect(302,y*k-28,37,16);x.fillRect(300,y*k+12,41,20)}
         const id=x.getImageData(0,0,640,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*16;d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);return requestAnimationFrame(draw)}
+      if(sc==='sized'){ /* view 63 x 36 cm. objects: {x cm, c colour, v cm/s, p period s, o start s, l, w cm, a angle, k 'car' | 'speck' | 'hand', smear cm} */
+        const H=c.height,k=640/63,tt=T/1000-1.5;for(const o of JSON.parse(localStorage.getItem('objs')||'[]')){
+          if(o.k==='grain'){if(tt<0)continue;x.fillStyle=o.c;for(let i=0;i<o.n;i++){const s=(.3+Math.random()*o.l)*k;x.fillRect(Math.random()*640,Math.random()*H,s,s*(.4+Math.random()*.6))}continue} /* flickering specks all over the floor */
+          const u=tt-(o.o||0);if(u<0)continue;const w=(u%o.p)*o.v,y=w-15;if(y>H/k+15)continue;
+          const n=o.smear?6:1;for(let i=0;i<n;i++){x.save();x.globalAlpha=n>1?.34:1;x.translate(o.x*k,(y-(o.smear||0)*i/n)*k);x.rotate((o.a||0)*Math.PI/180);x.scale(k,k);
+            if(o.k==='speck'){x.fillStyle=o.c;x.fillRect(-o.l/2,-o.l/2,o.l,o.l)}
+            else if(o.k==='hand'){x.fillStyle='#d9a07c';x.fillRect(-14,-9,28,18);x.fillStyle=o.c;x.fillRect(-14,-9,28,8)}
+            else{if(!i){x.fillStyle='rgba(0,0,0,.2)';x.fillRect(-2,-5.6,5,12)}x.fillStyle=o.c;x.beginPath();x.roundRect(-2.5,-6,5,12,1);x.fill();x.fillStyle='#111';x.fillRect(-1.9,-2.8,3.8,1.6);x.fillRect(-2,1.2,4,2);if(o.split){x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(-2.5,-1,5,2)}for(const a of [-2.8,2.3])for(const b of [-4.6,2.8])x.fillRect(a,b,.5,2)}x.restore()}}
+        const id=x.getImageData(0,0,640,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*16;d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);return requestAnimationFrame(draw)}
       if(sc==='size'){const S=JSON.parse(localStorage.getItem('sizecar')),[cx,cy,a,ppm]=S; // a 102 x 44 mm car with wheels, windows and a soft shadow
         if(localStorage.getItem('pattern'))for(let i=0;i<640;i+=16)for(let j=0;j<480;j+=48){x.fillStyle=['#b98b5a','#a87a4a','#c79a68'][(i/16+j/48*2)%3];x.fillRect(i,j,16,48)}
         x.save();x.translate(cx+5,cy+5);x.rotate(a);x.filter='blur(4px)';x.fillStyle='rgba(0,0,0,.3)';x.fillRect(-51*ppm,-22*ppm,102*ppm,44*ppm);x.filter='none';x.restore();
@@ -126,6 +135,70 @@ const T={
       ok(want(n)&&box===(mode==='free')&&/back and forth/.test(sub)===(mode==='free'&&strip),`${mode}, switch ${strip?'on':'off'}: ${n} laps back and forth${strip&&mode==='free'?'':' ('+[...new Set(bad)].join(', ')+')'}`);
       ok(/wrong way, no lap/.test(why)&&(strip&&mode==='free'||/came back over the line, no lap/.test(why)),'the screen says why');ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
     await Promise.all([run('free',true,n=>n>=2),run('free',false,n=>n<=1)]);await Promise.all([run('quali',true,n=>n<=1),run('laps',true,n=>n<=1)])},
+  /* with a measured view the app knows how big a car is: specks and hands in a car's colour don't count, every real pass does */
+  async realsize(b,U){const COL=[['Pink','#ff5fa8'],['Yellow','#f5d000'],['Red','#cc1a1a'],['Blue','#1550d8']],hsv=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b);let H=d?(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4)*60:0;return {h:H,s:M?d/M:0,v:M,hex:h}};
+    const run=async(nm,n,objs,want,o={})=>{const p=await page(b,U,{viewport:{width:900,height:700}},{mode:'free',src:'cam',intro:false,minLap:.5,det:o.det||'v2',detSet:true,autoFind:!!o.find,cars:COL.slice(0,n).map(([name,color],i)=>({name,color,key:o.find&&i===n-1?null:hsv(color),specs:{size:'120 × 50'}}))});
+      await p.evaluate(([objs,view,hold])=>{localStorage.setItem('hold',hold);localStorage.setItem('camh',360);localStorage.setItem('scene','sized');localStorage.setItem('objs',JSON.stringify(objs));const T=JSON.parse(localStorage.getItem('rclt_tracks')||'{}');
+        const c=JSON.parse(localStorage.getItem('rclt_cfg')),key=c.track||'My track';for(const k of [key,key+' (landscape)'])T[k]={ax:.02,ay:.5,bx:.98,by:.5,dir:1,zone:.6,z2:1,set:true,...(view?{view:{w:63,h:35.4,z:1}}:{})};localStorage.setItem('rclt_tracks',JSON.stringify(T))},[objs,o.view!==false,+process.env.HOLD||0]);
+      await p.reload();await p.waitForTimeout(700);await p.click('#start',{force:true});for(let i=0;i<9;i++){await p.waitForTimeout(1500);await anyway(p)}
+      const g=await p.evaluate(()=>({n:__rclt.R.cars.map(c=>[c.name,__rclt.emitLog.filter(e=>e[0]===c.i).length]),dup:__rclt.R.cars.map(c=>{const T=__rclt.emitLog.filter(e=>e[0]===c.i).map(e=>e[1]).sort((a,b)=>a-b);return T.filter((x,i)=>i&&x-T[i-1]<900).length}),why:__rclt.passLog.filter(x=>!x.ok).map(x=>x.why+' '+x.frames)}));
+      const got=g.n.map(x=>x[1]);ok(want(got,g),`${nm}: crossings ${g.n.map(x=>x.join(' ')).join(', ')}${g.dup.some(x=>x)?' | seen twice: '+g.dup.join(','):''}${g.why.length?' | not counted: '+g.why.join('; '):''}`);if(process.env.SHOW)console.log(JSON.stringify(g));ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    const gr=(i,n,l)=>({k:'grain',c:COL[i][1],n,l});const car=(i,x,v,p,o,e={})=>({x,c:COL[i][1],v,p,o,...e}),sp=(i,x,l,e={})=>({k:'speck',x,c:COL[i][1],l,v:60,p:2,o:.5,...e}),all=(n,lo)=>g=>g.every((v,i)=>i>=n||v>=lo),lanes=(v,p,e)=>[0,1,2,3].map(i=>car(i,9+i*15,v,p,i*p/4,e));
+    const L=[
+      ['1.5 cm and 2.5 cm specks in the car\'s colour',1,[sp(0,20,1.5),sp(0,42,2.5,{o:1.2})],g=>g[0]===0],
+      ['the same without a measured view (as before)',1,[sp(0,20,1.5),sp(0,42,2.5,{o:1.2})],()=>true,{view:false}],
+      ['a sleeve in the car\'s colour',1,[{k:'hand',x:30,c:COL[0][1],v:60,p:3,o:.5}],g=>g[0]===0],
+      ['flickering yellow specks all over the floor, no car',2,[gr(1,40,1)],g=>g[1]===0],
+      ['the yellow car among 25 yellow specks a picture, 150 cm/s',2,[gr(1,25,1),car(1,30,150,2,0)],g=>g[1]>=5&&g[1]<=7],
+      ['the pink car among 40 yellow specks a picture, 150 cm/s',2,[gr(1,40,1),car(0,30,150,2,0)],g=>g[0]>=5&&g[0]<=7&&g[1]===0],
+      ['the yellow car among 60 yellow specks a picture, 15 km/h',2,[gr(1,60,1),car(1,30,417,2,0)],g=>g[1]>=5&&g[1]<=7],
+      ['1 car, crawling',1,[car(0,30,20,4,0)],all(1,2)],
+      ['1 car, 15 km/h',1,[car(0,30,417,2,0)],all(1,5)],
+      ['1 car, 15 km/h, smeared 3.5 cm, 40 degrees turned, specks around',1,[car(0,30,417,2,0,{smear:3.5,a:40}),sp(0,8,1.5),sp(0,56,2)],g=>g[0]>=5&&g[0]<=7],
+      ['1 car split in two by a stripe in the floor\'s colour',1,[car(0,30,150,2,0,{split:1})],g=>g[0]>=5&&g[0]<=7],
+      ['1 car half outside the line\'s end of the picture',1,[car(0,1.5,150,2,0)],all(1,4)],
+      ['4 cars, crawling',4,lanes(20,4),all(4,2)],
+      ['4 cars, 150 cm/s',4,lanes(150,3),all(4,3)],
+      ['4 cars, 15 km/h',4,lanes(417,3),all(4,3)],
+      ['2 cars touching side by side',2,[car(0,28,200,2,0),car(1,33,200,2,0)],all(2,5)],
+      ['2 cars nose to tail',2,[car(0,30,200,2,0),car(1,30,200,2,.062)],all(2,5)],
+      ['finding: a speck in a new colour is not a car',2,[car(0,20,150,2,0),sp(1,45,2.5)],(g,x)=>g[1]===0,{find:1}],
+      ['finding: a new car is found',2,[car(0,20,150,2,0),car(1,45,150,2,1)],(g)=>g[1]>=3,{find:1}],
+      ['Classic, 4 cars, 150 cm/s',4,lanes(150,3),all(4,3),{det:'classic'}],
+      ['Classic, specks',1,[sp(0,20,1.5),sp(0,42,2.5,{o:1.2})],g=>g[0]===0,{det:'classic'}]];
+    const K=process.env.ONLY?L.filter(x=>x[0].includes(process.env.ONLY)):L;for(let i=0;i<K.length;i+=3)await Promise.all(K.slice(i,i+3).map(x=>run(...x)))},
+  /* a car's name and colour are the driver's: whatever the camera sees, they never change, and no second car appears */
+  async looks(b,U){const hsv=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b);let H=d?(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4)*60:0;return {h:H,s:M?d/M:0,v:M,hex:h}};
+    const run=async(nm,cars,objs,click,want)=>{const p=await page(b,U,{viewport:{width:900,height:700}},{mode:'free',src:'cam',intro:false,minLap:.5,autoFind:true,...(cars?{cars:cars.map(([name,color,look])=>({name,color,key:look?hsv(look):null,specs:{size:'120 × 50'}}))}:{})});
+      await p.evaluate(o=>{localStorage.setItem('camh',360);localStorage.setItem('scene','sized');localStorage.setItem('floor','#b4b4b4');localStorage.setItem('objs',JSON.stringify(o));
+        const c=JSON.parse(localStorage.getItem('rclt_cfg')),key=c.track||'My track',T={};for(const k of [key,key+' (landscape)'])T[k]={ax:.02,ay:.5,bx:.98,by:.5,dir:1,zone:.6,z2:1,set:true,view:{w:63,h:35.4,z:1}};localStorage.setItem('rclt_tracks',JSON.stringify(T))},objs);
+      await p.reload();await p.waitForTimeout(700);await p.click('#start',{force:true});let asked=0;for(let i=0;i<14;i++){await p.waitForTimeout(1000);await anyway(p);if(await p.isVisible('#whoDlg')){asked++;if(click)await p.click(`#whoBtns button:has-text("${click}")`)}}
+      const g=await p.evaluate(()=>({c:__rclt.cfg().cars.map(c=>[c.name,c.color,!!c.key,(c.key?.alt||[]).length]),l:Object.fromEntries(__rclt.R.cars.map(c=>[c.name,c.laps.length]))}));
+      ok(want(g,asked)&&(!cars||cars.every(([n,c],i)=>g.c[i][0]===n&&g.c[i][1]===c)),`${nm}: laps ${JSON.stringify(g.l)}, asked ${asked}, cars ${g.c.map(x=>x[0]+(x[2]?'':' (no look)')+(x[3]?' +'+x[3]:'')).join(', ')}`);ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    const Y=['Yellow Supra','#f5b800'],P=['Pink Supra','#ff4fa3'],W=['Tom','#1e6bff'],ob=(c,x=30,o=0)=>({x,c,v:200,p:2,o});
+    const K=[['one car without a look, seen as orange',[Y],[ob('#e07818')],0,(g,a)=>g.l['Yellow Supra']>=3&&!a&&g.c.length===1],
+      ['one car learned yellow, today seen as orange-red',[[...Y,'#f5d000']],[ob('#e0501c')],0,(g,a)=>g.l['Yellow Supra']>=2&&!a&&g.c.length===1],
+      ['yellow and pink without a look, yellow seen as orange',[Y,P],[ob('#e07818',20),ob('#ff5fa8',45,1)],0,(g,a)=>g.l['Yellow Supra']>=3&&g.l['Pink Supra']>=3&&!a&&g.c.length===2],
+      ['a green car, could be either: asks once',[Y,P],[ob('#14a44d')],'Pink Supra',(g,a)=>g.l['Pink Supra']>=2&&a===1&&g.c.length===2],
+      ['not a car: never asks again',[[...Y,'#f5d000'],[...P,'#ff5fa8']],[ob('#14a44d')],'Not a car',(g,a)=>a===1&&g.c.length===2&&g.l['Pink Supra']===0],
+      ['a blue card for a car that looks yellow',[W],[ob('#f5d000')],0,(g,a)=>g.l.Tom>=3&&!a],
+      ['first use, untouched cards',null,[ob('#ff5fa8')],0,(g,a)=>!a&&g.c.length===4&&Object.values(g.l).some(x=>x>=3)]];
+    for(let i=0;i<K.length;i+=3)await Promise.all(K.slice(i,i+3).map(x=>run(...x)))},
+  /* the Test step and a real session must see the same: same car, same passes */
+  async testrace(b,U){const hsv=h=>{const [r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),M=Math.max(r,g,b),d=M-Math.min(r,g,b);let H=d?(M===r?((g-b)/d+6)%6:M===g?(b-r)/d+2:(r-g)/d+4)*60:0;return {h:H,s:M?d/M:0,v:M,hex:h}};
+    const Y='#e8c020',P='#ff5fa8',run=async(nm,o)=>{const cars=[['Yellow',Y],['Pink',P]].map(([name,color])=>({name,color,key:hsv(color),specs:{size:'120 × 50'}})).slice(0,o.one?1:2);if(o.nokey)cars[1].key=null;
+      const p=await page(b,U,{viewport:o.vp||{width:1366,height:700}},{mode:'free',src:'cam',intro:!!o.intro,minLap:.5,autoFind:true,cars,...(o.cfg||{})});
+      await p.evaluate(([objs,view,floor])=>{localStorage.setItem('camh',360);localStorage.setItem('scene','sized');localStorage.setItem('floor',floor);localStorage.setItem('objs',JSON.stringify(objs));
+        const c=JSON.parse(localStorage.getItem('rclt_cfg')),key=c.track||'My track',T={};for(const k of [key,key+' (landscape)'])T[k]={ax:.02,ay:.5,bx:.98,by:.5,dir:1,zone:.6,z2:1,set:true,...(view?{view:{w:63,h:35.4,z:1}}:{})};localStorage.setItem('rclt_tracks',JSON.stringify(T))},[[...(o.specks||[]),{x:30,c:o.look||Y,v:o.v||200,p:2,o:0}],!!o.view,o.floor||'#b98d62']);
+      await p.reload();await p.waitForTimeout(700);
+      await p.evaluate(()=>document.querySelector('#openCam').click());await p.waitForTimeout(800);await p.evaluate(()=>document.querySelector('[data-redo="3"]').click());await p.waitForTimeout(9000);
+      const get=()=>p.evaluate(()=>({n:__rclt.emitLog.filter(e=>e[0]===0).length,cars:__rclt.cfg().cars.map(c=>c.name),bad:__rclt.passLog.filter(x=>!x.ok).map(x=>x.name+' '+x.why+' '+x.frames)}));
+      const a=await get();if(o.mid)await p.evaluate(o.mid);await p.evaluate(()=>{document.querySelector('#camBack').click();__rclt.emitLog.length=0;__rclt.passLog.length=0});await p.waitForTimeout(500);await p.click('#start',{force:true});await p.waitForTimeout(1200);await anyway(p);
+      if(o.intro)await p.waitForTimeout(9000);await p.waitForTimeout(9500);const s=await get(),L=await p.evaluate(()=>__rclt.R?.cars.map(c=>c.name+' '+c.laps.length));if(process.env.PIC)await p.screenshot({path:'/tmp/tr-'+nm.replace(/\W+/g,'-')+'.png'});
+      ok(a.n>=3&&s.n>=3&&s.cars.length===cars.length,`${nm}: Test ${a.n} passes, session ${s.n} passes, laps ${L} (cars: ${s.cars})${s.bad.length?' | '+s.bad.slice(0,8).join('; '):''}`);ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    const g=(n,l,c)=>({k:'grain',c:c||'#d0a050',n,l});
+    const A=[['clean wooden floor',{}],['a few specks',{specks:[g(6,.5)]}],['more specks',{specks:[g(15,.8)]}],['orange specks',{specks:[g(10,.8,'#e08a30')]}],['orange specks, measured view',{view:1,specks:[g(10,.8,'#e08a30')]}],['camera panel off',{cfg:{camView:false}}],['TV screen',{cfg:{tv:true}}],['with intro',{intro:1}],['a hand moves by',{specks:[{k:'hand',x:50,c:'#d9a07c',v:60,p:4,o:1}]}],['the yellow car looks orange today',{look:'#e59a28'}],['the yellow car looks orange today, pink has no look yet',{look:'#e59a28',nokey:1}],['orange today, one car',{look:'#e59a28',one:1}],['deep orange today, one car',{look:'#e07818',one:1}],['deep orange today',{look:'#e07818'}],['phone screen',{vp:{width:412,height:800}}]];
+    const K=process.env.ONLY?A.filter(x=>x[0].includes(process.env.ONLY)):A;for(let i=0;i<K.length;i+=3)await Promise.all(K.slice(i,i+3).map(x=>run(...x)))},
   /* the typed height is kept per phone, lens and resolution, follows the zoom and is never exported */
   async lens(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{src:'cam',cars:[{name:'Pink',color:'#ff5fa8',key:null,specs:{size:'102 × 44'}}]});
     await p.evaluate(()=>{localStorage.setItem('scene','size');localStorage.setItem('colA','#ff5fa8');localStorage.setItem('sizecar','[320,240,0,1.1]')});
