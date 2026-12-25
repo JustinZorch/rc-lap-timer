@@ -34,7 +34,7 @@ function camInit(){
         if(sc==='one')return requestAnimationFrame(draw);const t2=(T+1500)%3000;if(T>1500&&t2<1200){x.fillStyle=localStorage.getItem('colB')||'#1530d8';x.fillRect(420,-40+t2/1200*560,40,70)}}
       else if(sc==='grid')JSON.parse(localStorage.getItem('gridpos')||'[]').forEach(([px,py,col])=>{x.fillStyle=col;x.fillRect(px-20,py-35,40,70);x.fillStyle='#222';x.fillRect(px-14,py-10,28,22)});
       requestAnimationFrame(draw)})();
-    const st=c.captureStream(30);if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
+    const st=c.captureStream(30);if(!lux()){const tr=st.getVideoTracks()[0],g=tr.getSettings.bind(tr);tr.getSettings=()=>({...g(),deviceId:localStorage.getItem('camdev')||'camA',width:+localStorage.getItem('camw')||640,height:480,zoom:+localStorage.getItem('camzoom')||1})}if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
     return st}}
 const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
 async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
@@ -93,8 +93,42 @@ const T={
       ok(v.v&&Math.abs(v.v.w/want-1)<.045,`${nm}: sees ${v.v&&v.v.w} cm, real ${want.toFixed(1)} · ${v.t}`);ok(/fit the car exactly/.test(v.m),'  box has the shape of the car');
       if(nm[0]==='p'){await p.screenshot({path:path.join(__dirname,'cam-view.png')});
         const before=v.v.w;await p.evaluate(()=>{const i=document.querySelector('#szL');i.value='120';i.oninput();const w=document.querySelector('#szW');w.value='51.8';w.oninput()});ok(await p.evaluate(b=>Math.abs(__rclt.line().view.w/b-1.176)<.02,before),'  a longer car on paper = a bigger view');
-        await p.evaluate(()=>{document.querySelector('#szH').value='61';document.querySelector('#szHset').click()});ok(/Phone 61 cm high/.test(await p.textContent('#szOut')),'  a typed height makes the height exact')}
+        await p.evaluate(()=>{document.querySelector('#szH').value='61';document.querySelector('#szHset').click()});ok(/Phone: 61 cm above/.test(await p.textContent('#szOut')),'  a typed height makes the height exact')}
       ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* the typed height is kept per phone, lens and resolution, follows the zoom and is never exported */
+  async lens(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{src:'cam',cars:[{name:'Pink',color:'#ff5fa8',key:null,specs:{size:'102 × 44'}}]});
+    await p.evaluate(()=>{localStorage.setItem('scene','size');localStorage.setItem('colA','#ff5fa8');localStorage.setItem('sizecar','[320,240,0,1.1]')});
+    const go=async(o,measure=true)=>{await p.evaluate(o=>{for(const k in o)localStorage.setItem(k,o[k])},o);await p.reload();await p.waitForTimeout(900);await p.evaluate(()=>document.querySelector('#openCam').onclick());await p.waitForTimeout(1800);await p.click('#wzMore');await p.click('[data-more=size]');
+      if(measure){const v=await p.locator('#ov').boundingBox();await p.mouse.click(v.x+v.width/2,v.y+v.height/2);await p.waitForTimeout(1300)}return p.textContent('#szOut')},type=h=>p.evaluate(h=>{document.querySelector('#szH').value=h;document.querySelector('#szHset').click();return document.querySelector('#szOut').textContent},h);
+    ok(/estimate/.test(await go({camdev:'camA'})),'new camera: estimate');ok(/Phone: 50 cm/.test(await type(50)),'camera A: 50 cm typed');
+    ok(await go({camdev:'camB'},false)===''||await p.evaluate(()=>document.querySelector('#szOut').hidden),'another camera: the old measurement is not shown');
+    ok(/estimate/.test(await go({camdev:'camB'})),'camera B: estimate again');ok(/Phone: 30 cm/.test(await type(30)),'camera B: 30 cm typed');
+    let s=await go({camdev:'camA'});ok(/Phone: (49|50|51) cm/.test(s),'back to camera A: its own height · '+s);
+    s=await go({camdev:'camA',camzoom:2});ok(/Phone: (99|100|101) cm/.test(s),'2x zoom, same size in the picture: twice as high · '+s);
+    s=await go({camzoom:1,camw:853});ok(/about (49|50|51) cm/.test(s),'other resolution of camera A: its own value, but "about" · '+s);
+    ok(!/camA|lens/i.test(await p.evaluate(()=>localStorage.getItem('rclt_cfg')+localStorage.getItem('rclt_tracks'))),'no camera id in the settings and tracks that Export saves');
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* measuring the camera view is done from the laptop, the phone is fixed on its mount: phone = main (mirrored setup), and phone = camera only */
+  async viewlaptop(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const want=640/1.1/10,scene=p=>p.evaluate(()=>{localStorage.setItem('scene','size');localStorage.setItem('colA','#ff5fa8');localStorage.setItem('sizecar','[300,250,0.52,1.1]')}),view=p=>p.evaluate(()=>__rclt.line().view),PH={viewport:{width:412,height:915},isMobile:true,hasTouch:true},LP={viewport:{width:1280,height:800}},car=[{name:'Pink',color:'#ff5fa8',key:null}];
+    { const ph=await page(b,U,PH,{src:'cam',cars:car}),lp=await page(b,U,LP,{});await scene(ph);
+      await ph.evaluate(()=>document.querySelector('#lkHost').onclick());await ph.waitForTimeout(2500);const code=await ph.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).lkCode);
+      await lp.evaluate(c=>{document.querySelector('#scrIn').value=c;document.querySelector('#scrJoin').click()},code);await lp.waitForTimeout(4000);await lp.click('#rmCamSet');await lp.waitForTimeout(5000);
+      const fr=lp.frameLocator('#rsFrame');await fr.locator('#wzMore').click();await lp.waitForTimeout(1500);await fr.locator('[data-more=size]').click();await lp.waitForTimeout(1500);
+      for(const [id,v] of [['#szL','102'],['#szW','44']]){await fr.locator(id).click();await lp.keyboard.type(v,{delay:120});await lp.waitForTimeout(900)}
+      ok(await ph.evaluate(()=>document.querySelector('#szL').value+'x'+document.querySelector('#szW').value)==='102x44','phone = main: size typed on the laptop reaches the phone');
+      const i=await fr.locator('#rsImg').boundingBox();await lp.mouse.click(i.x+i.width*300/640,i.y+i.height*250/480);await lp.waitForTimeout(3000);
+      const v=await view(ph);ok(v&&Math.abs(v.w/want-1)<.045,`phone = main: clicking the car on the laptop measures ${v&&v.w} cm, real ${want.toFixed(1)}`);
+      ok(/Floor in the picture/.test(await fr.locator('#szOut').textContent()),'phone = main: the result shows on the laptop');await lp.screenshot({path:path.join(__dirname,'view-main.png')});
+      ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close()}
+    { const lp=await page(b,U,LP,{src:'cam',cars:[{...car[0],specs:{size:'102 × 44'}}]}),ph=await page(b,U,PH,{});await scene(ph);
+      await lp.evaluate(()=>document.querySelector('#lkCamHost').onclick());await lp.waitForTimeout(2500);const code=await lp.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).lkCam);
+      await ph.evaluate(c=>{document.querySelector('#cam1In').value=c;document.querySelector('#cam1Join').onclick()},code);await ph.waitForTimeout(8000);
+      await lp.evaluate(()=>document.querySelector('#openCam').onclick());await lp.waitForTimeout(3000);await lp.click('#wzMore');await lp.click('[data-more=size]');
+      const o=await lp.locator('#ov').boundingBox();await lp.mouse.click(o.x+o.width*300/640,o.y+o.height*250/480);await lp.waitForTimeout(2500);
+      const v=await view(lp);ok(v&&Math.abs(v.w/want-1)<.045,`phone = camera only: clicking the car on the laptop measures ${v&&v.w} cm, real ${want.toFixed(1)}`);await lp.screenshot({path:path.join(__dirname,'view-stream.png')});
+      ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close()}
+    ps.close()},
   /* car card: picking a model fills in its details and shows the data sheet; everything stays editable */
   async model(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Test',color:'#f5d000',key:null}]});
     await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.selectOption('#cdModel','absima-supra-43');

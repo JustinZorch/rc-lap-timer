@@ -14,7 +14,7 @@ A phone web app that times laps for small RC cars. The phone looks down at the s
 4. **More** holds the rest: *Only watch part of the picture* (and Zoom), *Starting grid spots*, *Pit box*, *Fine tuning* (shutter, sensitivity sliders, detection mode, test clip, help report) and *Learn the empty track again*.
 
 ## Measure the camera view
-Camera setup → *More* → *Measure the camera view*. Fill in a car's length and width (or pick its model in the car card), put it in the middle of the picture and tap it. The app draws a box round the car and tells how many cm of floor the picture shows and about how high the phone is. Drag the corners if the box doesn't fit. The area comes straight from the car's size; the height is an estimate, because browsers don't tell the camera's viewing angle. Measure the height once with a ruler and type it in, and later heights are exact.
+Camera setup → *More* → *Measure the camera view*. Fill in a car's length and width (or pick its model in the car card), put it in the middle of the picture and tap it. The app draws a box round the car and tells how many cm of floor the picture shows and about how high the phone is. Drag the corners if the box doesn't fit. The area comes straight from the car's size; the height is an estimate, because browsers don't tell the camera's viewing angle. Measure the height once with a ruler and type it in, and later heights are exact. This is remembered per phone and lens, in this browser only; an unknown camera starts with the estimate.
 
 ## Notes
 - All data (cars, tracks, records, history) stays in the phone's browser. Use *Export* / *Import* for backups.
