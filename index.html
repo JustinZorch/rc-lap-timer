@@ -899,7 +899,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it under Devices above (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
         <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 or 3 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
       </details>
     </div>
 
@@ -1076,7 +1076,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <button data-more="size">Measure the camera view<small id="szSub"></small></button>
         <button data-more="grid" id="mGrid">Starting grid spots<small>Where cars line up, for the jump-start check</small></button>
         <button data-more="pit" id="mPit">Pit box<small>Party race only</small></button>
-        <button data-more="plane" id="mPlane" hidden>Pit lane<small>Optional · pit entry and exit, 2 printed boxes, stop fit, pit speed</small></button>
+        <button data-more="plane" id="mPlane" hidden>Pit lane<small>Optional · pit entry and exit, 2 or 3 printed boxes, stop fit, pit speed</small></button>
         <button data-more="tune">Fine tuning<small>Shutter, sensitivity, test clip, help report</small></button>
         <button data-more="recal">Learn the empty track again<small>Keep the track clear for 2 seconds</small></button>
       </div>
@@ -1111,7 +1111,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div data-pane="plane" hidden>
       <label class="chk"><input type="checkbox" id="plOn"> Use a pit lane on this camera</label>
       <div id="plBody" hidden>
-        <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1">4 Box 2</button></div>
+        <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1">4 Box 2</button><button data-pls="b2" id="plB3">5 Box 3</button></div>
+        <div class="seg" id="plNSeg" style="margin:0 0 6px"><span class="small" style="align-self:center;padding:0 8px">Pit boxes</span><button data-pln="2">2</button><button data-pln="3">3</button></div>
         <div class="msg" id="plMsg"></div>
         <div class="btns" id="plRot"><span class="small" style="align-self:center;flex:none">Turn</span><button data-plr="-5">⟲ 5°</button><button data-plr="-1">⟲ 1°</button><button data-plr="1">⟳ 1°</button><button data-plr="5">⟳ 5°</button></div>
         <div class="btns"><button id="plPrint" class="go">Print the boxes (true size)</button><button id="plClearBox" class="quiet">Clear this one</button></div>
@@ -2861,7 +2862,7 @@ function setReact(i,ms){const c=R.cars[i];if(!c||c.jumped||c.react!=null)return;
   const rs=R.cars.filter(x=>x.react!=null);if(rs.length===R.cars.filter(x=>!x.jumped).length){const b=rs.reduce((a,x)=>x.react<a.react?x:a);pushFeed(b.color,`Best start: ${b.driver||b.name} · reaction ${(b.react/1000).toFixed(2)} s`)}
   renderPads()}
 
-function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();renderPitCard();if(R.ev||R.evV)evBan();
+function loop(){if(!R)return;if(R.demo)demoTick();if(!R)return;updateBar();renderPitCard();pitStale();if(R.ev||R.evV)evBan();
   if(R.sec&&!R.P){const sig=R.cars.map(c=>secView(c).map(x=>x.c+x.v).join()).join('|');if(sig!==R.secSig){R.secSig=sig;renderPads()}}if(R.P)partyTick();if(!R)return;
   if(R.cfg.mode==='time'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.mins*60000){R.finishing=true;beep(660,.4);if(sayOk('finish'))say('Time is up. Next time across the line is your last.',true);updateBar()}
   if(R.cfg.mode==='quali'&&!R.finishing&&!R.paused&&elapsed()>=R.cfg.qMins*60000){R.finishing=true;beep(660,.4);if(sayOk('finish'))say('Chequered flag. Finish your lap.',true);updateBar();R.cars.forEach(c=>{if(c.start==null)c.done=true});if(R.cars.every(c=>c.done))finish()}
@@ -3500,7 +3501,8 @@ $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
 /* ================= pit lane (optional, camera 2 only): pit entry and exit lines, 2 printed boxes, stop fit and pit lane speed =================
    Camera 2 (the hidden copy of the app on the main device) watches the lane and sends {pit:{k,...}} messages; the main device times, scores and shows them.
    line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lp (pit limit, % of each car's top speed),pen (s),base (s)} */
-const PLDEF={on:true,en:null,ex:null,bx:[null,null],l:120,w:70,m:10,lp:25,pen:5,base:2};
+const PLDEF={on:true,en:null,ex:null,bx:[null,null,null],n:2,l:120,w:50,m:10,lp:25,pen:5,base:2};
+const plN=p=>p&&+p.n===3?3:2; // how many boxes are in use
 const plLP=p=>p&&p.lp!=null?+p.lp:25;
 /* a car's top speed in real km/h (garage), else that of its model, else 15 (what these 1:43 cars do); the pit limit is a share of it */
 /* a car's real length and width in mm ([0,0] = not filled in), kept as "102 × 44" in its specs */
@@ -3530,13 +3532,15 @@ function plGeo(W,H){const p=PL();if(!p||!p.on||!p.en||!p.ex)return null;const k=
   const em=[(a[0]+b[0])/2,(a[1]+b[1])/2],xm=[(c[0]+d[0])/2,(c[1]+d[1])/2];
   /* signed distance to a line, positive on the side `to` lies on */
   const sd=(A,B,to)=>{const dx=B[0]-A[0],dy=B[1]-A[1],l=Math.hypot(dx,dy)||1;let nx=-dy/l,ny=dx/l;if((to[0]-A[0])*nx+(to[1]-A[1])*ny<0){nx=-nx;ny=-ny}return (x,y)=>(x-A[0])*nx+(y-A[1])*ny};
-  const [Lo,Wo]=plOuter(p),boxes=(p.bx||[]).map(C=>{if(!C||C.length<4)return null;const P=plOrder(C,W,H),h=plHomog(P,[[0,0],[Lo,0],[Lo,Wo],[0,Wo]]);if(!h)return null;
+  const [Lo,Wo]=plOuter(p),boxes=(p.bx||[]).slice(0,plN(p)).map(C=>{if(!C||C.length<4)return null;const P=plOrder(C,W,H),h=plHomog(P,[[0,0],[Lo,0],[Lo,Wo],[0,Wo]]);if(!h)return null;
     return {P,h,Lo,Wo,len:Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),cx:P.reduce((s,q)=>s+q[0],0)/4,cy:P.reduce((s,q)=>s+q[1],0)/4}});
   const hb=boxes.find(Boolean);
   plG={Q,QX,inE:sd(a,b,xm),outX:(()=>{const f=sd(c,d,em);return (x,y)=>-f(x,y)})(),boxes,h:hb?hb.h:null,cmPx:hb?Lo/hb.len:((+p.l||120)/10)/(((line().carLen)||.12)*W),
     x0:Math.max(0,Math.floor(Math.min(...QX.map(q=>q[0])))),x1:Math.min(W,Math.ceil(Math.max(...QX.map(q=>q[0])))),y0:Math.max(0,Math.floor(Math.min(...QX.map(q=>q[1])))),y1:Math.min(H,Math.ceil(Math.max(...QX.map(q=>q[1]))))};
   return plG}
-const plCm=(G,x,y)=>G.h?plMap(G.h,x,y):[x*G.cmPx,y*G.cmPx];
+/* floor cm between two picture points: both through the box nearest their middle (each box covers a small area, so lens bending and tilt stay small), else from the car size */
+const plD=(G,x1,y1,x2,y2)=>{const mx=(x1+x2)/2,my=(y1+y2)/2;let B=null,bd=1e9;for(const b of G.boxes)if(b){const d=(b.cx-mx)**2+(b.cy-my)**2;if(d<bd){bd=d;B=b}}
+  if(!B)return Math.hypot(x1-x2,y1-y2)*G.cmPx;const a=plMap(B.h,x1,y1),b=plMap(B.h,x2,y2);return Math.hypot(a[0]-b[0],a[1]-b[1])};
 /* how well a stopped car sits in box k: its silhouette (moving pixels near it) in box centimetres */
 function plFit(G,k,x,y,others,car){const B=G.boxes[k];if(!B||!plFG)return null;const r=B.len*.75,r2=r*r,U=[],V=[];
   for(let i=0;i<plFG.length;i+=2){const px=plFG[i],py=plFG[i+1],d=(px-x)**2+(py-y)**2;if(d>r2)continue;if(others.some(o=>(px-o[0])**2+(py-o[1])**2<d))continue;const q=plMap(B.h,px,py);U.push(q[0]);V.push(q[1])}
@@ -3547,7 +3551,8 @@ function plFit(G,k,x,y,others,car){const B=G.boxes[k];if(!B||!plFG)return null;c
   const [ml,mw]=carMM(car),cl=ml&&mw?ml/10:Math.max(1,a1-a0),cw=ml&&mw?mw/10:Math.max(1,b1-b0);
   let ang=Math.abs(th*180/Math.PI)%180;if(ang>90)ang=180-ang;
   const offx=ccx-B.Lo/2,offy=ccy-B.Wo/2;let over=0;for(const [su,sv] of [[1,1],[1,-1],[-1,1],[-1,-1]]){const px=ccx+su*cl/2*cs-sv*cw/2*sn,py=ccy+su*cl/2*sn+sv*cw/2*cs;over=Math.max(over,-px,px-B.Lo,-py,py-B.Wo)}
-  const off=Math.hypot(offx,offy),fit=Math.round(Math.max(0,Math.min(100,100-10*off-1.5*ang-30*over)));
+  /* the camera can't see finer than about half a pixel: that much is not counted against the driver (matters for a high camera, about 2.7 px per cm) */
+  const off=Math.hypot(offx,offy),tl=.5*B.Lo/(B.len||1),fit=Math.round(Math.max(0,Math.min(100,100-10*Math.max(0,off-tl)-1.5*ang-30*Math.max(0,over-tl))));
   return {fit,off:+off.toFixed(1),ang:Math.round(ang),over:+over.toFixed(1),ox:+offx.toFixed(1),oy:+offy.toFixed(1)}}
 /* extra stop time for a fit: 95% or better is perfect, 0% adds 3 s */
 const plExtra=f=>f>=95?0:Math.round((95-f)/95*3000/100)*100;
@@ -3562,9 +3567,9 @@ function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.c
     if(!S){const pv=plPrev[c];plPrev[c]={t,x,y};if(!inL||G.outX(x,y)>-G.boxes.reduce((m,B)=>B?Math.max(m,B.len*.3):m,8))continue;
       let tIn=t;if(pv&&t-pv.t<400){const d0=G.inE(pv.x,pv.y),d1=G.inE(x,y);if(d0<0&&d1>=0&&d1>d0)tIn=pv.t+(t-pv.t)*(-d0)/(d1-d0)}
       S=plS[c]={tIn,ph:'lane',P:[],vmax:0,box:-1,seen:t,lk:null,moves:0,need:0,liveT:0,pde:G.outX(x,y),out:0};plSend({k:'in',car:car.name,t:tIn,lp:plLP(p)})}
-    S.seen=t;const cm=plCm(G,x,y);S.P.push([t,cm[0],cm[1]]);while(S.P.length&&t-S.P[0][0]>1500)S.P.shift();
-    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,stl=Math.max(200,Math.min(2000,(p.st??.5)*1000)),sw=S.P.filter(r=>t-r[0]<=stl+70),still=sw.length>1&&t-sw[0][0]>=stl-50&&sw.reduce((m,r)=>Math.max(m,Math.hypot(cm[0]-r[1],cm[1]-r[2])),0)<.6; // settled: 0.5 s without moving (overshoot and reverse first is fine)
-    if(S.ph!=='lock'&&span>=150){const v=Math.hypot(cm[0]-win[0][1],cm[1]-win[0][2])/span*1000;if(v<2000){S.vmax=Math.max(S.vmax,v);if(t-(S.vT||0)>=250){S.vT=t;plSend({k:'spd',car:car.name,v:Math.round(v),lp:plLP(p)})}}}
+    S.seen=t;S.P.push([t,x,y]);while(S.P.length&&t-S.P[0][0]>1500)S.P.shift();
+    const win=S.P.filter(r=>t-r[0]<=320),span=win.length?t-win[0][0]:0,stl=Math.max(200,Math.min(2000,(p.st??.5)*1000)),sw=S.P.filter(r=>t-r[0]<=stl+70),still=sw.length>1&&t-sw[0][0]>=stl-50&&sw.reduce((m,r)=>Math.max(m,plD(G,x,y,r[1],r[2])),0)<.6; // settled: 0.5 s without moving (overshoot and reverse first is fine)
+    if(S.ph!=='lock'&&span>=150){const v=plD(G,x,y,win[0][1],win[0][2])/span*1000;if(v<2000){S.vmax=Math.max(S.vmax,v);if(t-(S.vT||0)>=250){S.vT=t;plSend({k:'spd',car:car.name,v:Math.round(v),lp:plLP(p)})}}}
     let k=-1;G.boxes.forEach((B,j)=>{if(!B||k>=0)return;const q=plMap(B.h,x,y);if(q[0]>-.5&&q[0]<B.Lo+.5&&q[1]>-.5&&q[1]<B.Wo+.5)k=j});
     const others=pts.filter(q=>q[0]!==x||q[1]!==y),taken=j=>Object.entries(plS).some(([ci,o])=>+ci!==c&&o.box===j&&(o.ph==='lock'||o.ph==='go'));
     if(S.ph==='lane'&&k>=0&&!taken(k)){
@@ -3589,7 +3594,7 @@ function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.
 
 /* ---- setup (camera 2's own screen: More → Pit lane) ---- */
 let plSel='en';
-function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;
+function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;$('#plB3').hidden=plN(p)<3;$$('#plNSeg [data-pln]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pln===plN(p)));
   $$('#plSeg [data-pls]').forEach(b=>{const k=b.dataset.pls,done=k==='en'?!!p.en:k==='ex'?!!p.ex:!!(p.bx[+k[1]]&&p.bx[+k[1]].length===4);b.setAttribute('aria-pressed',k===plSel);b.classList.toggle('ok',done)});
   for(const k of ['l','w','m','lp','pen','base','st'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=k==='lp'?plLP(p):k==='st'?p.st??.5:p[k];
   const [Lo,Wo]=plOuter(p),bx=p.bx[+plSel[1]]||[];
@@ -3600,6 +3605,7 @@ function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').h
   $('#plLive').textContent=(miss.length?`⚠ Box ${miss.join(' and ')} is outside the lane: move the entry or exit line so the lane covers it. `:'')+(!p.en||!p.ex?'Set the entry and exit lines first.':!p.bx.some(C=>C&&C.length===4)?'Now tap the corners of the boxes.':
     last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${(last.vmax*.036).toFixed(1)} km/h`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
 $('#plOn').onchange=e=>{const p=plGet();p.on=e.target.checked;save();bg=null;bgFrames=0;plUI()};
+$('#plNSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pln]');if(!b)return;const p=plGet();p.n=+b.dataset.pln;if(!p.bx)p.bx=[];while(p.bx.length<3)p.bx.push(null);if(p.n<3&&plSel==='b2')plSel='b1';save();plUI()});
 $('#plSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pls]');if(!b)return;plSel=b.dataset.pls;plUI()});
 $('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lp:[0,100],pen:[0,60],base:[0,20],st:[.2,2]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
 $('#plClearBox').onclick=()=>{const p=plGet();if(plSel[0]==='b')p.bx[+plSel[1]]=null;else p[plSel]=null;save();plUI()};
@@ -3620,7 +3626,7 @@ let plDrag=null;
 function plMove(dr,x,y){const p=PL();if(!p)return;
   if(dr==='pm'&&plDrag){const dx=x-plDrag.x,dy=y-plDrag.y,cl=v=>Math.min(1,Math.max(0,v));if(plSel[0]==='b')p.bx[+plSel[1]]=plDrag.o.map(q=>[cl(q[0]+dx),cl(q[1]+dy)]);else{const o=plDrag.o;p[plSel]=[cl(o[0]+dx),cl(o[1]+dy),cl(o[2]+dx),cl(o[3]+dy)]}return}if(dr==='pa'||dr==='pb'){const Ln=p[plSel];if(!Ln)return;if(dr==='pa'){Ln[0]=x;Ln[1]=y}else{Ln[2]=x;Ln[3]=y}}else{const C=p.bx[+plSel[1]];const q=C&&C[+dr.slice(2)];if(q){q[0]=x;q[1]=y}}}
 function plUp(){const p=PL();if(!p)return;const moved=!!plDrag;plDrag=null;for(const k of ['en','ex'])if(p[k]&&Math.hypot(p[k][0]-p[k][2],p[k][1]-p[k][3])<.03){p[k]=null;toast('Line too short: drag across the whole lane')}
-  if(moved);else if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
+  if(moved);else if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b1'&&plN(p)===3&&p.bx[1]&&p.bx[1].length===4&&!(p.bx[2]&&p.bx[2].length===4))plSel='b2';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
   save();bg=null;bgFrames=0;plUI()}
 /* overlay on camera 2's picture: lane, lines, boxes and the live fit */
 function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const ed=$('#cam').classList.contains('on')&&tool==='plane';
@@ -3629,7 +3635,7 @@ function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const
   for(const [k,col,lab] of [['en','#22d36b','PIT IN'],['ex','#ff5a5f','PIT OUT']]){const Ln=p[k];if(!Ln)continue;octx.strokeStyle=col;octx.lineWidth=5*d;octx.beginPath();octx.moveTo(Ln[0]*w,Ln[1]*h);octx.lineTo(Ln[2]*w,Ln[3]*h);octx.stroke();
     octx.font=`700 ${12*d}px Saira`;const mx=(Ln[0]+Ln[2])/2*w,my=(Ln[1]+Ln[3])/2*h,tw=octx.measureText(lab).width;octx.fillStyle='#000c';octx.fillRect(mx-tw/2-5*d,my-22*d,tw+10*d,17*d);octx.fillStyle=col;octx.fillText(lab,mx-tw/2,my-9*d);
     if(ed&&plSel===k)for(const P of [[Ln[0]*w,Ln[1]*h],[Ln[2]*w,Ln[3]*h]]){octx.fillStyle='#fff';octx.strokeStyle='#000';octx.lineWidth=2*d;octx.beginPath();octx.arc(P[0],P[1],10*d,0,7);octx.fill();octx.stroke()}}
-  (p.bx||[]).forEach((C,k)=>{if(!C||!C.length)return;const S=Object.values(plS).find(o=>o.box===k&&(o.ph==='lock'||o.ph==='go')),lv=Object.values(plS).find(o=>o.ph==='lane'&&o.live&&o.liveT&&now()-o.liveT<600);
+  (p.bx||[]).slice(0,plN(p)).forEach((C,k)=>{if(!C||!C.length)return;const S=Object.values(plS).find(o=>o.box===k&&(o.ph==='lock'||o.ph==='go')),lv=Object.values(plS).find(o=>o.ph==='lane'&&o.live&&o.liveT&&now()-o.liveT<600);
     const f=S?S.fit.fit:null,col=f==null?'#f5b800':f>=95?'#22d36b':f>=75?'#f5b800':'#ff5a5f';
     const P=C.length===4&&PW?plOrder(C,PW,PH).map(q=>[q[0]/PW,q[1]/PH]):C;octx.strokeStyle=col;octx.lineWidth=3*d;octx.beginPath();P.forEach((q,i)=>octx[i?'lineTo':'moveTo'](X(q),Y(q)));if(P.length===4)octx.closePath();octx.stroke();
     if(P.length===4&&PW){const [Lo,Wo]=plOuter(p),m=+p.m/10,hi=plHomog([[0,0],[Lo,0],[Lo,Wo],[0,Wo]],P.map(q=>[q[0]*w,q[1]*h]));
@@ -3643,12 +3649,15 @@ function plPrint(p,lim){const L=+p.l,Wd=+p.w,m=+p.m,Lo=L+2*m,Wo=Wd+2*m,two=Wo*2+
     for(const [x,y,sx,sy] of [[0,0,1,1],[Lo,0,-1,1],[Lo,Wo,-1,-1],[0,Wo,1,-1]])s+=`<path d="M${x} ${y+sy*cm}V${y}H${x+sx*cm}" fill="none" stroke="#000" stroke-width="2.2" stroke-linecap="square"/>`;
     s+=`<rect x="${m}" y="${m}" width="${L}" height="${Wd}" rx="3" fill="none" stroke="#777" stroke-width=".3" stroke-dasharray="2 1.5"/><path d="M${m+4} ${Wo/2}H${Lo-m-10}" stroke="#999" stroke-width=".3"/><path d="M${Lo-m-12} ${Wo/2-4}L${Lo-m-4} ${Wo/2}L${Lo-m-12} ${Wo/2+4}Z" fill="#999"/>`;
     s+=`<text x="${-2}" y="${-3}" font-family="Arial" font-size="5" font-weight="700">BOX ${n}</text></g>`;return s};
-  const page=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pit boxes</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0}svg{display:block;width:297mm;height:210mm}p{font:12px Arial;margin:4mm 10mm}@media print{p{display:none}}</style></head><body>
-<p>Print at <b>100%</b> (Actual size), not "Fit to page". Check the 10 cm ruler, then tape the sheet in the pit lane. In camera 2's setup tap the 4 thick black corner marks of each box (the outer square), not the dashed car outline.</p>
-<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg">${box(20,20,1)}${two?box(20,20+Wo+25,2):''}${!two?box(20+Lo+30,20,2):''}
-${(()=>{const x=two?Lo+45:20,y=two?20:Wo+45;return x+80>290||y+60>185?'':`<g transform="translate(${x} ${y})"><rect width="80" height="58" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="40" y="24" text-anchor="middle" font-family="Arial" font-weight="900" font-size="20">PIT</text>${lim?`<text x="40" y="40" text-anchor="middle" font-family="Arial" font-weight="700" font-size="9" fill="#c00">LIMIT ${lim} km/h</text>`:''}<text x="40" y="52" text-anchor="middle" font-family="Arial" font-size="4.5">Cut out and stand at the pit entry</text></g>`})()}
-<g transform="translate(20 192)"><path d="M0 0H100" stroke="#000" stroke-width=".5"/>${Array.from({length:11},(_,i)=>`<path d="M${i*10} 0V${i%5?-3:-5}" stroke="#000" stroke-width=".4"/>`).join('')}<text x="102" y="1" font-family="Arial" font-size="4">10 cm: measure this to check the print size</text></g>
-<text x="20" y="${f(205)}" font-family="Arial" font-size="3.5" fill="#555">Outer box ${f(Lo/10)} × ${f(Wo/10)} cm · car outline ${f(L/10)} × ${f(Wd/10)} cm · nose points along the arrow</text></svg>
+  /* one A4 page holds 2 boxes stacked (or 1 if they're wide); the PIT sign goes on the last page where there's room */
+  const n=plN(p),per=two?2:1,pages=[],sign=(x,y)=>`<g transform="translate(${x} ${y})"><rect width="80" height="58" rx="4" fill="#fff" stroke="#000" stroke-width="1.2"/><text x="40" y="24" text-anchor="middle" font-family="Arial" font-weight="900" font-size="20">PIT</text>${lim?`<text x="40" y="40" text-anchor="middle" font-family="Arial" font-weight="700" font-size="9" fill="#c00">LIMIT ${lim} km/h</text>`:''}<text x="40" y="52" text-anchor="middle" font-family="Arial" font-size="4.5">Cut out and stand at the pit entry</text></g>`;
+  const ruler=`<g transform="translate(20 192)"><path d="M0 0H100" stroke="#000" stroke-width=".5"/>${Array.from({length:11},(_,i)=>`<path d="M${i*10} 0V${i%5?-3:-5}" stroke="#000" stroke-width=".4"/>`).join('')}<text x="102" y="1" font-family="Arial" font-size="4">10 cm: measure this to check the print size</text></g><text x="20" y="${f(205)}" font-family="Arial" font-size="3.5" fill="#555">Outer box ${f(Lo/10)} × ${f(Wo/10)} cm · car outline ${f(L/10)} × ${f(Wd/10)} cm · nose points along the arrow</text>`;
+  for(let k=0;k<n;k+=per){const on=Math.min(per,n-k);let g='';for(let j=0;j<on;j++)g+=box(20,20+j*(Wo+25),k+j+1);
+    const last=k+per>=n,sx=Lo+45,sy=20,fits=sx+80<=290;if(last&&fits)g+=sign(sx,sy);pages.push(g)}
+  if(!(Lo+45+80<=290))pages.push(sign(20,20));
+  const page=`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Pit boxes</title><style>@page{size:A4 landscape;margin:0}html,body{margin:0}svg{display:block;width:297mm;height:210mm;break-after:page;page-break-after:always}svg:last-of-type{break-after:auto;page-break-after:auto}p{font:12px Arial;margin:4mm 10mm}@media print{p{display:none}}</style></head><body>
+<p>Print at <b>100%</b> (Actual size), not "Fit to page". ${pages.length>1?pages.length+' pages. ':''}Check the 10 cm ruler, then tape the boxes in the pit lane. In the camera's setup tap the 4 thick black corner marks of each box (the outer square), not the dashed car outline.</p>
+${pages.map(g=>`<svg viewBox="0 0 297 210" xmlns="http://www.w3.org/2000/svg">${g}${ruler}</svg>`).join('\n')}
 <script>setTimeout(()=>print(),400)<\/script></body></html>`;
   const u=URL.createObjectURL(new Blob([page],{type:'text/html'}));const w=window.open(u,'_blank');if(!w){const a=document.createElement('a');a.href=u;a.download='pit-boxes.html';a.click();toast('Saved the sheet: open it and print at 100%')}}
 
@@ -3660,7 +3669,7 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
   if(!live){if(k==='lock')toast(`${name} stopped in box ${N(m.box)+1}: fit ${N(m.fit)}%, stop ${(N(m.need)/1000).toFixed(1)} s`);else if(k==='out')toast(`${name} through the pit lane in ${(N(m.lane)/1000).toFixed(1)} s`);return}
   const c=R.cars.find(x=>x.name===name);if(!c)return;const who=c.driver||c.name;let S=c.pitS;
   if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0,lim:pitLim(c,N(m.lp)),v:null};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);if(sayOk('pit'))say(`${who} into the pits`,false,1);renderPads()}
-  if(!S)return;
+  if(!S)return;S.at=now();
   if(k==='live'){S.box=N(m.box);S.fit=N(m.fit);R.pitI=c.i}
   else if(k==='spd'){S.lim=pitLim(c,N(m.lp));S.v=Math.round(N(m.v)*.36)/10;S.vAt=now();R.pitI=c.i;
     if(S.lim>0&&S.v>S.lim&&!S.warned){S.warned=1;pitSnd('pmove');if(sayOk('pit'))say(`${who}, too fast in the pit lane! Limit ${S.lim} kilometres an hour.`,true,3)}}
@@ -3678,6 +3687,8 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
     if(sayOk('pit'))say(spd?`${who}, pit lane speeding! ${r.kmh} kilometres an hour, the limit is ${lim}.${pen>0?` Plus ${pen} seconds.`:''}`:r.stop!=null?`${who} out of the pits. ${r.fit>=95?'Perfect stop!':`Fit ${r.fit} percent.`}`:r.early?`${who} out of the pits.`:`${who} drove through the pits.`,false,spd?3:1);
     pushFeed(c.color,`${who} · pit lane ${fmt(lane)}${r.stop!=null?` · stop ${(r.stop/1000).toFixed(1)} s`:''}`);renderPads()}
   renderPitCard()}
+/* a car is only 'in the pit lane' while camera 2 keeps telling us so: silent for 15 s (camera gone, car lost) clears it, so a Race Box pit limit can never stick */
+function pitStale(){if(!R||RM||R.over)return;let ch=false;for(const c of R.cars){const S=c.pitS;if(S&&now()-(S.at||0)>15000){c.pitS=null;ch=true}}if(ch)renderPads()}
 function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
 function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
   for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;const rem=S.tLock+S.need-now();
@@ -5152,7 +5163,7 @@ function cam2Stop(K){try{K.f&&K.f.contentWindow.__cam2w&&K.f.contentWindow.__cam
 function cam2Setup(pit,n=2){const K=SECS[n];if(!K.link||!K.link.w){toast(`Connect camera ${n} first`);return}K.f.classList.add('open');if(pit)K.link.w.setupPit();else K.link.w.setup()}
 function cam2Close(K){if(K.f)K.f.classList.remove('open');secUI()}
 /* a sector camera gone: carry on with what is left straight away, also in the middle of a session */
-function secLost(K){clearInterval(K.link.pt);K.link=null;toast(`Camera ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other cameras':'one camera'}`);secUI();
+function secLost(K){clearInterval(K.link.pt);if(K.n===2&&R&&R.cars)R.cars.forEach(c=>c.pitS=null);K.link=null;toast(`Camera ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other cameras':'one camera'}`);secUI();
   if(R&&!R.over&&(R.sec||R.sec3)){secMode();R.secSig='';R.cars.forEach(x=>{x.sp=null;x.sp2=null});renderPads()}}
 function secStopHost(K){try{K.L&&K.L.conn.close();K.host&&K.host.destroy()}catch(e){}cam2Stop(K);K.L=null;if(K.link)clearInterval(K.link.pt);K.host=null;K.link=null;$('#'+K.ui+'Code').hidden=true}
 for(const K of Object.values(SECS)){
@@ -5288,7 +5299,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.51';
+const APP_VERSION='3.52';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
