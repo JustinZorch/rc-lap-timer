@@ -12,13 +12,21 @@ function serve(port){return new Promise(r=>{const s=http.createServer((q,res)=>{
 function camInit(){
   localStorage.setItem('rclt_peer',JSON.stringify({host:'127.0.0.1',port:9000,path:'/',secure:false,config:{iceServers:[]}}));
   navigator.mediaDevices.enumerateDevices=async()=>[];
-  navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const x=c.getContext('2d'),t0=performance.now();
+  navigator.mediaDevices.getUserMedia=async()=>{const c=document.createElement('canvas');c.width=640;c.height=+localStorage.getItem('camh')||480;const x=c.getContext('2d'),t0=performance.now();
     /* 'lux' = a room with that much light: the picture's brightness follows the shutter and ISO the app sets */
     let cam={exposureMode:'continuous',exposureTime:167,iso:400};const lux=()=>+localStorage.getItem('lux');
     if(lux()){cam.iso=Math.min(3200,Math.max(50,8.1e6/lux()/167));window.__cam=()=>cam}
     (function draw(){if(lux()){const v=Math.min(1,.2*cam.iso*cam.exposureTime*lux()/8.1e6),g=Math.round(255*Math.pow(v,1/2.2));x.fillStyle=`rgb(${g},${g},${g})`;x.fillRect(0,0,640,480);return requestAnimationFrame(draw)}
-      const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
+      const hold=+localStorage.getItem('hold')||0;const now0=performance.now();if(hold&&now0-(window.__hd||0)<hold)return requestAnimationFrame(draw);window.__hd=now0;const sc=localStorage.getItem('scene')||'move',T=performance.now()-t0;x.fillStyle=localStorage.getItem('floor')||'#b4b4b4';x.fillRect(0,0,640,480);
       if(localStorage.getItem('distract')){x.fillStyle='#c41414';x.fillRect(20,330,150,140)}
+      if(sc==='dir'){ /* a 120 x 50 mm car seen from 45 cm (63 x 36 cm view); 'way' = right, wrong, turnout (turns round outside the view), turnin (turns round inside it); 'v' in cm/s, 'hold' = the picture only changes every so many ms */
+        const H=c.height,k=640/63;
+        const way=localStorage.getItem('way'),v=+localStorage.getItem('v')||200,L=H/k+16,tt=(performance.now()-(+localStorage.getItem('t0')||0))/1000,run=L/v,P=Math.max(3,Math.ceil(run+.8));let y=null,u=tt%P;
+        if(tt>0){if(way==='right'){u=(tt+Math.floor(tt/P)*.017)%P;if(u<run)y=-8+u*v}else if(way==='wrong'){if(u<run)y=L-8-u*v}
+          else if(way==='turnout'){const a=run+.7,w=tt%(2*a);y=w<run?-8+w*v:w>=a&&w<a+run?L-8-(w-a)*v:null}
+          else{y=H/k/2+13*Math.sin(tt*v/13)}}
+        if(y!=null){x.fillStyle='rgba(0,0,0,.2)';x.fillRect(303,y*k-54,51,122);x.fillStyle='#ff5fa8';x.beginPath();x.roundRect(295,y*k-61,51,122,10);x.fill();x.fillStyle='#111';x.fillRect(302,y*k-28,37,16);x.fillRect(300,y*k+12,41,20)}
+        const id=x.getImageData(0,0,640,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*16;d[i]+=n;d[i+1]+=n;d[i+2]+=n}x.putImageData(id,0,0);return requestAnimationFrame(draw)}
       if(sc==='size'){const S=JSON.parse(localStorage.getItem('sizecar')),[cx,cy,a,ppm]=S; // a 102 x 44 mm car with wheels, windows and a soft shadow
         if(localStorage.getItem('pattern'))for(let i=0;i<640;i+=16)for(let j=0;j<480;j+=48){x.fillStyle=['#b98b5a','#a87a4a','#c79a68'][(i/16+j/48*2)%3];x.fillRect(i,j,16,48)}
         x.save();x.translate(cx+5,cy+5);x.rotate(a);x.filter='blur(4px)';x.fillStyle='rgba(0,0,0,.3)';x.fillRect(-51*ppm,-22*ppm,102*ppm,44*ppm);x.filter='none';x.restore();
@@ -95,6 +103,21 @@ const T={
         const before=v.v.w;await p.evaluate(()=>{const i=document.querySelector('#szL');i.value='120';i.oninput();const w=document.querySelector('#szW');w.value='51.8';w.oninput()});ok(await p.evaluate(b=>Math.abs(__rclt.line().view.w/b-1.176)<.02,before),'  a longer car on paper = a bigger view');
         await p.evaluate(()=>{document.querySelector('#szH').value='61';document.querySelector('#szHset').click()});ok(/Phone: 61 cm above/.test(await p.textContent('#szOut')),'  a typed height makes the height exact')}
       ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* only crossings along the arrow count, and coming back over the line after a wrong-way crossing is not a lap. View 63 x 36 cm */
+  async direction(b,U){const run=async(det,hold,v)=>{const p=await page(b,U,{viewport:{width:900,height:700}},{mode:'free',src:'cam',intro:false,minLap:.5,det,detSet:true,cars:[{name:'Pink',color:'#ff69b4',key:null}]});
+      const way=async(w,ms,v,h)=>{await p.evaluate(([w,v,h])=>{localStorage.setItem('v',v);localStorage.setItem('hold',h);localStorage.setItem('way',w);localStorage.setItem('t0',performance.now()+1500)},[w,v,h]);await p.waitForTimeout(700);const a=await laps();await p.waitForTimeout(ms);return await laps()-a};
+      const nm=`${det==='classic'?'Classic':'Smart'}, ${v} cm/s, ${hold?Math.round(1000/hold):30} pictures/s`,laps=()=>p.evaluate(()=>__rclt.R?__rclt.R.cars.reduce((a,c)=>a+c.laps.length,0):0);
+      await p.evaluate(()=>{localStorage.setItem('camh',360);localStorage.setItem('scene','dir');localStorage.setItem('v',150);localStorage.setItem('hold',0);localStorage.setItem('way','right');localStorage.setItem('t0',1500)});await p.reload();await p.waitForTimeout(1000);
+      await p.click('#start',{force:true});for(let i=0;i<7;i++){await p.waitForTimeout(1500);await anyway(p)} // the car is learned at an easy speed first
+      const P=Math.max(3,Math.ceil(52/v+.8))*1000;
+      const r=await way('right',P*3.6+800,v,hold);const far=v*hold>18000; // the car moves half the view between two pictures: some passes can't be seen, but the wrong way must still give nothing
+      ok(far||r>=3,`${nm}: right way, 4 passes: ${r} laps`);
+      const w=await way('wrong',P*3.6+800,v,hold);ok(w===0,`${nm}: 4 passes against the arrow: ${w} laps`);
+      const o=await way('turnout',Math.min(20000,8000+52/v*2000),v,hold);ok(far||o<=1,`${nm}: back and forth, turning outside the view: ${o} laps`);
+      const n=await way('turnin',7000,Math.min(v,80),hold);ok(n<=1,`${nm}: back and forth, turning inside the view: ${n} laps`);
+      if(process.env.SHOW)console.log(await p.evaluate(()=>JSON.stringify(__rclt.passLog.map(x=>[x.dir,x.ok?1:x.why,x.frames,+x.conf.toFixed(1)]).reverse())));
+      ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    const C=JSON.parse(process.env.DIR||'0')||[['v2',0,15],['v2',0,150],['v2',0,417],['v2',50,250],['v2',66,417],['classic',0,30],['classic',0,250],['classic',0,417]];for(let i=0;i<C.length;i+=4)await Promise.all(C.slice(i,i+4).map(c=>run(...c)))},
   /* the typed height is kept per phone, lens and resolution, follows the zoom and is never exported */
   async lens(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{src:'cam',cars:[{name:'Pink',color:'#ff5fa8',key:null,specs:{size:'102 × 44'}}]});
     await p.evaluate(()=>{localStorage.setItem('scene','size');localStorage.setItem('colA','#ff5fa8');localStorage.setItem('sizecar','[320,240,0,1.1]')});

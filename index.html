@@ -1672,7 +1672,7 @@ window.__v=document.getElementById('video');const video=__v, ov=$('#ov'), octx=o
 const pc=document.createElement('canvas'), pctx=pc.getContext('2d',{willReadFrequently:true});
 const mc=document.createElement('canvas'), mctx=mc.getContext('2d');
 let stream=null, tool='line', teachIdx=0, PW=0, PH=0, bg=null, bgFrames=0, lastFrameT=0, fpsAvg=0;
-let blobs=[], trk=[], lastHit=[], camListener=null, maskBox=null;
+let blobs=[], trk=[], lastHit=[], owed=[], camListener=null, maskBox=null;
 const camOn=()=>!!stream;
 
 async function startCam(){
@@ -1886,10 +1886,13 @@ const v2Arg=v=>{let b=-1,bv=0;for(let c=0;c<v.length;c++)if(v[c]>bv){bv=v[c];b=c
 function v2Upd(T,D,t,first){
   if(!first){const dt=Math.max(1,t-T.t),px=T.x+T.vx*dt,py=T.y+T.vy*dt,ex=D.x-px,ey=D.y-py;T.vx=T.n>1?T.vx+.6*ex/dt:(D.x-T.x)/dt;T.vy=T.n>1?T.vy+.6*ey/dt:(D.y-T.y)/dt;T.x=D.x;T.y=D.y;
     const d=D.d,p=T.d;
+    /* turning round in view: once clear of the line, the same car can cross it again the other way */
+    if(T.cross&&!D.pit){const g=T.cross.dir;if(T.ex>.05&&d*g<=0){if(!T.done)v2Decide(T);T.cross={t:T.t+p/(p-d||1)*(t-T.t),dir:-g};T.done=false;T.ex=0}T.ex=Math.max(T.ex||0,d*T.cross.dir)}
     if(!T.cross&&!D.pit){
       if(p<0&&d>=0&&Math.min(T.minD,p)<-.04)T.cross={t:T.t+(-p)/(d-p)*(t-T.t),dir:1};
       else if(p>0&&d<=0&&Math.max(T.maxD,p)>.04)T.cross={t,dir:-1};
-      else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}}} // first seen already past the line
+      else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}} // first seen already past the line
+      else if(T.n===1&&p<0&&d<p){const v=(p-d)/(t-T.t),tc=T.t+p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:-1}}} // the same against the arrow
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
   if(D.pit){T.pd=null;T.d=0;T.minD=0;T.maxD=0;T.pit=1} // in the pit lane: never a sector crossing, and a fresh start when it leaves
   if(D.w&&Math.abs(D.d)<(T.snD??1e9)){T.snD=Math.abs(D.d);T.snI=snapGrab(D.x,D.y,Math.max(D.w,D.h))}
@@ -1899,14 +1902,27 @@ function v2Upd(T,D,t,first){
 function v2End(T){
   if(!T.cross){
     if(T.n>=2&&T.pd!=null&&T.d<0&&T.d>T.pd&&T.minD<-.04){const v=(T.d-T.pd)/(T.t-T.pt),tc=T.t+(-T.d)/v;if(tc-T.t<EXTRA&&v>.008)T.cross={t:tc,dir:1}} // vanished just before the line
-    else if(T.n===1&&Math.abs(T.d)<.6&&!T.pit)T.cross={t:T.t,dir:1}} // very fast car seen in one frame only
+    else if(T.n>=2&&T.pd!=null&&T.d>0&&T.d<T.pd&&T.maxD>.04){const v=(T.pd-T.d)/(T.t-T.pt),tc=T.t+T.d/v;if(tc-T.t<EXTRA&&v>.008)T.cross={t:tc,dir:-1}}
+    else if(!T.pit)v2Join(T)}
   if(T.cross&&!T.done)v2Decide(T)}
+/* a very fast car can be too far on in the next picture to follow. Two loose sightings of the same car on both sides of the line, shortly after each other, are one crossing, and their order gives the direction. One sighting alone has no direction, so it never counts */
+function v2Join(T){const S=trk.v2,c=v2Lead(T);if(!S||c<0)return;const L=(S.loose||(S.loose=[])).filter(q=>T.t-q.t<1500);
+  const k=L.findIndex(q=>v2Lead(q)===c&&(q.d<0)!==(T.d<0)&&Math.abs(q.d-T.d)>.15&&Math.max(T.t0-q.t,q.t0-T.t)>0&&Math.max(T.t0-q.t,q.t0-T.t)<300);S.loose=L;
+  if(k<0){L.push(T);if(T.n===1)v2Side(T,c);return}const q=L.splice(k,1)[0],a=q.t<T.t0?q:T,b=a===q?T:q;
+  T.cross={t:a.t+(b.t0-a.t)*Math.abs(a.d)/(Math.abs(a.d)+Math.abs(b.d)),dir:a.d<0?1:-1};T.votes=T.votes.map((v,i)=>v+q.votes[i]);T.n+=q.n;T.N+=q.N}
+/* seen in one picture only: the picture just before or after often shows a piece of the car at the edge of the view, too small to be recognised. Where that piece is tells which way the car went */
+function v2Side(T,c){const f=T.fpA,Ln=line(),dx=(Ln.bx-Ln.ax)*PW,dy=(Ln.by-Ln.ay)*PH,l=Math.hypot(dx,dy)||1,carPx=(Ln.carLen||.12)*PW;if(!f)return;let fs=0;for(const v of f)fs+=v;if(!fs)return;const fn=[...f].map(v=>v/fs);
+  let v=0,bad=false;for(const q of v2Seen){const dt=q.t-T.t;if(!dt||Math.abs(dt)>130||(q.c>=0&&q.c!==c)||Math.abs(q.d-T.d)<.12||Math.abs((q.x-T.x)*dx+(q.y-T.y)*dy)/l>carPx||fpSim(q.hist,fn)<.45)continue;const w=(q.d-T.d)/dt;if(v&&(w>0)!==(v>0))bad=true;if(Math.abs(w)>Math.abs(v))v=w}
+  if(!v||bad)return;const tc=T.t-T.d/v;if(Math.abs(tc-T.t)<EXTRA)T.cross={t:tc,dir:v>0?1:-1}}
+let v2Seen=[]; // every moving clump of the last half second
+function v2Note(CL,dets,t){v2Seen=v2Seen.filter(q=>t-q.t<500);if(!CL)return dets;const who=new Map();for(const D of dets)if(D.body)who.set(D.body,D.sc!=null?D.sc:v2Arg(D.votes));
+  for(let i=1;i<CL.comps.length&&i<40;i++){const o=CL.comps[i];if(o.N>=cfg.minPx)v2Seen.push({t,x:o.x,y:o.y,d:o.d,hist:o.hist,c:who.has(o)?who.get(o):-1})}return dets}
 function plMark(G,D){if(G)for(const x of D)x.pit=plInPoly(G.QX,x.x,x.y);return D}
 function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+=x;const c=v2Arg(v);if(c<0||!tot)return;
   const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
   const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
-  if(T.cross.dir<0){if(conf>=.5)wrongWay(c);P.why='against the arrow'}
-  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c];emit(c,T.cross.t);P.ok=lastHit[c]===T.cross.t&&before!==T.cross.t;if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T);snapKeep(cars[c]?.key,T.snI,gt?0:20000)}}
+  if(T.cross.dir<0){if(conf>=.5)wrongWay(c,T.cross.t);P.why='against the arrow'}
+  else if(conf>=.45&&v[c]>=.8){const before=lastHit[c],back=emit(c,T.cross.t)==='back';P.ok=!back&&lastHit[c]===T.cross.t&&before!==T.cross.t;if(back)P.why='came back over the line, no lap';else if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend&&!back)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T);snapKeep(cars[c]?.key,T.snI,gt?0:20000)}}
   else P.why='not sure which car';
   passLog.unshift(P);if(passLog.length>80)passLog.length=80;passUI()}
 /* a sure pass nudges the car's colour cloud towards what the camera really sees (never wider than reasonable) */
@@ -2089,7 +2105,7 @@ function frame1(t){
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
   const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t);
-  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(plMark(PG,v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys)),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(v2Note(CL,plMark(PG,v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys)),t),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
   else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
@@ -2180,15 +2196,15 @@ const DBG=[];
 function track(c,d,t){
   const T=trk[c];if(T.last&&t<=T.last.t)return;DBG.push([c,+d.toFixed(2),Math.round(t)]);if(DBG.length>800)DBG.splice(0,400);
   if(T.last&&t-T.last.t<GAP){
-    const p=T.last;
+    const p=T.last;if(T.done&&Math.abs(d)>.05&&(d<0)===(p.d<0)){T.done=false;T.minD=T.maxD=d}
     // only a crossing in the arrow's direction counts, timed where the car's centre crosses the line
     if(!T.done&&p.d<0&&d>=0&&T.minD<-.04){emit(c,p.t+(-p.d)/(d-p.d)*(t-p.t),false);T.done=true}
-    else if(!T.done&&p.d>0&&d<=0&&T.maxD>.04){wrongWay(c);T.done=true}
+    else if(!T.done&&p.d>0&&d<=0&&T.maxD>.04){wrongWay(c,t);T.done=true}
     else if(!T.done&&T.n===1&&p.d>0&&d>p.d){ // first seen already past the line: extrapolate back
       const v=(d-p.d)/(t-p.t), tc=p.t-p.d/v;if(p.t-tc<EXTRA&&v>.008)emit(c,tc);T.done=true}
     T.prev=p;T.n++;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d);
   }else{T.n=1;T.done=false;T.prev=null;T.minD=d;T.maxD=d;
-    const q=lastNeg[c];if(q&&d>=0&&d<.8&&t-q.t<700&&q.d<-.04){const v=(d-q.d)/(t-q.t);emit(c,q.t+(-q.d)/v);T.done=true}}
+    const q=lastNeg[c];if(q&&d>=0&&d<.8&&t-q.t<700&&q.d<-.04){const v=(d-q.d)/(t-q.t);emit(c,q.t+(-q.d)/v);T.done=true}} // one picture alone has no direction, so it never counts
   if(d<0)lastNeg[c]={d,t};else if(T.done)lastNeg[c]=null;
   T.last={d,t};
 }
@@ -2196,14 +2212,15 @@ function endTrack(c,t){
   const T=trk[c];if(!T||!T.last||t-T.last.t<GAP)return;
   if(!T.done&&T.prev&&T.last.d<0&&T.last.d>T.prev.d){ // vanished just before the line: extrapolate forward
     const v=(T.last.d-T.prev.d)/(T.last.t-T.prev.t), tc=T.last.t+(-T.last.d)/v;if(tc-T.last.t<EXTRA&&v>.008&&T.minD<-.04)emit(c,tc)}
-  else if(!T.done&&T.n===1&&Math.abs(T.last.d)<.6)emit(c,T.last.t); // very fast car seen in one frame only
   trk[c]={};
 }
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
 const lineEv={};
-function wrongWay(c){lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+function wrongWay(c,t){owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 const emitLog=[];
 function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,100);
+  /* after a crossing against the arrow, the next one along it only brings the car back to where it was: not a lap */
+  if(owed[c]!=null){const w=owed[c];owed[c]=null;if(t>w&&t-w<20000){lastHit[c]=t;lineEv[c]={k:'back',t:now()};if(!(R&&!R.over)&&cfg.cars[c])vflash(cfg.cars[c],cfg.cars[c].name+' came back over the line: no lap');return 'back'}}
   if(secSend){secEmit(c,t);return}
   if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
   lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
@@ -2398,7 +2415,7 @@ function syncSliders(){
 $('#zone').oninput=e=>{line().zone=+e.target.value;syncSliders();save()};
 for(const k of ['tol','motion','minPx','maxPx'])$('#'+k).oninput=e=>{cfg[k]=+e.target.value;syncSliders();save()};
 $('#dbg').onchange=e=>{cfg.dbg=e.target.checked;save()};
-$('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[]};
+$('#flip').onclick=()=>{line().dir*=-1;line().set=true;save();trk=[];owed=[]};
 const slotWH=L=>[L.slotW||L.slotR||.05,L.slotH||(L.slotR||.05)*1.8];
 function syncSlot(){const [a,b]=slotWH(line());$('#slotW').value=a;$('#slotH').value=b;$('#slotWV').textContent=Math.round(a*200)+'%';$('#slotHV').textContent=Math.round(b*200)+'%'}
 $('#slotW').oninput=e=>{const L=line();L.slotH=slotWH(L)[1];L.slotW=+e.target.value;syncSlot();save()};
@@ -2606,7 +2623,7 @@ async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').clo
   renderPads();show('race');keepAwake(true);updateBar();
   $('#raceBox').hidden=!useCam;
   $('#camBtn').hidden=!useCam||!!R.P;camView();placePanels();
-  if(useCam){placeVideo('#raceBox');trk=[];lastHit=[];if(!await startCam()){R.cam=false;$('#raceBox').hidden=true;$('#camBtn').hidden=true}}else stopCam();
+  if(useCam){placeVideo('#raceBox');trk=[];lastHit=[];owed=[];if(!await startCam()){R.cam=false;$('#raceBox').hidden=true;$('#camBtn').hidden=true}}else stopCam();
   if(!R)return;$('#race').classList.toggle('pnocam',!R.cam);if(R.P)spConns.forEach(c=>{c.ammo=SP_AMMO;c.next=0;specCall(c)});
   beginSession();
 }
@@ -2674,7 +2691,7 @@ function countdown(){if(!R||R.over)return;
 }
 function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#stage').hidden=true;if(R&&R.stage){R.stage=null;placeVideo('#raceBox')}$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
-function go(){R.cd=false;R.t0=now();lastHit=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
+function go(){R.cd=false;R.t0=now();lastHit=[];owed=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
   if(R.jumps&&R.jumps.length){const me=R;setTimeout(()=>{if(R!==me||R.over)return;announceJumps()},1200)}}
 /* jump starts are noted silently while the lights are on and called out once the race is under way */
 function flagJump(i){const c=R&&R.cars[i];if(!c||c.jumped)return;c.jumped=true;(R.jumps||(R.jumps=[])).push(i)}
@@ -3185,7 +3202,7 @@ function slotsNow(L){const S=L.slots||[];if(!(R&&!R.over&&R.rev))return S;
   const W=PW||640,H=PH||480,ax=L.ax*W,ay=L.ay*H,dx=L.bx*W-ax,dy=L.by*H-ay,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
   return S.map(q=>{const px=q[0]*W-ax,py=q[1]*H-ay,d=px*nx+py*ny;return [(q[0]*W-2*d*nx)/W,(q[1]*H-2*d*ny)/H]})}
 function flipTrack(){if(!R||!R.P||R.over||R.t0==null)return 'No party race running';
-  R.rev=!R.rev;R.flips=(R.flips||0)+1;R.flipLap=Math.max(0,...R.cars.map(c=>c.laps.length));trk=[];lastNeg.length=0;mapKey='';
+  R.rev=!R.rev;R.flips=(R.flips||0)+1;R.flipLap=Math.max(0,...R.cars.map(c=>c.laps.length));trk=[];owed=[];lastNeg.length=0;mapKey='';
   const S=R.P.slow;if(S){const a=-S.d1,b=-S.d0;S.d0=a;S.d1=b;S.cars={}}
   say('Reverse! Everybody turn around. The track now runs the other way!',true,3);crowd('myst');setTimeout(()=>crowd('buzz'),450);
   pFeed(null,'🔄 Reverse! The track now runs the other way');pAnim(.5,.45,'🔄 REVERSE!','#ffd23f');
@@ -5064,12 +5081,12 @@ async function enterSecSend(me,c,code){if(secSend)return;secSend={peer:me,conn:c
   if(!await startCam()){$('#secVState').textContent='Camera could not start';return}fitVideo()}
 function secApply(S){const T=secSend;if(!T)return;const was=T.track;T.track=S.track||null;T.minLap=+S.minLap||0;
   for(const m of S.cars||[]){if(!m||!m.name)continue;let c=cfg.cars.find(x=>x.name===m.name);if(!c){if(cfg.cars.length>=8)continue;c={name:m.name,color:m.color,key:null};cfg.cars.push(c)}if(!c.key&&m.key)c.key=m.key;c.color=m.color;c.sz=String(m.sz||'').slice(0,20);c.top=num(m.top)}
-  save();if(was!==T.track){bg=null;bgFrames=0;trk=[];lastHit=[];plS={}}secStatus()}
+  save();if(was!==T.track){bg=null;bgFrames=0;trk=[];lastHit=[];owed=[];plS={}}secStatus()}
 function secStatus(){const T=secSend;if(!T)return;$('#secVState').textContent=`${T.conn.open?'Connected':'Not connected'}${T.track?' · '+T.track:''} · ${Math.round(fpsAvg)} fps${line().set?'':' · set the line'}`;
   $('#secLog').textContent=T.log.length?'Last cars past this camera: '+T.log.join(', '):'Drive a car past this camera to check it. The main device shows sector times during sessions.'}
 function secEmit(c,t){const T=secSend;if(lastHit[c]&&t-lastHit[c]<Math.max(400,(T.minLap||0)*1000))return;lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
   const car=cfg.cars[c];if(!car)return;try{T.conn.open&&T.conn.send({sx:car.name,t})}catch(e){}beep(990,.06);vflash(car,'✓ '+car.name);T.log.unshift(car.name);T.log.length=Math.min(4,T.log.length);secStatus()}
-function leaveSecSend(keep){const S=secSend;secSend=null;if(!S)return;clearInterval(S.stT);try{S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);bg=null;trk=[];lastHit=[];if(!keep){cfg.secLast='';save()}show('setup')}
+function leaveSecSend(keep){const S=secSend;secSend=null;if(!S)return;clearInterval(S.stT);try{S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);bg=null;trk=[];lastHit=[];owed=[];if(!keep){cfg.secLast='';save()}show('setup')}
 $('#secStop').onclick=()=>ask('Stop being the second camera?','Stop').then(ok=>{if(ok){clearTimeout(sjT);sjUntil=0;leaveSecSend()}});
 $('#secSetup').onclick=()=>openCam('line');
 let sjT=null,sjUntil=0;
@@ -5174,7 +5191,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.46';
+const APP_VERSION='3.47';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
