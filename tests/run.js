@@ -89,6 +89,24 @@ const T={
     await p.waitForTimeout(3000);const said=(await p.evaluate(()=>__said)).filter(t=>/^(Red|Blue),/.test(t));console.log('   ',said.join(' | '));
     ok(said.some(t=>/^Red, \d+\.\d\d\./.test(t)),'voice free: name and exact time');ok(said.some(t=>/^Blue, \d+\.\d($|\. )/.test(t)),'voice busy: time rounded to 0.1 s');ok(!said.some(t=>/lap \d/.test(t)),'no lap number with 2 cars');
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await ctx.close()},
+  /* Settings → Voice: every announcement can be switched off per race type; switched-off calls are not said in that race type only */
+  async saychoice(b,U){const ctx=await b.newContext({viewport:{width:1280,height:800}}),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
+    await p.addInitScript(()=>{window.__said=[];const S={speaking:false,pending:false,getVoices:()=>[],cancel(){},speak(u){__said.push(u.text);S.speaking=true;setTimeout(()=>{S.speaking=false;u.onend&&u.onend()},300)}};Object.defineProperty(window,'speechSynthesis',{value:S});window.SpeechSynthesisUtterance=function(t){this.text=t}});
+    await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify({mode:'laps',laps:30,src:'tap',countdown:true,lightsMin:.5,lightsMax:.6,intro:false,stageOn:false,minLap:.5,cars:CARS}));
+    await p.goto(U);await p.waitForTimeout(800);
+    await p.click('[data-go="more"]');await p.waitForTimeout(600);await p.evaluate(()=>{document.querySelector('#vSayBox').closest('details.card').open=true;document.querySelector('#vSayBox').open=true});
+    const n=await p.evaluate(()=>document.querySelectorAll('#vSay input[data-say]').length);ok(n>=40,`the table has a switch for every announcement and race type (${n})`);
+    await p.click('#vSay input[data-say="time"][data-col="2"]');await p.click('#vSay input[data-say="start"][data-col="2"]');
+    const vs=await p.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).vSay);ok(vs.time==='1101'&&vs.start==='1101','unticking saves for Race only ('+JSON.stringify(vs)+')');
+    await p.click('[data-go="race"]');await p.waitForTimeout(500);await p.click('#start',{force:true});await p.waitForTimeout(7000);
+    for(let k=0;k<3;k++){for(const n of ['1','2']){await p.keyboard.press(n);await p.waitForTimeout(300)}await p.waitForTimeout(2000)}
+    await p.waitForTimeout(1500);let said=await p.evaluate(()=>__said);console.log('   race:',said.join(' | '));
+    ok(said.some(t=>/^(Red|Blue)/.test(t)),'race laps are still called');ok(!said.some(t=>/\d\.\d/.test(t)),'race: no lap times said');ok(!said.some(t=>/^Go!|Drivers ready/.test(t)),'race: no lights calls');
+    await p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));c.mode='free';localStorage.setItem('rclt_cfg',JSON.stringify(c))});await p.goto(U);await p.waitForTimeout(800);
+    await p.evaluate(()=>__said.length=0);await p.click('#start',{force:true});await p.waitForTimeout(2500);
+    for(let k=0;k<3;k++){for(const n of ['1','2']){await p.keyboard.press(n);await p.waitForTimeout(300)}await p.waitForTimeout(2000)}
+    await p.waitForTimeout(1500);said=await p.evaluate(()=>__said);console.log('   practice:',said.join(' | '));ok(said.some(t=>/\d\.\d/.test(t)),'practice still says lap times');
+    ok(!p.errors.length,'no page errors '+p.errors.join('; '));await ctx.close()},
   /* the line-up screen turns each grid slot green only when its own car sits in it, even with something of the same colour elsewhere */
   async grid(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'cam',intro:false,cars:CARS});
     await p.click('#start',{force:true});for(let i=0;i<5;i++){await p.waitForTimeout(2000);await anyway(p)}
