@@ -851,7 +851,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <div class="cars" id="cars"></div>
         <p class="small" style="margin:0" id="carsHelp"></p>
         <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
-        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Find new cars automatically</label>
+        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Learn cars automatically</label>
         <button id="forgetCars" class="quiet">Forget all cars</button>
       </div>
       <div class="card">
@@ -1474,6 +1474,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div id="evCars" class="evcars"></div>
   </div>
 </dialog>
+<dialog id="whoDlg"><p id="whoMsg"></p><div class="btns" id="whoBtns" style="flex-wrap:wrap"></div></dialog>
 <dialog id="dlg"><p id="dlgMsg" style="white-space:pre-line"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
 
@@ -1501,7 +1502,7 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
-let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null,ph:1})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
 delete cfg.lowLight;if(!cfg.detSet)cfg.det='v2';if(!cfg.shutSet){cfg.shutter=2;cfg.shutSet=1} // best default: a fast shutter stops the smear (auto if the phone refuses)
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{});let xrecs=store.get('xrecs',{}); // sector bests: track -> tyres -> car -> {s1,s2,driver,date}
@@ -1527,7 +1528,7 @@ function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=
   $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
   $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
   $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
-  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a new colour crossing the line is added by itself.':'Pick a driver for each car. Cars taken out stay in your garage.'}
+  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car. Cars taken out stay in your garage.'}
 $('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup();return}const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
 $('#lineupAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='new'){$('#addCar').click();return}if(v!==''){cfg.cars[+v].out=false;save();renderCars()}};
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
@@ -1557,7 +1558,7 @@ function camStatus(){
   $('#trackChip').textContent='Track: '+cfg.track;
   for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);
   $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
-  $('#carsHelp').textContent=(cam?(cfg.autoFind?'New cars are added by themselves when they cross the line. ':'Teach each car its colour with Teach colours. '):'Each car gets a big pad on the race screen to tap. ')+'Tap a car to name it, add a photo or change its details.';
+  $('#carsHelp').textContent=(cam?(cfg.autoFind?'The camera learns a car by itself when it crosses the line. ':'Teach each car its colour with Teach colours. '):'Each car gets a big pad on the race screen to tap. ')+'Tap a car to name it, add a photo or change its details.';
   const MH={quali:'Qualifying: each car sets its fastest lap in the time given. The order of best laps becomes the starting grid for the next race.',laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.',party:`${pName()}: every car drives all the laps. Grab ⚡ boosts (−1 s) and ❓ mystery boxes, dodge 💧 oil (+1 s), and do the penalty calls the camera checks. Lowest total after the pluses and minuses wins. Its trophies, stars and records stay apart from your normal ones.`};
   $('#modeHelp').textContent=MH[cfg.mode];
   const G=cfg.grid&&cfg.grid.length&&(cfg.mode==='laps'||cfg.mode==='time');$('#gridRow').hidden=!G;if(G)$('#gridInfo').textContent='Starting grid from qualifying: '+cfg.grid.map((n,k)=>`${k+1}. ${n}`).join('  ');
@@ -1769,7 +1770,7 @@ function loopCam(id){
   else requestAnimationFrame(()=>{if(id===loopId)frame(now());loopCam(id)});
 }
 /* does a pixel match a car? uses the hue spread and the darkest / palest shades of the whole car, learned when it was tapped */
-function km(k,h,s,v,tol){if(!k)return false;
+function km(k,h,s,v,tol){if(!k)return false;if(k.alt)for(const a of k.alt)if(km(a,h,s,v,tol))return true;
   if(k.s>=.28){const t=k.hr?Math.min(tol+12,Math.max(tol,k.hr)):tol;if(s<Math.max(.16,k.s*.5,k.smin!=null?k.smin*.85:k.s*.45)||v<Math.max(.07,k.vmin!=null?k.vmin*.8:k.v*.4))return false;let hd=Math.abs(h-k.h);if(hd>180)hd=360-hd;return hd<=t}
   return s<=.22+tol/300&&Math.abs(v-k.v)<=.1+tol/150}
 function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?g:b), d=mx-mn;let h=0;
@@ -1779,12 +1780,23 @@ function rgb2hsv(r,g,b){const mx=r>g?(r>b?r:b):(g>b?g:b), mn=r<g?(r<b?r:b):(g<b?
 /* car-shaped blobs: group matching pixels into touching clumps and keep the biggest clump that has the size and shape of a car.
    P is a flat list: x,y followed by (st-2) extra values that are averaged over the chosen clump */
 let lenLearn=null;
-function carRange(W){const c=line().carLen;return c&&!(lenLearn&&now()<lenLearn.until)?[c*.45*W,c*2*W]:[.025*W,.45*W]}
-function blobPick(P,st,W,H,pp=4){if(!P||!P.length)return null;
+/* ===== real size: with a measured camera view and the car's own length and width, the app knows how many pixels a car is =====
+   Without either of them everything works as before, from the size seen while learning. */
+let rsz={t:-1e9,v:null};
+const realView=()=>{const t=now();if(t-rsz.t>1000)rsz={t,v:viewNow()};return rsz.v};
+/* [length, width] in picture px, or null */
+function realPx(car,W){const v=realView();if(!v||!car)return null;const [l,w]=carMM(car.src||car);return l&&w?[l/10/v.w*W,w/10/v.w*W]:null}
+/* smallest and biggest car of this session, for things that have no name yet; null when a car's size is missing */
+function realAny(W){const C=(R&&!R.over?R.cars:cfg.cars.filter(c=>!c.out)).map(c=>realPx(c,W));if(!C.length||C.some(x=>!x))return null;return {l:Math.min(...C.map(x=>x[0])),w:Math.min(...C.map(x=>x[1])),L:Math.max(...C.map(x=>x[0])),W:Math.max(...C.map(x=>x[1]))}}
+/* moving picture parts: is the part o, with the loose pieces next to it (a roof or window in the floor's colour splits a car), at least a good part of a car? */
+function carBig(o,CL,z,pp){let n=0,far=0;const [L,Wd]=z;for(let i=1;i<CL.comps.length;i++){const q=CL.comps[i];if(!q.N)continue;const e=q===o?0:Math.hypot(q.x-o.x,q.y-o.y);if(e>L*.6)continue;n+=q.N;far=Math.max(far,e+q.len/2)}
+  return n*pp>=L*Wd*.2&&far*2>=L*.4}
+function carRange(W){const A=realAny(W);if(A)return [A.w*.3,A.L*1.5];const c=line().carLen;return c&&!(lenLearn&&now()<lenLearn.until)?[c*.45*W,c*2*W]:[.025*W,.45*W]}
+function blobPick(P,st,W,H,pp=4){if(!P||!P.length)return null;const RA=realAny(W);
   const cs=Math.max(4,Math.round(W/100)),gw=Math.ceil(W/cs)+1,gh=Math.ceil(H/cs)+1,G=new Int32Array(gw*gh);
   for(let k=0;k<P.length;k+=st)G[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)]++;
   const cmin=Math.max(1,Math.round(cs*cs/pp*.3));for(let u=0;u<G.length;u++)if(G[u]<cmin)G[u]=0;
-  const ca=line().carArea,amin=ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0;
+  const ca=line().carArea,amin=RA?RA.l*RA.w*.16:ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0;
   const lab=new Int32Array(gw*gh),q=[],[lo,hi]=carRange(W);let id=0,best=null;
   for(let s0=0;s0<G.length;s0++){if(!G[s0]||lab[s0])continue;id++;lab[s0]=id;q.length=0;q.push(s0);let n=0,cells=0,x0=1e9,x1=-1,y0=1e9,y1=-1;
     while(q.length){const u=q.pop();cells++;n+=G[u];const ux=u%gw,uy=(u/gw)|0;if(ux<x0)x0=ux;if(ux>x1)x1=ux;if(uy<y0)y0=uy;if(uy>y1)y1=uy;
@@ -1813,12 +1825,12 @@ function v2Score(m,L,C,h,tol){const k=tol/18;
     const cd=C<m.C?(m.C-C)/(m.sC*2.4):(C-m.C)/(m.sC*1.3), ld=(L-m.L)/(m.sL*2.2);return hd*hd+cd*cd+ld*ld}
   if(C>m.C+10*k+6)return 1e9;const ld=(L-m.L)/(m.sL*k),cd=Math.max(0,C-m.C)/(m.sC+4);return ld*ld+cd*cd}
 /* one lookup table (32x32x32 colours -> car number, 255 = none), rebuilt only when a car's colour or the colour match setting changes */
-function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||'')+(k.fp?'f':''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
-  v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1;v2Far=v2Far||new Uint8Array(32768);
+function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||'')+(k.fp?'f':'')+(k.alt?'+'+k.alt.map(a=>a.hex).join('+'):''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
+  v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),alts=keys.map(k=>(k?.alt||[]).map(v2Model)),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1;v2Far=v2Far||new Uint8Array(32768);
   for(let q=0;q<32768;q++){const i=q*3,L=LAB[i],a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),h=(Math.atan2(b,a)*180/Math.PI+360)%360;
     const fd=fi<0?99:Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-LAB[fi])*.5);v2Far[q]=fd>=22?1:0;if(fd<10){T[q]=255;continue} // never the floor's own colour
     const [hh,s,v]=rgb2hsv(((q>>10)&31)*8+4,((q>>5)&31)*8+4,(q&31)*8+4);let best=255,bs=lim;
-    for(let c=0;c<ms.length;c++){const m=ms[c];if(!m)continue;let sc=v2Score(m,L,C,h,tol);if(sc>=lim&&km(keys[c],hh,s,v,tol))sc=lim*.95;if(sc<bs){bs=sc;best=c}}
+    for(let c=0;c<ms.length;c++){const m=ms[c];if(!m)continue;let sc=v2Score(m,L,C,h,tol);for(const a of alts[c])sc=Math.min(sc,v2Score(a,L,C,h,tol));if(sc>=lim&&km(keys[c],hh,s,v,tol))sc=lim*.95;if(sc<bs){bs=sc;best=c}}
     T[q]=best}
   return T}
 /* floor = white reference */
@@ -1830,7 +1842,7 @@ function v2Light(sr,sg,sb,cnt){if(cnt<300)return;const m=[sr/cnt,sg/cnt,sb/cnt];
 let v2FloorNeed=false,v2Glob=0;
 /* ===== day and night: each car keeps one set of colours, colour mix and size per light (2 at most); the app switches by itself =====
    light = how bright the floor is for the camera's shutter and ISO, plus the floor's tint (daylight is blue-ish, lamps are warm) */
-const KF=['h','s','v','hex','hr','smin','vmin','cm','fp','sz','fpN','snap','snapT'];
+const KF=['alt','h','s','v','hex','hr','smin','vmin','cm','fp','sz','fpN','snap','snapT'];
 let lightT=0,lightVote=0,lightWant=-1;
 function lightSig(){if(!v2Floor)return null;const tr=camTrack(),st=tr?.getSettings?.()||{},[r,g,b]=v2Floor,Y=r*.3+g*.59+b*.11,ms=st.exposureMode==='manual'&&st.exposureTime?st.exposureTime/10:10,iso=st.iso||100;
   return {lum:Math.max(.01,Y/(iso/100*ms)),wb:[r/Math.max(1,g),b/Math.max(1,g)]}}
@@ -1861,7 +1873,7 @@ function v2Detect(PP,W,H,pp,zw){const n=PP.length;let tot=0;for(const P of PP)to
     comps.push({cells,w:(x1-x0+1)*cs,h:(y1-y0+1)*cs,fill:cells/((x1-x0+1)*(y1-y0+1)),cnt:new Float64Array(n),sx:new Float64Array(n),sy:new Float64Array(n),sd:new Float64Array(n),st:new Float64Array(n*7),N:0})}
   for(let c=0;c<n;c++){const P=PP[c];for(let k=0;k<P.length;k+=4){const L0=lab[((P[k+1]/cs)|0)*gw+((P[k]/cs)|0)];if(!L0)continue;const o=comps[L0];o.N++;o.cnt[c]++;o.sx[c]+=P[k];o.sy[c]+=P[k+1];o.sd[c]+=P[k+2];
     const i=P[k+3]*3,a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),j=c*7;o.st[j]++;o.st[j+1]+=LAB[i];o.st[j+2]+=LAB[i]*LAB[i];o.st[j+3]+=C;o.st[j+4]+=C*C;if(C>1){o.st[j+5]+=a/C;o.st[j+6]+=b/C}}}
-  const [lo,hi]=carRange(W),ca=line().carArea,amin=ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0,minN=cfg.minPx,maxN=cfg.maxPx>0?cfg.maxPx:1e9,out=[];
+  const [lo,hi]=carRange(W),ca=line().carArea,RA=realAny(W),amin=RA?RA.l*RA.w*.06:ca&&!(lenLearn&&now()<lenLearn.until)?ca*W*W*.25:0,minN=cfg.minPx,maxN=cfg.maxPx>0?cfg.maxPx:1e9,out=[];
   for(let i=1;i<comps.length;i++){const o=comps[i];if(o.N<minN)continue;
     const strong=[];for(let c=0;c<n;c++)if(o.cnt[c]>=Math.max(minN,o.N*.25))strong.push(c);
     const lg=Math.max(o.w,o.h),sh=Math.min(o.w,o.h),cov=o.N*pp/(o.w*o.h);
@@ -1873,9 +1885,9 @@ function v2Detect(PP,W,H,pp,zw){const n=PP.length;let tot=0;for(const P of PP)to
   return out}
 /* follow clumps over frames (predicted position + nearest match), vote on who it is, time the crossing */
 const V2GAP=260,V2DEC=90,passLog=[];
-function v2Track(dets,t,W,H,n){const S=trk.v2||(trk.v2={list:[],id:0}),list=S.list,carPx=(line().carLen||.12)*W;
+function v2Track(dets,t,W,H,n){const S=trk.v2||(trk.v2={list:[],id:0}),list=S.list,carPx=realAny(W)?.L||(line().carLen||.12)*W;
   const pairs=[];for(let i=0;i<list.length;i++){const T=list[i],dt=t-T.t,px=T.x+T.vx*dt,py=T.y+T.vy*dt,gate=T.n>1?Math.max(carPx*1.3,.18*W):Math.max(carPx*2,.35*W),lead=v2Lead(T);
-    for(let j=0;j<dets.length;j++){const D=dets[j];let c=Math.hypot(D.x-px,D.y-py);if(c>gate)continue;const dl=v2Arg(D.votes);if(lead>=0&&dl!==lead&&T.votes[lead]>1.5&&D.votes[dl]>.6)c+=gate*.6;pairs.push([c,i,j])}}
+    for(let j=0;j<dets.length;j++){const D=dets[j];let c=Math.hypot(D.x-px,D.y-py);if(c>gate)continue;const dl=v2Arg(D.votes);if(lead>=0&&dl!==lead&&T.votes[lead]>1.5&&D.votes[dl]>.6)c+=gate*.6;if(D.small&&T.big)c+=gate*.4;pairs.push([c,i,j])}}
   pairs.sort((a,b)=>a[0]-b[0]);const ti=new Set(),dj=new Set();
   for(const [,i,j] of pairs){if(ti.has(i)||dj.has(j))continue;ti.add(i);dj.add(j);v2Upd(list[i],dets[j],t)}
   dets.forEach((D,j)=>{if(dj.has(j))return;const T={id:++S.id,x:D.x,y:D.y,vx:0,vy:0,t,t0:t,d:D.d,pd:null,pt:null,n:0,votes:new Float64Array(n),st:new Float64Array(n*7),N:0,minD:D.d,maxD:D.d,cross:null,done:false,w:D.w,h:D.h};v2Upd(T,D,t,true);list.push(T)});
@@ -1896,6 +1908,7 @@ function v2Upd(T,D,t,first){
       else if(T.n===1&&p<0&&d<p){const v=(p-d)/(t-T.t),tc=T.t+p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:-1}}} // the same against the arrow
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
   if(D.pit){T.pd=null;T.d=0;T.minD=0;T.maxD=0;T.pit=1} // in the pit lane: never a sector crossing, and a fresh start when it leaves
+  if(!D.small)T.big=true;
   if(D.w&&Math.abs(D.d)<(T.snD??1e9)){T.snD=Math.abs(D.d);T.snI=snapGrab(D.x,D.y,Math.max(D.w,D.h))}
   T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;if(D.body){const B=D.body,f=T.fpA||(T.fpA=new Float64Array(15));for(let k=0;k<15;k++)f[k]+=B.hist[k]*B.N;(T.szA||(T.szA=[])).push([B.len/PW,B.wid/PW])}
   const wgt=Math.min(1,D.N/(3*cfg.minPx));for(let c=0;c<T.votes.length;c++)T.votes[c]+=D.votes[c]*wgt;
@@ -1910,9 +1923,9 @@ function v2End(T){
 function v2Join(T){const S=trk.v2,c=v2Lead(T);if(!S||c<0)return;const L=(S.loose||(S.loose=[])).filter(q=>T.t-q.t<1500);
   const k=L.findIndex(q=>v2Lead(q)===c&&(q.d<0)!==(T.d<0)&&Math.abs(q.d-T.d)>.15&&Math.max(T.t0-q.t,q.t0-T.t)>0&&Math.max(T.t0-q.t,q.t0-T.t)<300);S.loose=L;
   if(k<0){L.push(T);if(T.n===1)v2Side(T,c);return}const q=L.splice(k,1)[0],a=q.t<T.t0?q:T,b=a===q?T:q;
-  T.cross={t:a.t+(b.t0-a.t)*Math.abs(a.d)/(Math.abs(a.d)+Math.abs(b.d)),dir:a.d<0?1:-1};T.votes=T.votes.map((v,i)=>v+q.votes[i]);T.n+=q.n;T.N+=q.N}
+  T.cross={t:a.t+(b.t0-a.t)*Math.abs(a.d)/(Math.abs(a.d)+Math.abs(b.d)),dir:a.d<0?1:-1};T.votes=T.votes.map((v,i)=>v+q.votes[i]);T.n+=q.n;T.N+=q.N;T.big=T.big||q.big}
 /* seen in one picture only: the picture just before or after often shows a piece of the car at the edge of the view, too small to be recognised. Where that piece is tells which way the car went */
-function v2Side(T,c){const f=T.fpA,Ln=line(),dx=(Ln.bx-Ln.ax)*PW,dy=(Ln.by-Ln.ay)*PH,l=Math.hypot(dx,dy)||1,carPx=(Ln.carLen||.12)*PW;if(!f)return;let fs=0;for(const v of f)fs+=v;if(!fs)return;const fn=[...f].map(v=>v/fs);
+function v2Side(T,c){const f=T.fpA,Ln=line(),dx=(Ln.bx-Ln.ax)*PW,dy=(Ln.by-Ln.ay)*PH,l=Math.hypot(dx,dy)||1,carPx=realAny(PW)?.L||(Ln.carLen||.12)*PW;if(!f)return;let fs=0;for(const v of f)fs+=v;if(!fs)return;const fn=[...f].map(v=>v/fs);
   let v=0,bad=false;for(const q of v2Seen){const dt=q.t-T.t;if(!dt||Math.abs(dt)>130||(q.c>=0&&q.c!==c)||Math.abs(q.d-T.d)<.12||Math.abs((q.x-T.x)*dx+(q.y-T.y)*dy)/l>carPx||fpSim(q.hist,fn)<.45)continue;const w=(q.d-T.d)/dt;if(v&&(w>0)!==(v>0))bad=true;if(Math.abs(w)>Math.abs(v))v=w}
   if(!v||bad)return;const tc=T.t-T.d/v;if(Math.abs(tc-T.t)<EXTRA)T.cross={t:tc,dir:v>0?1:-1}}
 let v2Seen=[]; // every moving clump of the last half second
@@ -1922,7 +1935,8 @@ function plMark(G,D){if(G)for(const x of D)x.pit=plInPoly(G.QX,x.x,x.y);return D
 function v2Decide(T){T.done=true;const v=T.votes;let tot=0;for(const x of v)tot+=x;const c=v2Arg(v);if(c<0||!tot)return;
   const conf=v[c]/tot,o=[...v].map((x,i)=>[x,i]).sort((a,b)=>b[0]-a[0])[1],cars=(R&&!R.over?R.cars:cfg.cars);
   const P={at:Date.now(),t:T.cross.t,c,name:cars[c]?.name||'?',color:cars[c]?.color||'#fff',conf,frames:T.n,px:T.N,dir:T.cross.dir,alt:o&&o[0]>0?cars[o[1]]?.name:'',ok:false,why:''};
-  if(T.cross.dir<0){if(conf>=.5)wrongWay(c,T.cross.t);P.why='against the arrow'}
+  if(!T.big)P.why='too small for a car';
+  else if(T.cross.dir<0){if(conf>=.5)wrongWay(c,T.cross.t);P.why='against the arrow'}
   else if(conf>=.45&&v[c]>=.8){const before=lastHit[c],back=emit(c,T.cross.t)==='back';P.ok=!back&&lastHit[c]===T.cross.t&&before!==T.cross.t;if(back)P.why='came back over the line, no lap';else if(!P.ok&&!secSend)P.why='too soon after the last lap';if(secSend&&!back)P.ok=true;if(conf>=.75&&T.n>=2){v2Learn(cars[c]?.key,T.st.slice(c*7,c*7+7));bodyLearn(cars[c]?.key,T);snapKeep(cars[c]?.key,T.snI,gt?0:20000)}}
   else P.why='not sure which car';
   passLog.unshift(P);if(passLog.length>80)passLog.length=80;passUI()}
@@ -1960,11 +1974,21 @@ function v2Clumps(FG,W,H,pp,zw){if(!FG||!FG.length)return null;const cs=Math.max
   return {lab,gw,cs,comps}}
 const fpSim=(a,b)=>{let s=0;for(let k=0;k<15;k++)s+=Math.min(a[k],b[k]);return s};
 /* use the fingerprint and size: a clump far too big for the car is a hand or a foot; cars with the same sticker colour are told apart by the rest of the car */
-function v2Body(dets,CL,W,keys){if(!CL||!dets.length)return dets;const per=new Map();
+/* there is only one of each car: pieces of the same car (split by its windows or a stripe) and specks right next to it are one sighting. Only with a known real size, and never for cars that share a colour */
+function v2Whole(dets,RP,tw){if(dets.length<2||!RP.length)return dets;const out=[];
+  for(const D of [...dets].sort((a,b)=>b.N-a.N)){const c=v2Arg(D.votes),z=RP[c],q=z&&!tw.some(g=>g.includes(c))&&out.find(o=>v2Arg(o.votes)===c&&Math.hypot(o.x-D.x,o.y-D.y)<z[0]*.95);
+    if(!q){out.push(D);continue}
+    const N=q.N+D.N,m=(a,b)=>(a*q.N+b*D.N)/N,x0=Math.min(q.x-q.w/2,D.x-D.w/2),x1=Math.max(q.x+q.w/2,D.x+D.w/2),y0=Math.min(q.y-q.h/2,D.y-D.h/2),y1=Math.max(q.y+q.h/2,D.y+D.h/2);
+    q.votes=q.votes.map((v,i)=>m(v,D.votes[i]));q.x=m(q.x,D.x);q.y=m(q.y,D.y);q.d=m(q.d,D.d);q.w=x1-x0;q.h=y1-y0;q.N=N;
+    if(q.st.length===D.st.length)q.st=q.st.map((v,i)=>v+D.st[i])}
+  return out}
+function v2Body(dets,CL,W,keys,pp){const RC=R&&!R.over?R.cars:cfg.cars,RP=realView()?RC.map(c=>realPx(c,W)):[];if(!CL||!dets.length)return dets;const per=new Map();
   for(const D of dets){const u=((D.y/CL.cs)|0)*CL.gw+((D.x/CL.cs)|0),c=CL.comps[CL.lab[u]];D.body=c||null;if(c)per.set(c,(per.get(c)||0)+1)}
   const tw=v2Twins(keys);
+  dets=v2Whole(dets,RP,tw);
   return dets.filter(D=>{const B=D.body;if(!B)return true;const c=v2Arg(D.votes),k=keys[c];
     if(k&&k.sz&&per.get(B)===1){const e=k.sz.L*W;if(B.len>e*2.6||B.len<e*.3)return false}
+    const z=RP[c];if(z){if(per.get(B)===1&&(B.len>z[0]*2.4||B.N*pp>z[0]*z[1]*3.2))return false;D.small=!carBig(B,CL,z,pp)} // a hand or a foot / a speck of the car's colour
     const sims=keys.map(k2=>k2&&k2.fp?fpSim(B.hist,k2.fp):null);D.fpSims=sims;
     for(const g of tw){let tot=0,wsum=0;for(const i of g)tot+=D.votes[i];if(!tot)continue;const w=g.map(i=>Math.pow(Math.max(.01,sims[i]??.5),4));for(const x of w)wsum+=x;g.forEach((i,j)=>D.votes[i]=tot*w[j]/wsum)}
     return true})}
@@ -2001,8 +2025,8 @@ function gtStop(){gt=null;gtUI();renderChips()}
 function gtNext(skip){if(gt&&gt.only){const nm=cfg.cars[gt.i].name;gtStop();say(nm+' learned. Now drive it a few times to test.',true);setTool('test');carMsg(`✓ ${nm} learned. Drive it a few times: each pass shows how sure the app was. Press Done to see what it remembers.`,'ok');return}
   const list=gtList(),p=list.indexOf(gt.i),nx=list.slice(p+1).find(i=>skip||!cfg.cars[i].key?.fp)??list.slice(p+1)[0];
   if(nx==null){say('All cars taught',true);gtStop();const bad=gtList().map(carScore).find(x=>x.s==='same');carMsg(bad?`⚠ Some cars look the same to the camera (${bad.like}). Tap a car to see which.`:'✓ All cars taught. Press Next to test.',bad?'warn':'ok');return}gt={i:nx,n:0,passes:[],cur:null};gtUI();say('Now drive '+cfg.cars[nx].name,true)}
-function gtFrame(CL,W,t){if(!gt)return;let best=null;
-  if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!best||o.N>best.N))best=o}
+function gtFrame(CL,W,t,pp){if(!gt)return;let best=null;const z=realPx(cfg.cars[gt.i],W);
+  if(CL)for(let i=1;i<CL.comps.length;i++){const o=CL.comps[i];if(o.N>=cfg.minPx&&o.len>=W*.025&&o.len<=W*.6&&(!z||(o.len<=z[0]*2.4&&o.N*pp<=z[0]*z[1]*3.2&&carBig(o,CL,z,pp)))&&(!best||o.N>best.N))best=o}
   let C=gt.cur;
   if(!best){if(C&&t-C.t>250){if(C.done)gtCommit(C);if(gt)gt.cur=null}return}
   if(!C||t-C.t>250){if(C&&C.done)gtCommit(C);if(!gt)return;C=gt.cur={hist:new Float64Array(15),bs:new Float64Array(150),sizes:[],N:0,pd:best.d,minD:best.d,maxD:best.d,t,done:false}}
@@ -2038,7 +2062,6 @@ function gtLearn(car,A){let tot=0;for(const v of A.hist)tot+=v;if(!car||tot<60)r
   const cm={L,sL:Math.min(mb<12?24:14,Math.max(5,Math.sqrt(Math.max(0,s[5]/N-L*L))*1.3)),C,sC:Math.min(Math.max(10,C*.45),Math.max(5,Math.sqrt(Math.max(0,s[7]/N-C*C))*1.3)),h:(Math.atan2(s[9]/N,s[8]/N)*180/Math.PI+360)%360,sh:Math.min(20,Math.max(6,Math.sqrt(-2*Math.log(Math.max(.01,R0)))*180/Math.PI*1.3)),n:3};
   const sz=A.sizes.slice().sort((a,b)=>a[0]-b[0])[A.sizes.length>>1];
   car.key={h,s:sv,v,hex:rgb2hex(...rgb),cm,fp:H.map(x=>+x.toFixed(3)),sz:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)},taught:Date.now(),prof:car.key?.prof};car.out=false;
-  const base=colourName(h,sv,v),defaults=PALETTE.map(p=>p[0]);if(defaults.includes(car.name)&&car.name!==base&&!cfg.cars.some(o=>o!==car&&o.name===base)){car.name=base;car.color=PADS[base]}
   if(A.snI)snapKeep(car.key,A.snI,0);
   if(R&&!R.over){const rc=R.cars.find(c=>c.src===car);if(rc)rc.key=car.key}
   save();return true}
@@ -2070,7 +2093,7 @@ function frame1(t){
   const n=keys.length, PP=keys.map(()=>[]), cnt=new Float64Array(n), sd=new Float64Array(n), sx=new Float64Array(n), sy=new Float64Array(n), sxx=new Float64Array(n), syy=new Float64Array(n);
   const init=bgFrames<8, tol=cfg.tol, mot=Math.max(cfg.motion,Math.min(150,noiseLvl*2.5)), motC=Math.max(30,Math.min(120,chromaLvl*2.5)), nh=new Uint32Array(64), ch=new Uint32Array(64);let nn=0;const dbg=cfg.dbg&&$('#cam').classList.contains('on');
   let mask=null;if(dbg){if(mc.width!==bw||mc.height!==bh){mc.width=bw;mc.height=bh}mask=mctx.createImageData(bw,bh)}
-  const cols=keys.map(k=>k?hex2rgb(k.hex):[0,0,0]);
+  const cols=cars.map(c=>hex2rgb(/^#[0-9a-f]{6}$/i.test(c.color)?c.color:'#ffffff'));
   const auto=autoArm&&!init?{fg:0,cur:[],grey:[]}:null, V2=v2On()&&!init, VF=(V2||!!gt)&&!init, FG=VF?[]:null, LUT=V2?v2Table(keys):null, [g0,g1,g2]=v2Gain;let fsr=0,fsg=0,fsb=0,fsn=0,fgN=0;
   const disc=!auto&&!gt&&!init&&cfg.autoFind&&cfg.src==='cam'&&cars.length<6&&!(R&&R.t0==null)&&(R||tool==='cars')?{cur:[],t}:null;
   const S=W>=480?2:1, fgA=R&&R.P&&!R.over?.0008:.004; // party: stopped cars must stay visible
@@ -2105,8 +2128,8 @@ function frame1(t){
   if(disc)discStep(disc);
   if(mask){mctx.putImageData(mask,0,0);maskBox={x0,y0,bw,bh}}else maskBox=null;
   blobs=[];
-  const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t);
-  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(v2Note(CL,plMark(PG,v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys)),t),t,W,H,n)){const c=v2Lead(T);if(c>=0)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
+  const CL=FG?v2Clumps(FG,W,H,S*S,zw):null;if(gt)gtFrame(CL,W,t,S*S);
+  if(V2){v2Light(fsr,fsg,fsb,fsn);lightTick(t);for(const T of v2Track(v2Note(CL,plMark(PG,v2Body(v2Detect(PP,W,H,S*S,zw),CL,W,keys,S*S)),t),t,W,H,n)){const c=v2Lead(T);if(c>=0&&T.big)blobs.push({c,x:T.x/W,y:T.y/H,w:T.w/W,h:T.h/H,d:T.d,n:T.N/T.n})}}
   else for(let c=0;c<n;c++){
     if(!trk[c])trk[c]={};
     const bb=init?null:blobPick(PP[c],3,W,H,S*S);
@@ -2444,7 +2467,7 @@ ov.addEventListener('pointerdown',e=>{
   if(tool==='plane'){const dr=plDown(x,y,ov.getBoundingClientRect());if(dr){drag=dr;ov.setPointerCapture(e.pointerId)}plUI();return}
   if(tool==='cars'){tapAdd(x,y);return}
   if(tool==='size'){if(szDown(x,y)){drag='z';ov.setPointerCapture(e.pointerId)}return}
-  if(C&&tool!=='grid'&&tool!=='pit'&&Math.abs(x-C.x)<C.w/2+.03&&Math.abs(y-C.y)<C.h/2+.03&&!(tool==='line'&&nearHandle(x,y))){const [h,sv,v]=C.hsv;addFoundCar(h,sv,v,rgb2hex(...C.rgb),now());setupDet.cand=null;tapInfo=null;beep(1320,.12);setTimeout(()=>beep(1760,.15),120);return}
+  if(C&&tool!=='grid'&&tool!=='pit'&&Math.abs(x-C.x)<C.w/2+.03&&Math.abs(y-C.y)<C.h/2+.03&&!(tool==='line'&&nearHandle(x,y))){const [h,sv,v]=C.hsv;addFoundCar(h,sv,v,rgb2hex(...C.rgb),now(),true);setupDet.cand=null;tapInfo=null;beep(1320,.12);setTimeout(()=>beep(1760,.15),120);return}
   tapRead(x,y);
   if(tool==='line'){
     const r=ov.getBoundingClientRect(), da=Math.hypot((x-L.ax)*r.width,(y-L.ay)*r.height), db=Math.hypot((x-L.bx)*r.width,(y-L.by)*r.height);
@@ -2480,7 +2503,7 @@ function learnCar(car,cx,cy){const k=car&&car.key;if(!k||!PW)return false;
   const qt=(a,f)=>a.slice().sort((a1,b1)=>a1-b1)[Math.floor(a.length*f)];
   if(k.s>=.28){k.hr=Math.round(Math.min(30,Math.max(8,qt(hs,.9)+4)));k.smin=+qt(ss,.15).toFixed(2);k.vmin=+qt(vs,.1).toFixed(2)}
   line().carLen=+(lg/PW).toFixed(3);line().carArea=+(hs.length/(PW*PW)).toFixed(5);lenLearn=null;save();return true}
-function tapAdd(x,y){if(!PW)return;audio();{const A=line().area;if(A&&(x<A[0]||x>A[2]||y<A[1]||y>A[3])){carMsg('That is outside the track area (step 1 Area).','warn');beep(440,.15);return}}const cx=Math.round(x*PW),cy=Math.round(y*PH),r=4,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
+async function tapAdd(x,y){if(!PW)return;audio();{const A=line().area;if(A&&(x<A[0]||x>A[2]||y<A[1]||y>A[3])){carMsg('That is outside the track area (step 1 Area).','warn');beep(440,.15);return}}const cx=Math.round(x*PW),cy=Math.round(y*PH),r=4,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
   const med=k=>px.map(p=>p[k]).sort((a,b)=>a-b)[px.length>>1],rgb=[med(0),med(1),med(2)],[h,sv,v]=rgb2hsv(...rgb),hex=rgb2hex(...rgb);
   const m=cfg.cars.find(c=>keyMatch(c.key,h,sv,v,cfg.tol));
@@ -2490,11 +2513,10 @@ function tapAdd(x,y){if(!PW)return;audio();{const A=line().area;if(A&&(x<A[0]||x
     carMsg(v>.8?'This spot looks almost white to the camera (washed out). Slide Brightness to the left, then tap the car again. Or tap it again to add it anyway.':v<.2?'This spot is very dark. Tap the middle of the car, or tap again to add it anyway.':'This spot has almost no colour (grey). Tap the middle of the car, or tap again to add it anyway.','warn');
     $('#expoRow2').hidden=$('#expoRow').hidden;return}
   lastWeak=null;
-  const before=cfg.cars.filter(c=>c.key).length;addFoundCar(h,sv,v,hex,now());const car=cfg.cars.find(c=>c.key&&c.key.hex===hex);
-  if(cfg.cars.filter(c=>c.key).length===before){carMsg('Six cars is the most. Remove one in the Cars tab first.','warn');return}
+  const car=await addFoundCar(h,sv,v,hex,now(),true);if(!car)return;
   if(car&&!learnCar(car,cx,cy))lenLearn={c:cfg.cars.indexOf(car),until:now()+2500};
   beep(1320,.1);setTimeout(()=>beep(1760,.14),110);
-  renderChips();if(car){teachIdx=cfg.cars.indexOf(car);gtStart(teachIdx);carMsg(`✓ ${car.name} added. Now drive it over the line 3 times so it learns its size and colours.`,'ok')}}
+  renderChips();if(car){teachIdx=cfg.cars.indexOf(car);gtStart(teachIdx);carMsg(`✓ ${car.name}. Now drive it over the line 3 times so it learns its size and colours.`,'ok')}}
 function tapRead(x,y){if(!PW)return;const cx=Math.round(x*PW),cy=Math.round(y*PH),r=3,x0=Math.max(0,cx-r),y0=Math.max(0,cy-r);
   const d=pctx.getImageData(x0,y0,Math.min(PW-x0,r*2+1),Math.min(PH-y0,r*2+1)).data;const px=[];for(let i=0;i<d.length;i+=4)px.push([d[i],d[i+1],d[i+2]]);
   const med=k=>px.map(p=>p[k]).sort((a,b)=>a-b)[px.length>>1],rgb=[med(0),med(1),med(2)],[h,sv,v]=rgb2hsv(...rgb);
@@ -2527,38 +2549,61 @@ function hueCluster(arr){const hist=new Array(36).fill(0);arr.forEach(p=>hist[Ma
   return arr.filter(p=>{let hd=Math.abs(p[3]-(bi*10+5));if(hd>180)hd=360-hd;return hd<=20})}
 function similarCar(h,s,v,f){return cfg.cars.find(o=>o.key&&(o.key.s>=.28&&s>=.28?Math.min(Math.abs(o.key.h-h),360-Math.abs(o.key.h-h))<cfg.tol*f:(o.key.s<.28&&s<.28&&Math.abs(o.key.v-v)<.2)))}
 /* automatic discovery: an unknown coloured object passes through the zone -> new car */
-function discStep(a){
+function discStep(a){a.known=blobs; // the cars recognised in the picture just before
   const thr=Math.max(40,cfg.minPx*3);
   if(a.cur.length>thr){if(!discBest||a.cur.length>discBest.cur.length)discBest=a;discQuiet=0;return}
   if(!discBest)return;
   if(++discQuiet<4)return;
   const b=discBest;discBest=null;
-  let px=hueCluster(b.cur);if(px.length<thr*.6)return;
-  {const P=[];px.forEach(q=>P.push(q[4],q[5]));const bb=blobPick(P,2,PW,PH,PW>=480?4:1);if(!bb||bb.n<thr*.6)return;
+  let px=hueCluster(b.cur),bb;if(px.length<thr*.6)return;
+  {const P=[];px.forEach(q=>P.push(q[4],q[5]));bb=blobPick(P,2,PW,PH,PW>=480?4:1);if(!bb||bb.n<thr*.6)return;const RA=realAny(PW);if(RA&&(bb.lg<RA.l*.35||bb.lg>RA.L*2.2||bb.n*(PW>=480?4:1)<RA.l*RA.w*.12))return; // a speck or something big in a car's colour
+   
    const cs=Math.max(4,Math.round(PW/100)),inB=q=>Math.abs(q[4]-bb.x)<=bb.w/2+cs&&Math.abs(q[5]-bb.y)<=bb.h/2+cs;px=px.filter(inB);if(px.length<thr*.5)return}
   const med=k=>px.map(p=>p[k]).sort((x,y)=>x-y)[px.length>>1], rgb=[med(0),med(1),med(2)], [h,s,v]=rgb2hsv(...rgb);
-  if(similarCar(h,s,v,1.6))return; // an existing car just outside its colour match
+  if(b.known.some(q=>Math.hypot(q.x*PW-bb.x,q.y*PH-bb.y)<Math.max(bb.lg,.2*PW)))return; // a part of a car that was recognised right there
+  const L=R&&!R.over?R.cars:cfg.cars.filter(c=>!c.out);
+  if(L.length&&L.every(c=>c.key)){lookSeen=lookSeen.filter(q=>b.t-q.t<60000);const twice=lookSeen.some(q=>hueGap(q.h,h)<20&&b.t-q.t>400);lookSeen.push({h,t:b.t});if(!twice)return} // every car is known already: one odd sighting (a hand, a toy) is not enough
   addFoundCar(h,s,v,rgb2hex(...rgb),b.t);
 }
-function sameHue(col,h){try{const [r,g,b]=hex2rgb(col),[ch,cs]=rgb2hsv(r,g,b);if(cs<.28)return false;const d=Math.abs(ch-h);return Math.min(d,360-d)<cfg.tol*1.6}catch(e){return false}}
-function addFoundCar(h,s,v,hex,t){
-  const base=colourName(h,s,v), key={h,s,v,hex};
-  const defaults=PALETTE.map(p=>p[0]);
-  const pool=R&&!R.over?R.cars.map(c=>c.src).filter(c=>!c.key):[];
-  let car=pool.find(c=>c.name===base)||pool.find(c=>sameHue(c.color,h))||pool.find(c=>defaults.includes(c.name))||(R&&!R.over&&pool.length===1?pool[0]:null)||cfg.cars.find(c=>!c.key&&!c.out&&c.name===base)||cfg.cars.find(c=>!c.key&&c.name===base)||cfg.cars.find(c=>!c.key&&defaults.includes(c.name))||cfg.cars.find(c=>!c.key);
-  if(car&&!(car.name===base)&&defaults.includes(car.name)){car.name=base;car.color=PADS[base]}
-  if(!car){if(cfg.cars.length>=6)return;let name=base,k=2;while(cfg.cars.some(c=>c.name===name))name=base+' '+k++;car={name,color:PADS[base],key:null};cfg.cars.push(car)}
-  car.key=key;car.out=false;save();renderCars();
-  toast('New car found: '+car.name);
+/* what the camera sees only tells which car it is: it never changes a car's name or colour. A look the app doesn't know yet goes to one of the
+   driver's own cars: the only car there is, or the one it clearly fits. If several could be it, ask once. */
+const hueGap=(a,b)=>{const d=Math.abs(a-b)%360;return Math.min(d,360-d)},hueOf=x=>{try{const [h,s]=rgb2hsv(...hex2rgb(x));return s<.2?null:h}catch(e){return null}};
+const freshCard=c=>c.ph&&!c.key&&!c.photo&&!c.driver&&!Object.values(c.specs||{}).some(Boolean); // a card that came with the app and was never touched
+let lookSeen=[],whoBusy=false;const whoNot=[];
+function whoAsk(hex,list,guess,room){return new Promise(res=>{const d=$('#whoDlg'),B=$('#whoBtns'),done=v=>{clearTimeout(tm);if(d.open)d.close();res(v)};
+  $('#whoMsg').innerHTML=`<i style="display:inline-block;width:1.4em;height:1.4em;border-radius:6px;vertical-align:middle;margin-right:8px;background:${esc(hex)}"></i>The camera sees a look it doesn't know. Which car is this?`;
+  B.innerHTML=list.map((c,i)=>`<button data-who="${i}" style="border-left:10px solid ${esc(c.color)}">${esc(c.name)}</button>`).join('')+(room?'<button class="quiet" data-who="new">Another car</button>':'')+'<button class="quiet" data-who="no">Not a car</button>';
+  B.onclick=e=>{const b=e.target.closest('[data-who]');if(b)done(b.dataset.who==='new'?'new':b.dataset.who==='no'?null:list[+b.dataset.who])};d.oncancel=()=>done(null);
+  const tm=setTimeout(()=>done(guess),R&&!R.over?15000:120000);d.showModal()})}
+async function whichCar(h,s,hex){const L=R&&!R.over?R.cars.map(c=>c.src):cfg.cars.filter(c=>!c.out),room=cfg.cars.length<6;
+  if(!L.length)return room?'new':null;
+  if(s>=.28){const ph=L.filter(freshCard);if(ph.length)return ph.find(c=>c.name===colourName(h,s,1))||ph[0]}
+  if(L.length===1&&(!L[0].key||realAny(PW)))return L[0]; // the only car, and with a measured view the thing seen is car-sized
+  const near=L.map(c=>[c,Math.min(...[c.key&&c.key.s>=.28?c.key.h:null,...(c.key?.alt||[]).map(a=>a.h),hueOf(c.color)].filter(x=>x!=null).map(x=>hueGap(x,h)),999)]).sort((a,b)=>a[1]-b[1]);
+  if(s>=.28&&near[0][1]<=35&&(near[1]?.[1]??999)>=near[0][1]+20)return near[0][0];
+  const un=L.filter(c=>!c.key);if(un.length===1&&!near.some(([c,d])=>c!==un[0]&&d<50))return un[0];
+  return whoAsk(hex,L,s>=.28&&near[0][1]<60?near[0][0]:null,room)}
+async function addFoundCar(h,s,v,hex,t,tap){
+  if(whoBusy||(!tap&&whoNot.some(x=>hueGap(x,h)<20)))return null;
+  whoBusy=true;let car;const R0=R;try{car=await whichCar(h,s,hex)}finally{whoBusy=false}
+  if(R!==R0)return null;if(!car){whoNot.push(h);return null}
+  const base=colourName(h,s,v),key={h,s,v,hex};
+  if(car==='new'){let k=cfg.cars.length+1;while(cfg.cars.some(c=>c.name==='Car '+k))k++;car={name:'Car '+k,color:PADS[base],key:null};cfg.cars.push(car)}
+  else if(freshCard(car)&&!cfg.cars.some(o=>o!==car&&o.name===base)){car.name=base;car.color=PADS[base]}
+  delete car.ph;car.out=false;
+  if(car.key){car.key.alt=[...(car.key.alt||[]),key].slice(-3);save();renderCars();toast(`${car.name}: new look learned`);
+    if(!(R&&!R.over)&&$('#cam').classList.contains('on'))renderChips();return car}
+  car.key=key;save();renderCars();
+  toast(car.name+': the camera knows it now');
   if(R&&!R.over){
     let i=R.cars.findIndex(c=>c.src===car);
     if(i<0){i=R.cars.length;R.cars.push({i,src:car,name:car.name,color:car.color,key,laps:[],cross:[],done:false,start:(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0})}
-    else R.cars[i].key=key;
+    else Object.assign(R.cars[i],{key,name:car.name,color:car.color});
     renderPads();
     /* practice and qualifying time from a real line crossing: the moment a new car is spotted is not exact, so its timing starts at its next crossing */
-    if(R.cars[i].start==null&&R.t0!=null){say('New car, '+car.name+'. Timing starts next time across the line.',false);lastHit[i]=t}else{say('New car, '+car.name,false);lap(i,t,'cam')}
-  }else{say('New car found, '+car.name,false);if($('#cam').classList.contains('on'))renderChips()}
-}
+    if(R.cars[i].start==null&&R.t0!=null){say(car.name+'. Timing starts next time across the line.',false);lastHit[i]=t}else{say(car.name,false);lap(i,t,'cam')}
+  }else{say(car.name+' found',false);if($('#cam').classList.contains('on'))renderChips()}
+  return car}
 function autoStep(a){
   const n=a.cur.length+(a.cur.length<a.fg*.25?a.grey.length:0);
   if(a.fg>Math.max(30,cfg.minPx*2)){if(!autoBest||a.fg>autoBest.fg)autoBest=a;autoQuiet=0;return}
@@ -2636,7 +2681,7 @@ async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').clo
 function preStartCheck(cars){const nk=cars.filter(c=>!c.key),slots=(line().slots||[]).length,stage=cfg.stageOn!==false&&cfg.mode!=='free'&&cfg.mode!=='quali';
   const names=a=>{const n=a.map(c=>c.name.trim()||'a car');return n.length>1?n.slice(0,-1).join(', ')+' and '+n[n.length-1]:n[0]};
   const p=[];
-  if(nk.length)p.push(cfg.autoFind?`${names(nk)} ${nk.length>1?'have':'has'} no learned colour yet. ${nk.length>1?'They join':'It joins'} the race when ${nk.length>1?'they first cross':'it first crosses'} the line. A white, black or silver car is only found after Teach colours.`:`${names(nk)} ${nk.length>1?'have':'has'} no learned colour, so the camera can't time ${nk.length>1?'them':'it'}. Teach colours first, or turn on Find new cars automatically.`);
+  if(nk.length)p.push(cfg.autoFind?`${names(nk)} ${nk.length>1?'have':'has'} no learned colour yet. ${nk.length>1?'They join':'It joins'} the race when ${nk.length>1?'they first cross':'it first crosses'} the line. A white, black or silver car is only found after Teach colours.`:`${names(nk)} ${nk.length>1?'have':'has'} no learned colour, so the camera can't time ${nk.length>1?'them':'it'}. Teach colours first, or turn on Learn cars automatically.`);
   if(stage&&slots&&slots<cars.length)p.push(`The grid has ${slots} slot${slots>1?'s':''} for ${cars.length} cars. The other ${cars.length-slots} line up behind; they still race.`);
   if(!p.length)return Promise.resolve(true);
   say(nk.length?'Check the cars before the start.':'Check the grid before the start.',true);
@@ -4383,7 +4428,7 @@ $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
 let specIdx=-1;
 function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s.model,s.scale,s.weight&&s.weight+' g',s.tyres&&s.tyres+' tyres',s.motor,s.battery].filter(Boolean).join(' · ')}
 function openSpecs(i,isNew){specIdx=i;const c=cfg.cars[i];$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
-  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Find new cars on.';$('#cdCam').hidden=true;
+  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Learn cars on.';$('#cdCam').hidden=true;
   $('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');
   {const m=carMM(c);$('#cdLen').value=m[0]||'';$('#cdWid').value=m[1]||''}cdMem(c);$$('#carDlg .cdmore').forEach(d=>d.open=false);cdModelUI(c);$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
 /* the car card shows what the camera remembers: its picture(s), colour mix, size and how often it was seen */
@@ -4413,7 +4458,7 @@ $('#cdPhoto').onclick=()=>{$('#cdFile').value='';$('#cdFile').click()};
 $('#cdFile').onchange=async e=>{const f=e.target.files[0];if(!f||specIdx<0)return;const c=cfg.cars[specIdx];try{c.photo=await carPhoto(f);save();cdPhoto(c);renderCars()}catch(err){toast('That picture could not be opened')}};
 $('#cdPhDel').onclick=()=>{if(specIdx<0)return;const c=cfg.cars[specIdx];delete c.photo;save();cdPhoto(c);renderCars()};
 $('#cdName').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].name=e.target.value;save()};
-$('#cdName').onchange=e=>{if(specIdx<0)return;const c=cfg.cars[specIdx],v=e.target.value.trim();c.name=v||'Car '+(specIdx+1);e.target.value=c.name;save();renderCars()};
+$('#cdName').onchange=e=>{if(specIdx<0)return;const c=cfg.cars[specIdx],v=e.target.value.trim();c.name=v||'Car '+(specIdx+1);delete c.ph;e.target.value=c.name;save();renderCars()};
 $('#cdColor').oninput=e=>{if(specIdx<0)return;cfg.cars[specIdx].color=e.target.value;save()};
 $('#carDlg').addEventListener('input',e=>{const f=e.target.closest('[data-spec]');if(!f||specIdx<0)return;const c=cfg.cars[specIdx];(c.specs||(c.specs={}))[f.dataset.spec]=f.value;save()});
 /* car models to pick from: add a model by adding a line. fill = what goes into the car's own (editable) details, sheet = extra facts to show */
@@ -5196,7 +5241,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.48';
+const APP_VERSION='3.49';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
