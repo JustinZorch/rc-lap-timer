@@ -15,6 +15,7 @@ node run.js practice   # one test
 - **calls**: with 2 cars a lap call is only name and time, shorter still while the voice is busy.
 - **camview**: a tapped car of known size gives the cm the picture shows (within 4.5%) and the phone's height.
 - **viewlaptop**: the same measuring done from the laptop, with the phone as main and with the phone as camera only.
+- **direction**: only crossings along the arrow count, from crawling to 15 km/h and with few pictures a second; going back and forth over the line gives no laps.
 - **lens**: the typed height is remembered per camera and resolution and follows the zoom.
 - **model**: picking a car model fills in its details and data sheet.
 - **battery**: a camera phone's battery shows on the main device, with one warning when low.
