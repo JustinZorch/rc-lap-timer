@@ -741,6 +741,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <label id="timeBox" hidden><span class="lbl">Minutes</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
           <label id="qBox" hidden><span class="lbl">Qualifying minutes</span><input id="qMins" type="number" min="0.5" max="60" step="0.5" value="5" inputmode="decimal"></label>
         </div>
+        <label class="chk" id="stripBox" hidden><input type="checkbox" id="stripOn"> Count laps when driving back and forth (for testing on a short strip)</label>
         <p class="small" style="margin:0" id="modeHelp"></p>
         <div class="pcard" id="partyCard" hidden>
           <label><span class="lbl">Name of this race mode</span><input id="pName" maxlength="24" placeholder="Mini Mayhem"></label>
@@ -1564,16 +1565,16 @@ function camStatus(){
 function loadForm(){
   renderCars();
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax'])$('#'+k).value=cfg[k];
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];$("#introOn").checked=cfg.intro!==false;$("#stageOn").checked=cfg.stageOn!==false;$('#vOver').checked=cfg.vOver!==false;if(EVREADY)evUI();
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])$('#'+k).checked=cfg[k];$("#introOn").checked=cfg.intro!==false;$("#stageOn").checked=cfg.stageOn!==false;$('#stripOn').checked=cfg.strip===true;$('#vOver').checked=cfg.vOver!==false;if(EVREADY)evUI();
   $('#trackName').value=cfg.track;
   useTrackMeta();setMode(cfg.mode);setSrc(cfg.src);renderPartyCard();renderTrackList();renderHist();renderRecs();renderDrivers();renderTrackPick();renderTrackStats();
 }
-function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=!lapsMode(m);$('#partyCard').hidden=$('#pHallCard').hidden=m!=='party';$('#evCard').hidden=!evAble(m);$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';$('#start').textContent={free:'Start practice',quali:'Start qualifying',laps:'Start race',time:'Start race',party:'Start '+pName()}[m];save();camStatus();if(m==='party')renderPartyCard()}
+function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=!lapsMode(m);$('#partyCard').hidden=$('#pHallCard').hidden=m!=='party';$('#evCard').hidden=!evAble(m);$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';$('#stripBox').hidden=m!=='free';$('#start').textContent={free:'Start practice',quali:'Start qualifying',laps:'Start race',time:'Start race',party:'Start '+pName()}[m];save();camStatus();if(m==='party')renderPartyCard()}
 function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));save();camStatus()}
 function readForm(){
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
   cfg.laps=Math.max(1,Math.round(cfg.laps));
-  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;cfg.intro=$("#introOn").checked;cfg.stageOn=$("#stageOn").checked;cfg.vOver=$('#vOver').checked;
+  for(const k of ['countdown','firstCross','vOn','vTime','vPos','vBest','vLeft','beep','buzz','autoFind','vc','tv','land'])cfg[k]=$('#'+k).checked;cfg.intro=$("#introOn").checked;cfg.stageOn=$("#stageOn").checked;cfg.strip=$('#stripOn').checked;cfg.vOver=$('#vOver').checked;
   cfg.voice=$('#voice').value;
   const tn=$('#trackName').value.trim();if(tn&&tn!==cfg.track){cfg.track=tn;useTrackMeta();renderRecs();renderHist();renderTrackPick();renderTrackStats()}
   save();camStatus();
@@ -2216,13 +2217,17 @@ function endTrack(c,t){
 }
 let vfT;function vflash(car,txt){const F=$('#vflash');F.style.setProperty('--c',car.color);F.textContent=txt;F.classList.add('on');clearTimeout(vfT);vfT=setTimeout(()=>F.classList.remove('on'),1600)}
 const lineEv={};
-function wrongWay(c,t){owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+/* testing on a short strip: in Practice only, coming back over the line may count as a lap. Never in qualifying or a race, even when it is left on */
+const stripNow=()=>!!(R&&!R.over&&R.cfg.mode==='free'&&R.cfg.strip===true);
+/* say on the session screen why a crossing gave no lap */
+function noLap(c,why){if(!R||R.over||R.t0==null||secSend)return;const x=R.cars[c];if(x)toast(`${x.driver||x.name}: ${why}, no lap`)}
+function wrongWay(c,t){noLap(c,'wrong way');owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 const emitLog=[];
 function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,100);
   /* after a crossing against the arrow, the next one along it only brings the car back to where it was: not a lap */
-  if(owed[c]!=null){const w=owed[c];owed[c]=null;if(t>w&&t-w<20000){lastHit[c]=t;lineEv[c]={k:'back',t:now()};if(!(R&&!R.over)&&cfg.cars[c])vflash(cfg.cars[c],cfg.cars[c].name+' came back over the line: no lap');return 'back'}}
+  if(owed[c]!=null){const w=owed[c];owed[c]=null;if(t>w&&t-w<20000&&!stripNow()){noLap(c,'came back over the line');lastHit[c]=t;lineEv[c]={k:'back',t:now()};if(!(R&&!R.over)&&cfg.cars[c])vflash(cfg.cars[c],cfg.cars[c].name+' came back over the line: no lap');return 'back'}}
   if(secSend){secEmit(c,t);return}
-  if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000))return;
+  if(lastHit[c]&&t-lastHit[c]<Math.max(400,cfg.minLap*1000)){if(t-lastHit[c]>=400)noLap(c,`shorter than the minimum lap time (${cfg.minLap} s)`);return}
   lastHit[c]=t;lineEv[c]={k:'ok',t:now()};
   if(R&&!R.over){lap(c,t,'cam')}
   else{const car=cfg.cars[c];if(!car)return;beep(990);const prev=car._lt;car._lt=t;vflash(car,'✓ '+car.name+' crossed'+(prev&&t-prev<120000?' · '+fmt(t-prev):''));
@@ -4552,13 +4557,13 @@ function updateBar(){
   if(!R)return;const e=elapsed();const m=R.cfg.mode;let main,sub;
   if(m==='quali'){const left=R.cfg.qMins*60000-e;main=R.finishing?'Chequered':fmtClock(left);sub=R.finishing?'Finish your lap':'Qualifying'}
   else if(m==='time'){const left=R.cfg.mins*60000-e;main=R.finishing?'Final lap':fmtClock(left);sub=R.finishing?'Time is up, finish your lap':'Time left'}
-  else{main=fmtClock(e);const ld=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;sub=lapsMode(m)?(R.finishing?(m==='party'?'Waiting for everyone to finish':'Chequered flag is out'):`Leader on lap ${Math.min(ld+1,R.cfg.laps)} of ${R.cfg.laps}`):'Practice'}
+  else{main=fmtClock(e);const ld=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;sub=lapsMode(m)?(R.finishing?(m==='party'?'Waiting for everyone to finish':'Chequered flag is out'):`Leader on lap ${Math.min(ld+1,R.cfg.laps)} of ${R.cfg.laps}`):'Practice'+(stripNow()?' · back and forth counts':'')}
   if(R.t0==null){main=fmtClock(0);sub='Get ready'}
   if(R.paused)sub='Paused';
   $('#clock').innerHTML=`${[...String(main)].map(ch=>/\d/.test(ch)?'<i>'+ch+'</i>':esc(ch)).join('')}<span class="sub">${esc(sub)}</span>`;$('#tvClock').innerHTML=`<b>${esc(main)}</b><span>${esc(sub)}</span>`;
   $('#tvTrack').innerHTML=esc(R.track||'')+(R.demo?'<span class="demo-tag">DEMO</span>':'');
   const ldr=R.cars.length?Math.max(...R.cars.map(c=>c.laps.length)):0;
-  $('#tvMode').textContent=lapsMode(m)?`Lap ${Math.min(ldr+1,R.cfg.laps)} / ${R.cfg.laps}`:m==='time'?`${R.cfg.mins} minute race`:m==='quali'?'Qualifying':'Practice session';
+  $('#tvMode').textContent=lapsMode(m)?`Lap ${Math.min(ldr+1,R.cfg.laps)} / ${R.cfg.laps}`:m==='time'?`${R.cfg.mins} minute race`:m==='quali'?'Qualifying':'Practice session'+(stripNow()?' · back and forth counts':'');
 }
 $('#pads').addEventListener('pointerdown',e=>{const p=e.target.closest('.pad');if(p){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
 $('#pads').addEventListener('keydown',e=>{const p=e.target.closest('.pad');if(p&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lap(+p.dataset.i,null,'tap')}});
@@ -5191,7 +5196,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.47';
+const APP_VERSION='3.48';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
