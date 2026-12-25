@@ -152,7 +152,7 @@ const T={
     ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close();ps.close()},
   /* More → Setup: each setup shows the right choice and the right connect box */
   async setup(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
-    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='more'?'block':'none');document.querySelector('#linkCard').open=true});
+    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='camera'?'block':'none');document.querySelector('#linkCard').open=true});
     const st=()=>p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));const vis=s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)};return {setup:c.setup,role:c.devRole,screenBox:vis('#lkIn'),cam1Code:vis('#lkCamHost'),cam1Join:vis('#cam1Join'),scrCode:vis('#lkScreen'),pick:vis('#devPick')}});
     await p.click('[data-recipe=solo]');let s=await st();ok(s.setup==='solo'&&s.role==='main'&&!s.screenBox&&!s.cam1Code&&!s.pick,'phone only: nothing to connect');
     await p.click('[data-recipe=pair]');s=await st();ok(s.role==='main'&&s.screenBox&&!s.cam1Code,'phone + screen, phone: types the screen code');
