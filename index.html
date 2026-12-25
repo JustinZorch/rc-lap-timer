@@ -406,7 +406,7 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 .tabs::-webkit-scrollbar{display:none}
 .pane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;max-width:100%}
 .pane>*{width:100%;max-width:720px;margin-inline:auto}
-.tabbar{flex:none;display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{border:0;border-radius:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 0 8px;font-size:12px;color:var(--mute);min-height:56px}
 .tabbar button[aria-current=page]{color:var(--acc)}
 .status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
@@ -465,7 +465,7 @@ body.tv .evban{top:calc(72px + 1vh);font-size:1.5vw;padding:.3em .9em}
 body.remote #raceBox{display:none!important}
 @media (min-width:1000px){
   #setup .top,#setup .flag{order:-2}
-  #setup .tabbar{order:-1;grid-template-columns:repeat(4,auto);justify-content:center;gap:6px;background:#121317;border-top:0;border-bottom:1px solid #2a2d35;padding:6px 12px}
+  #setup .tabbar{order:-1;grid-template-columns:repeat(5,auto);justify-content:center;gap:6px;background:#121317;border-top:0;border-bottom:1px solid #2a2d35;padding:6px 12px}
   #setup .tabbar button{grid-auto-flow:column;align-items:center;gap:8px;min-height:44px;padding:0 22px;font-size:15px;font-weight:600;color:#9a9ca5;border-radius:10px}
   #setup .tabbar button:hover{color:#f2f1ee}
   #setup .tabbar button[aria-current=page]{color:#f5b800;background:#2a2d35}
@@ -722,10 +722,10 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <h2>Getting started</h2>
         <ol class="steps">
           <li>Put the phone <b>above the track</b>, camera down, about 50–70 cm high.</li>
-          <li><b>Set the finish line</b> on the camera picture.</li>
+          <li>In the <b>Camera</b> tab, press <b>Set up the camera</b> and set the finish line.</li>
           <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
         </ol>
-        <p class="small" style="margin:6px 0 0">Want the race on a TV or laptop? <a href="#" id="frSetup">See Setup</a>.</p>
+        <p class="small" style="margin:6px 0 0">Want the race on a TV or laptop? <a href="#" id="frSetup">See Devices</a>.</p>
       </div>
       <div class="card step">
         <h2><span class="sn">1</span>Session</h2>
@@ -788,10 +788,6 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         </div>
         <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
       </div>
-      <div class="card pcard2" id="pHallCard" hidden>
-        <h2 id="pHallTitle">Trophy room</h2>
-        <div id="pHall"></div>
-      </div>
       <div class="card step">
         <h2><span class="sn">2</span>Track</h2>
         <div class="row"><label style="flex:1 1 200px"><span class="lbl">Racing on</span><select id="trackSel" aria-label="Track"></select></label><button id="trackEdit" style="flex:none">Track setup</button></div>
@@ -813,14 +809,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <b id="carsOk" hidden></b>
       </div>
       <details class="card step">
-        <summary><h2><span class="sn">4</span>Extras</h2></summary>
-        <div class="quick" role="group" aria-label="Quick switches">
-        <button class="qt" data-q="vOn" aria-pressed="true"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>Announce</button>
-        <button class="qt" data-q="vc" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4"/></svg>Voice control</button>
-        <button class="qt" data-q="tv" aria-pressed="false"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="13" rx="2"/><path d="M8 21h8"/></svg>TV layout</button>
-      </div>
-        <p class="small" id="vcState" style="margin:0" hidden></p>
-        <details class="sub"><summary>More race options</summary>
+        <summary><h2><span class="sn">4</span>Race options</h2></summary>
           <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
           <label class="chk"><input type="checkbox" id="stageOn" checked> Line-up screen before the lights (camera shows who is in their grid slot)</label>
           <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before each session</label>
@@ -829,78 +818,19 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
           <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
           <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
-
-        </details>
-        <button class="quiet" id="goLink">Pair a laptop or tablet as display</button>
-      </details>
-      <details class="card step demo">
-        <summary><h2><span class="sn">5</span>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2></summary>
-        <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button><button data-demo="party" class="pbtn"><span class="pname">Mayhem</span></button></div>
-        <label class="chk"><input type="checkbox" id="demoSec"> With a second camera: sector 1 and 2 times</label>
-        <label class="chk"><input type="checkbox" id="demoSec3"> With a third camera too: 3 sectors</label>
-        <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
-        <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
-        <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
     </div>
 
-    <div class="pane" data-tab="cars">
-      <div class="card">
-        <h2>Cars <span class="small" id="carsN" style="font-family:Saira;font-weight:400"></span></h2>
-        <div class="cars" id="cars"></div>
-        <p class="small" style="margin:0" id="carsHelp"></p>
-        <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
-        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Learn cars automatically</label>
-        <button id="forgetCars" class="quiet">Forget all cars</button>
+    <div class="pane" data-tab="camera">
+      <div class="card" id="camCard">
+        <h2>Camera</h2>
+        <p class="small" style="margin:0" id="camTabMsg">Finish line, cars and a test run, in 3 steps.</p>
+        <button id="openCam" class="go" style="font-size:18px;min-height:52px;width:100%">Set up the camera</button>
+        <div class="btns"><button id="camTabCars">Teach cars</button><button id="camTabTest">Test run</button><button id="camTabSize">Measure the view</button></div>
       </div>
-      <div class="card">
-        <h2>Drivers</h2>
-        <p class="small" style="margin:0">Add the people who race. Pick a driver for each car by tapping the car above. Results and track stats then show who drove.</p>
-        <div class="list" id="drivers"></div>
-        <button id="addDriver">Add a driver</button>
-      </div>
-    </div>
-
-    <div class="pane" data-tab="tracks">
-      <div class="card">
-        <h2>Tracks</h2>
-        <p class="small" style="margin:0">Pick the track you race on. Its finish line, layout, records and stats are kept separately.</p>
-        <div class="list" id="trackPick"></div>
-        <label><span class="lbl">Current track name (type a new name to start a new track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
-        <datalist id="trackList"></datalist>
-        <label><span class="lbl">Minimum lap time on this track (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
-        <p class="small" style="margin:0">A crossing sooner than this after the last one is ignored, for example a crash on the line. About two thirds of the fastest lap here works well. Each track keeps its own.</p>
-        <div class="btns"><button id="openCam" class="go" style="font-size:18px;min-height:48px">Finish line</button><button id="openBuilder" style="min-height:48px">Track builder</button></div>
-        <p class="small" style="margin:0">Finish line: where the camera counts laps. Track builder: draw the layout, sizes and direction for the TV map and speeds.</p>
-        <button id="delTrack" class="quiet danger">Delete this track</button>
-      </div>
-      <details class="card" id="secCard">
-        <summary><h2>Sector cameras <span class="small" style="font-family:Saira;font-weight:400">optional · cameras 2 and 3</span></h2></summary>
-        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it in More → Setup → Extra cameras (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
-        <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
-      </details>
-      <div class="card" id="statCard">
-        <h2 id="statTitle">Track stats</h2>
-        <div class="tstats" id="tStats"></div>
-        <div class="scroll" id="tWho"></div>
-      </div>
-      <div class="card" id="recCard" hidden>
-        <h2 id="recTitle">Track records</h2>
-        <div id="recs"></div>
-      </div>
-      <div class="card" id="histCard" hidden>
-        <h2>Past races</h2>
-        <label class="chk"><input type="checkbox" id="histAll"> Show races on all tracks</label>
-        <div class="list" id="hist"></div>
-      </div>
-    </div>
-
-    <div class="pane" data-tab="more">
-      <details class="card" id="linkCard">
-        <summary><h2>Setup</h2></summary>
+      <details class="card" id="linkCard" open>
+        <summary><h2>Devices <span class="small" style="font-family:Saira;font-weight:400">which phone films, TV, laptop</span></h2></summary>
         <div class="lbl">1. How do you race? <span style="font-weight:400">(pick the same on each device)</span></div>
         <div class="recipes" role="group" aria-label="Setup">
           <button data-recipe="solo"><b>Phone only</b><small>One phone does everything.</small></button>
@@ -963,8 +893,75 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <p class="small" id="lkJoinState" style="margin:0"></p>
         <p class="small" style="margin:0;opacity:.75">Devices connect directly over your Wi-Fi. Nothing is stored online.</p>
       </details>
+      <details class="card" id="secCard">
+        <summary><h2>Sector cameras <span class="small" style="font-family:Saira;font-weight:400">optional · cameras 2 and 3</span></h2></summary>
+        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it under Devices above (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
+        <p class="small" id="secTrk" style="margin:0"></p>
+        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
+      </details>
+    </div>
+
+    <div class="pane" data-tab="cars">
+      <div class="card">
+        <h2>Cars <span class="small" id="carsN" style="font-family:Saira;font-weight:400"></span></h2>
+        <div class="cars" id="cars"></div>
+        <p class="small" style="margin:0" id="carsHelp"></p>
+        <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
+        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Learn cars automatically</label>
+        <button id="forgetCars" class="quiet">Forget all cars</button>
+      </div>
+      <div class="card">
+        <h2>Drivers</h2>
+        <p class="small" style="margin:0">Add the people who race. Pick a driver for each car by tapping the car above. Results and track stats then show who drove.</p>
+        <div class="list" id="drivers"></div>
+        <button id="addDriver">Add a driver</button>
+      </div>
+    </div>
+
+    <div class="pane" data-tab="tracks">
+      <div class="card">
+        <h2>Tracks</h2>
+        <p class="small" style="margin:0">Pick the track you race on. Its finish line, layout, records and stats are kept separately.</p>
+        <div class="list" id="trackPick"></div>
+        <label><span class="lbl">Current track name (type a new name to start a new track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+        <datalist id="trackList"></datalist>
+        <label><span class="lbl">Minimum lap time on this track (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
+        <p class="small" style="margin:0">A crossing sooner than this after the last one is ignored, for example a crash on the line. About two thirds of the fastest lap here works well. Each track keeps its own.</p>
+        <div class="btns"><button id="openBuilder" style="min-height:48px">Track builder</button></div>
+        <p class="small" style="margin:0">Track builder: draw the layout, sizes and direction for the TV map and speeds. The finish line is set in the Camera tab.</p>
+        <button id="delTrack" class="quiet danger">Delete this track</button>
+      </div>
+      <div class="card pcard2" id="pHallCard" hidden>
+        <h2 id="pHallTitle">Trophy room</h2>
+        <div id="pHall"></div>
+      </div>
+      <div class="card" id="statCard">
+        <h2 id="statTitle">Track stats</h2>
+        <div class="tstats" id="tStats"></div>
+        <div class="scroll" id="tWho"></div>
+      </div>
+      <div class="card" id="recCard" hidden>
+        <h2 id="recTitle">Track records</h2>
+        <div id="recs"></div>
+      </div>
+      <div class="card" id="histCard" hidden>
+        <h2>Past races</h2>
+        <label class="chk"><input type="checkbox" id="histAll"> Show races on all tracks</label>
+        <div class="list" id="hist"></div>
+      </div>
+    </div>
+
+    <div class="pane" data-tab="more">
+      <div class="card">
+        <h2>Your data</h2>
+        <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your records safe or move them to another phone.</p>
+        <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <button id="clearHist" class="quiet">Clear race history</button>
+      </div>
       <details class="card">
-        <summary><h2>Voice and sounds</h2></summary>
+        <summary><h2>Voice <span class="small" style="font-family:Saira;font-weight:400">calls, sounds, voice commands</span></h2></summary>
         <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
       <details class="sub"><summary>What the voice says</summary>
       <label class="chk"><input type="checkbox" id="vTime" checked> Say each lap time</label>
@@ -980,10 +977,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <label style="flex:0 1 90px"><span class="lbl">Speed</span><input id="rate" type="number" min="0.6" max="2" step="0.1" value="1.2" inputmode="decimal"></label>
       </div>
       <button id="testVoice">Test the voice</button>
-      </details>
       
-      <details class="card">
-        <summary><h2>Couch and TV</h2></summary>
+        <div class="lbl" style="margin-top:10px">Voice commands</div>
         <label class="chk"><input type="checkbox" id="vc"> Listen for voice commands</label>
         <div id="earBox" class="msg" hidden>Edge cannot listen (its speech recognition is broken), but it has the best voices. Keep this app for the voice and let Chrome do the listening:<br><button id="earBtn" class="go" style="margin-top:8px;width:100%">Listen with Chrome</button><div class="code" id="earCode" hidden></div><p class="small" id="earState" style="margin:4px 0 0"></p></div>
         <details><summary class="small" style="cursor:pointer">What can I say?</summary>
@@ -998,37 +993,46 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <li><b>"Help"</b> shows every command on screen. <b>"Close"</b> hides it.</li>
         </ul>
       </details>
+        <p class="small" id="vcState" style="margin:0" hidden></p>
+      </details>
+      <details class="card">
+        <summary><h2>TV screen</h2></summary>
+        <button id="goLink">Connect a TV or laptop</button>
         <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
         <label><span class="lbl">TV layout</span><select id="tvLay"><option value="cards">Track with driver cards below</option><option value="tower">Full track with a timing tower</option><option value="classic">Side by side</option><option value="custom">My own layout (Layout button during a race)</option></select></label>
         <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
         <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
       </details>
+      <details class="card demo">
+        <summary><h2>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2></summary>
+        <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button><button data-demo="party" class="pbtn"><span class="pname">Mayhem</span></button></div>
+        <label class="chk"><input type="checkbox" id="demoSec"> With a second camera: sector 1 and 2 times</label>
+        <label class="chk"><input type="checkbox" id="demoSec3"> With a third camera too: 3 sectors</label>
+        <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
+        <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
+        <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
+      </details>
       <details class="card">
         <summary><h2>Help and tips</h2></summary>
         <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
       <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
-      <p><b>A car is missed:</b> in <i>Tracks → Finish line → 3. Tune</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
+      <p><b>A car is missed:</b> in <i>Camera → Set up the camera → More → Fine tuning</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
       <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
       <p><b>A wrong car was found</b> (a hand, a shoe…): tap it in the Cars tab, then Remove car.</p>
       <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
     
       </details>
-      <details class="card">
-        <summary><h2>Your data</h2></summary>
-        <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your records safe or move them to another phone.</p>
-        <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
-        <input type="file" id="importFile" accept=".json,application/json" hidden>
-        <button id="clearHist" class="quiet">Clear race history</button>
-      </details>
+      
       <div class="row" style="align-items:center;justify-content:space-between"><span class="small" id="verLine"></span><button id="updBtn" class="quiet" style="min-height:36px">Check for updates</button></div>
       <p class="small" id="installTip">Tip: in Chrome tap ⋮ then "Add to Home screen" to install it as an app. It then works without internet.</p>
     </div>
   </div>
   <nav class="tabbar" aria-label="Sections">
     <button data-go="race" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h13l-2 4 2 4H4"/></svg>Race</button>
+    <button data-go="camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button>
     <button data-go="cars"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5h14l2 5v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>Cars</button>
     <button data-go="tracks"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a5 5 0 0 1 0 10h-3a3 3 0 0 0 0 6H7a5 5 0 0 1 0-10h3a3 3 0 0 0 0-6z"/></svg>Tracks</button>
-    <button data-go="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>More</button>
+    <button data-go="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Settings</button>
   </nav>
 </section>
 
@@ -2194,7 +2198,7 @@ function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
   const expMs=ms||(fps?Math.min(1000/fps,16.7):16.7),blur=Math.round(expMs*Math.max(...(cfg.cars.some(c=>!c.out)?cfg.cars.filter(c=>!c.out).map(topOf):[TOP]))/3.6),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
   const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(ms&&cfg.shutter?`dark room: the shutter slowed to ${Math.round(ms)} ms, a lamp gives a sharper picture`:shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
-  if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (More → Setup)');
+  if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (Camera → Devices)');
   if(shutMsg&&blur<40)bad.push(shutMsg);
   const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps'+(missPct()?` (${missPct()}% missed)`:''),'smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
   picBad=bad;if(tool==='sum'){renderSum();return}
@@ -2244,7 +2248,7 @@ const lineEv={};
 const stripNow=()=>!!(R&&!R.over&&R.cfg.mode==='free'&&R.cfg.strip===true);
 /* say on the session screen why a crossing gave no lap */
 function noLap(c,why){if(!R||R.over||R.t0==null||secSend)return;const x=R.cars[c];if(x)toast(`${x.driver||x.name}: ${why}, no lap`)}
-function wrongWay(c,t){noLap(c,'wrong way');owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Tracks → Finish line → 3 Line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+function wrongWay(c,t){noLap(c,'wrong way');owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Camera → Set up the camera → Finish line → Flip direction.',9000);say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 const emitLog=[];
 function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,100);
   /* after a crossing against the arrow, the next one along it only brings the car back to where it was: not a lap */
@@ -3754,7 +3758,7 @@ async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();retur
   start();clearInterval(spT);spT=setInterval(()=>{spConns.forEach(c=>{if(now()-(c.sent||0)>900)specSend(c)})},1000)}
 function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
 $('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
-function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: More → Setup → Extra cameras and spectators → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
+function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: Camera → Devices → More phones: sector cameras and spectators → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
 function specCall(c){if(!spHost||!c.open||!stream||!(R&&R.P&&R.cam&&!R.over))return;if(c.call&&c.callStream===stream)return;try{c.call&&c.call.close()}catch(e){}
   try{const call=spHost.call(c.peer,stream);c.call=call;c.callStream=stream;
     const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const Pm=snd.getParameters();(Pm.encodings||(Pm.encodings=[{}])).forEach(x=>{x.maxBitrate=1.5e6;x.maxFramerate=30;x.scaleResolutionDownBy=2});snd.setParameters(Pm).catch(()=>{})}}catch(e){}};
@@ -4895,8 +4899,8 @@ function snapshot(){
   if(R&&!R.over)Object.assign(base,{race:{rev:!!R.rev,e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins,pName:R.cfg.pName||''},grid:R.grid||null,
     pace:R.pace||null,sec:!!R.sec,pit:pitView(),ev:evView(),sec3:!!R.sec3,cars:R.cars.map(c=>({i:c.i,pit:c.pitS?1:0,s3:c.s3||[],sp2:c.sp2??null,...(c.ty?{ty:{k:c.ty.k,age:c.ty.age,stops:c.ty.stops,d:(c.tyL||[]).at(-1)?.d||0},tyT:c.tyT||0,dl:c.dl?{v:c.dl.v,ok:c.dl.ok,age:now()-c.dl.at}:null}:{}),s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
   return base}
-function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then More → Setup → Phone + TV or laptop → TV or laptop → Code from the phone, and type it.'):''}
-$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to More → Setup → Phone + TV or laptop → TV or laptop → Code from the phone, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
+function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then Camera → Devices → Phone + TV or laptop → TV or laptop → Code from the phone, and type it.'):''}
+$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to Camera → Devices → Phone + TV or laptop → TV or laptop → Code from the phone, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
 $('#lkHost').onclick=async()=>{
   if(peer&&!RM){$('#lkCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
@@ -4925,7 +4929,7 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-/* More → Setup: pick a setup (phone only / phone + screen / laptop + phone camera), then what this device is; extra roles (cameras 2-3, spectator) are folded away */
+/* Camera → Devices: pick a setup (phone only / phone + screen / laptop + phone camera), then what this device is; extra roles (cameras 2-3, spectator) are folded away */
 const RCP={solo:[],pair:[['main','Phone','Films and times'],['screen','TV or laptop','Shows the race']],lapcam:[['main','Laptop','Times the race'],['cam1','Phone','Only films']]};
 function recipeUI(){const r=cfg.devRole||'main',x=['cam2','cam3','spec'].includes(r);let k=cfg.setup;
   if(!RCP[k]||!(RCP[k].some(q=>q[0]===r)||(k==='solo'&&r==='main')))k=r==='screen'?'pair':r==='cam1'?'lapcam':x?k:(cfg.lkScrLast?'pair':cfg.camHostOn?'lapcam':'solo');
@@ -4938,7 +4942,7 @@ $$('[data-recipe]').forEach(b=>b.onclick=()=>{const k=b.dataset.recipe;cfg.setup
 $$('[data-pick]').forEach(b=>b.onclick=()=>{const q=(RCP[cfg.setup]||[])[+b.dataset.pick];if(q)setRole(q[0])});
 $('#xRoles').addEventListener('toggle',()=>recipeUI());
 function setRole(r,open){cfg.devRole=r;$$('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===r));$$('[data-rpane]').forEach(p=>p.hidden=p.dataset.rpane!==r);recipeUI();save();
-  if(open){goTab('more');const d=$('#linkCard');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),350)}}
+  if(open){goTab('camera');const d=$('#linkCard');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),350)}}
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
@@ -4977,7 +4981,7 @@ async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkScr=cfg.lkScr||newCode();cfg.scrOn=true;save();$('#lkScrNew').hidden=false;
   const start=()=>{const me=scrPeer=new Peer('rcltd-'+cfg.lkScr,PEER_OPTS());
-    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: More → Setup → Phone + TV or laptop → Phone. Type this code there.'});
+    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: Camera → Devices → Phone + TV or laptop → Phone. Type this code there.'});
     me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();say('Phone connected',false)});
       c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkScr=newCode();save();start()}else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
@@ -5017,7 +5021,7 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkCam=cfg.lkCam||newCode();cfg.camHostOn=true;save();$('#lkCamNew').hidden=false;
   const start=()=>{const me=camHost=new Peer('rcltc-'+cfg.lkCam,PEER_OPTS());
-    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: More → Setup → Laptop + phone camera → Phone. Type this code there.'});
+    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: Camera → Devices → Laptop + phone camera → Phone. Type this code there.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
       c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(await camData(L,c,m))return;if(m.camCaps&&stream===L.stream){setupExpo();setupTorch();setupZoom()}});
@@ -5070,7 +5074,7 @@ const SECS={2:{n:2,pfx:'rclts-',key:'lkSec',on:'secHostOn',ui:'sec',host:null,li
 setInterval(batUI,2000);
 function secUp(n){const L=SECS[n].link;return !!(L&&L.conn.open)}
 function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n;$('#'+u+'Btns').hidden=!K.host;
-    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: More → Setup → Extra cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
+    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: Camera → Devices → More phones: sector cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
     $$('.c'+n+'setup').forEach(b=>b.hidden=!(L&&L.w))}
   $$('.c2pit').forEach(b=>b.hidden=!(SECS[2].link&&SECS[2].link.w));
   const a=secUp(2),b=secUp(3),pl=SECS[2].link&&SECS[2].link.st&&SECS[2].link.st.pl;
@@ -5208,7 +5212,7 @@ function onPhoneMsg(m){
 if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash)){$('#lkIn').value=location.hash.slice(6).toUpperCase();history.replaceState(null,'',location.pathname+location.search)}
 
 /* ================= home tabs ================= */
-const TABS=['race','cars','tracks','more'];
+const TABS=['race','camera','cars','tracks','more'];
 /* phone back button: step back inside the app instead of leaving it */
 let backGuard=false;
 function armBack(){if(backGuard)return;backGuard=true;try{window.history.pushState({rclt:1},'')}catch(e){}}
@@ -5235,13 +5239,14 @@ $('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
 $('#stLine').onclick=()=>cfg.src==='cam'?openCam('line'):goTab('tracks');
 $('#stCars').onclick=()=>goTab('cars');
+$('#camTabCars').onclick=()=>openCam('cars');$('#camTabTest').onclick=()=>openCam('test');$('#camTabSize').onclick=()=>openCam('size');
 $('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
 $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()});
 
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.49';
+const APP_VERSION='3.50';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

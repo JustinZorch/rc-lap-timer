@@ -54,7 +54,7 @@ function camInit(){
     const st=c.captureStream(30);if(!lux()){const tr=st.getVideoTracks()[0],g=tr.getSettings.bind(tr);tr.getSettings=()=>({...g(),deviceId:localStorage.getItem('camdev')||'camA',width:+localStorage.getItem('camw')||640,height:480,zoom:+localStorage.getItem('camzoom')||1})}if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
     return st}}
 const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
-async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
+async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('crash',()=>console.log('  ! the page crashed'));
   await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url);await p.waitForTimeout(1200);return p}
 const S=p=>p.evaluate(()=>{const R=__rclt.R;return R?{t0:R.t0,cars:R.cars.map(c=>({n:c.name,key:!!c.key,start:c.start,laps:c.laps.map(Math.round)}))}:null});
 const anyway=p=>p.evaluate(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>/start anyway/i.test(b.textContent));if(b)b.click()});
@@ -81,7 +81,7 @@ const T={
     for(const [lux,want,why] of [[400,20,'lit room'],[60,40,'dim room'],[15,80,'dark room'],[400,20,'lamp on again']]){const c=await open(lux);ok(c.exposureMode==='manual'&&c.exposureTime===want&&c.floor>=70&&c.floor<=180,`${why} (${lux} lux): shutter ${c.exposureTime/10} ms, ISO ${Math.round(c.iso)}, floor ${c.floor}`)}
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* with 2 cars a lap call is only name and time (plus one highlight); while the voice is busy it is shorter still */
-  async calls(b,U){const ctx=await b.newContext(),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));
+  async calls(b,U){const ctx=await b.newContext(),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('crash',()=>console.log('  ! the page crashed'));
     await p.addInitScript(()=>{window.__said=[];const S={speaking:false,pending:false,getVoices:()=>[],cancel(){},speak(u){__said.push(u.text);S.speaking=true;setTimeout(()=>{S.speaking=false;u.onend&&u.onend()},1500)}};Object.defineProperty(window,'speechSynthesis',{value:S});window.SpeechSynthesisUtterance=function(t){this.text=t}});
     await p.addInitScript(c=>localStorage.setItem('rclt_cfg',c),JSON.stringify({mode:'laps',laps:30,src:'tap',countdown:false,intro:false,stageOn:false,minLap:.5,cars:CARS}));
     await p.goto(U);await p.waitForTimeout(800);await p.click('#start',{force:true});await p.waitForTimeout(3500);
@@ -256,7 +256,7 @@ const T={
     ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close();ps.close()},
   /* More → Setup: each setup shows the right choice and the right connect box */
   async setup(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
-    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='more'?'block':'none');document.querySelector('#linkCard').open=true});
+    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='camera'?'block':'none');document.querySelector('#linkCard').open=true});
     const st=()=>p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));const vis=s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)};return {setup:c.setup,role:c.devRole,screenBox:vis('#lkIn'),cam1Code:vis('#lkCamHost'),cam1Join:vis('#cam1Join'),scrCode:vis('#lkScreen'),pick:vis('#devPick')}});
     await p.click('[data-recipe=solo]');let s=await st();ok(s.setup==='solo'&&s.role==='main'&&!s.screenBox&&!s.cam1Code&&!s.pick,'phone only: nothing to connect');
     await p.click('[data-recipe=pair]');s=await st();ok(s.role==='main'&&s.screenBox&&!s.cam1Code,'phone + screen, phone: types the screen code');
@@ -316,7 +316,7 @@ const T={
     await lp.click('#rsDone');ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));
     await ph.context().close();await lp.context().close();ps.close()}};
 
-(async()=>{const port=+process.env.PORT||8790,srv=await serve(port),U=`http://127.0.0.1:${port}/`,b=await chromium.launch({executablePath:process.env.CHROMIUM||undefined});
+(async()=>{const port=+process.env.PORT||8790,srv=await serve(port),U=`http://127.0.0.1:${port}/`,launch=()=>chromium.launch({executablePath:process.env.CHROMIUM||undefined}); // a fresh browser for each test: one browser through the whole list crashed near the end
   const want=process.argv.slice(2).length?process.argv.slice(2):Object.keys(T);
-  for(const k of want){console.log(k);try{await T[k](b,U)}catch(e){ok(false,k+' crashed: '+e.message.split('\n')[0])}}
-  await b.close();srv.close();console.log(fails?`${fails} failed`:'all passed');process.exit(fails?1:0)})();
+  for(const k of want){console.log(k);const b=await launch();try{await T[k](b,U)}catch(e){ok(false,k+' crashed: '+e.message.split('\n')[0])}await b.close().catch(()=>{})}
+  srv.close();console.log(fails?`${fails} failed`:'all passed');process.exit(fails?1:0)})();
