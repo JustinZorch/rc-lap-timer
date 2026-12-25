@@ -17,6 +17,9 @@ node run.js practice   # one test
 - **viewlaptop**: the same measuring done from the laptop, with the phone as main and with the phone as camera only.
 - **direction**: only crossings along the arrow count, from crawling to 15 km/h and with few pictures a second; going back and forth over the line gives no laps.
 - **strip**: with the strip switch on, back and forth counts in Practice only; the screen says why a crossing gave no lap.
+- **realsize**: with a measured view, specks and hands in a car's colour give no passes, and 1 to 4 real cars lose none (crawling, 15 km/h, turned, smeared, touching, split, half in view). `HOLD=50` limits the camera to 20 pictures a second, `ONLY=text` runs matching cases.
+- **looks**: the camera never renames or recolours a car or adds a second one; it asks once when several cars could be it.
+- **testrace**: the Test step and a session see the same passes.
 - **lens**: the typed height is remembered per camera and resolution and follows the zoom.
 - **model**: picking a car model fills in its details and data sheet.
 - **battery**: a camera phone's battery shows on the main device, with one warning when low.
