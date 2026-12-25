@@ -118,6 +118,14 @@ const T={
       if(process.env.SHOW)console.log(await p.evaluate(()=>JSON.stringify(__rclt.passLog.map(x=>[x.dir,x.ok?1:x.why,x.frames,+x.conf.toFixed(1)]).reverse())));
       ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
     const C=JSON.parse(process.env.DIR||'0')||[['v2',0,15],['v2',0,150],['v2',0,417],['v2',50,250],['v2',66,417],['classic',0,30],['classic',0,250],['classic',0,417]];for(let i=0;i<C.length;i+=4)await Promise.all(C.slice(i,i+4).map(c=>run(...c)))},
+  /* testing on a strip: back and forth counts in Practice with the switch on, and never without it, in qualifying or in a race */
+  async strip(b,U){const run=async(mode,strip,want)=>{const p=await page(b,U,{viewport:{width:900,height:700}},{mode,strip,src:'cam',intro:false,countdown:false,minLap:.5,laps:50,cars:[{name:'Pink',color:'#ff69b4',key:{h:333,s:.63,v:1,hex:'#ff5fa8'}}]});
+      await p.evaluate(()=>{localStorage.setItem('camh',360);localStorage.setItem('scene','dir');localStorage.setItem('v',150);localStorage.setItem('hold',0);localStorage.setItem('way','turnout');localStorage.setItem('t0',3000)});await p.reload();await p.waitForTimeout(900);
+      const box=await p.isVisible('#stripBox');await p.click('#start',{force:true});await p.waitForTimeout(1500);const sub=await p.textContent('#clock');let why='';for(let i=0;i<24;i++){await p.waitForTimeout(500);why+=await p.textContent('#toast')+'|'}
+      const n=await p.evaluate(()=>__rclt.R.cars[0].laps.length),bad=await p.evaluate(()=>__rclt.passLog.filter(x=>!x.ok).map(x=>x.why));
+      ok(want(n)&&box===(mode==='free')&&/back and forth/.test(sub)===(mode==='free'&&strip),`${mode}, switch ${strip?'on':'off'}: ${n} laps back and forth${strip&&mode==='free'?'':' ('+[...new Set(bad)].join(', ')+')'}`);
+      ok(/wrong way, no lap/.test(why)&&(strip&&mode==='free'||/came back over the line, no lap/.test(why)),'the screen says why');ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    await Promise.all([run('free',true,n=>n>=2),run('free',false,n=>n<=1)]);await Promise.all([run('quali',true,n=>n<=1),run('laps',true,n=>n<=1)])},
   /* the typed height is kept per phone, lens and resolution, follows the zoom and is never exported */
   async lens(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{src:'cam',cars:[{name:'Pink',color:'#ff5fa8',key:null,specs:{size:'102 × 44'}}]});
     await p.evaluate(()=>{localStorage.setItem('scene','size');localStorage.setItem('colA','#ff5fa8');localStorage.setItem('sizecar','[320,240,0,1.1]')});
