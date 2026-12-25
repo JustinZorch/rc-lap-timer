@@ -1954,7 +1954,9 @@ function v2Upd(T,D,t,first){
       else if(T.n===1&&p>0&&d>p){const v=(d-p)/(t-T.t),tc=T.t-p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:1}} // first seen already past the line
       else if(T.n===1&&p<0&&d<p){const v=(p-d)/(t-T.t),tc=T.t+p/v;if(T.t-tc<EXTRA&&v>.008)T.cross={t:tc,dir:-1}}} // the same against the arrow
     T.pd=p;T.pt=T.t;T.d=d;T.minD=Math.min(T.minD,d);T.maxD=Math.max(T.maxD,d)}
-  if(D.pit){T.pd=null;T.d=0;T.minD=0;T.maxD=0;T.pit=1} // in the pit lane: never a sector crossing, and a fresh start when it leaves
+  /* in the pit lane: never a sector crossing. It keeps only which side of the line it is on, so a split line just after the pit exit (where the pit lane joins the track)
+     counts the car once as it drives out, even a few cm after the exit; a lane that crosses the line itself still never counts */
+  if(D.pit){const d=D.d;T.pd=null;T.d=d;T.minD=d<0?Math.min(d,-.05):d;T.maxD=d>0?Math.max(d,.05):d;T.pit=1}
   if(!D.small)T.big=true;
   if(D.w&&Math.abs(D.d)<(T.snD??1e9)){T.snD=Math.abs(D.d);T.snI=snapGrab(D.x,D.y,Math.max(D.w,D.h))}
   T.t=t;T.n++;T.N+=D.N;T.w=D.w;T.h=D.h;if(D.body){const B=D.body,f=T.fpA||(T.fpA=new Float64Array(15));for(let k=0;k<15;k++)f[k]+=B.hist[k]*B.N;(T.szA||(T.szA=[])).push([B.len/PW,B.wid/PW])}
@@ -5299,7 +5301,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.52';
+const APP_VERSION='3.53';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
