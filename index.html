@@ -899,7 +899,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it under Devices above (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
         <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 or 3 printed boxes. Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 or 3 printed boxes (or under the finish camera: Camera → More → Pit lane). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
       </details>
     </div>
 
@@ -2134,7 +2134,7 @@ function frame1(t){
   if(R&&R.cam&&!R.over&&raceLike(R.cfg.mode)&&((R.cd&&R.t0==null)||(R.t0!=null&&R.gw&&now()-R.t0<3000)))gridWatch(W,H,t);
   const L=line();
   const ax=L.ax*W,ay=L.ay*H,bx=L.bx*W,by=L.by*H, dx=bx-ax,dy=by-ay, len=Math.hypot(dx,dy)||1, ux=dx/len,uy=dy/len, nx=-uy*L.dir*rdir(), ny=ux*L.dir*rdir(), zw=L.zone*W;
-  const AR=areaPx(W,H), PG=secSend?plGeo(W,H):null;let x0=Math.max(AR[0],Math.floor(Math.min(ax,bx)-zw)), x1=Math.min(AR[2],Math.ceil(Math.max(ax,bx)+zw)), y0=Math.max(AR[1],Math.floor(Math.min(ay,by)-zw)), y1=Math.min(AR[3],Math.ceil(Math.max(ay,by)+zw));
+  const AR=areaPx(W,H), PG=plGeo(W,H);let x0=Math.max(AR[0],Math.floor(Math.min(ax,bx)-zw)), x1=Math.min(AR[2],Math.ceil(Math.max(ax,bx)+zw)), y0=Math.max(AR[1],Math.floor(Math.min(ay,by)-zw)), y1=Math.min(AR[3],Math.ceil(Math.max(ay,by)+zw));
   if(PG){x0=Math.min(x0,Math.max(AR[0],PG.x0));x1=Math.max(x1,Math.min(AR[2],PG.x1));y0=Math.min(y0,Math.max(AR[1],PG.y0));y1=Math.max(y1,Math.min(AR[3],PG.y1))}
   const bw=x1-x0,bh=y1-y0;if(bw<2||bh<2)return;
   const img=pctx.getImageData(x0,y0,bw,bh).data,PFG=PG?[]:null;
@@ -2696,7 +2696,7 @@ $('#photoFile').onchange=async e=>{
   }catch(err){toast('Could not read that photo')}
 };
 $('#openCam').onclick=()=>openCam('line');
-async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;$('#mPlane').hidden=!secSend;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
+async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;$('#mPlane').hidden=false;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
 $('#camBack').onclick=()=>{if(carBack!=null&&!secSend){const i=carBack;carBack=null;stopCam();line().set=true;save();keepAwake(false);renderCars();show('setup');setTimeout(()=>{goTab('cars',false);if(cfg.cars[i])openSpecs(i)},150);return}
   if(secSend){line().set=true;save();show('secview');placeVideo('#secBox');secStatus();if(secSend.done)secSend.done();return}stopCam();line().set=true;save();keepAwake(false);renderCars();renderTrackList();show('setup')};
@@ -3562,7 +3562,7 @@ function plSnap(G,k){try{const B=G.boxes[k];if(!B)return null;const xs=B.P.map(q
   if(w<8||h<8)return null;const s=Math.min(1,200/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.round(w*s);cv.height=Math.round(h*s);const x=cv.getContext('2d');x.drawImage(pc,x0,y0,w,h,0,0,cv.width,cv.height);
   x.strokeStyle='#f5b800';x.lineWidth=2;x.beginPath();B.P.forEach((q,i)=>x[i?'lineTo':'moveTo']((q[0]-x0)*s,(q[1]-y0)*s));x.closePath();x.stroke();return cv.toDataURL('image/jpeg',.7)}catch(e){return null}}
 let plS={},plPrev={},plFG=null,plLog=[];
-function plSend(o){plLog.unshift(o);plLog.length=Math.min(plLog.length,6);if(tool==='plane')plUI();try{secSend&&secSend.conn.open&&secSend.conn.send({pit:o})}catch(e){}}
+function plSend(o){plLog.unshift(o);plLog.length=Math.min(plLog.length,6);if(tool==='plane')plUI();try{if(secSend){if(secSend.conn.open)secSend.conn.send({pit:o})}else pitMsg(o,0)}catch(e){}} // camera 2 or 3 sends it to the main device; on camera 1 the main device itself handles it
 /* every camera-2 frame: who is in the lane, how fast, stopped in which box, how well */
 function pitFrame(t,W,H){const G=plGeo(W,H),p=PL();if(!G)return;const cars=cfg.cars,seen=new Set(),pts=blobs.map(b=>[b.x*W,b.y*H]);
   for(const b of blobs){const c=b.c,car=cars[c];if(!car||seen.has(c))continue;seen.add(c);const x=b.x*W,y=b.y*H,inL=plInPoly(G.QX,x,y);let S=plS[c];
@@ -5301,7 +5301,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.53';
+const APP_VERSION='3.54';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

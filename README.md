@@ -45,7 +45,9 @@ With one camera nothing changes. A second phone can watch another part of the tr
 - Tracks → *Second camera* → *Mark it on the track map* marks the sector line for the TV map.
 - Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes camera 2. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
 
-## Pit lane on camera 2 (optional)
+## Pit lane on camera 2 or the finish camera (optional)
+The pit lane can also be in the finish camera's picture (*Camera → More → Pit lane*), for example a pit right behind the finish seen by one phone up high. Cars in the pit lane never count as finish crossings.
+
 A lane under camera 2 with 2 or 3 printed pit boxes (*Pit boxes* 2 / 3; printing makes as many A4 pages as needed). Set it up in *Tracks → Second camera → Pit lane*: drag the pit entry and exit lines across the lane, print the boxes at 100% (*Print the boxes*), tape them down and tap each box's 4 thick black corner marks (the outer square, not the dashed car outline). The app draws the car outline it expects on the picture so you can check it lines up; drag a dot or the middle, or use Turn, to adjust lines and boxes.
 - Overshooting is fine: the stop only counts once the car has stood still for half a second inside a box, so a driver can overshoot and reverse in (it just costs time). After that each correction adds 0.5 s and the fit is scored again where the car settles; leaving the box before GO is the early-release penalty.
 - The moment a car stops in a box its fit is scored (how central and straight it sits). 95% or better is a perfect stop (2 s by default); a worse fit adds up to 3 s, moving in the box adds 0.5 s, leaving before GO costs the time still owed plus 2 s.
