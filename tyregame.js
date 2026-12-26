@@ -19,7 +19,7 @@ class Sim {
     this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.go(this.wait > 0 ? 'wait' : 'up');
   }
   go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); }
-  fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
+  fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = this.back = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
   /* the middle is always somewhere else than with the wheel straight, on the other side each time, so it never goes by itself */
   aim() { this.side = -this.side; this.c0 = this.side * (.38 + this.rnd() * .32); this.f = this.rnd() * 6.28; this.run = 0; this.miss = false; this.armed = false; this.wrong = false; this.inMid = 0; }
   hit(e) { this.ev.push(e); }
@@ -43,17 +43,17 @@ class Sim {
       this.wrong = g < -PRESS; if (g < PRESS || !this.armed) return;
       if (this.mid) { this.x = this.v = 0; this.hit('clunk'); this.go('tight'); this.pulled = true; } else { this.armed = false; this.miss = true; this.slips++; this.v = this.x < 0 ? -3 : 3; this.hit('slip'); }
     } else if (this.ph === 'tight') {
-      if (this.jam) { if (g < -PRESS) { this.spin = g; this.tq -= dt * 1.1; if (this.tq <= .45) { this.tq = .45; this.jam = this.pulled = false; this.hit('loose'); } } return; }
-      this.wrong = g < -PRESS;
-      if (g > PRESS) { this.low = false; this.pulled = true; this.spin = g; this.tq += dt * (.3 + .45 * Math.min(1, g * 1.2)); if (this.tq >= 1) { this.tq = 1; this.over(); } return; }
+      /* pull = tighter, push = back; letting go in the green is good from either side */
+      if (g > PRESS) { this.low = false; this.pulled = true; this.spin = g; this.tq = Math.min(1, this.tq + dt * (.3 + .45 * Math.min(1, g * 1.2))); if (this.tq >= 1) this.over(); return; }
+      if (g < -PRESS && this.tq > 0) { this.pulled = true; this.spin = g; this.tq = Math.max(0, this.tq - dt * .4); if (this.tq < this.z0) this.jam = false; return; }
       if (!this.pulled) return;
       this.pulled = false;
       if (this.tq > this.z0 + L.zone) this.over();
-      else if (this.tq >= this.z0) { const p = Math.abs(this.tq - this.z0 - L.zone / 2) < L.zone * .2; if (p) this.perfect++; this.good = p; this.hit(p ? 'perfect' : 'good'); this.w++; this.go(this.w >= this.wheels ? 'done' : 'next'); }
+      else if (this.tq >= this.z0) { const p = !this.back && Math.abs(this.tq - this.z0 - L.zone / 2) < L.zone * .2; if (p) this.perfect++; this.good = p; this.hit(p ? 'perfect' : 'good'); this.w++; this.go(this.w >= this.wheels ? 'done' : 'next'); }
       else { this.low = true; this.hit('low'); }
     } else if (this.ph === 'next') { if (this.pt >= .6) { this.fresh(); this.go('undo'); } }
   }
-  over() { this.jam = true; this.pulled = false; this.jams++; this.hit('jam'); }
+  over() { if (this.jam) return; this.jam = this.back = true; this.jams++; this.hit('jam'); }
   /* what to do now: [words, steering -1 | 0 | 1, trigger 1 = pull, 0 = let go, -1 = push, null = nothing] */
   say() {
     const st = this.mid ? 0 : this.x > 0 ? -1 : 1;
@@ -63,7 +63,7 @@ class Sim {
       case 'undo': return this.miss ? ['It slipped! Let go of the trigger.', st, 0] : this.wrong ? ['Push it, don\'t pull', st, -1] : this.spin ? ['Undoing: keep it in the middle', st, -1] : this.mid ? ['Now push!', 0, -1] : ['Steer the gun to the middle', st, 0];
       case 'swap': return this.pt < .45 ? ['Wheel off!', 0, null] : ['New wheel!', 0, null];
       case 'place': return this.miss ? ['Missed! Let go of the trigger.', st, 0] : this.wrong ? ['Pull it, don\'t push', st, 1] : this.mid ? ['Now pull!', 0, 1] : ['Steer the wheel to the middle', st, 0];
-      case 'tight': return this.jam ? ['Too tight! Push to loosen.', 0, -1] : this.pulled && this.tq >= this.z0 ? ['Let go!', 0, 0] : this.pulled ? ['Hold... let go in the green', 0, 1] : ['Not tight yet: pull', 0, 1];
+      case 'tight': return this.pulled && this.tq >= this.z0 && this.tq <= this.z0 + this.L.zone ? ['Let go!', 0, 0] : this.tq > this.z0 + this.L.zone ? ['Too tight! Push back to the green.', 0, -1] : this.pulled ? ['Hold... let go in the green', 0, 1] : ['Not tight yet: pull', 0, 1];
       case 'next': return [this.good ? 'Perfect! Next wheel.' : 'Good! Next wheel.', 0, null];
     }
     return ['GO!', 0, null];
@@ -138,7 +138,7 @@ function render(cv, sim, P) {
     } else if (ph === 'place') {
       drawHub(c); target(c, 126, sim.mid && !sim.miss); const e = ease(sim.pt / .25); c.save(); c.translate(X * e, 0); c.rotate(sim.x * .35 * e); c.globalAlpha = .93; neu(); c.restore(); c.globalAlpha = 1; c.save(); c.translate(X * e + (1 - e) * 260, (1 - e) * 200); drawGun(c); bigNut(c, 0, .9); c.restore();
     } else {
-      neu(); if (ph === 'tight') gauge(c, sim.tq, sim.z0, sim.z0 + sim.L.zone, sim.jam);
+      neu(); if (ph === 'tight') gauge(c, sim.tq, sim.z0, sim.z0 + sim.L.zone, sim.tq > sim.z0 + sim.L.zone);
       bigNut(c, sim.nut); const out = ph === 'tight' ? 0 : ease(sim.pt / .3); if (live && out < 1) { c.save(); c.translate(out * 330 + sh, out * 250 + sh); drawGun(c); ring(c, 24, 9, '#c9ced6'); c.restore(); }
     }
     if (live && P.sparks && (sim.miss && sim.pt > .1 || sim.jam && sim.spin === 0)) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 30 + Math.random() * 60; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
@@ -180,7 +180,7 @@ class Pane {
   }
   draw(live) {
     const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1);
-    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.jam || S.wrong ? ' tgbad' : S.ph === 'done' || S.ph === 'next' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
+    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.ph === 'done' || S.ph === 'next' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
     this.st.firstChild.style.left = 50 + clamp(S.s, -1, 1) * 44 + '%'; this.ga.style.setProperty('--v', clamp(S.g, -.5, 1));
     this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger';
     this.st.classList.toggle('want', !!s); this.ga.classList.toggle('want', g != null);
