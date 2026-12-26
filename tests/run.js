@@ -318,10 +318,17 @@ const T={
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* whole track: the demo's own laps against the truth, then a set-up and a race with two pretend phones (camera 1 through getUserMedia, camera 2 as a paired phone) */
   async mapdemo(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{});
-    await p.evaluate(()=>{document.querySelectorAll('.mapDemo')[1].onclick();window.__pit=[];const t=__rclt.map._.tr.o,o=t.pit;t.pit=(c,m)=>{__pit.push([c,m.k,m.fit]);o(c,m)}});
-    const demoT=()=>p.evaluate(()=>__rclt.map._.demo.t),till=async ms=>{for(let i=0;i<240&&await demoT()<ms;i++)await p.waitForTimeout(250)};
+    await p.evaluate(()=>document.querySelectorAll('.mapDemo')[1].onclick());
+    /* the set-up steps, played to the end */
+    const wait=async(f,ms=40000)=>{for(let i=0;i<ms/250;i++){if(await p.evaluate(f))return true;await p.waitForTimeout(250)}return false},next=()=>p.click('#mapMode [data-step="next"]'),shot=async n=>{if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+'-step'+n+'.png'})};
+    await p.waitForTimeout(1500);await shot(1);await next();ok(await wait(()=>__rclt.map._.demo.drawn===1),'set-up demo: the track gets drawn');
+    for(const k of [0,1]){await next();await p.waitForTimeout(3300);await shot(k+3);ok(await wait(k===0?()=>__rclt.map._.E[0].pts.length===6&&__rclt.map._.E[0].err<1:()=>__rclt.map._.E[1].pts.length===6&&__rclt.map._.E[1].err<1),`set-up demo: camera ${k+1} matched with 6 spots`)}
+    await next();ok(await wait(()=>__rclt.map._.demo.m.pit.P.length===4),'set-up demo: pit lane with 2 boxes');await shot(5);await next();await p.waitForTimeout(800);await shot(6);await next();
+    await wait(()=>__rclt.map._.demo.cars[0].mk);await p.waitForTimeout(6000);await shot(7);await wait(()=>__rclt.map._.demo.cars[1].mk);ok(await p.evaluate(()=>{const m=__rclt.map._.demo.cars[0].mz;return m.done&&m.z[0].filter(Boolean).length+m.z[1].filter(Boolean).length>=14}),'set-up demo: the first car is learned over 2 laps, in every part of the track');ok(await wait(()=>__rclt.map._.demo.cars.every(c=>c.mk)),'set-up demo: the 4 cars are taught one by one');await next();ok(await wait(()=>!__rclt.map._.demo.cars[0].hide),'then the cars race');
+    await p.evaluate(()=>{window.__t0=__rclt.map._.demo.t;window.__pit=[];const t=__rclt.map._.tr.o,o=t.pit;t.pit=(c,m)=>{__pit.push([c,m.k,m.fit]);o(c,m)}});
+    const demoT=()=>p.evaluate(()=>__rclt.map._.demo.t-__t0),till=async ms=>{for(let i=0;i<240&&await demoT()<ms;i++)await p.waitForTimeout(250)};
     await till(9000);await p.click('[data-pitcar="1"]');await till(26000);
-    const r=await p.evaluate(()=>{const M=__rclt.map._;return M.demo.cars.map((c,i)=>({n:c.name,true:c.cross.filter(t=>t>4000&&t<25500),laps:(M.table[i]||{laps:[]}).laps}))});
+    const r=await p.evaluate(()=>{const M=__rclt.map._;return M.demo.cars.map((c,i)=>({n:c.name,true:c.cross.filter(t=>t>__t0+4000&&t<__t0+25500),laps:(M.table[i]||{laps:[]}).laps}))});
     for(const c of r){const T=c.true.slice(1).map((t,i)=>t-c.true[i]),L=c.laps,bad=T.filter(t=>!L.some(l=>Math.abs(l-t)<40));ok(L.length>=2&&!bad.length,`demo, ${c.n}: laps ${L.map(l=>(l/1000).toFixed(2)).join(', ')} are the real ones (${T.map(l=>(l/1000).toFixed(2)).join(', ')})`)}
     const pit=await p.evaluate(()=>__pit.filter(m=>m[0]===1).map(m=>m[1]).join(' '));ok(/in .*lock .*go .*out/.test(pit),'demo pit stop: in, stopped in the box, GO, out');
     await p.click('#mapMode [data-x]');ok(!await p.$('#mapMode')&&!await p.evaluate(()=>__rclt.map.on),'the demo closes');ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
@@ -341,10 +348,10 @@ const T={
       for(const [a,c,d,e] of P){await q.mouse.click(a,c);await q.mouse.click(d,e)}
       const t=await q.textContent('#mapMode .msg');ok(/fit well/.test(t),`camera ${k+1} set up by tapping: ${t}`)}
     await q.click('#mapMode [data-tab="cars"]');await q.click('#mapMode [data-learn]');await q.waitForTimeout(3500);
-    for(const i of [0,1,2,3]){await q.evaluate(i=>{const c=__all[i];c.s=__sim.G.L*.2;c.v=0;__sim.cars=[c]},i);await q.waitForTimeout(500);await q.click(`#mapMode [data-car="${i}"]`);await q.waitForTimeout(1900);const t=await q.textContent('#mapMode .msg');ok(/learned/.test(t),t)}
+    for(const i of [0,1,2,3]){await q.evaluate(i=>{const c=__all[i];c.s=__sim.G.L*.2;c.v=0;c.top0=c.top0||c.top;c.top=0;__sim.cars=[c]},i);await q.waitForTimeout(500);await q.click(`#mapMode [data-car="${i}"]`);await q.waitForTimeout(1900);const t=await q.textContent('#mapMode .msg');ok(/seen\. Now drive it 2 laps/.test(t),t);if(i===0){await q.evaluate(()=>{__sim.cars[0].top=205});for(let n=0;n<100&&!/learned all around/.test(await q.textContent('#mapMode .msg'));n++)await q.waitForTimeout(250);ok(/learned all around/.test(await q.textContent('#mapMode .msg')),await q.textContent('#mapMode .msg'))}}
     await q.evaluate(()=>{__sim.cars=[]});if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-cars.png'});await q.click('#mapMode [data-x]');
     ok(/ready/.test(await q.textContent('#mapState')),'the card says: '+await q.textContent('#mapState'));
-    await q.evaluate(()=>{__all.forEach((c,i)=>{c.s=__sim.G.L*(.9-i*.07);c.v=0;c.cross=[]});__sim.cars=__all});await q.click('#start',{force:true});await q.waitForTimeout(12000);
+    await q.evaluate(()=>{__all.forEach((c,i)=>{c.s=__sim.G.L*(.9-i*.07);c.v=0;c.top=c.top0;c.cross=[]});__sim.cars=__all});await q.click('#start',{force:true});await q.waitForTimeout(12000);
     if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-race.png'});await q.evaluate(()=>{__sim.pitStop(0)});await q.waitForTimeout(3500);await q.evaluate(()=>setTimeout(()=>{__all[0].go=1},3200));
     await q.evaluate(()=>{window.__seen=0;window.__n=0;setInterval(()=>{__n++;const R=__rclt.R;if(R&&R.mt&&R.cars.every(c=>__rclt.map.pos(c.i)))__seen++},200)});await q.evaluate(()=>{const t=document.querySelector('#tvBtn');t.click()});await q.waitForTimeout(12000);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-tv.png'});
     const z=await q.evaluate(()=>{const R=__rclt.R;return {seen:__seen/__n,mt:R.mt,sec3:R.sec3,ms:__rclt.map._.E.map(e=>Math.round(e.ms)),lag:Math.round(__rclt.map._.tr.lag),cars:R.cars.map((c,i)=>({n:c.name,abs:[c.start,...c.cross].map(t=>t+R.t0+R.pausedTotal),laps:c.laps,s1:c.s1.filter(v=>v!=null).length,s2:c.s2.filter(v=>v!=null).length,s3:c.s3.filter(v=>v!=null).length,pits:(c.pits||[]).map(v=>[Math.round(v.lane),v.stop,v.fit]),true:__all[i].cross.map(t=>t+__sim.off)}))}});
