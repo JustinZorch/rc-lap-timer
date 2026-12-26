@@ -321,12 +321,14 @@ const T={
     /* players who react 0.2 s late on what the screen shows, on every level */
     const sim=await p.evaluate(()=>{const out={};for(const level of [0,1,2])for(const style of ['good','mash','idle']){const T=[];for(let n=0;n<40;n++){const S=new __rclt.tyre.Sim({level,wheels:2}),Q=[];let g=0,s=0,t=0;for(;t<45&&S.ph!=='done';t+=.05){Q.push({s,ph:S.ph,mid:S.mid,x:S.x,tq:S.tq,z:S.z0+S.L.zone/2,jam:S.jam,stun:S.miss});const v=Q.length>4?Q.shift():Q[0];
         const m=v.stun||Math.abs(v.x)>S.L.tol*.8;
-        if(style==='good'){if(v.ph==='undo'||v.ph==='place')s=Math.max(-1,Math.min(1,v.s-v.x/1.15));if(v.ph==='undo')g=v.stun||(m&&!g)?0:-.8;else if(v.ph==='place')g=m?0:.6;else if(v.ph==='tight')g=v.jam?-.8:v.tq+.13<v.z?.6:0;else g=0}
+        if(style==='good'){if(v.ph==='undo'||v.ph==='place')s=Math.max(-1,Math.min(1,v.s-v.x/1.15));if(v.ph==='undo')g=v.stun||(m&&!g)?0:-.8;else if(v.ph==='place')g=m?0:.6;else if(v.ph==='tight')g=v.tq+.13<v.z?.6:0;else g=0}
         else if(style==='mash'){s=0;g=t%1<.3?0:v.ph==='undo'?-1:1}
         for(let k=0;k<5;k++)S.step(.01,g,s)}T.push(S.ph==='done'?t:99)}T.sort((a,b)=>a-b);out[style+level]=T[20]}return out});
     console.log('    seconds (middle of 40):',JSON.stringify(sim));
     ok([0,1,2].every(l=>sim['good'+l]>4&&sim['good'+l]<20),'a careful player finishes 2 wheels in 4 to 20 s on every level');
     ok([0,1,2].every(l=>sim['mash'+l]===99),'only squeezing the trigger, without steering, never puts a wheel on');ok(sim.idle1===99,'doing nothing never finishes');
+    const back=await p.evaluate(()=>[0,1,2].map(level=>{const S=new __rclt.tyre.Sim({level,wheels:1}),run=(g,f)=>{let n=0;while(!f()&&n++<900)S.step(.01,g,0)};S.go('tight');run(1,()=>S.tq>=1);run(0,()=>S.pt>9);const stay=S.ph;run(-1,()=>S.tq<S.z0+S.L.zone*.7);const good=S.say()[0];S.step(.01,0,0);return [stay,good,S.ph,S.jams].join()}));
+    ok(back.every(x=>x==='tight,Let go!,done,1'),'too tight: push back into the green, let go, done '+back[1]);
     /* practice with the keyboard opens, plays and closes */
     await p.evaluate(()=>document.querySelector('.tgOpen').onclick());await p.click('[data-start]');await p.waitForTimeout(1700);await p.waitForTimeout(400);await p.keyboard.down('ArrowUp');await p.waitForTimeout(500);
     ok(/Push it, don't pull/.test(await p.evaluate(()=>document.querySelector('.tgt').textContent)),'practice listens to the keys');await p.keyboard.up('ArrowUp');await p.keyboard.press('Escape');ok(!await p.$('#tyreGame'),'Escape closes it');
@@ -339,7 +341,7 @@ const T={
     ok(await q.evaluate(()=>!!__rclt.R&&__rclt.R.t0!=null),'a session runs');
     await q.evaluate(()=>{const T=__rclt.tyre,st=window.__c={};window.__plug=(id,name,o)=>{let g=0,s=0;const Q=[];st[id]={held:true,play:true,...o};st[id].t=setInterval(()=>{const c=st[id];if(c.off)return;const el=[...document.querySelectorAll('.tgp')].find(e=>e.querySelector('.tgh span').textContent===name);
         Q.push(el?{t:el.querySelector('.tgt').textContent,l:el.querySelector('.st small').textContent}:{t:'',l:''});const v=Q.length>3?Q.shift():Q[0];
-        if(c.play&&v.t){s=/◀/.test(v.t)?Math.max(-95,s-7):/▶/.test(v.t)?Math.min(95,s+7):s;g=/Undoing|Now push|Push to loosen/.test(v.t)?-70:/Now pull|Hold|Not tight/.test(v.t)?60:0}else{g=0;s=0}
+        if(c.play&&v.t){s=/◀/.test(v.t)?Math.max(-95,s-7):/▶/.test(v.t)?Math.min(95,s+7):s;g=/Undoing|Now push|Push back/.test(v.t)?-70:/Now pull|Hold|Not tight/.test(v.t)?60:0}else{g=0;s=0}
         T.feed(id,g,s,{name:'Box '+name,color:'#e53935',app:name,held:c.held&&T.holds(id)})},50)}});
     const stop=(n,need=2000)=>q.evaluate(([n,need])=>{const t=performance.now();__ev(`pitMsg({k:'in',car:'${n}',t:${t-900},lp:0},0)`);__ev(`pitMsg({k:'lock',car:'${n}',box:0,t:${t},need:${need},base:2000,fit:96},0)`)},[n,need]);
     const st=n=>q.evaluate(n=>{const c=__rclt.R.cars.find(c=>c.name===n),S=c.pitS;return {ph:S&&S.ph,tg:!!(S&&S.tg),need:S&&S.need,pen:c.pen||0,pits:c.pits||[],h1:__rclt.tyre.holds(1),h2:__rclt.tyre.holds(2),n:document.querySelectorAll('.tgp').length}},n);
