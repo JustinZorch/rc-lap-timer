@@ -902,8 +902,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <summary><h2>Sector cameras <span class="small" style="font-family:Saira;font-weight:400">optional · cameras 2 and 3</span></h2></summary>
         <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it under Devices above (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
         <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane (optional)</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 with 2 or 3 printed boxes (or under the finish camera: Camera → More → Pit lane). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
+        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane on camera 2</button><button class="c3pit" hidden>Pit lane on camera 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 or 3 with 1 to 3 printed boxes (or under the finish camera: Camera → More → Pit lane). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
       </details>
     </div>
 
@@ -1116,8 +1116,8 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div data-pane="plane" hidden>
       <label class="chk"><input type="checkbox" id="plOn"> Use a pit lane on this camera</label>
       <div id="plBody" hidden>
-        <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1">4 Box 2</button><button data-pls="b2" id="plB3">5 Box 3</button></div>
-        <div class="seg" id="plNSeg" style="margin:0 0 6px"><span class="small" style="align-self:center;padding:0 8px">Pit boxes</span><button data-pln="2">2</button><button data-pln="3">3</button></div>
+        <div class="seg" id="plSeg" style="margin:6px 0"><button data-pls="en">1 Entry</button><button data-pls="ex">2 Exit</button><button data-pls="b0">3 Box 1</button><button data-pls="b1" id="plB2">4 Box 2</button><button data-pls="b2" id="plB3">5 Box 3</button></div>
+        <div class="seg" id="plNSeg" style="margin:0 0 6px"><span class="small" style="align-self:center;padding:0 8px">Pit boxes</span><button data-pln="1">1</button><button data-pln="2">2</button><button data-pln="3">3</button></div>
         <div class="msg" id="plMsg"></div>
         <div class="btns" id="plRot"><span class="small" style="align-self:center;flex:none">Turn</span><button data-plr="-5">⟲ 5°</button><button data-plr="-1">⟲ 1°</button><button data-plr="1">⟳ 1°</button><button data-plr="5">⟳ 5°</button></div>
         <div class="btns"><button id="plPrint" class="go">Print the boxes (true size)</button><button id="plClearBox" class="quiet">Clear this one</button></div>
@@ -2760,7 +2760,7 @@ function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const orde
   if(pitIntro())p.push(`Pit lane speed limit, ${pitIntro().replace('–',' to ')} kilometres an hour.`);
   return p.join(' ')}
 /* the pit limit for this session's cars, e.g. "5" or "4–6" (camera 2 with a pit lane, or the demo's pit lane) */
-function pitIntro(){if(!R||R.P||RM)return '';const SL=SECS[2].link,lp=R.dpit?25:SL&&SL.st&&SL.st.pl?num(SL.st.lp):0;if(!lp)return '';
+function pitIntro(){if(!R||R.P||RM)return '';const st=[2,3].map(n=>SECS[n].link&&SECS[n].link.st).find(x=>x&&x.pl),P1=PL(),lp=R.dpit?25:st?num(st.lp):P1&&P1.on&&P1.en&&P1.ex?plLP(P1):0;if(!lp)return '';
   const L=R.cars.map(c=>pitLim(c,lp));if(!L.length)return '';const a=Math.min(...L),b=Math.max(...L);return a===b?String(a):a+'–'+b}
 function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
   const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();
@@ -3511,7 +3511,7 @@ $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
    Camera 2 (the hidden copy of the app on the main device) watches the lane and sends {pit:{k,...}} messages; the main device times, scores and shows them.
    line().pl={on,en:[ax,ay,bx,by],ex:[...],bx:[[[x,y]×4]|null,…],l,w (car outline mm),m (room around it mm),lp (pit limit, % of each car's top speed),pen (s),base (s)} */
 const PLDEF={on:true,en:null,ex:null,bx:[null,null,null],n:2,l:120,w:50,m:10,lp:25,pen:5,base:2};
-const plN=p=>p&&+p.n===3?3:2; // how many boxes are in use
+const plN=p=>p&&[1,2,3].includes(+p.n)?+p.n:2; // how many boxes are in use
 const plLP=p=>p&&p.lp!=null?+p.lp:25;
 /* a car's top speed in real km/h (garage), else that of its model, else 15 (what these 1:43 cars do); the pit limit is a share of it */
 /* a car's real length and width in mm ([0,0] = not filled in), kept as "102 × 44" in its specs */
@@ -3603,7 +3603,7 @@ function plPix(G,px,py){return px>=G.x0&&px<G.x1&&py>=G.y0&&py<G.y1&&plInPoly(G.
 
 /* ---- setup (camera 2's own screen: More → Pit lane) ---- */
 let plSel='en';
-function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;$('#plB3').hidden=plN(p)<3;$$('#plNSeg [data-pln]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pln===plN(p)));
+function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').hidden=!on;if(!p)return;$('#plB3').hidden=plN(p)<3;$('#plB2').hidden=plN(p)<2;$$('#plNSeg [data-pln]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.pln===plN(p)));
   $$('#plSeg [data-pls]').forEach(b=>{const k=b.dataset.pls,done=k==='en'?!!p.en:k==='ex'?!!p.ex:!!(p.bx[+k[1]]&&p.bx[+k[1]].length===4);b.setAttribute('aria-pressed',k===plSel);b.classList.toggle('ok',done)});
   for(const k of ['l','w','m','lp','pen','base','st'])if(document.activeElement!==$('#pl_'+k))$('#pl_'+k).value=k==='lp'?plLP(p):k==='st'?p.st??.5:p[k];
   const [Lo,Wo]=plOuter(p),bx=p.bx[+plSel[1]]||[];
@@ -3614,7 +3614,7 @@ function plUI(){const p=PL(),on=!!(p&&p.on);$('#plOn').checked=on;$('#plBody').h
   $('#plLive').textContent=(miss.length?`⚠ Box ${miss.join(' and ')} is outside the lane: move the entry or exit line so the lane covers it. `:'')+(!p.en||!p.ex?'Set the entry and exit lines first.':!p.bx.some(C=>C&&C.length===4)?'Now tap the corners of the boxes.':
     last?(last.k==='live'?`${last.car}: fit ${last.fit}%`:last.k==='lock'?`${last.car} stopped in box ${last.box+1}: fit ${last.fit}% → stop ${(last.need/1000).toFixed(1)} s`:`${last.car} through the pit lane in ${(last.lane/1000).toFixed(1)} s${last.vmax?`, top ${(last.vmax*.036).toFixed(1)} km/h`:''}`):'Ready: drive a car into the lane and stop in a box to test.')}
 $('#plOn').onchange=e=>{const p=plGet();p.on=e.target.checked;save();bg=null;bgFrames=0;plUI()};
-$('#plNSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pln]');if(!b)return;const p=plGet();p.n=+b.dataset.pln;if(!p.bx)p.bx=[];while(p.bx.length<3)p.bx.push(null);if(p.n<3&&plSel==='b2')plSel='b1';save();plUI()});
+$('#plNSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pln]');if(!b)return;const p=plGet();p.n=+b.dataset.pln;if(!p.bx)p.bx=[];while(p.bx.length<3)p.bx.push(null);if(p.n<3&&plSel==='b2')plSel='b1';if(p.n<2&&plSel==='b1')plSel='b0';save();plUI()});
 $('#plSeg').addEventListener('click',e=>{const b=e.target.closest('[data-pls]');if(!b)return;plSel=b.dataset.pls;plUI()});
 $('#plBody').addEventListener('change',e=>{const f=e.target.closest('[id^="pl_"]');if(!f)return;const p=plGet(),k=f.id.slice(3),v=parseFloat(f.value);const lim={l:[30,400],w:[20,250],m:[0,50],lp:[0,100],pen:[0,60],base:[0,20],st:[.2,2]}[k];if(!isFinite(v)||!lim)return plUI();p[k]=Math.max(lim[0],Math.min(lim[1],v));save();plUI()});
 $('#plClearBox').onclick=()=>{const p=plGet();if(plSel[0]==='b')p.bx[+plSel[1]]=null;else p[plSel]=null;save();plUI()};
@@ -3635,7 +3635,7 @@ let plDrag=null;
 function plMove(dr,x,y){const p=PL();if(!p)return;
   if(dr==='pm'&&plDrag){const dx=x-plDrag.x,dy=y-plDrag.y,cl=v=>Math.min(1,Math.max(0,v));if(plSel[0]==='b')p.bx[+plSel[1]]=plDrag.o.map(q=>[cl(q[0]+dx),cl(q[1]+dy)]);else{const o=plDrag.o;p[plSel]=[cl(o[0]+dx),cl(o[1]+dy),cl(o[2]+dx),cl(o[3]+dy)]}return}if(dr==='pa'||dr==='pb'){const Ln=p[plSel];if(!Ln)return;if(dr==='pa'){Ln[0]=x;Ln[1]=y}else{Ln[2]=x;Ln[3]=y}}else{const C=p.bx[+plSel[1]];const q=C&&C[+dr.slice(2)];if(q){q[0]=x;q[1]=y}}}
 function plUp(){const p=PL();if(!p)return;const moved=!!plDrag;plDrag=null;for(const k of ['en','ex'])if(p[k]&&Math.hypot(p[k][0]-p[k][2],p[k][1]-p[k][3])<.03){p[k]=null;toast('Line too short: drag across the whole lane')}
-  if(moved);else if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b1'&&plN(p)===3&&p.bx[1]&&p.bx[1].length===4&&!(p.bx[2]&&p.bx[2].length===4))plSel='b2';else if(plSel==='b0'&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
+  if(moved);else if(plSel==='en'&&p.en&&!p.ex)plSel='ex';else if(plSel==='ex'&&p.ex&&!(p.bx[0]&&p.bx[0].length===4))plSel='b0';else if(plSel==='b1'&&plN(p)===3&&p.bx[1]&&p.bx[1].length===4&&!(p.bx[2]&&p.bx[2].length===4))plSel='b2';else if(plSel==='b0'&&plN(p)>1&&p.bx[0]&&p.bx[0].length===4&&!(p.bx[1]&&p.bx[1].length===4))plSel='b1';
   save();bg=null;bgFrames=0;plUI()}
 /* overlay on camera 2's picture: lane, lines, boxes and the live fit */
 function drawPit(w,h,d){const p=PL();if(!p||!(p.on||tool==='plane'))return;const ed=$('#cam').classList.contains('on')&&tool==='plane';
@@ -5023,7 +5023,7 @@ function setRole(r,open){cfg.devRole=r;$$('[data-role]').forEach(b=>b.setAttribu
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
-$('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());$$('.c3setup').forEach(b=>b.onclick=()=>cam2Setup(false,3));$$('.c2pit').forEach(b=>b.onclick=()=>cam2Setup(true));
+$('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());$$('.c3setup').forEach(b=>b.onclick=()=>cam2Setup(false,3));$$('.c2pit').forEach(b=>b.onclick=()=>cam2Setup(true));$$('.c3pit').forEach(b=>b.onclick=()=>cam2Setup(true,3));
 setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.sec3HostOn)startSecHost(true,3);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
@@ -5153,7 +5153,7 @@ function secUp(n){const L=SECS[n].link;return !!(L&&L.conn.open)}
 function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n;$('#'+u+'Btns').hidden=!K.host;
     $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: Camera → Devices → More phones: sector cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
     $$('.c'+n+'setup').forEach(b=>b.hidden=!(L&&L.w))}
-  $$('.c2pit').forEach(b=>b.hidden=!(SECS[2].link&&SECS[2].link.w));
+  for(const n of [2,3])$$('.c'+n+'pit').forEach(b=>b.hidden=!(SECS[n].link&&SECS[n].link.w));
   const a=secUp(2),b=secUp(3),pl=SECS[2].link&&SECS[2].link.st&&SECS[2].link.st.pl;
   $('#secTrk').textContent=(a&&b?'Cameras 2 and 3 are connected: each lap gets 3 sectors.':a?'Camera 2 is connected: each lap gets 2 sectors.':b?'Camera 3 is connected (camera 2 is not): each lap gets 2 sectors.':SECS[2].host||SECS[3].host?'Waiting for the cameras to connect.':'No extra cameras: laps are timed with one camera.')+(pl?' Pit lane on.':'')}
 $('#secHostBtn').onclick=()=>startSecHost(false,2);$('#sec3HostBtn').onclick=()=>startSecHost(false,3);
@@ -5187,7 +5187,7 @@ function cam2Stop(K){try{K.f&&K.f.contentWindow.__cam2w&&K.f.contentWindow.__cam
 function cam2Setup(pit,n=2){const K=SECS[n];if(!K.link||!K.link.w){toast(`Connect camera ${n} first`);return}K.f.classList.add('open');if(pit)K.link.w.setupPit();else K.link.w.setup()}
 function cam2Close(K){if(K.f)K.f.classList.remove('open');secUI()}
 /* a sector camera gone: carry on with what is left straight away, also in the middle of a session */
-function secLost(K){clearInterval(K.link.pt);if(K.n===2&&R&&R.cars)R.cars.forEach(c=>c.pitS=null);K.link=null;toast(`Camera ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other cameras':'one camera'}`);secUI();
+function secLost(K){clearInterval(K.link.pt);if(R&&R.cars&&K.link.st&&K.link.st.pl)R.cars.forEach(c=>c.pitS=null);K.link=null;toast(`Camera ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other cameras':'one camera'}`);secUI();
   if(R&&!R.over&&(R.sec||R.sec3)){secMode();R.secSig='';R.cars.forEach(x=>{x.sp=null;x.sp2=null});renderPads()}}
 function secStopHost(K){try{K.L&&K.L.conn.close();K.host&&K.host.destroy()}catch(e){}cam2Stop(K);K.L=null;if(K.link)clearInterval(K.link.pt);K.host=null;K.link=null;$('#'+K.ui+'Code').hidden=true}
 for(const K of Object.values(SECS)){
@@ -5199,7 +5199,7 @@ function secCfg(){for(const K of Object.values(SECS)){const L=K.link;if(!L||!L.c
   if(j!==L.last){L.last=j;try{L.conn.send({secCfg:S})}catch(e){}}}}
 function onSecMsg(K,m){const L=K.link;if(!L||!m)return;
   if(m.sst){L.st=m.sst;secUI();return}
-  if(m.pit){if(K.n===2)pitMsg(m.pit,L.off||0);return}
+  if(m.pit){pitMsg(m.pit,L.off||0);return} // camera 2 or 3 can hold the pit lane
   if(m.sx!=null&&L.off!=null){const t=m.t-L.off;
     if(R&&!R.over){const i=R.cars.findIndex(x=>x.name===m.sx);if(i>=0){if(K.n===3&&R.sec3)secHit3(i,t);else secHit(i,t)}}
     else toast(`${m.sx} passed camera ${K.n}`)}}
@@ -5324,7 +5324,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.56';
+const APP_VERSION='3.57';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
