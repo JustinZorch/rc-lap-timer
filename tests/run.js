@@ -316,6 +316,55 @@ const T={
     const k=await p.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).cars[0].key);
     ok(k&&k.fp&&k.sz&&k.sz.L<.2,`then learns from the passes that agree (length ${k&&k.sz&&k.sz.L})`);
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  /* whole track: the demo's own laps against the truth, then a set-up and a race with two pretend phones (camera 1 through getUserMedia, camera 2 as a paired phone) */
+  async mapdemo(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{});
+    await p.evaluate(()=>{document.querySelectorAll('.mapDemo')[1].onclick();window.__pit=[];const t=__rclt.map._.tr.o,o=t.pit;t.pit=(c,m)=>{__pit.push([c,m.k,m.fit]);o(c,m)}});
+    const demoT=()=>p.evaluate(()=>__rclt.map._.demo.t),till=async ms=>{for(let i=0;i<240&&await demoT()<ms;i++)await p.waitForTimeout(250)};
+    await till(9000);await p.click('[data-pitcar="1"]');await till(26000);
+    const r=await p.evaluate(()=>{const M=__rclt.map._;return M.demo.cars.map((c,i)=>({n:c.name,true:c.cross.filter(t=>t>4000&&t<25500),laps:(M.table[i]||{laps:[]}).laps}))});
+    for(const c of r){const T=c.true.slice(1).map((t,i)=>t-c.true[i]),L=c.laps,bad=T.filter(t=>!L.some(l=>Math.abs(l-t)<40));ok(L.length>=2&&!bad.length,`demo, ${c.n}: laps ${L.map(l=>(l/1000).toFixed(2)).join(', ')} are the real ones (${T.map(l=>(l/1000).toFixed(2)).join(', ')})`)}
+    const pit=await p.evaluate(()=>__pit.filter(m=>m[0]===1).map(m=>m[1]).join(' '));ok(/in .*lock .*go .*out/.test(pit),'demo pit stop: in, stopped in the box, GO, out');
+    await p.click('#mapMode [data-x]');ok(!await p.$('#mapMode')&&!await p.evaluate(()=>__rclt.map.on),'the demo closes');ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
+  async maprace(b,U){/* two pretend phones on the same invented track; the page only gets their pictures */
+    const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+    await q.route(u=>u.pathname==='/',async r=>{const z=await r.fetch();r.fulfill({response:z,body:(await z.text()).replace('window.__rclt={','window.__ev=s=>eval(s);window.__rclt={')})});
+    await q.addInitScript(cars=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__sim)await new Promise(r=>setTimeout(r,50));return __sim.cams[0].c.captureStream(30)};
+      localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,mapOn:true,vOn:false,cars}))},[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c']].map(([name,color])=>({name,color,key:null})));
+    await q.goto(U);await q.waitForTimeout(800);
+    await q.evaluate(()=>{const M=__rclt.map._,S=window.__sim=new M.Demo(M.samples,{W:960,lag:100});__ev('designs')['Attic']={...JSON.parse(JSON.stringify(S.D)),mt:{pit:S.D.mt.pit}};__ev('save();saveDesigns()');window.__all=S.cars;S.cars=[];window.__go=()=>{};
+      let l=performance.now();S.cams[1].st=S.cams[1].c.captureStream(30);const f=()=>{const n=performance.now();let d=Math.min(200,n-l);l=n;while(d>0){S.step(Math.min(d,17));d-=17}S.off=n-S.t;S.draw(0);S.draw(1)};f();setInterval(f,33);__ev('SECS')[2].L={stream:S.cams[1].st,conn:{open:true,send(){},close(){}}}});
+    await q.evaluate(()=>document.querySelector('#mapSetup').onclick());await q.waitForTimeout(1500);
+    /* tap the matching spots: first on the map, then in the picture */
+    for(const k of [0,1]){await q.click(`#mapMode [data-tab="c${k}"]`);await q.waitForTimeout(400);
+      const P=await q.evaluate(k=>{const C=[...document.querySelectorAll('#mapMode canvas')],m=C[2].getBoundingClientRect(),c=C[k].getBoundingClientRect(),D=__ev('designs').Attic,S=__sim.G.S,xs=S.map(s=>s[0]),ys=S.map(s=>s[1]),x0=Math.min(0,...xs.map(v=>v-20)),y0=Math.min(0,...ys.map(v=>v-20)),x1=Math.max(D.w,...xs.map(v=>v+20)),y1=Math.max(D.h,...ys.map(v=>v+20)),s=Math.min((m.width-16)/(x1-x0),(m.height-16)/(y1-y0)),ox=(m.width-s*(x1-x0))/2-x0*s,oy=(m.height-s*(y1-y0))/2-y0*s,a=16/9;let W=c.width,H=W/a;if(H>c.height){H=c.height;W=H*a}
+        return __sim.cams[k].pts.slice(0,6).map(p=>[m.x+ox+p[2]*s,m.y+oy+p[3]*s,c.x+(c.width-W)/2+p[0]*W,c.y+(c.height-H)/2+p[1]*H])},k);
+      for(const [a,c,d,e] of P){await q.mouse.click(a,c);await q.mouse.click(d,e)}
+      const t=await q.textContent('#mapMode .msg');ok(/fit well/.test(t),`camera ${k+1} set up by tapping: ${t}`)}
+    await q.click('#mapMode [data-tab="cars"]');await q.click('#mapMode [data-learn]');await q.waitForTimeout(3500);
+    for(const i of [0,1,2,3]){await q.evaluate(i=>{const c=__all[i];c.s=__sim.G.L*.2;c.v=0;__sim.cars=[c]},i);await q.waitForTimeout(500);await q.click(`#mapMode [data-car="${i}"]`);await q.waitForTimeout(1900);const t=await q.textContent('#mapMode .msg');ok(/learned/.test(t),t)}
+    await q.evaluate(()=>{__sim.cars=[]});if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-cars.png'});await q.click('#mapMode [data-x]');
+    ok(/ready/.test(await q.textContent('#mapState')),'the card says: '+await q.textContent('#mapState'));
+    await q.evaluate(()=>{__all.forEach((c,i)=>{c.s=__sim.G.L*(.9-i*.07);c.v=0;c.cross=[]});__sim.cars=__all});await q.click('#start',{force:true});await q.waitForTimeout(12000);
+    if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-race.png'});await q.evaluate(()=>{__sim.pitStop(0)});await q.waitForTimeout(3500);await q.evaluate(()=>setTimeout(()=>{__all[0].go=1},3200));
+    await q.evaluate(()=>{window.__seen=0;window.__n=0;setInterval(()=>{__n++;const R=__rclt.R;if(R&&R.mt&&R.cars.every(c=>__rclt.map.pos(c.i)))__seen++},200)});await q.evaluate(()=>{const t=document.querySelector('#tvBtn');t.click()});await q.waitForTimeout(12000);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-tv.png'});
+    const z=await q.evaluate(()=>{const R=__rclt.R;return {seen:__seen/__n,mt:R.mt,sec3:R.sec3,ms:__rclt.map._.E.map(e=>Math.round(e.ms)),lag:Math.round(__rclt.map._.tr.lag),cars:R.cars.map((c,i)=>({n:c.name,abs:[c.start,...c.cross].map(t=>t+R.t0+R.pausedTotal),laps:c.laps,s1:c.s1.filter(v=>v!=null).length,s2:c.s2.filter(v=>v!=null).length,s3:c.s3.filter(v=>v!=null).length,pits:(c.pits||[]).map(v=>[Math.round(v.lane),v.stop,v.fit]),true:__all[i].cross.map(t=>t+__sim.off)}))}});
+    ok(z.mt&&z.sec3,'the race runs on the map, with 3 sectors');console.log('    ms per picture',z.ms,'camera 2 is later by',z.lag,'ms');ok(z.seen>.9,`all 4 cars have a place on the map ${Math.round(z.seen*100)}% of the time`);
+    for(const c of z.cars){const T=c.true.slice(1).map((t,i)=>t-c.true[i]);ok(c.laps.length>=2&&c.laps.every(l=>T.some(t=>Math.abs(t-l)<90)),`race, ${c.n}: laps ${c.laps.map(l=>(l/1000).toFixed(2)).join(', ')} (real ${T.map(l=>(l/1000).toFixed(2)).join(', ')})`);ok(Math.min(c.s1,c.s2,c.s3)>=c.laps.length-1&&c.s1>0,`   sectors ${c.s1}/${c.s2}/${c.s3} of ${c.laps.length}`)}
+    ok(z.cars[0].pits.length===1&&z.cars[0].pits[0][2]>60,'one pit stop for the car that stopped: '+JSON.stringify(z.cars.map(c=>c.pits)));
+    /* camera 2 drops out: the race goes on, and after the race the camera is free again */
+    await q.evaluate(()=>{const K=__ev('SECS')[2];K.L=null});await q.waitForTimeout(2500);ok(await q.evaluate(()=>!!__rclt.R&&__rclt.map.on),'without camera 2 the race goes on');
+    await q.evaluate(()=>__ev('finish()'));await q.waitForTimeout(800);ok(await q.evaluate(()=>!__rclt.map.on&&!document.querySelector('.mtRace')),'after the race the map lets go of the cameras');
+    ok(!q.errors.length,'no page errors '+q.errors.join('; '));await x.close()},
+  /* camera 2 as a real paired device: the map takes over its picture and gives it back */
+  async mappair(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const m=await page(b,U,{viewport:{width:1200,height:760}},{mode:'free',src:'cam',track:'Attic',intro:false,mapOn:true,vOn:false,cars:[{name:'Red',color:'#e53935',mk:[2,.1,-.3]}]}),c=await page(b,U,{},{});
+    await m.evaluate(()=>localStorage.setItem('rclt_designs',JSON.stringify({Attic:{w:240,h:140,width:20,pts:[[50,40],[190,40],[190,100],[50,100]],sf:.05,dir:1,sec:.5,mt:{e:[0,1].map(()=>[[.1,.1,0,0],[.9,.1,240,0],[.9,.9,240,140],[.1,.9,0,140]])}}})));await m.reload();await m.waitForTimeout(1200);
+    await m.evaluate(()=>document.querySelector('#secHostBtn').onclick());await m.waitForTimeout(1500);const code=await m.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).lkSec);await c.evaluate(k=>{document.querySelector('#secIn').value=k;document.querySelector('#secJoinBtn').onclick()},code);await m.waitForTimeout(6000);
+    const line=()=>m.evaluate(()=>{const v=document.querySelector('#cam2f').contentDocument.querySelector('#video');return !!v.srcObject&&v.videoWidth>100});ok(await line(),'camera 2 is connected and films its line');
+    await m.evaluate(()=>document.querySelector('#mapSetup').onclick());await m.waitForTimeout(3500);ok(await m.evaluate(()=>__rclt.map.seen().every(Boolean)&&__rclt.map._.E.every(e=>e.W===640)),'the map gets both pictures');ok(!await line(),'the line camera rests meanwhile');
+    await m.click('#mapMode [data-x]');await m.waitForTimeout(3000);ok(await line(),'closed: camera 2 films its line again');
+    await m.click('#start',{force:true});await m.waitForTimeout(4000);ok(await m.evaluate(()=>!!__rclt.R&&__rclt.R.mt&&__rclt.map.seen().every(Boolean)),'a session uses both pictures');
+    ok(!m.errors.length&&!c.errors.length,'no page errors '+[...m.errors,...c.errors].join('; '));await m.context().close();await c.context().close();ps.close()},
   /* the tyre change game: its rules, the practice screen, and the pit stop with 1 and 2 simulated car controllers */
   async tyre(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'tap',cars:CARS,tg:{on:true,wheels:2,level:1}});
     /* players who react 0.2 s late on what the screen shows, on every level */
