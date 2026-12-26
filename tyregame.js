@@ -1,6 +1,6 @@
-/* Tyre change mini game: the driver is the pit crew and changes the wheels with the car's own controller.
-   Each wheel: loosen the nut (turn left, keep the power in the green), pull the wheel off (push the trigger forward),
-   steer the new wheel onto the hub, tighten it (turn right, let go in the green).
+/* Tyre change mini game: the car's own controller is the wheel gun, for the one big nut in the middle of each wheel.
+   Steer the gun onto the middle, push the trigger (reverse) to undo the nut, the wheel comes off, steer the new wheel onto
+   the middle, pull the trigger (forward) to put it on and tighten it, and let go in the green.
    Used by the pit lane (T.run) and by the practice screen (T.open). The controls come from T.feed (a car controller,
    passed on by a program around this app), or from the keyboard or the screen in practice.
    T.holds(id) says that this car has to stand still. It always ends by itself: see alive() and MAX_MS. */
@@ -8,63 +8,62 @@
 'use strict';
 const FRESH_MS = 1500, MAX_MS = 45000, HELD_MS = 1500;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), num = v => Number.isFinite(+v) ? +v : 0, now = () => performance.now();
-/* easy, normal, hard: half the green power band, slipping after (s), half the room on the hub, time on the hub (s), swing, green torque zone */
-const LEVELS = [{ band: .2, slip: .7, tol: .27, set: .3, sway: .5, zone: .22 }, { band: .14, slip: .4, tol: .19, set: .35, sway: .65, zone: .15 }, { band: .1, slip: .25, tol: .13, set: .4, sway: .8, zone: .09 }];
+/* easy, normal, hard: room around the middle, how far the gun walks while it runs, how much the new wheel swings, green torque zone */
+const LEVELS = [{ tol: .2, walk: .14, swing: .08, zone: .22 }, { tol: .15, walk: .24, swing: .14, zone: .15 }, { tol: .1, walk: .3, swing: .2, zone: .09 }];
+const PRESS = .2, REST = .12;      // the trigger counts as pressed, and as let go
 
 /* ---------- the rules, without any drawing. step(dt in s, gas -1..1, steer -1..1, right = +) ---------- */
 class Sim {
   constructor(o) {
     this.L = LEVELS[o.level] || LEVELS[1]; this.wheels = clamp(Math.round(num(o.wheels)) || 2, 1, 4); this.rnd = o.rnd || Math.random;
-    this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.go(this.wait > 0 ? 'wait' : 'up');
+    this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.go(this.wait > 0 ? 'wait' : 'up');
   }
-  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'loosen') this.fresh(); }
-  fresh() { const r = this.rnd; this.out = 0; this.heat = 0; this.stun = 0; this.f1 = r() * 6.28; this.f2 = r() * 6.28; this.on = 0; this.x = 0; this.tq = 0; this.jam = false; this.pulled = false; this.low = 0; this.z0 = .62 + r() * (.32 - this.L.zone); this.mid = .55; }
+  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); }
+  fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
+  /* the middle is always somewhere else than with the wheel straight, on the other side each time, so it never goes by itself */
+  aim() { this.side = -this.side; this.c0 = this.side * (.38 + this.rnd() * .32); this.f = this.rnd() * 6.28; this.run = 0; this.miss = false; this.armed = false; this.wrong = false; this.inMid = 0; }
   hit(e) { this.ev.push(e); }
+  get mid() { return Math.abs(this.x) < this.L.tol * (this.spin ? 1.7 : 1); }
+  start() { if (this.pt < .1) { this.x = clamp(this.s * 1.15 - this.c, -1.3, 1.3); this.v = 0; this.armed = false; } }
+  /* gun or wheel follows the steering like something with weight */
+  move(dt, w) { const a = (this.s * 1.15 - this.c - this.x) * w * w - 1.7 * w * this.v; this.v += a * dt; this.x += this.v * dt; }
   step(dt, g, s) {
-    this.t += dt; this.pt += dt; this.g = g; this.s = s; this.spin = 0; const L = this.L;
+    this.t += dt; this.pt += dt; this.g = g; this.s = s; const L = this.L, was = this.spin; this.spin = 0;
+    if (Math.abs(g) < REST) { this.armed = true; this.miss = false; }
     if (this.ph === 'wait') { if (this.pt >= this.wait) this.go('up'); return; }
-    if (this.ph === 'up') { if (this.pt >= .35) this.go('loosen'); return; }
-    if (this.stun > 0) { this.stun -= dt; return; }
-    if (this.ph === 'loosen') {
-      this.mid = .55 + .13 * Math.sin(this.f1 + this.pt * 1.9) + .05 * Math.sin(this.f2 + this.pt * 4.1);
-      if (g > .08 && s > .35) { this.wrong = true; this.spin = g; this.out = Math.max(0, this.out - dt * .5); return; }
-      this.wrong = false;
-      if (g <= .08 || s > -.35) { this.heat = Math.max(0, this.heat - dt * 2); return; }
-      const d = g - this.mid; this.spin = -g;
-      if (d > L.band) { this.heat += dt; this.out += dt * .3; if (this.heat >= L.slip) { this.slips++; this.heat = 0; this.stun = .7; this.out = Math.max(0, this.out - .2); this.hit('slip'); } }
-      else { this.heat = Math.max(0, this.heat - dt * 2); this.out += dt * (d < -L.band ? .3 : 1.05); }
-      if (this.out >= 1) { this.out = 1; this.hit('loose'); this.go('pull'); }
-    } else if (this.ph === 'pull') { if (g < -.3) { this.hit('off'); this.go('swap'); } }
-    else if (this.ph === 'swap') { if (this.pt >= .45) this.go('place'); }
+    if (this.ph === 'up') { this.c = 0; if (this.pt >= .4) this.go('undo'); return; }
+    if (this.ph === 'undo') {
+      this.c = this.c0 + L.walk * Math.min(1, this.run * 2) * Math.sin(this.f + this.run * 3.2); this.start(); this.move(dt, 22);
+      this.wrong = g > PRESS; const press = g < -PRESS && this.armed; this.spin = was;
+      if (press && this.mid) { this.run += dt; this.spin = g; this.out += dt * (.35 + .65 * Math.min(1, -g * 1.3)) / 1.15; if (this.out >= 1) { this.out = 1; this.hit('off'); this.go('swap'); } return; }
+      this.spin = 0; if (press) { this.armed = false; this.miss = true; this.slips++; this.hit('slip'); }
+    } else if (this.ph === 'swap') { this.x += (0 - this.x) * Math.min(1, dt * 8); this.v = 0; if (this.pt >= .9) this.go('place'); }
     else if (this.ph === 'place') {
-      const want = L.sway * Math.sin(this.f1 + this.pt * 1.8) + .12 * Math.sin(this.f2 + this.pt * 3.1) + s * 1.15;
-      this.x += (want - this.x) * Math.min(1, dt * 11);
-      this.on = Math.abs(this.x) < L.tol ? this.on + dt : Math.max(0, this.on - dt * 1.5);
-      if (this.on >= L.set) { this.x = 0; this.hit('clunk'); this.go('tight'); }
+      this.c = this.c0 + L.swing * Math.sin(this.f + this.pt * 2.6); this.start(); this.move(dt, 14);
+      this.wrong = g < -PRESS; if (g < PRESS || !this.armed) return;
+      if (this.mid) { this.x = this.v = 0; this.hit('clunk'); this.go('tight'); this.pulled = true; } else { this.armed = false; this.miss = true; this.slips++; this.v = this.x < 0 ? -3 : 3; this.hit('slip'); }
     } else if (this.ph === 'tight') {
-      if (this.jam) { if (g > .25 && s < -.35) { this.spin = -g; this.tq -= dt * 1.1; if (this.tq <= .45) { this.tq = .45; this.jam = false; this.pulled = false; this.hit('loose'); } } return; }
-      const run = g > .2 && s > .35;
-      if (run) { this.wrong = false; this.pulled = true; this.low = 0; this.spin = g; this.tq += dt * (.3 + .5 * Math.min(1, g * 1.2)); if (this.tq >= 1) { this.tq = 1; this.over(); } return; }
-      this.wrong = g > .2 && s < -.35;
+      if (this.jam) { if (g < -PRESS) { this.spin = g; this.tq -= dt * 1.1; if (this.tq <= .45) { this.tq = .45; this.jam = this.pulled = false; this.hit('loose'); } } return; }
+      this.wrong = g < -PRESS;
+      if (g > PRESS) { this.low = false; this.pulled = true; this.spin = g; this.tq += dt * (.3 + .45 * Math.min(1, g * 1.2)); if (this.tq >= 1) { this.tq = 1; this.over(); } return; }
       if (!this.pulled) return;
       this.pulled = false;
       if (this.tq > this.z0 + L.zone) this.over();
       else if (this.tq >= this.z0) { const p = Math.abs(this.tq - this.z0 - L.zone / 2) < L.zone * .2; if (p) this.perfect++; this.good = p; this.hit(p ? 'perfect' : 'good'); this.w++; this.go(this.w >= this.wheels ? 'done' : 'next'); }
-      else { this.low = 1; this.hit('low'); }
-    } else if (this.ph === 'next') { if (this.pt >= .55) this.go('loosen'); }
+      else { this.low = true; this.hit('low'); }
+    } else if (this.ph === 'next') { if (this.pt >= .6) { this.fresh(); this.go('undo'); } }
   }
   over() { this.jam = true; this.pulled = false; this.jams++; this.hit('jam'); }
   /* what to do now: [words, steering -1 | 0 | 1, trigger 1 = pull, 0 = let go, -1 = push, null = nothing] */
   say() {
-    if (this.stun > 0) return ['The gun slipped! Less gas.', 0, 0];
+    const st = this.mid ? 0 : this.x > 0 ? -1 : 1;
     switch (this.ph) {
       case 'wait': return ['Not straight in the box: the crew is on its way', 0, null];
       case 'up': return ['Car up!', 0, null];
-      case 'loosen': return this.wrong ? ['Other way! Turn left.', -1, 1] : this.heat > 0 ? ['Too much gas!', -1, 1] : ['Turn left and pull. Stay in the green.', -1, 1];
-      case 'pull': return ['Push the trigger forward: wheel off', 0, -1];
-      case 'swap': return ['New wheel!', 0, null];
-      case 'place': return ['Steer the wheel onto the middle', this.x > .1 ? -1 : this.x < -.1 ? 1 : 0, 0];
-      case 'tight': return this.jam ? ['Too tight! Turn left and pull.', -1, 1] : this.wrong ? ['Other way! Turn right.', 1, 1] : this.pulled && this.tq >= this.z0 ? ['Let go!', 1, 0] : [this.low ? 'Not tight yet. Pull again.' : 'Turn right and pull. Let go in the green.', 1, 1];
+      case 'undo': return this.miss ? ['It slipped! Let go of the trigger.', st, 0] : this.wrong ? ['Push it, don\'t pull', st, -1] : this.spin ? ['Undoing: keep it in the middle', st, -1] : this.mid ? ['Now push!', 0, -1] : ['Steer the gun to the middle', st, 0];
+      case 'swap': return this.pt < .45 ? ['Wheel off!', 0, null] : ['New wheel!', 0, null];
+      case 'place': return this.miss ? ['Missed! Let go of the trigger.', st, 0] : this.wrong ? ['Pull it, don\'t push', st, 1] : this.mid ? ['Now pull!', 0, 1] : ['Steer the wheel to the middle', st, 0];
+      case 'tight': return this.jam ? ['Too tight! Push to loosen.', 0, -1] : this.pulled && this.tq >= this.z0 ? ['Let go!', 0, 0] : this.pulled ? ['Hold... let go in the green', 0, 1] : ['Not tight yet: pull', 0, 1];
       case 'next': return [this.good ? 'Perfect! Next wheel.' : 'Good! Next wheel.', 0, null];
     }
     return ['GO!', 0, null];
@@ -90,26 +89,24 @@ function drawHub(c) {
   c.fillStyle = RED; c.beginPath(); c.arc(0, 0, 80, -.95, -.05); c.arc(0, 0, 50, -.05, -.95, true); c.closePath(); c.fill();
   disc(c, 0, 0, 30, '#5b616b'); for (let i = 0; i < 5; i++) disc(c, Math.cos(i * TAU / 5 - 1.57) * 20, Math.sin(i * TAU / 5 - 1.57) * 20, 4, '#c9ced6'); disc(c, 0, 0, 10, '#d9dde3'); disc(c, 0, 0, 5, '#7f858e');
 }
-function drawGun(c, spin, turn) {      // the gun points at the nut at 0,0 and comes from the lower right
-  c.save(); c.rotate(.6 + (spin ? (Math.random() - .5) * .03 : 0));
-  c.fillStyle = '#c9ced6'; c.fillRect(8, -11, 44, 22); c.fillStyle = '#8d949f'; c.fillRect(8, 3, 44, 8);
-  c.fillStyle = '#2a2d33'; c.beginPath(); c.roundRect(48, -28, 34, 56, 8); c.fill();
-  c.fillStyle = '#f5b800'; c.beginPath(); c.roundRect(78, -34, 118, 68, 16); c.fill(); c.fillStyle = '#c99300'; c.beginPath(); c.roundRect(78, 12, 118, 22, [0, 0, 16, 16]); c.fill();
-  c.fillStyle = '#17181b'; for (let i = 0; i < 4; i++) c.fillRect(150 + i * 10, -22, 5, 30);
-  c.fillStyle = '#2a2d33'; c.beginPath(); c.roundRect(116, 28, 40, 96, 12); c.fill(); c.fillStyle = RED; c.beginPath(); c.roundRect(100, 40, 16, 32, 6); c.fill();
-  c.strokeStyle = '#17181b'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(136, 124); c.bezierCurveTo(136, 190, 230, 150, 330, 240); c.stroke();
-  for (let i = 0; i < 4; i++) { c.fillStyle = '#e9e6df'; c.beginPath(); c.roundRect(110, 74 + i * 13, 50, 12, 6); c.fill(); }
-  c.restore(); hex(c, 17, '#e9ecf0', turn);
+function bigNut(c, a, k = 1) { c.save(); c.scale(k, k); disc(c, 0, 0, 31, '#17181b'); hex(c, 28, RED, a); hex(c, 21, '#ff6a60', a); disc(c, 0, 0, 11, '#17181b'); c.restore(); }
+function drawGun(c) {      // the gun points at 0,0 and comes from the lower right
+  c.save(); c.rotate(.6);
+  c.fillStyle = '#c9ced6'; c.fillRect(14, -17, 42, 34); c.fillStyle = '#8d949f'; c.fillRect(14, 5, 42, 12);
+  c.fillStyle = '#2a2d33'; c.beginPath(); c.roundRect(52, -30, 32, 60, 8); c.fill();
+  c.fillStyle = '#f5b800'; c.beginPath(); c.roundRect(80, -36, 120, 72, 17); c.fill(); c.fillStyle = '#c99300'; c.beginPath(); c.roundRect(80, 13, 120, 23, [0, 0, 17, 17]); c.fill(); c.fillStyle = '#ffd965'; c.beginPath(); c.roundRect(90, -30, 96, 8, 4); c.fill();
+  c.fillStyle = '#17181b'; for (let i = 0; i < 4; i++) c.fillRect(152 + i * 10, -14, 5, 24);
+  c.fillStyle = '#2a2d33'; c.beginPath(); c.roundRect(118, 30, 40, 96, 12); c.fill(); c.fillStyle = RED; c.beginPath(); c.roundRect(102, 42, 16, 32, 6); c.fill();
+  c.strokeStyle = '#17181b'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(138, 126); c.bezierCurveTo(138, 190, 230, 150, 330, 240); c.stroke();
+  for (let i = 0; i < 4; i++) { c.fillStyle = i % 2 ? '#dedad1' : '#efece5'; c.beginPath(); c.roundRect(112, 76 + i * 13, 50, 13, 6); c.fill(); }
+  c.restore();
 }
 const A0 = Math.PI * .8, A1 = Math.PI * 2.2, ang = v => A0 + (A1 - A0) * clamp(v, 0, 1);
 function gauge(c, val, z0, z1, over) {
-  const R = 146; c.lineCap = 'butt'; ring(c, R, 20, '#000a', A0 - .03, A1 + .03); ring(c, R, 14, '#4a4e57', A0, A1); ring(c, R, 14, '#a3252b', ang(z1), A1); ring(c, R, 18, GREEN, ang(z0), ang(z1));
+  const R = 146; c.lineCap = 'butt'; ring(c, R, 20, '#000a', A0 - .03, A1 + .03); ring(c, R, 14, '#4a4e57', A0, A1); ring(c, R, 14, '#a3252b', ang(z1), A1); ring(c, R, 7, '#fff', A0, ang(val)); ring(c, R, 18, GREEN, ang(z0), ang(z1));
   const a = ang(val); c.save(); c.rotate(a); c.fillStyle = over ? RED : '#fff'; c.strokeStyle = '#000'; c.lineWidth = 2; c.beginPath(); c.moveTo(R - 15, 0); c.lineTo(R + 16, -10); c.lineTo(R + 16, 10); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
-function curl(c, dir, t) {      // which way the nut has to turn
-  c.save(); c.globalAlpha = .75 + .25 * Math.sin(t * 7); c.scale(dir, 1); c.rotate(-2.5); ring(c, 48, 9, '#fff', 0, 1.7); c.rotate(1.7); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(48 - 15, -2); c.lineTo(48 + 15, -2); c.lineTo(48, 20); c.closePath(); c.fill(); c.restore();
-}
-function drawSide(c, col, front, ph) {     // the side of the car around the wheel at 0,0
+function drawSide(c, col, front) {     // the side of the car around the wheel at 0,0
   c.fillStyle = '#0a0b0d'; c.beginPath(); c.arc(0, 0, 136, 0, TAU); c.fill();
   c.save(); if (!front) c.scale(-1, 1); c.fillStyle = col; c.beginPath(); c.moveTo(-1600, 70); c.lineTo(-1600, -150); c.bezierCurveTo(-300, -176, -120, -186, 0, -182); c.bezierCurveTo(140, -180, 250, -150, 330, -92); c.bezierCurveTo(350, -60, 352, 20, 340, 70); c.lineTo(118, 70); c.arc(0, 0, 137, .54, Math.PI - .54, true); c.closePath(); c.fill(); c.clip();
   c.fillStyle = shade(col, .28); c.beginPath(); c.moveTo(-1600, -150); c.bezierCurveTo(-300, -176, -120, -186, 0, -182); c.bezierCurveTo(140, -180, 250, -150, 330, -92); c.bezierCurveTo(240, -130, 130, -160, 0, -163); c.bezierCurveTo(-120, -166, -300, -156, -1600, -130); c.fill();
@@ -117,31 +114,36 @@ function drawSide(c, col, front, ph) {     // the side of the car around the whe
   c.strokeStyle = shade(col, -.4); c.lineWidth = 3; c.beginPath(); c.moveTo(-205, -170); c.lineTo(-196, 34); c.stroke();
   c.fillStyle = front ? '#fff6d8' : '#ff5a50'; c.beginPath(); c.moveTo(250, -112); c.quadraticCurveTo(312, -96, 328, -62); c.lineTo(276, -72); c.closePath(); c.fill(); c.restore();
 }
+const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
+function target(c, r, ok) { c.setLineDash(ok ? [] : [13, 10]); ring(c, r, ok ? 9 : 5, ok ? GREEN : '#fff'); c.setLineDash([]); }
 function render(cv, sim, P) {
-  const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), W = Math.max(1, Math.round(r.width * d)), H = Math.max(1, Math.round(r.height * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const c = cv.getContext('2d'), k = Math.min(W / 420, H / 372), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, t = sim.t;
-  c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#5a5f69'; c.fillRect(0, 0, W, H);
-  c.setTransform(k, 0, 0, k, W / 2, H / 2 + 8 * k); const hw = W / 2 / k, hh = H / k;
-  c.fillStyle = '#484c55'; c.fillRect(-hw, -hh, 2 * hw, hh - 40); for (let x = -Math.ceil(hw / 90) * 90; x < hw; x += 90) { c.fillStyle = '#3f434b'; c.fillRect(x, -hh, 4, hh - 40); }
-  c.fillStyle = '#2b2d32'; c.fillRect(-hw, 104, 2 * hw, hh); c.fillStyle = '#f5b800'; c.fillRect(-hw, 150, 2 * hw, 9);
-  const sl = sim.ph === 'next' ? clamp(sim.pt / .5, 0, 1) : 1, e = sl * sl * (3 - 2 * sl), lift = sim.ph === 'wait' ? 0 : sim.ph === 'up' ? Math.min(1, sim.pt / .3) : sim.ph === 'done' ? 1 - Math.min(1, sim.pt / .2) : 1;
-  const one = (w, dx, live) => { c.save(); c.translate(dx, 10 - 10 * lift); const front = w % 2 === 0;
-    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 10 * lift, 250, 13, 0, 0, TAU); c.fill(); drawSide(c, col, front, sim.ph);
-    const ph = live ? sim.ph : 'fit', before = ph === 'wait' || ph === 'up' || ph === 'loosen';
-    if (ph === 'pull') { const j = 3 * Math.sin(t * 30); c.save(); c.translate(j, 0); drawWheel(c, ty, true, .2); c.restore(); }
-    else if (ph === 'swap') { drawHub(c); const u = sim.pt / .45; c.save(); if (u < .5) { c.translate(-u * 900, u * u * 260); c.rotate(-u * 5); drawWheel(c, ty, true, .2); } else { const v = (1 - u) * 2; c.translate(v * 420, v * 40); c.rotate(v * 3); drawWheel(c, ty, false, 0); } c.restore(); }
-    else if (ph === 'place') { drawHub(c); c.save(); c.translate(sim.x * 105, -Math.abs(sim.x) * 10); c.rotate(sim.x * .5); c.globalAlpha = .9; drawWheel(c, ty, false, 0); c.restore(); }
-    else drawWheel(c, ty, before, before ? .2 : 0);
-    if (!live) { hex(c, 17, '#e9ecf0', 0); c.restore(); return; }
-    if (sim.spin) sim.nut += sim.spin * .55;
-    if (ph === 'loosen') { gauge(c, Math.max(0, sim.g), sim.mid - sim.L.band, sim.mid + sim.L.band, sim.heat > 0); c.save(); if (sim.stun > 0) c.translate(34, 30); c.scale(1 + sim.out * .35, 1 + sim.out * .35); drawGun(c, sim.spin, sim.nut); c.restore(); ring(c, 34, 7, '#0008'); ring(c, 34, 7, GREEN, -1.57, -1.57 + TAU * sim.out); if (!sim.spin && !sim.stun) curl(c, -1, t); }
-    else if (ph === 'tight') { gauge(c, sim.tq, sim.z0, sim.z0 + sim.L.zone, sim.jam); drawGun(c, sim.spin, sim.nut); if (!sim.spin) curl(c, sim.jam ? -1 : 1, t); }
-    else if (ph === 'place') { c.strokeStyle = '#fff'; c.setLineDash([12, 9]); c.lineWidth = 4; c.beginPath(); c.arc(0, 0, 124, 0, TAU); c.stroke(); c.setLineDash([]); ring(c, 132, 10, GREEN, -1.57, -1.57 + TAU * Math.min(1, sim.on / sim.L.set)); }
-    else if (ph === 'pull') { c.fillStyle = '#fff'; for (const q of [-1, 1]) { c.save(); c.scale(q, 1); c.translate(152 + 8 * Math.sin(t * 8), 0); c.beginPath(); c.moveTo(-8, -20); c.lineTo(20, 0); c.lineTo(-8, 20); c.closePath(); c.fill(); c.restore(); } }
-    if (ph === 'done' || ph === 'up' || ph === 'wait') hex(c, 17, '#e9ecf0', 0);
-    if ((sim.stun > 0 || sim.heat > 0) && P.sparks) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 24 + Math.random() * 56; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
+  const d = Math.min(1.5, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * d)), H = Math.max(1, Math.round(cv.clientHeight * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const c = cv.getContext('2d', { alpha: false }), k = Math.min(W / 420, H / 372), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, t = sim.t, hw = W / 2 / k, hh = H / k;
+  const body = front => drawSide(c, col, front), old = () => drawWheel(c, ty, true, .2), neu = () => drawWheel(c, ty, false, 0);
+  c.setTransform(k, 0, 0, k, W / 2, H / 2 + 8 * k);
+  c.fillStyle = '#5a5f69'; c.fillRect(-hw, -hh, 2 * hw, 2 * hh); c.fillStyle = '#484c55'; c.fillRect(-hw, -hh, 2 * hw, hh - 40); for (let x = -Math.ceil(hw / 90) * 90; x < hw; x += 90) { c.fillStyle = '#3f434b'; c.fillRect(x, -hh, 4, hh - 40); } c.fillStyle = '#2b2d32'; c.fillRect(-hw, 104, 2 * hw, hh); c.fillStyle = '#f5b800'; c.fillRect(-hw, 150, 2 * hw, 9);
+  const lift = sim.ph === 'wait' ? 0 : sim.ph === 'up' ? ease(sim.pt / .35) : sim.ph === 'done' ? 1 - ease(sim.pt / .25) : 1;
+  if (sim.spin) sim.nut += sim.spin * .5;
+  const one = (w, dx, live) => { c.save(); c.translate(dx, 12 - 12 * lift);
+    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 12 * lift, 250, 13, 0, 0, TAU); c.fill(); body(w % 2 === 0);
+    const ph = live ? sim.ph : 'fit', X = sim.x * 118, sh = sim.spin && P.sparks ? Math.sin(t * 90) * 1.6 : 0;
+    if (ph === 'wait' || ph === 'up') { old(); bigNut(c, 0); }
+    else if (ph === 'undo') {
+      old(); bigNut(c, sim.nut, 1 + sim.out * .25); target(c, 50, sim.mid && !sim.miss); if (sim.out > 0) ring(c, 50, 11, '#f5b800', -1.57, -1.57 + TAU * sim.out);
+      const e = 1 - ease(sim.pt / .3); c.save(); c.translate(X + e * 260 + sh + (sim.miss ? 14 : 0), e * 200 + sh + (sim.miss ? 12 : 0)); drawGun(c); c.strokeStyle = '#17181b'; ring(c, 24, 9, '#c9ced6'); ring(c, 29, 2, '#17181b'); c.restore();
+    } else if (ph === 'swap') {
+      drawHub(c); const u = sim.pt / .9;
+      if (u < .5) { const q = ease(u * 2); c.save(); c.translate(-q * 560, q * q * 60); c.rotate(-q * 5); old(); c.restore(); c.save(); c.translate(X + q * 330, q * 250); drawGun(c); bigNut(c, sim.nut, 1.25); c.restore(); }
+      else { const q = 1 - ease(u * 2 - 1); c.save(); c.translate(q * 560, 0); c.rotate(q * 5); neu(); c.restore(); }
+    } else if (ph === 'place') {
+      drawHub(c); target(c, 126, sim.mid && !sim.miss); const e = ease(sim.pt / .25); c.save(); c.translate(X * e, 0); c.rotate(sim.x * .35 * e); c.globalAlpha = .93; neu(); c.restore(); c.globalAlpha = 1; c.save(); c.translate(X * e + (1 - e) * 260, (1 - e) * 200); drawGun(c); bigNut(c, 0, .9); c.restore();
+    } else {
+      neu(); if (ph === 'tight') gauge(c, sim.tq, sim.z0, sim.z0 + sim.L.zone, sim.jam);
+      bigNut(c, sim.nut); const out = ph === 'tight' ? 0 : ease(sim.pt / .3); if (live && out < 1) { c.save(); c.translate(out * 330 + sh, out * 250 + sh); drawGun(c); ring(c, 24, 9, '#c9ced6'); c.restore(); }
+    }
+    if (live && P.sparks && (sim.miss && sim.pt > .1 || sim.jam && sim.spin === 0)) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 30 + Math.random() * 60; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
     c.restore(); };
-  const far = hw + 380; if (sim.ph === 'next') { one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(Math.min(sim.w, sim.wheels - 1), 0, true);
+  const far = hw + 380; if (sim.ph === 'next') { const e = ease(sim.pt / .6); one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(Math.min(sim.w, sim.wheels - 1), 0, true);
 }
 
 /* ---------- screen ---------- */
@@ -158,8 +160,8 @@ const css = `
 .tgh{display:flex;align-items:center;gap:8px;padding:6px 12px;flex:none;font:700 20px 'Saira Condensed',Saira,sans-serif;border-top:5px solid var(--c)}
 .tgh span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgh i{width:13px;height:13px;border-radius:50%;border:2px solid #f2f1ee}.tgh i.on{background:#25c265;border-color:#25c265}.tgh em{font-style:normal;font-size:26px;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .tgc{flex:1;min-height:0;position:relative}.tgc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.tgt{flex:none;margin:0;padding:8px 12px;text-align:center;font:700 23px/1.15 'Saira Condensed',Saira,sans-serif;min-height:42px;display:grid;place-items:center}.tgt.tgbad{background:#e8202a}.tgt.tgok{background:#1a9c50}
-.tgk{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 10px}
+.tgt{flex:none;margin:0;padding:10px 12px;text-align:center;font:700 clamp(23px,3.4vmin,38px)/1.15 'Saira Condensed',Saira,sans-serif;min-height:42px;display:grid;place-items:center}.tgt.tgbad{background:#e8202a}.tgt.tgok{background:#1a9c50}
+.tg:not(.touch) .tgk{display:none}.tgk{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 10px}
 .tgk>div{position:relative;height:46px;border-radius:12px;background:#30333b;overflow:hidden}.tg.touch .tgk>div{height:clamp(96px,20vh,160px);touch-action:none;user-select:none;-webkit-user-select:none}
 .tgk>div::before{content:'';position:absolute;background:#5d6069}.tgk .st::before{left:50%;top:0;bottom:0;width:2px}.tgk .ga::before{left:34%;top:0;bottom:0;width:2px}.tg.touch .tgk .ga::before{left:0;right:0;top:66%;bottom:auto;width:auto;height:2px}
 .tgk u{position:absolute;background:#f5b800;border-radius:8px;text-decoration:none}.tgk .st u{top:6px;bottom:6px;width:26px;margin-left:-13px}.tgk .ga u{top:6px;bottom:6px;width:26px;margin-left:-13px;left:calc(34% + var(--v,0)*60%)}.tg.touch .tgk .ga u{left:6px;right:6px;bottom:auto;width:auto;margin:-9px 0 0;height:18px;top:calc(66% - var(--v,0)*58%)}
@@ -178,9 +180,9 @@ class Pane {
   }
   draw(live) {
     const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1);
-    const txt = live === false ? 'Get ready' : t; if (this.txt.textContent !== txt) this.txt.textContent = txt; this.txt.className = 'tgt' + (S.stun > 0 || S.jam || S.heat > 0 || S.wrong ? ' tgbad' : S.ph === 'done' || S.ph === 'next' || txt === 'Let go!' ? ' tgok' : '');
+    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.jam || S.wrong ? ' tgbad' : S.ph === 'done' || S.ph === 'next' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
     this.st.firstChild.style.left = 50 + clamp(S.s, -1, 1) * 44 + '%'; this.ga.style.setProperty('--v', clamp(S.g, -.5, 1));
-    this.st.lastChild.textContent = s < 0 ? '◀ Turn left' : s > 0 ? 'Turn right ▶' : 'Steering'; this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push forward' : 'Trigger';
+    this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger';
     this.st.classList.toggle('want', !!s); this.ga.classList.toggle('want', g != null);
   }
 }
@@ -189,7 +191,7 @@ class Pane {
 window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), noise(ac) → buffer, get(), save(best), level(), wheels()
   const feeds = {}, runs = new Map(); let box = null, prac = null, raf = 0, last = 0, letGo = new Set();
   const live = id => { const f = feeds[id]; return !!f && now() - f.at < FRESH_MS; };
-  const inp = id => { const f = feeds[id]; return f ? [f.g / 100, f.s / 100] : [0, 0]; };
+  const inp = id => { const f = feeds[id]; if (!f) return [0, 0]; const u = clamp((now() - f.at) / f.gap, 0, 1); return [f.g / 100, (f.s0 + (f.s - f.s0) * u) / 100]; };   // about 20 messages a second: the steering glides from one to the next
   const alive = r => { try { return live(r.id) && now() - r.t0 < MAX_MS && r.o.alive() && (r.held || now() - r.t0 < HELD_MS); } catch (e) { return false; } };
   const style = el('style'); style.textContent = css; document.head.append(style);
   /* the gun: one sound per player, made here (no files) */
@@ -225,8 +227,8 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
     if (!dn) return; e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); T.close(); } else if ((e.key === ' ' || e.key === 'Enter') && prac.st !== 'play' && e.target.tagName !== 'BUTTON') { e.preventDefault(); begin(); }
   };
   const ramp = (v, to, dt) => { const q = Math.abs(to) > Math.abs(v) ? 1.7 : 9; return v + clamp(to - v, -q * dt, q * dt); };
-  function local(i, dt) {
-    const k = KEY[i], a = ka[i], on = c => keys.has(c) ? 1 : 0; a[1] = ramp(a[1], on(k[1]) - on(k[0]), dt * 3); a[0] = ramp(a[0], on(k[2]) ? 1 : on(k[3]) ? -1 : 0, dt); const p = prac.pad[i] || [0, 0]; return [p[0] || a[0], p[1] || a[1]];
+  function local(i, dt) {      // the keys turn the wheel and it stays where you leave it
+    const k = KEY[i], a = ka[i], on = c => keys.has(c) ? 1 : 0; a[1] = clamp(a[1] + (on(k[1]) - on(k[0])) * dt * 1.5, -1, 1); a[0] = ramp(a[0], on(k[2]) ? 1 : on(k[3]) ? -1 : 0, dt); const p = prac.pad[i] || [0, 0]; return [p[0] || a[0], p[1] || a[1]];
   }
   const ctls = () => Object.keys(feeds).filter(live).slice(0, 4);
   function pads(p, i) {      // the two bars under the picture work as thumb controls
@@ -237,16 +239,16 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
   function lobby(res) {
     const P = prac, C = ctls(), lv = H.level(), wh = H.wheels(), touch = matchMedia('(pointer:coarse)').matches, held = C.every(id => feeds[id].held); P.st = res ? 'end' : 'lobby'; P.src = C.join(); P.heldKey = held; P.armed = false; P.res = res; const L = P.over; L.hidden = false;
     const bk = lv + '-' + wh, best = H.best()[bk], seg = (n, list, cur) => `<div class="rowb">${list.map(([v, t]) => `<button type="button" data-${n}="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
-    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Tyre change</h2><ol><li><b>Loosen</b><span>Turn left and pull the trigger. Keep the needle in the green.</span></li><li><b>Pull off</b><span>Push the trigger forward.</span></li><li><b>Put on</b><span>Steer the new wheel onto the middle.</span></li><li><b>Tighten</b><span>Turn right and pull. Let go in the green.</span></li></ol>`)
+    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Tyre change</h2><ol><li><b>Undo</b><span>Steer the gun to the middle, then push the trigger.</span></li><li><b>Swap</b><span>Steer the new wheel to the middle, then pull the trigger.</span></li><li><b>Tighten</b><span>Keep pulling. Let go in the green.</span></li></ol>`)
       + seg('wh', [[1, '1 wheel'], [2, '2 wheels'], [4, '4 wheels']], wh) + seg('lv', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], lv) + (!C.length && !touch ? seg('np', [[1, '1 player'], [2, '2 players']], P.np) : '')
       + `<button type="button" class="go" data-start style="min-width:200px;min-height:54px;font-size:20px"${C.length && !held ? ' disabled' : ''}>${res ? 'Again' : 'Start'}</button><p class="how"></p>`;
     L.querySelector('.how').textContent = C.length ? held ? `${C.map(id => feeds[id].name).join(' and ')}: pull the trigger to start. The car stands still.` : 'Waiting until the Race Box holds the car still. If this stays, the box needs its new program.' : touch ? 'Left thumb steers, right thumb is the trigger.' : P.np === 2 ? 'Player 1: arrow keys. Player 2: W A S D. Up is the trigger, down pushes it forward.' : 'Arrow keys: left and right steer, up is the trigger, down pushes it forward.';
-    if (res) { L.querySelector('h2').textContent = res.head; const m = [res.perfect && `${res.perfect} perfect`, res.slips && `gun slipped ${res.slips}×`, res.jams && `too tight ${res.jams}×`].filter(Boolean); L.querySelector('.big + p').textContent = (m.length ? m.join(', ') + '. ' : '') + (res.rec ? 'New best time!' : best ? `Best: ${best.toFixed(1)} s.` : ''); }
+    if (res) { L.querySelector('h2').textContent = res.head; const m = [res.perfect && `${res.perfect} perfect`, res.slips && `missed the middle ${res.slips}×`, res.jams && `too tight ${res.jams}×`].filter(Boolean); L.querySelector('.big + p').textContent = (m.length ? m.join(', ') + '. ' : '') + (res.rec ? 'New best time!' : best ? `Best: ${best.toFixed(1)} s.` : ''); }
   }
   function begin() {
     const P = prac, C = ctls(); if (!P || P.st === 'play' || P.st === 'count' || C.some(id => !feeds[id].held)) return; H.audio();
     const o = { level: H.level(), wheels: H.wheels() }, who = C.length ? C.map(id => ({ id, name: feeds[id].name, color: feeds[id].color })) : P.np === 2 ? [{ name: 'Player 1', color: '#e53935' }, { name: 'Player 2', color: '#1e88e5' }] : [{ name: 'Your car', color: '#e53935' }];
-    for (const p of P.ps) mute(p); P.ps = who.map(w => new Pane({ ...w, ty: 'SMH'[Math.floor(Math.random() * 3)] }, o)); P.pad = []; P.grid.replaceChildren(...P.ps.map(p => p.root)); if (!C.length) P.ps.forEach(pads);
+    for (const p of P.ps) mute(p); P.ps = who.map(w => new Pane({ ...w, ty: 'SMH'[Math.floor(Math.random() * 3)] }, o)); P.pad = []; for (const a of ka) a[0] = a[1] = 0; P.grid.replaceChildren(...P.ps.map(p => p.root)); if (!C.length) P.ps.forEach(pads);
     P.root.classList.toggle('touch', !C.length && matchMedia('(pointer:coarse)').matches); P.root.classList.toggle('two', who.length > 1); P.over.hidden = true; P.st = 'count'; P.at = now(); P.beeps = 0; P.level = o.level; P.wheels = o.wheels; if (document.activeElement) document.activeElement.blur();
   }
   function practice(t, dt) {
@@ -266,7 +268,7 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
 
   const T = {
     /* id = the car's number, gas and steer -100..100 (right = +), m = {name, color, app: the car's name in the race, held: the car can't move now} */
-    feed(id, gas, steer, m) { m = m || {}; id = String(id).slice(0, 8); feeds[id] = { at: now(), g: clamp(num(gas), -100, 100), s: clamp(num(steer), -100, 100), name: String(m.name || 'Car ' + id).slice(0, 24), color: String(m.color || ''), app: String(m.app || ''), held: m.held === true }; if (letGo.has(id) && Math.abs(feeds[id].g) < 8) letGo.delete(id); },
+    feed(id, gas, steer, m) { m = m || {}; id = String(id).slice(0, 8); const o = feeds[id], t = now(); feeds[id] = { at: t, gap: o ? clamp(t - o.at, 16, 120) : 50, s0: o ? inp(id)[1] * 100 : clamp(num(steer), -100, 100), g: clamp(num(gas), -100, 100), s: clamp(num(steer), -100, 100), name: String(m.name || 'Car ' + id).slice(0, 24), color: String(m.color || ''), app: String(m.app || ''), held: m.held === true }; if (letGo.has(id) && Math.abs(feeds[id].g) < 8) letGo.delete(id); },
     /* does this car have to stand still? */
     holds(id) { id = String(id); if (!live(id)) { letGo.delete(id); return false; } if (prac || letGo.has(id)) return true; const r = runs.get(id); return !!r && !r.ok && alive(r); },
     /* the controller that drives this car of the race, if any */
@@ -283,7 +285,7 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
       document.body.append(root); prac = { root, grid: root.children[1], over: root.children[2], ps: [], pad: [], np: 1, st: 'lobby' }; keys.clear();
       root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) return T.close(); if ('start' in d) return begin(); if (d.wh) H.set('wheels', +d.wh); if (d.lv) H.set('level', +d.lv); if (d.np) prac.np = +d.np; lobby(); });
       addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
-      const p = new Pane({ name: 'Your car', color: '#e53935', ty: 'S' }, { level: 1, wheels: H.wheels() }); prac.ps = [p]; prac.grid.append(p.root); lobby(); kick();
+      const p = new Pane({ name: 'Your car', color: '#e53935', ty: 'S' }, { level: 1, wheels: H.wheels() }); p.sim.go('undo'); prac.ps = [p]; prac.grid.append(p.root); lobby(); kick();
     },
     /* closing: a car that still gets gas stays put until its trigger is let go */
     close() { if (!prac) return; for (const id of ctls()) if (Math.abs(feeds[id].g) >= 8) letGo.add(id); prac.ps.forEach(mute); prac.root.remove(); prac = null; removeEventListener('keydown', onKey, true); removeEventListener('keyup', onKey, true); },
