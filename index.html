@@ -819,9 +819,9 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
           <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
           <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
-          <label class="chk"><input type="checkbox" id="tgOn" checked> Tyre change game in the pit box (needs a pit lane and the laptop with the Race Box)</label>
+          <label class="chk"><input type="checkbox" id="tgOn" checked> Pit stop game in the pit box: lift, tyres, go light (needs a pit lane and the laptop with the Race Box)</label>
           <div class="row"><label><span class="lbl">Wheels to change</span><select id="tgWheels"><option value="1">1 wheel</option><option value="2">2 wheels</option><option value="4">4 wheels</option></select></label><label><span class="lbl">Level</span><select id="tgLevel"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div>
-          <button class="tgOpen" type="button">Try the tyre change</button>
+          <button class="tgOpen" type="button">Try the pit stop</button>
           <p class="small" style="margin:0">Your car stops in the box and you are the pit crew, with the car's own controller. The stop lasts until the wheels are on. Tick "Race effects slow the cars" in the Race Box panel, or the game doesn't start.</p>
       </details>
       <div class="startbar"><button class="go" id="start">Start race</button></div>
@@ -1025,7 +1025,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <label class="chk"><input type="checkbox" id="demoPit"> With a pit lane: each car makes one pit stop</label>
         <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
         <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
-        <button class="tgOpen" style="width:100%">Tyre change game: try it</button>
+        <button class="tgOpen" style="width:100%">Pit stop game: try it</button>
         <button class="mapDemo" style="width:100%">Whole-track demo: 2 cameras follow every car</button>
       </details>
       <details class="card">
@@ -3222,7 +3222,7 @@ function evRainEnd(){const E=R.ev;if(!E||(!E.rain&&!E.fc))return;E.fc=null;if(!E
 function evAuto(c){const E=R.ev,T=c.ty,dry=['S','M','H'];if(E.rain||E.fc)return 'W';if(T.k==='W'){const d=T.used.filter(k=>k!=='W');return d.at(-1)||E.C.ty.start}
   if(E.C.pit.two&&!T.used.some(k=>k!==T.k&&dry.includes(k)))return T.k==='M'?'H':'M';return T.k}
 function evPit(c,via,k){const E=R.ev;if(!E||c.done)return;const T=c.ty,n=c.laps.length,lapNo=n+1;
-  if(T.pl===n&&T.age===0){if(k&&k!==T.k)evTyre(c,k);return} // the same stop again (pit lane and a voice command)
+  if(T.pl===n&&T.age===0){k=k||c.pitTy;c.pitTy=null;if(k&&k!==T.k)evTyre(c,k);return} // the same stop again (pit lane and a voice command)
   const C=E.C,inW=(!C.pit.from||lapNo>=C.pit.from)&&(!C.pit.to||lapNo<=C.pit.to);T.stops++;if(inW)T.cnt++;c.pitLap=n;
   k=k||c.pitTy||evAuto(c);c.pitTy=null;if(!C.ty.on&&k!=='W'&&T.k!=='W')k=T.k;
   T.k=k;T.age=0;T.d=0;T.pl=n;if(!T.used.includes(k))T.used.push(k);T.st.push({k,lap:n});
@@ -3711,19 +3711,30 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
     pushFeed(c.color,`${who} · pit lane ${fmt(lane)}${r.stop!=null?` · stop ${(r.stop/1000).toFixed(1)} s`:''}`);renderPads()}
   renderPitCard()}
 /* a car is only 'in the pit lane' while camera 2 keeps telling us so: silent for 15 s (camera gone, car lost) clears it, so a Race Box pit limit can never stick */
-/* the tyre change game (tyregame.js): with the car's own controller connected, the stop lasts until the wheels are on.
+/* the tyre change game (tyregame.js): with the car's own controller connected, the stop lasts until its light is green.
    A crooked stop makes the crew start later. Without the controller, or if the game breaks off, the normal countdown counts. */
-const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo'}[k]||'ptick')},
-  level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre2',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre2',b)}):null;
+const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo',green:'pgo',pump:'pmove',pick:'pclunk',down:'pclunk',early:'buzz'}[k]||'ptick')},
+  level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,tyres:()=>tgTyres(),set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre3',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre3',b)}):null;
 function tgCfg(){const g=cfg.tg&&typeof cfg.tg==='object'?cfg.tg:{};return {on:g.on!==false,wheels:[1,2,4].includes(g.wheels)?g.wheels:2,level:[0,1,2].includes(g.level)?g.level:1}}
 function tgUI(){const g=tgCfg();$('#tgOn').checked=g.on;$('#tgWheels').value=g.wheels;$('#tgLevel').value=g.level}
+/* the tyres to choose from, with what they really do under the Race events settings. No events in this race = nothing to choose. Without a car: practice */
+function tgTyres(c){const E=c?R.ev:null,T=c&&c.ty;if(c&&!(E&&T))return [];const C=E?E.C:evCfg(),wet=!!(E&&(E.rain||E.fc)),D=['S','M','H'],all=!c||C.ty.on;
+  const ks=all?[...D]:[T.k==='W'?T.used.filter(k=>k!=='W').at(-1)||C.ty.start:T.k];if(!c||C.rain.on||wet||T.k==='W')ks.push('W');if(ks.length<2)return [];
+  const bon=D.map(k=>C.ty[k].bon),life=D.map(k=>C.ty[k].life),two=c&&all&&C.pit.two&&!E.wet&&new Set(T.used.filter(k=>k!=='W')).size<2;
+  return ks.map(k=>{const pro=[],con=[];
+    if(k==='W'){pro.push(E&&E.rain?'Right for this rain':E&&E.fc?'Rain is coming':'Fast in the rain');if(C.rain.dry)con.push(`${C.rain.dry} s a lap slower when it is dry`)}
+    else{if(all){const b=C.ty[k].bon,l=C.ty[k].life,laps=l+(l===1?' lap':' laps');
+        if(!b)con.push('No extra speed');else if(b===Math.min(...bon)&&b<Math.max(...bon))con.push(`Only ${b} s a lap faster`);else pro.push(`Up to ${b} s a lap faster`);
+        if(l===Math.max(...life))pro.push(`Lasts longest: ${laps}`);else con.push(`Worn after ${laps}`)}else pro.push('Fast when it is dry');
+      if(wet&&C.rain.slick>100)con.unshift(E.rain?'Slow in this rain':'Rain is coming');if(two&&T.used.includes(k))con.push('You still need a different tyre')}
+    return {k,name:TYL[k],pro,con}})}
 function tgStart(c,S){if(!TG||!tgCfg().on||RM||R.demo)return;const id=TG.who(c.name);if(!id)return;const race=R;
-  const ok=TG.run(id,{name:c.driver||c.name,color:c.color,ty:c.pitTy||c.ty?.k,wait:Math.max(0,S.need-S.base)/1000,alive:()=>R===race&&!R.over&&c.pitS===S&&S.ph==='lock',
-    done:r=>{S.tg=null;S.at=now();if(c.pitS!==S||R!==race)return;if(r.ok){S.need=Math.max(S.need,Math.round(now()-S.tLock));S.tgMs=r.ms;pushFeed(c.color,`${c.driver||c.name} · wheels on in ${(r.ms/1000).toFixed(1)} s${r.slips+r.jams?'':' · no mistakes'}`)}if(S.lost){c.pitS=null;renderPads()}}});
+  const ok=TG.run(id,{name:c.driver||c.name,color:c.color,ty:c.ty?.k,tyres:tgTyres(c),pick:k=>{if(R===race&&c.pitS===S&&evTyre(c,k))pushFeed(c.color,`${evWho(c)} · takes ${TYN[k]}`)},wait:Math.max(0,S.need-S.base)/1000,alive:()=>R===race&&!R.over&&c.pitS===S&&S.ph==='lock',
+    done:r=>{S.tg=null;S.at=now();if(c.pitS!==S||R!==race)return;if(r.ok){S.need=Math.max(S.need,Math.round(now()-S.tLock));S.tgMs=r.ms;pushFeed(c.color,`${c.driver||c.name} · pit crew done in ${(r.ms/1000).toFixed(1)} s${r.slips+r.jams+r.early?'':' · no mistakes'}`)}if(S.lost){c.pitS=null;renderPads()}}});
   if(ok)S.tg=id}
 /* what the camera says during the game: true = nothing more to do for this message */
 function tgMsg(c,S,k){if(k==='go')return true;if(k==='lost'){S.lost=1;return true}
-  if(k==='early'||k==='out'){const id=S.tg;S.tg=null;if(k==='out'){S.ph='early';S.early=2000;pitPen(c,2000,'Left before the wheels were on +2.0 s')}TG.stop(id)}return false}
+  if(k==='early'||k==='out'){const id=S.tg;S.tg=null;if(k==='out'){S.ph='early';S.early=2000;pitPen(c,2000,'Left before the green light +2.0 s')}TG.stop(id)}return false}
 function pitStale(){if(!R||RM||R.over)return;let ch=false;for(const c of R.cars){const S=c.pitS;if(S&&now()-(S.at||0)>15000){c.pitS=null;ch=true}}if(ch)renderPads()}
 function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
 function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
@@ -5337,7 +5348,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.60';
+const APP_VERSION='3.61';
 let updPending=false;
 function safeReload(){if(R&&!R.over||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
