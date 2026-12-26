@@ -1,12 +1,13 @@
 /* Tyre change mini game: the car's own controller is the wheel gun, for the one big nut in the middle of each wheel.
-   Steer the gun onto the middle, push the trigger (reverse) to undo the nut, the wheel comes off, steer the new wheel onto
+   A stop goes: pump the car up with the trigger, choose tyres (steer, pull), change the wheels, car down, wait for green, pull.
+   The wheels: steer the gun onto the middle, push the trigger (reverse) to undo the nut, the wheel comes off, steer the new wheel onto
    the middle, pull the trigger (forward) to put it on and tighten it, and let go in the green.
    Used by the pit lane (T.run) and by the practice screen (T.open). The controls come from T.feed (a car controller,
    passed on by a program around this app), or from the keyboard or the screen in practice.
    T.holds(id) says that this car has to stand still. It always ends by itself: see alive() and MAX_MS. */
 (() => {
 'use strict';
-const FRESH_MS = 1500, MAX_MS = 45000, HELD_MS = 1500;
+const FRESH_MS = 1500, MAX_MS = 55000, GO_MS = 3000, HELD_MS = 1500;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), num = v => Number.isFinite(+v) ? +v : 0, now = () => performance.now();
 /* easy, normal, hard: room around the middle, how far the gun walks while it runs, how much the new wheel swings, green torque zone */
 const LEVELS = [{ tol: .2, walk: .14, swing: .08, zone: .22 }, { tol: .15, walk: .24, swing: .14, zone: .15 }, { tol: .1, walk: .3, swing: .2, zone: .09 }];
@@ -16,22 +17,38 @@ const PRESS = .2, REST = .12;      // the trigger counts as pressed, and as let 
 class Sim {
   constructor(o) {
     this.L = LEVELS[o.level] || LEVELS[1]; this.wheels = clamp(Math.round(num(o.wheels)) || 2, 1, 4); this.rnd = o.rnd || Math.random;
-    this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.go(this.wait > 0 ? 'wait' : 'up');
+    this.picks = Math.max(0, Math.round(num(o.picks))); this.pick = Math.max(0, this.picks - 1 >> 1); this.h = this.hs = this.pk = 0; this.early = 0; this.react = 0; this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.go(this.wait > 0 ? 'wait' : 'jack');
   }
-  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); }
+  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); if (ph === 'jack' || ph === 'pick' || ph === 'lights') { this.armed = this.miss = this.wrong = false; this.red = .7 + this.rnd() * 1.6; } }
   fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = this.back = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
   /* the middle is always somewhere else than with the wheel straight, on the other side each time, so it never goes by itself */
   aim() { this.side = -this.side; this.c0 = this.side * (.38 + this.rnd() * .32); this.f = this.rnd() * 6.28; this.run = 0; this.miss = false; this.armed = false; this.wrong = false; this.inMid = 0; }
   hit(e) { this.ev.push(e); }
   get mid() { return Math.abs(this.x) < this.L.tol * (this.spin ? 1.7 : 1); }
   start() { if (this.pt < .1) { this.x = clamp(this.s * 1.15 - this.c, -1.3, 1.3); this.v = 0; this.armed = false; } }
+  get free() { return this.ph === 'go' || this.ph === 'done'; }      // the light is green: the car may leave
   /* gun or wheel follows the steering like something with weight */
   move(dt, w) { const a = (this.s * 1.15 - this.c - this.x) * w * w - 1.7 * w * this.v; this.v += a * dt; this.x += this.v * dt; }
   step(dt, g, s) {
     this.t += dt; this.pt += dt; this.g = g; this.s = s; const L = this.L, was = this.spin; this.spin = 0;
-    if (Math.abs(g) < REST) { this.armed = true; this.miss = false; }
-    if (this.ph === 'wait') { if (this.pt >= this.wait) this.go('up'); return; }
-    if (this.ph === 'up') { this.c = 0; if (this.pt >= .4) this.go('undo'); return; }
+    if (this.ph === 'undo' ? g > -REST : g < REST) {      // let go, or already the other way
+      this.armed = true; this.miss = false; this.pk = 0;
+    }
+    if (this.ph === 'wait') { if (this.pt >= this.wait) this.go('jack'); return; }
+    if (this.ph === 'jack') {      // every pull lifts as far as the trigger goes: three full pulls, or more small ones
+      this.wrong = g < -PRESS; if (this.armed && g > this.pk) { if (this.pk < .5 && g >= .5) this.hit('pump'); this.h = Math.min(1, this.h + (g - this.pk) * .36); this.pk = g; }
+      this.hs += (this.h - this.hs) * Math.min(1, dt * 14); if (this.h >= 1 && this.hs > .97) { this.hs = 1; this.go(this.picks > 1 ? 'pick' : 'undo'); } return;
+    }
+    if (this.ph === 'pick') {      // the steering points at a tyre; a little extra room around the chosen one, so it doesn't flicker
+      const n = this.picks, q = (clamp(s * 1.25, -1, 1) + 1) / 2 * n; if (q < this.pick - .12 || q > this.pick + 1.12) { this.pick = clamp(Math.floor(q), 0, n - 1); this.hit('tick'); }
+      if (this.armed && this.pt > .4 && g > PRESS) { this.hit('pick'); this.go('undo'); } return;
+    }
+    if (this.ph === 'drop') { const u = clamp((this.pt - .3) / .25, 0, 1), was2 = this.hs; this.hs = 1 - u * u; if (was2 > 0 && !this.hs) this.hit('down'); if (this.pt >= .8) this.go('lights'); return; }
+    if (this.ph === 'lights') {
+      if (this.armed && g > PRESS) { this.early++; this.go('lights'); this.miss = true; this.hit('early'); }
+      else if (this.armed && this.pt >= this.red) { this.go('go'); this.hit('green'); } return;
+    }
+    if (this.ph === 'go') { if (g > PRESS) { this.react = this.pt; this.go('done'); } return; }
     if (this.ph === 'undo') {
       this.c = this.c0 + L.walk * Math.min(1, this.run * 2) * Math.sin(this.f + this.run * 3.2); this.start(); this.move(dt, 22);
       this.wrong = g > PRESS; const press = g < -PRESS && this.armed; this.spin = was;
@@ -49,7 +66,7 @@ class Sim {
       if (!this.pulled) return;
       this.pulled = false;
       if (this.tq > this.z0 + L.zone) this.over();
-      else if (this.tq >= this.z0) { const p = !this.back && Math.abs(this.tq - this.z0 - L.zone / 2) < L.zone * .2; if (p) this.perfect++; this.good = p; this.hit(p ? 'perfect' : 'good'); this.w++; this.go(this.w >= this.wheels ? 'done' : 'next'); }
+      else if (this.tq >= this.z0) { const p = !this.back && Math.abs(this.tq - this.z0 - L.zone / 2) < L.zone * .2; if (p) this.perfect++; this.good = p; this.hit(p ? 'perfect' : 'good'); this.w++; this.go(this.w >= this.wheels ? 'drop' : 'next'); }
       else { this.low = true; this.hit('low'); }
     } else if (this.ph === 'next') { if (this.pt >= .6) { this.fresh(); this.go('undo'); } }
   }
@@ -59,14 +76,18 @@ class Sim {
     const st = this.mid ? 0 : this.x > 0 ? -1 : 1;
     switch (this.ph) {
       case 'wait': return ['Not straight in the box: the crew is on its way', 0, null];
-      case 'up': return ['Car up!', 0, null];
+      case 'jack': return this.wrong ? ['Pull it, don\'t push', 0, 1] : !this.armed ? ['Let go of the trigger', 0, 0] : this.h >= 1 ? ['Car up!', 0, null] : this.pk < .85 ? ['Lift the car: pull all the way', 0, 1] : ['Let go, then pull again', 0, 0];
+      case 'pick': return this.armed ? ['Steer to choose, pull to take it', 0, 1] : ['Let go of the trigger', 0, 0];
+      case 'drop': return [this.good ? 'Perfect! Car down.' : 'Good! Car down.', 0, null];
+      case 'lights': return this.miss ? ['Too early! Let go and wait again.', 0, 0] : this.armed ? ['Wait for green...', 0, 0] : ['Let go of the trigger', 0, 0];
+      case 'go': return ['GO! Pull!', 0, 1];
       case 'undo': return this.miss ? ['It slipped! Let go of the trigger.', st, 0] : this.wrong ? ['Push it, don\'t pull', st, -1] : this.spin ? ['Undoing: keep it in the middle', st, -1] : this.mid ? ['Now push!', 0, -1] : ['Steer the gun to the middle', st, 0];
       case 'swap': return this.pt < .45 ? ['Wheel off!', 0, null] : ['New wheel!', 0, null];
       case 'place': return this.miss ? ['Missed! Let go of the trigger.', st, 0] : this.wrong ? ['Pull it, don\'t push', st, 1] : this.mid ? ['Now pull!', 0, 1] : ['Steer the wheel to the middle', st, 0];
       case 'tight': return this.pulled && this.tq >= this.z0 && this.tq <= this.z0 + this.L.zone ? ['Let go!', 0, 0] : this.tq > this.z0 + this.L.zone ? ['Too tight! Push back to the green.', 0, -1] : this.pulled ? ['Hold... let go in the green', 0, 1] : ['Not tight yet: pull', 0, 1];
       case 'next': return [this.good ? 'Perfect! Next wheel.' : 'Good! Next wheel.', 0, null];
     }
-    return ['GO!', 0, null];
+    return [this.react ? `GO! Reaction ${this.react.toFixed(2)} s` : 'GO!', 0, null];
   }
 }
 
@@ -114,20 +135,31 @@ function drawSide(c, col, front) {     // the side of the car around the wheel a
   c.strokeStyle = shade(col, -.4); c.lineWidth = 3; c.beginPath(); c.moveTo(-205, -170); c.lineTo(-196, 34); c.stroke();
   c.fillStyle = front ? '#fff6d8' : '#ff5a50'; c.beginPath(); c.moveTo(250, -112); c.quadraticCurveTo(312, -96, 328, -62); c.lineTo(276, -72); c.closePath(); c.fill(); c.restore();
 }
+function drawJack(c, top, g) {      // trolley jack on the floor (y = 0), its pad under the car at y = top
+  c.strokeStyle = '#8d949f'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(-42, -14); c.lineTo(6, top + 8); c.stroke();
+  c.fillStyle = RED; c.beginPath(); c.roundRect(-66, -22, 108, 18, 6); c.fill(); disc(c, -50, -4, 9, '#17181b'); disc(c, 30, -4, 9, '#17181b'); c.fillStyle = '#c9ced6'; c.beginPath(); c.roundRect(-14, top, 40, 9, 3); c.fill();
+  c.save(); c.translate(-56, -16); c.rotate(-1.05 + .75 * clamp(g, 0, 1)); c.fillStyle = '#c9ced6'; c.fillRect(-120, -5, 120, 10); c.fillStyle = '#17181b'; c.beginPath(); c.roundRect(-140, -8, 46, 16, 7); c.fill(); c.restore();
+}
+function drawLight(c, green) {
+  c.fillStyle = '#17181b'; c.fillRect(-7, 60, 14, 130); c.beginPath(); c.roundRect(-46, -90, 92, 176, 18); c.fill(); c.strokeStyle = '#f2f1ee'; c.lineWidth = 3; c.stroke();
+  disc(c, 0, -44, 34, green ? '#4a1518' : '#ff3b3f'); disc(c, 0, 40, 34, green ? '#2ee577' : '#123a22'); disc(c, -10, green ? 28 : -56, 8, '#fff9');
+}
 const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 function target(c, r, ok) { c.setLineDash(ok ? [] : [13, 10]); ring(c, r, ok ? 9 : 5, ok ? GREEN : '#fff'); c.setLineDash([]); }
 function render(cv, sim, P) {
   const d = Math.min(1.5, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * d)), H = Math.max(1, Math.round(cv.clientHeight * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const c = cv.getContext('2d', { alpha: false }), k = Math.min(W / 420, H / 372), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, t = sim.t, hw = W / 2 / k, hh = H / k;
-  const body = front => drawSide(c, col, front), old = () => drawWheel(c, ty, true, .2), neu = () => drawWheel(c, ty, false, 0);
+  const c = cv.getContext('2d', { alpha: false }), k = Math.min(W / 420, H / 372), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, oty = TY[P.old] || ty, t = sim.t, hw = W / 2 / k, hh = H / k;
+  const body = front => drawSide(c, col, front), old = () => drawWheel(c, oty, true, .2), neu = () => drawWheel(c, ty, false, 0);
   c.setTransform(k, 0, 0, k, W / 2, H / 2 + 8 * k);
   c.fillStyle = '#5a5f69'; c.fillRect(-hw, -hh, 2 * hw, 2 * hh); c.fillStyle = '#484c55'; c.fillRect(-hw, -hh, 2 * hw, hh - 40); for (let x = -Math.ceil(hw / 90) * 90; x < hw; x += 90) { c.fillStyle = '#3f434b'; c.fillRect(x, -hh, 4, hh - 40); } c.fillStyle = '#2b2d32'; c.fillRect(-hw, 104, 2 * hw, hh); c.fillStyle = '#f5b800'; c.fillRect(-hw, 150, 2 * hw, 9);
-  const lift = sim.ph === 'wait' ? 0 : sim.ph === 'up' ? ease(sim.pt / .35) : sim.ph === 'done' ? 1 - ease(sim.pt / .25) : 1;
+  const ph0 = sim.ph, end = ph0 === 'lights' || ph0 === 'go' || ph0 === 'done', lift = ph0 === 'wait' ? 0 : ph0 === 'jack' || ph0 === 'drop' ? sim.hs : end ? 0 : 1;
+  /* the picture slides aside for the jack at the start and for the light at the end */
+  const cam = ph0 === 'wait' || ph0 === 'jack' || ph0 === 'pick' ? 95 : ph0 === 'undo' && !sim.w ? 95 * (1 - ease(sim.pt / .3)) : ph0 === 'drop' ? -95 * ease(sim.pt / .5) : end ? -95 : 0, off = ph0 === 'done' ? 1500 * sim.pt * sim.pt : 0;
   if (sim.spin) sim.nut += sim.spin * .5;
-  const one = (w, dx, live) => { c.save(); c.translate(dx, 12 - 12 * lift);
-    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 12 * lift, 250, 13, 0, 0, TAU); c.fill(); body(w % 2 === 0);
+  const one = (w, dx, live) => { c.save(); c.translate(dx, 12 - 28 * lift);
+    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 28 * lift, 250, 13, 0, 0, TAU); c.fill(); if (!end && (w === 0 || !live)) { c.save(); c.translate(-190, 120 + 28 * lift); drawJack(c, -46 - 28 * lift, sim.ph === 'jack' ? sim.g : 0); c.restore(); } body(w % 2 === 0);
     const ph = live ? sim.ph : 'fit', X = sim.x * 118, sh = sim.spin && P.sparks ? Math.sin(t * 90) * 1.6 : 0;
-    if (ph === 'wait' || ph === 'up') { old(); bigNut(c, 0); }
+    if (ph === 'wait' || ph === 'jack' || ph === 'pick') { old(); bigNut(c, 0); }
     else if (ph === 'undo') {
       old(); bigNut(c, sim.nut, 1 + sim.out * .25); target(c, 50, sim.mid && !sim.miss); if (sim.out > 0) ring(c, 50, 11, '#f5b800', -1.57, -1.57 + TAU * sim.out);
       const e = 1 - ease(sim.pt / .3); c.save(); c.translate(X + e * 260 + sh + (sim.miss ? 14 : 0), e * 200 + sh + (sim.miss ? 12 : 0)); drawGun(c); c.strokeStyle = '#17181b'; ring(c, 24, 9, '#c9ced6'); ring(c, 29, 2, '#17181b'); c.restore();
@@ -139,11 +171,12 @@ function render(cv, sim, P) {
       drawHub(c); target(c, 126, sim.mid && !sim.miss); const e = ease(sim.pt / .25); c.save(); c.translate(X * e, 0); c.rotate(sim.x * .35 * e); c.globalAlpha = .93; neu(); c.restore(); c.globalAlpha = 1; c.save(); c.translate(X * e + (1 - e) * 260, (1 - e) * 200); drawGun(c); bigNut(c, 0, .9); c.restore();
     } else {
       neu(); if (ph === 'tight') gauge(c, sim.tq, sim.z0, sim.z0 + sim.L.zone, sim.tq > sim.z0 + sim.L.zone);
-      bigNut(c, sim.nut); const out = ph === 'tight' ? 0 : ease(sim.pt / .3); if (live && out < 1) { c.save(); c.translate(out * 330 + sh, out * 250 + sh); drawGun(c); ring(c, 24, 9, '#c9ced6'); c.restore(); }
+      bigNut(c, sim.nut); const out = ph === 'tight' ? 0 : end ? 1 : ease(sim.pt / .3); if (live && out < 1) { c.save(); c.translate(out * 330 + sh, out * 250 + sh); drawGun(c); ring(c, 24, 9, '#c9ced6'); c.restore(); }
     }
-    if (live && P.sparks && (sim.miss && sim.pt > .1 || sim.jam && sim.spin === 0)) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 30 + Math.random() * 60; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
+    if (live && P.sparks && (sim.miss && !end && sim.pt > .1 || sim.jam && sim.spin === 0)) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 30 + Math.random() * 60; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
     c.restore(); };
-  const far = hw + 380; if (sim.ph === 'next') { const e = ease(sim.pt / .6); one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(Math.min(sim.w, sim.wheels - 1), 0, true);
+  const far = hw + 380; if (sim.ph === 'next') { const e = ease(sim.pt / .6); one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(end ? 0 : Math.min(sim.w, sim.wheels - 1), cam + off, true);
+  if (end) { c.save(); c.translate(130, -48); drawLight(c, ph0 !== 'lights'); c.restore(); }
 }
 
 /* ---------- screen ---------- */
@@ -160,6 +193,11 @@ const css = `
 .tgh{display:flex;align-items:center;gap:8px;padding:6px 12px;flex:none;font:700 20px 'Saira Condensed',Saira,sans-serif;border-top:5px solid var(--c)}
 .tgh span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgh i{width:13px;height:13px;border-radius:50%;border:2px solid #f2f1ee}.tgh i.on{background:#25c265;border-color:#25c265}.tgh em{font-style:normal;font-size:26px;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
 .tgc{flex:1;min-height:0;position:relative}.tgc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.tgc{container-type:size}.tgy{position:absolute;inset:0;background:#121317e0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:10px}.tgy[hidden]{display:none}
+.tgy ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.tgy li{background:#262930;border:3px solid #3a3e47;border-radius:12px;padding:10px 6px;text-align:center;opacity:.88}.tgy li.sel{border-color:#25c265;opacity:1;background:#30343d}
+.tgy li>i{display:block;width:44px;height:44px;margin:0 auto 6px;border-radius:50%;border:9px solid var(--t);background:#0c0d0f;box-shadow:0 0 0 5px #0c0d0f}.tgy b{display:block;font:700 23px/1.1 'Saira Condensed',Saira,sans-serif}
+.tgy p{margin:7px 0 0;font:600 clamp(16px,2.1cqw,22px)/1.2 Saira,system-ui,sans-serif;text-align:left}.tgy p::before{font-weight:800;margin-right:5px}.tgy .pro{color:#6fe39d}.tgy .pro::before{content:'+'}.tgy .con{color:#ff9d98}.tgy .con::before{content:'\\2212'}
+.tgy>div{display:none;min-height:92px}@container (max-width:479px){.tgy li p{display:none}.tgy>div{display:block}.tgy>div p{font-size:19px;text-align:center}}@container (max-height:250px){.tgy li>i{width:26px;height:26px;border-width:6px;margin-bottom:5px}.tgy li{padding:7px 6px}.tgy p{margin-top:3px;font-size:14px}.tgy>div{min-height:0}.tgy>div p{font-size:16px}}
 .tgt{flex:none;margin:0;padding:10px 12px;text-align:center;font:700 clamp(23px,3.4vmin,38px)/1.15 'Saira Condensed',Saira,sans-serif;min-height:42px;display:grid;place-items:center}.tgt.tgbad{background:#e8202a}.tgt.tgok{background:#1a9c50}
 .tg:not(.touch) .tgk{display:none}.tgk{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 10px}
 .tgk>div{position:relative;height:46px;border-radius:12px;background:#30333b;overflow:hidden}.tg.touch .tgk>div{height:clamp(96px,20vh,160px);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -170,17 +208,20 @@ const css = `
 .tgl h2{margin:0;font:700 34px/1.05 'Saira Condensed',Saira,sans-serif}.tgl p{margin:0;max-width:44ch}.tgl ol{margin:0;padding:0;list-style:none;display:grid;gap:8px;text-align:left}.tgl li{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:baseline}.tgl li b{font:700 20px 'Saira Condensed',Saira,sans-serif;color:#f5b800}
 .tgl .rowb{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.tgl .big{font:700 64px/1 'Saira Condensed',Saira,sans-serif;font-variant-numeric:tabular-nums}
 @media(max-height:480px){.tgl{gap:7px;padding:8px}.tgl h2{font-size:24px}.tgl ol{grid-template-columns:1fr 1fr;gap:4px 18px;font-size:14px}.tgl li{grid-template-columns:62px 1fr}.tgl li b{font-size:17px}.tgl .big{font-size:44px}.tg.touch .tgk>div{height:86px}.tgt{font-size:19px;min-height:32px;padding:4px 10px}.tgh{padding:2px 12px}}
-@media(max-height:480px) and (min-width:600px){.tg.touch:not(.two) .tgk{position:absolute;left:0;right:0;bottom:0;pointer-events:none;grid-template-columns:minmax(0,190px) minmax(0,190px);justify-content:space-between;z-index:1}.tg.touch:not(.two) .tgk>div{height:150px;pointer-events:auto;opacity:.86}}`;
+@media(max-height:480px) and (min-width:600px){.tg.touch:not(.two) .tgk{position:absolute;left:0;right:0;bottom:0;pointer-events:none;grid-template-columns:minmax(0,190px) minmax(0,190px);justify-content:space-between;z-index:1}.tg.touch:not(.two) .tgk>div{height:150px;pointer-events:auto;opacity:.86}.tg.touch:not(.two) .tgy{justify-content:start;padding-top:4px}.tg.touch:not(.two) .tgy li p{display:none}.tg.touch:not(.two) .tgy>div{display:block}.tg.touch:not(.two) .tgy>div p{text-align:center;font-size:17px}}`;
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 class Pane {
   constructor(P, o) {
-    this.P = P; this.sim = new Sim(o); this.root = el('div', 'tgp', `<div class="tgh"><span></span>${'<i></i>'.repeat(this.sim.wheels)}<em></em></div><div class="tgc"><canvas></canvas></div><p class="tgt" role="status"></p><div class="tgk"><div class="st"><u></u><small></small></div><div class="ga"><u></u><small></small></div></div>`);
+    this.P = P; const Y = this.Y = o.tyres || []; this.sim = new Sim({ ...o, picks: Y.length }); this.root = el('div', 'tgp', `<div class="tgh"><span></span>${'<i></i>'.repeat(this.sim.wheels)}<em></em></div><div class="tgc"><canvas></canvas><div class="tgy" hidden><ol></ol><div></div></div></div><p class="tgt" role="status"></p><div class="tgk"><div class="st"><u></u><small></small></div><div class="ga"><u></u><small></small></div></div>`);
     this.root.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935'); const q = s => this.root.querySelector(s);
-    q('.tgh span').textContent = P.name; this.dots = this.root.querySelectorAll('.tgh i'); this.clock = q('em'); this.cv = q('canvas'); this.txt = q('.tgt'); this.st = q('.st'); this.ga = q('.ga'); P.sparks = !matchMedia('(prefers-reduced-motion:reduce)').matches;
+    q('.tgh span').textContent = P.name; this.dots = this.root.querySelectorAll('.tgh i'); this.clock = q('em'); this.cv = q('canvas'); this.txt = q('.tgt'); this.ty = q('.tgy');
+    const lines = (box, y) => { for (const k of ['pro', 'con']) for (const t of y[k]) { const e = el('p', k); e.textContent = t; box.append(e); } };
+    this.cards = Y.map(y => { const e = el('li', '', '<i></i><b></b>'); e.style.setProperty('--t', TY[y.k]); e.children[1].textContent = y.name; lines(e, y); return e; }); this.ty.firstChild.append(...this.cards); this.about = i => { const d = this.ty.lastChild; d.replaceChildren(); lines(d, Y[i]); }; this.st = q('.st'); this.ga = q('.ga'); P.sparks = !matchMedia('(prefers-reduced-motion:reduce)').matches;
   }
   draw(live) {
-    const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1);
-    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.ph === 'done' || S.ph === 'next' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
+    const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); const pk = S.ph === 'pick' && live !== false; if (this.ty.hidden === pk) this.ty.hidden = !pk;
+    if (pk && this.sel !== S.pick) { this.sel = S.pick; this.cards.forEach((e, i) => e.classList.toggle('sel', i === S.pick)); this.about(S.pick); } this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1);
+    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.free || S.ph === 'next' || S.ph === 'drop' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
     this.st.firstChild.style.left = 50 + clamp(S.s, -1, 1) * 44 + '%'; this.ga.style.setProperty('--v', clamp(S.g, -.5, 1));
     this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger';
     this.st.classList.toggle('want', !!s); this.ga.classList.toggle('want', g != null);
@@ -203,15 +244,18 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
     } catch (e) {}
   }
   const mute = p => { if (p.snd) { try { p.snd.o.stop(); p.snd.n.stop(); } catch (e) {} p.snd = null; } };
-  const events = p => { for (const e of p.sim.ev.splice(0)) H.tone(e); };
+  const events = p => { for (const e of p.sim.ev.splice(0)) {
+    if (e === 'pick') { const k = p.Y[p.sim.pick].k; p.P.ty = k; try { if (p.P.onPick) p.P.onPick(k); } catch (x) {} }
+    if (e !== 'green' || prac) H.tone(e); } };      // in a race the pit lane itself plays the GO sound
   const steps = (p, dt, g, s) => { for (let n = Math.max(1, Math.round(dt / .01)), i = 0; i < n; i++) p.sim.step(dt / n, g, s); gun(p, p.sim.ph === 'done' ? 0 : p.sim.spin); events(p); };
   function loop() {
     raf = 0; const t = now(), dt = Math.min(.1, (t - last) / 1000); last = t;
     for (const [id, r] of [...runs]) {
-      if (!alive(r)) { finish(id, false); continue; }
+      const S = r.p.sim; if (r.ok ? !live(id) : !alive(r)) { finish(id, false); continue; }
       if (!r.held && !(r.held = feeds[id].held)) continue;
-      if (r.p.sim.ph !== 'done') { steps(r.p, dt, ...inp(id)); if (r.p.sim.ph === 'done') { r.ok = true; r.endAt = t; const S = r.p.sim; try { r.o.done({ ok: true, ms: Math.round(S.t * 1000), slips: S.slips, jams: S.jams, perfect: S.perfect }); } catch (e) {} } }
-      else { r.p.sim.pt += dt; if (t - r.endAt > 900) { finish(id, true); continue; } }
+      if (S.ph !== 'done') steps(r.p, dt, ...inp(id)); else S.pt += dt;
+      if (S.free && !r.ok) { r.ok = true; r.endAt = t; try { r.o.done({ ok: true, ms: Math.round(S.t * 1000), slips: S.slips, jams: S.jams, early: S.early, perfect: S.perfect }); } catch (e) {} }      // green: the car is free, the picture stays until it leaves
+      if (r.ok && (S.ph === 'done' ? S.pt > 1 : t - r.endAt > GO_MS)) { finish(id, true); continue; }
       r.p.draw();
     }
     if (prac) practice(t, dt);
@@ -239,16 +283,16 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
   function lobby(res) {
     const P = prac, C = ctls(), lv = H.level(), wh = H.wheels(), touch = matchMedia('(pointer:coarse)').matches, held = C.every(id => feeds[id].held); P.st = res ? 'end' : 'lobby'; P.src = C.join(); P.heldKey = held; P.armed = false; P.res = res; const L = P.over; L.hidden = false;
     const bk = lv + '-' + wh, best = H.best()[bk], seg = (n, list, cur) => `<div class="rowb">${list.map(([v, t]) => `<button type="button" data-${n}="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
-    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Tyre change</h2><ol><li><b>Undo</b><span>Steer the gun to the middle, then push the trigger.</span></li><li><b>Swap</b><span>Steer the new wheel to the middle, then pull the trigger.</span></li><li><b>Tighten</b><span>Keep pulling. Let go in the green.</span></li></ol>`)
+    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Pit stop</h2><ol><li><b>Lift</b><span>Pump the trigger: pull, let go, three times.</span></li><li><b>Choose</b><span>Steer to a tyre, then pull the trigger.</span></li><li><b>Undo</b><span>Steer the gun to the middle, then push the trigger.</span></li><li><b>Swap</b><span>Steer the new wheel to the middle, then pull the trigger.</span></li><li><b>Tighten</b><span>Keep pulling. Let go in the green.</span></li><li><b>Go</b><span>Wait for the green light, then pull.</span></li></ol>`)
       + seg('wh', [[1, '1 wheel'], [2, '2 wheels'], [4, '4 wheels']], wh) + seg('lv', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], lv) + (!C.length && !touch ? seg('np', [[1, '1 player'], [2, '2 players']], P.np) : '')
       + `<button type="button" class="go" data-start style="min-width:200px;min-height:54px;font-size:20px"${C.length && !held ? ' disabled' : ''}>${res ? 'Again' : 'Start'}</button><p class="how"></p>`;
     L.querySelector('.how').textContent = C.length ? held ? `${C.map(id => feeds[id].name).join(' and ')}: pull the trigger to start. The car stands still.` : 'Waiting until the Race Box holds the car still. If this stays, the box needs its new program.' : touch ? 'Left thumb steers, right thumb is the trigger.' : P.np === 2 ? 'Player 1: arrow keys. Player 2: W A S D. Up is the trigger, down pushes it forward.' : 'Arrow keys: left and right steer, up is the trigger, down pushes it forward.';
-    if (res) { L.querySelector('h2').textContent = res.head; const m = [res.perfect && `${res.perfect} perfect`, res.slips && `missed the middle ${res.slips}×`, res.jams && `too tight ${res.jams}×`].filter(Boolean); L.querySelector('.big + p').textContent = (m.length ? m.join(', ') + '. ' : '') + (res.rec ? 'New best time!' : best ? `Best: ${best.toFixed(1)} s.` : ''); }
+    if (res) { L.querySelector('h2').textContent = res.head; const m = [res.perfect && `${res.perfect} perfect`, res.slips && `missed the middle ${res.slips}×`, res.jams && `too tight ${res.jams}×`, res.early && `too early ${res.early}×`, `reaction ${res.react.toFixed(2)} s`].filter(Boolean); L.querySelector('.big + p').textContent = (m.length ? m.join(', ') + '. ' : '') + (res.rec ? 'New best time!' : best ? `Best: ${best.toFixed(1)} s.` : ''); }
   }
   function begin() {
     const P = prac, C = ctls(); if (!P || P.st === 'play' || P.st === 'count' || C.some(id => !feeds[id].held)) return; H.audio();
-    const o = { level: H.level(), wheels: H.wheels() }, who = C.length ? C.map(id => ({ id, name: feeds[id].name, color: feeds[id].color })) : P.np === 2 ? [{ name: 'Player 1', color: '#e53935' }, { name: 'Player 2', color: '#1e88e5' }] : [{ name: 'Your car', color: '#e53935' }];
-    for (const p of P.ps) mute(p); P.ps = who.map(w => new Pane({ ...w, ty: 'SMH'[Math.floor(Math.random() * 3)] }, o)); P.pad = []; for (const a of ka) a[0] = a[1] = 0; P.grid.replaceChildren(...P.ps.map(p => p.root)); if (!C.length) P.ps.forEach(pads);
+    const o = { level: H.level(), wheels: H.wheels(), tyres: H.tyres() }, who = C.length ? C.map(id => ({ id, name: feeds[id].name, color: feeds[id].color })) : P.np === 2 ? [{ name: 'Player 1', color: '#e53935' }, { name: 'Player 2', color: '#1e88e5' }] : [{ name: 'Your car', color: '#e53935' }];
+    for (const p of P.ps) mute(p); P.ps = who.map(w => new Pane({ ...w, ty: 'M', old: 'M' }, o)); P.pad = []; for (const a of ka) a[0] = a[1] = 0; P.grid.replaceChildren(...P.ps.map(p => p.root)); if (!C.length) P.ps.forEach(pads);
     P.root.classList.toggle('touch', !C.length && matchMedia('(pointer:coarse)').matches); P.root.classList.toggle('two', who.length > 1); P.over.hidden = true; P.st = 'count'; P.at = now(); P.beeps = 0; P.level = o.level; P.wheels = o.wheels; if (document.activeElement) document.activeElement.blur();
   }
   function practice(t, dt) {
@@ -260,9 +304,9 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
     if (P.ps.some(p => p.P.id && (!live(p.P.id) || !feeds[p.P.id].held))) { P.ps.forEach(mute); P.ps = []; P.grid.replaceChildren(); lobby(); return; }
     if (P.st === 'count') { const n = Math.floor((t - P.at) / 600); if (n >= P.beeps && P.beeps < 2) { P.beeps++; H.tone('tick'); } for (const p of P.ps) p.draw(false); if (t - P.at < 1200) return; P.st = 'play'; H.tone('go'); }
     P.ps.forEach((p, i) => { const v = p.P.id ? inp(p.P.id) : local(i, dt); if (p.sim.ph !== 'done') steps(p, dt, ...v); else p.sim.pt += dt; p.draw(); });
-    if (P.ps.every(p => p.sim.ph === 'done' && p.sim.pt > .8)) {
+    if (P.ps.every(p => p.sim.ph === 'done' && p.sim.pt > 1.1)) {
       const p = [...P.ps].sort((a, b) => a.sim.t - b.sim.t)[0], S = p.sim, k = P.level + '-' + P.wheels, b = H.best(), rec = !b[k] || S.t < b[k]; if (rec) { b[k] = Math.round(S.t * 100) / 100; H.saveBest(b); }
-      lobby({ t: S.t, slips: S.slips, jams: S.jams, perfect: S.perfect, rec, head: P.ps.length > 1 ? `${p.P.name} wins` : 'Go go go!' });
+      lobby({ t: S.t, slips: S.slips, jams: S.jams, perfect: S.perfect, early: S.early, react: S.react, rec, head: P.ps.length > 1 ? `${p.P.name} wins` : 'Go go go!' });
     }
   }
 
@@ -274,14 +318,14 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
     /* the controller that drives this car of the race, if any */
     who(name) { return Object.keys(feeds).find(id => live(id) && feeds[id].app === name) || null; },
     run(id, o) {
-      if (!live(id) || prac) return false; finish(id, false); const p = new Pane({ name: o.name, color: o.color, ty: o.ty }, { level: H.level(), wheels: H.wheels(), wait: o.wait });
+      if (!live(id) || prac) return false; finish(id, false); const p = new Pane({ name: o.name, color: o.color, ty: o.ty, old: o.ty, onPick: o.pick }, { level: H.level(), wheels: H.wheels(), wait: o.wait, tyres: o.tyres });
       if (!box) { box = el('div', 'tg pit', '<div class="tgs"></div>'); box.setAttribute('aria-label', 'Tyre change'); document.body.append(box); }
       box.firstChild.append(p.root); runs.set(id, { id, o, p, t0: now(), held: feeds[id].held }); box.dataset.n = runs.size; kick(); return true;
     },
     stop(id) { finish(id, false); },
     get isOpen() { return !!prac; },
     open() {
-      if (prac || runs.size) return; H.audio(); const root = el('div', 'tg full', '<div class="tgbar"><b>Tyre change</b><button type="button" data-x>Close</button></div><div class="tgs" style="position:relative"></div><div class="tgl"></div>'); root.id = 'tyreGame';
+      if (prac || runs.size) return; H.audio(); const root = el('div', 'tg full', '<div class="tgbar"><b>Pit stop</b><button type="button" data-x>Close</button></div><div class="tgs" style="position:relative"></div><div class="tgl"></div>'); root.id = 'tyreGame';
       document.body.append(root); prac = { root, grid: root.children[1], over: root.children[2], ps: [], pad: [], np: 1, st: 'lobby' }; keys.clear();
       root.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const d = b.dataset; if ('x' in d) return T.close(); if ('start' in d) return begin(); if (d.wh) H.set('wheels', +d.wh); if (d.lv) H.set('level', +d.lv); if (d.np) prac.np = +d.np; lobby(); });
       addEventListener('keydown', onKey, true); addEventListener('keyup', onKey, true);
