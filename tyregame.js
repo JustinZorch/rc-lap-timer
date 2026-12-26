@@ -1,7 +1,8 @@
-/* Tyre change mini game: the car's own controller is the wheel gun, for the one big nut in the middle of each wheel.
-   A stop goes: pump the car up with the trigger, choose tyres (steer, pull), change the wheels, car down, wait for green, pull.
-   The wheels: steer the gun onto the middle, push the trigger (reverse) to undo the nut, the wheel comes off, steer the new wheel onto
-   the middle, pull the trigger (forward) to put it on and tighten it, and let go in the green.
+/* Pit stop mini game: the car's own controller is the pit crew.
+   A stop goes: the car drives in, wait for the timer, pump it up with the trigger, choose tyres (steer, pull), change the
+   wheels, car down, wait for green, pull. The wheels have one big nut in the middle: steer the gun onto it and pull the
+   trigger to undo it, the wheel comes off, steer the new wheel onto the middle, push the trigger (reverse) to put it on
+   and tighten it, and let go in the green.
    Used by the pit lane (T.run) and by the practice screen (T.open). The controls come from T.feed (a car controller,
    passed on by a program around this app), or from the keyboard or the screen in practice.
    T.holds(id) says that this car has to stand still. It always ends by itself: see alive() and MAX_MS. */
@@ -11,15 +12,16 @@ const FRESH_MS = 1500, MAX_MS = 55000, GO_MS = 3000, HELD_MS = 1500;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), num = v => Number.isFinite(+v) ? +v : 0, now = () => performance.now();
 /* easy, normal, hard: room around the middle, how far the gun walks while it runs, how much the new wheel swings, green torque zone */
 const LEVELS = [{ tol: .2, walk: .14, swing: .08, zone: .22 }, { tol: .15, walk: .24, swing: .14, zone: .15 }, { tol: .1, walk: .3, swing: .2, zone: .09 }];
+const DRIVE = .9, EARLY = .8;       // seconds: the car driving in, and what pumping too early costs
 const PRESS = .2, REST = .12;      // the trigger counts as pressed, and as let go
 
 /* ---------- the rules, without any drawing. step(dt in s, gas -1..1, steer -1..1, right = +) ---------- */
 class Sim {
   constructor(o) {
     this.L = LEVELS[o.level] || LEVELS[1]; this.wheels = clamp(Math.round(num(o.wheels)) || 2, 1, 4); this.rnd = o.rnd || Math.random;
-    this.picks = Math.max(0, Math.round(num(o.picks))); this.pick = Math.max(0, this.picks - 1 >> 1); this.h = this.hs = this.pk = 0; this.early = 0; this.react = 0; this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.go(this.wait > 0 ? 'wait' : 'jack');
+    this.picks = Math.max(0, Math.round(num(o.picks))); this.pick = Math.max(0, this.picks - 1 >> 1); this.h = this.hs = this.pk = 0; this.early = 0; this.react = 0; this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.lead = 1 + this.wait; this.go('in');
   }
-  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); if (ph === 'jack' || ph === 'pick' || ph === 'lights') { this.armed = this.miss = this.wrong = false; this.red = .7 + this.rnd() * 1.6; } }
+  go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); if (ph === 'in' || ph === 'jack' || ph === 'pick' || ph === 'lights') { this.armed = this.miss = this.wrong = false; this.red = .7 + this.rnd() * 1.6; } }
   fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = this.back = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
   /* the middle is always somewhere else than with the wheel straight, on the other side each time, so it never goes by itself */
   aim() { this.side = -this.side; this.c0 = this.side * (.38 + this.rnd() * .32); this.f = this.rnd() * 6.28; this.run = 0; this.miss = false; this.armed = false; this.wrong = false; this.inMid = 0; }
@@ -31,10 +33,13 @@ class Sim {
   move(dt, w) { const a = (this.s * 1.15 - this.c - this.x) * w * w - 1.7 * w * this.v; this.v += a * dt; this.x += this.v * dt; }
   step(dt, g, s) {
     this.t += dt; this.pt += dt; this.g = g; this.s = s; const L = this.L, was = this.spin; this.spin = 0;
-    if (this.ph === 'undo' ? g > -REST : g < REST) {      // let go, or already the other way
+    if (this.ph === 'place' ? g > -REST : g < REST) {      // let go, or already the other way
       this.armed = true; this.miss = false; this.pk = 0;
     }
-    if (this.ph === 'wait') { if (this.pt >= this.wait) this.go('jack'); return; }
+    if (this.ph === 'in' || this.ph === 'set') {      // the car drives in, then the timer: 1 second, more after a crooked stop, and more for pumping too early
+      if (this.armed && g > PRESS) { this.armed = false; this.miss = true; this.early++; this.lead += EARLY; this.hit('early'); }
+      if (this.ph === 'in') { if (this.pt >= DRIVE) { this.hit('stop'); this.go('set'); } } else if (this.pt >= this.lead) { this.hit('ready'); this.go('jack'); } return;
+    }
     if (this.ph === 'jack') {      // every pull lifts as far as the trigger goes: three full pulls, or more small ones
       this.wrong = g < -PRESS; if (this.armed && g > this.pk) { if (this.pk < .5 && g >= .5) this.hit('pump'); this.h = Math.min(1, this.h + (g - this.pk) * .36); this.pk = g; }
       this.hs += (this.h - this.hs) * Math.min(1, dt * 14); if (this.h >= 1 && this.hs > .97) { this.hs = 1; this.go(this.picks > 1 ? 'pick' : 'undo'); } return;
@@ -49,6 +54,7 @@ class Sim {
       else if (this.armed && this.pt >= this.red) { this.go('go'); this.hit('green'); } return;
     }
     if (this.ph === 'go') { if (g > PRESS) { this.react = this.pt; this.go('done'); } return; }
+    g = -g;      // the nut: from here + is tighter, and that is pushing the trigger
     if (this.ph === 'undo') {
       this.c = this.c0 + L.walk * Math.min(1, this.run * 2) * Math.sin(this.f + this.run * 3.2); this.start(); this.move(dt, 22);
       this.wrong = g > PRESS; const press = g < -PRESS && this.armed; this.spin = was;
@@ -60,7 +66,7 @@ class Sim {
       this.wrong = g < -PRESS; if (g < PRESS || !this.armed) return;
       if (this.mid) { this.x = this.v = 0; this.hit('clunk'); this.go('tight'); this.pulled = true; } else { this.armed = false; this.miss = true; this.slips++; this.v = this.x < 0 ? -3 : 3; this.hit('slip'); }
     } else if (this.ph === 'tight') {
-      /* pull = tighter, push = back; letting go in the green is good from either side */
+      /* push = tighter, pull = back; letting go in the green is good from either side */
       if (g > PRESS) { this.low = false; this.pulled = true; this.spin = g; this.tq = Math.min(1, this.tq + dt * (.3 + .45 * Math.min(1, g * 1.2))); if (this.tq >= 1) this.over(); return; }
       if (g < -PRESS && this.tq > 0) { this.pulled = true; this.spin = g; this.tq = Math.max(0, this.tq - dt * .4); if (this.tq < this.z0) this.jam = false; return; }
       if (!this.pulled) return;
@@ -75,16 +81,16 @@ class Sim {
   say() {
     const st = this.mid ? 0 : this.x > 0 ? -1 : 1;
     switch (this.ph) {
-      case 'wait': return ['Not straight in the box: the crew is on its way', 0, null];
+      case 'in': case 'set': return this.miss ? ['Too early! Let go, you lose time', 0, 0] : this.ph === 'in' ? ['Here comes the car!', 0, 0] : this.wait > .2 && this.pt < this.wait ? ['Not straight in the box: wait longer', 0, 0] : ['Wait for the timer...', 0, 0];
       case 'jack': return this.wrong ? ['Pull it, don\'t push', 0, 1] : !this.armed ? ['Let go of the trigger', 0, 0] : this.h >= 1 ? ['Car up!', 0, null] : this.pk < .85 ? ['Lift the car: pull all the way', 0, 1] : ['Let go, then pull again', 0, 0];
       case 'pick': return this.armed ? ['Steer to choose, pull to take it', 0, 1] : ['Let go of the trigger', 0, 0];
       case 'drop': return [this.good ? 'Perfect! Car down.' : 'Good! Car down.', 0, null];
       case 'lights': return this.miss ? ['Too early! Let go and wait again.', 0, 0] : this.armed ? ['Wait for green...', 0, 0] : ['Let go of the trigger', 0, 0];
       case 'go': return ['GO! Pull!', 0, 1];
-      case 'undo': return this.miss ? ['It slipped! Let go of the trigger.', st, 0] : this.wrong ? ['Push it, don\'t pull', st, -1] : this.spin ? ['Undoing: keep it in the middle', st, -1] : this.mid ? ['Now push!', 0, -1] : ['Steer the gun to the middle', st, 0];
+      case 'undo': return this.miss ? ['It slipped! Let go of the trigger.', st, 0] : !this.armed && this.g > PRESS ? ['Let go of the trigger first', st, 0] : this.wrong ? ['Pull it, don\'t push', st, 1] : this.spin ? ['Undoing: keep it in the middle', st, 1] : this.mid ? ['Now pull!', 0, 1] : ['Steer the gun to the middle', st, 0];
       case 'swap': return this.pt < .45 ? ['Wheel off!', 0, null] : ['New wheel!', 0, null];
-      case 'place': return this.miss ? ['Missed! Let go of the trigger.', st, 0] : this.wrong ? ['Pull it, don\'t push', st, 1] : this.mid ? ['Now pull!', 0, 1] : ['Steer the wheel to the middle', st, 0];
-      case 'tight': return this.pulled && this.tq >= this.z0 && this.tq <= this.z0 + this.L.zone ? ['Let go!', 0, 0] : this.tq > this.z0 + this.L.zone ? ['Too tight! Push back to the green.', 0, -1] : this.pulled ? ['Hold... let go in the green', 0, 1] : ['Not tight yet: pull', 0, 1];
+      case 'place': return this.miss ? ['Missed! Let go of the trigger.', st, 0] : !this.armed && this.g < -PRESS ? ['Let go of the trigger first', st, 0] : this.wrong ? ['Push it, don\'t pull', st, -1] : this.mid ? ['Now push!', 0, -1] : ['Steer the wheel to the middle', st, 0];
+      case 'tight': return this.pulled && this.tq >= this.z0 && this.tq <= this.z0 + this.L.zone ? ['Let go!', 0, 0] : this.tq > this.z0 + this.L.zone ? ['Too tight! Pull back to the green.', 0, 1] : this.pulled ? ['Hold... let go in the green', 0, -1] : ['Not tight yet: push', 0, -1];
       case 'next': return [this.good ? 'Perfect! Next wheel.' : 'Good! Next wheel.', 0, null];
     }
     return [this.react ? `GO! Reaction ${this.react.toFixed(2)} s` : 'GO!', 0, null];
@@ -135,10 +141,19 @@ function drawSide(c, col, front) {     // the side of the car around the wheel a
   c.strokeStyle = shade(col, -.4); c.lineWidth = 3; c.beginPath(); c.moveTo(-205, -170); c.lineTo(-196, 34); c.stroke();
   c.fillStyle = front ? '#fff6d8' : '#ff5a50'; c.beginPath(); c.moveTo(250, -112); c.quadraticCurveTo(312, -96, 328, -62); c.lineTo(276, -72); c.closePath(); c.fill(); c.restore();
 }
-function drawJack(c, top, g) {      // trolley jack on the floor (y = 0), its pad under the car at y = top
-  c.strokeStyle = '#8d949f'; c.lineWidth = 13; c.lineCap = 'round'; c.beginPath(); c.moveTo(-42, -14); c.lineTo(6, top + 8); c.stroke();
-  c.fillStyle = RED; c.beginPath(); c.roundRect(-66, -22, 108, 18, 6); c.fill(); disc(c, -50, -4, 9, '#17181b'); disc(c, 30, -4, 9, '#17181b'); c.fillStyle = '#c9ced6'; c.beginPath(); c.roundRect(-14, top, 40, 9, 3); c.fill();
-  c.save(); c.translate(-56, -16); c.rotate(-1.05 + .75 * clamp(g, 0, 1)); c.fillStyle = '#c9ced6'; c.fillRect(-120, -5, 120, 10); c.fillStyle = '#17181b'; c.beginPath(); c.roundRect(-140, -8, 46, 16, 7); c.fill(); c.restore();
+function drawJack(c, top, g) {      // the front jack and the person who works it: 0,0 is on the floor under the nose, the pad is at y = top
+  const a = -1.05 + .8 * clamp(g, 0, 1), hx = 14 + Math.cos(a) * 118, hy = -20 + Math.sin(a) * 118, lean = clamp(g, 0, 1) * 12;      // hx, hy = the end of the handle, where the hands are
+  const limb = (w, col, ...p) => { c.strokeStyle = col; c.lineWidth = w; c.lineCap = c.lineJoin = 'round'; c.beginPath(); p.forEach(q => c.lineTo(...q)); c.stroke(); };
+  limb(21, '#8f1218', [128, -98], [146, -52], [136, -8]); limb(21, '#c21a22', [128, -98], [112, -50], [118, -8]); limb(15, '#17181b', [112, -5], [102, -5]); limb(15, '#17181b', [134, -5], [124, -5]);
+  limb(40, '#e8202a', [128, -104], [122 - lean, -156 + lean]); limb(7, '#f2f1ee', [109, -118], [146, -116]);
+  disc(c, 114 - lean, -204 + lean, 26, '#f2f1ee'); c.fillStyle = '#17181b'; c.beginPath(); c.roundRect(86 - lean, -213 + lean, 30, 15, 6); c.fill(); c.fillStyle = RED; c.fillRect(110 - lean, -230 + lean, 9, 14);
+  limb(10, '#c9ced6', [14, -20], [hx, hy]); limb(13, '#8d949f', [16, -18], [-6, top + 7]);
+  limb(16, '#c21a22', [116 - lean, -166 + lean], [(116 - lean + hx) / 2 + 6, (-166 + lean + hy) / 2 + 16], [hx, hy]); disc(c, hx, hy, 10, '#17181b');
+  c.fillStyle = '#5b616b'; c.beginPath(); c.roundRect(-30, -20, 60, 13, 5); c.fill(); disc(c, -20, -6, 7, '#17181b'); disc(c, 20, -6, 7, '#17181b'); c.fillStyle = '#c9ced6'; c.beginPath(); c.roundRect(-24, top, 36, 9, 3); c.fill();
+}
+function drawTimer(c, left, part) {      // counts down to the moment the crew may pump
+  disc(c, 0, 0, 44, '#17181b'); ring(c, 36, 9, '#4a4e57'); ring(c, 36, 9, left > 0 ? '#f5b800' : GREEN, -1.57, -1.57 + TAU * (left > 0 ? part : 1));
+  c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "700 32px 'Saira Condensed',Saira,sans-serif"; c.fillText(left > 0 ? left.toFixed(1) : 'GO', 0, 2);
 }
 function drawLight(c, green) {
   c.fillStyle = '#17181b'; c.fillRect(-7, 60, 14, 130); c.beginPath(); c.roundRect(-46, -90, 92, 176, 18); c.fill(); c.strokeStyle = '#f2f1ee'; c.lineWidth = 3; c.stroke();
@@ -148,18 +163,19 @@ const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 function target(c, r, ok) { c.setLineDash(ok ? [] : [13, 10]); ring(c, r, ok ? 9 : 5, ok ? GREEN : '#fff'); c.setLineDash([]); }
 function render(cv, sim, P) {
   const d = Math.min(1.5, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * d)), H = Math.max(1, Math.round(cv.clientHeight * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const c = cv.getContext('2d', { alpha: false }), k = Math.min(W / 420, H / 372), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, oty = TY[P.old] || ty, t = sim.t, hw = W / 2 / k, hh = H / k;
-  const body = front => drawSide(c, col, front), old = () => drawWheel(c, oty, true, .2), neu = () => drawWheel(c, ty, false, 0);
+  const c = cv.getContext('2d', { alpha: false }), start = { in: 1, set: 1, jack: 1, pick: 1 }[sim.ph] || (sim.ph === 'undo' && !sim.w ? 1 - ease(sim.pt / .35) : 0),      // 1 = the wide picture with the whole front of the car
+    k = Math.min(W / 420, H / 372) * (1 - .32 * start), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, oty = TY[P.old] || ty, t = sim.t, hw = W / 2 / k, hh = H / k;
+  const body = front => drawSide(c, col, front), old = () => drawWheel(c, oty, true, .2 + roll / 118), neu = () => drawWheel(c, ty, false, 0);
   c.setTransform(k, 0, 0, k, W / 2, H / 2 + 8 * k);
   c.fillStyle = '#5a5f69'; c.fillRect(-hw, -hh, 2 * hw, 2 * hh); c.fillStyle = '#484c55'; c.fillRect(-hw, -hh, 2 * hw, hh - 40); for (let x = -Math.ceil(hw / 90) * 90; x < hw; x += 90) { c.fillStyle = '#3f434b'; c.fillRect(x, -hh, 4, hh - 40); } c.fillStyle = '#2b2d32'; c.fillRect(-hw, 104, 2 * hw, hh); c.fillStyle = '#f5b800'; c.fillRect(-hw, 150, 2 * hw, 9);
-  const ph0 = sim.ph, end = ph0 === 'lights' || ph0 === 'go' || ph0 === 'done', lift = ph0 === 'wait' ? 0 : ph0 === 'jack' || ph0 === 'drop' ? sim.hs : end ? 0 : 1;
-  /* the picture slides aside for the jack at the start and for the light at the end */
-  const cam = ph0 === 'wait' || ph0 === 'jack' || ph0 === 'pick' ? 95 : ph0 === 'undo' && !sim.w ? 95 * (1 - ease(sim.pt / .3)) : ph0 === 'drop' ? -95 * ease(sim.pt / .5) : end ? -95 : 0, off = ph0 === 'done' ? 1500 * sim.pt * sim.pt : 0;
+  const ph0 = sim.ph, end = ph0 === 'lights' || ph0 === 'go' || ph0 === 'done', lift = ph0 === 'in' || ph0 === 'set' ? 0 : ph0 === 'jack' || ph0 === 'drop' ? sim.hs : end ? 0 : 1;
+  /* the picture slides aside for the front jack at the start and for the light at the end */
+  const cam = start ? -215 * start : ph0 === 'drop' ? -95 * ease(sim.pt / .5) : end ? -95 : 0, roll = ph0 === 'in' ? -1500 * (1 - Math.min(1, sim.pt / DRIVE)) ** 2 : 0, off = roll ? roll : ph0 === 'done' ? 1500 * sim.pt * sim.pt : 0;
   if (sim.spin) sim.nut += sim.spin * .5;
   const one = (w, dx, live) => { c.save(); c.translate(dx, 12 - 28 * lift);
-    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 28 * lift, 250, 13, 0, 0, TAU); c.fill(); if (!end && (w === 0 || !live)) { c.save(); c.translate(-190, 120 + 28 * lift); drawJack(c, -46 - 28 * lift, sim.ph === 'jack' ? sim.g : 0); c.restore(); } body(w % 2 === 0);
+    c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 28 * lift, 250, 13, 0, 0, TAU); c.fill(); body(w % 2 === 0);
     const ph = live ? sim.ph : 'fit', X = sim.x * 118, sh = sim.spin && P.sparks ? Math.sin(t * 90) * 1.6 : 0;
-    if (ph === 'wait' || ph === 'jack' || ph === 'pick') { old(); bigNut(c, 0); }
+    if (ph === 'in' || ph === 'set' || ph === 'jack' || ph === 'pick') { old(); bigNut(c, 0); }
     else if (ph === 'undo') {
       old(); bigNut(c, sim.nut, 1 + sim.out * .25); target(c, 50, sim.mid && !sim.miss); if (sim.out > 0) ring(c, 50, 11, '#f5b800', -1.57, -1.57 + TAU * sim.out);
       const e = 1 - ease(sim.pt / .3); c.save(); c.translate(X + e * 260 + sh + (sim.miss ? 14 : 0), e * 200 + sh + (sim.miss ? 12 : 0)); drawGun(c); c.strokeStyle = '#17181b'; ring(c, 24, 9, '#c9ced6'); ring(c, 29, 2, '#17181b'); c.restore();
@@ -176,6 +192,10 @@ function render(cv, sim, P) {
     if (live && P.sparks && (sim.miss && !end && sim.pt > .1 || sim.jam && sim.spin === 0)) { c.fillStyle = '#ffd76a'; for (let i = 0; i < 9; i++) { const a = Math.random() * TAU, q = 30 + Math.random() * 60; c.fillRect(Math.cos(a) * q, Math.sin(a) * q, 5, 5); } }
     c.restore(); };
   const far = hw + 380; if (sim.ph === 'next') { const e = ease(sim.pt / .6); one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(end ? 0 : Math.min(sim.w, sim.wheels - 1), cam + off, true);
+  if (!end && (sim.w === 0 || ph0 === 'drop' && sim.wheels === 1)) {
+    const hitIt = ph0 === 'set' && P.sparks ? Math.sin(sim.pt * 40) * 5 * Math.exp(-sim.pt * 7) : 0; c.save(); c.translate(cam + 304 + hitIt, 134); drawJack(c, -50 - 28 * lift, ph0 === 'jack' ? sim.g : 0); c.restore();
+    if (ph0 === 'set' || ph0 === 'jack' && !sim.h) { c.save(); c.translate(cam + 304, -168); drawTimer(c, ph0 === 'set' ? sim.lead - sim.pt : 0, clamp((sim.lead - sim.pt) / Math.max(1, sim.lead), 0, 1)); c.restore(); }
+  }
   if (end) { c.save(); c.translate(130, -48); drawLight(c, ph0 !== 'lights'); c.restore(); }
 }
 
@@ -283,7 +303,7 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
   function lobby(res) {
     const P = prac, C = ctls(), lv = H.level(), wh = H.wheels(), touch = matchMedia('(pointer:coarse)').matches, held = C.every(id => feeds[id].held); P.st = res ? 'end' : 'lobby'; P.src = C.join(); P.heldKey = held; P.armed = false; P.res = res; const L = P.over; L.hidden = false;
     const bk = lv + '-' + wh, best = H.best()[bk], seg = (n, list, cur) => `<div class="rowb">${list.map(([v, t]) => `<button type="button" data-${n}="${v}" aria-pressed="${v === cur}">${t}</button>`).join('')}</div>`;
-    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Pit stop</h2><ol><li><b>Lift</b><span>Pump the trigger: pull, let go, three times.</span></li><li><b>Choose</b><span>Steer to a tyre, then pull the trigger.</span></li><li><b>Undo</b><span>Steer the gun to the middle, then push the trigger.</span></li><li><b>Swap</b><span>Steer the new wheel to the middle, then pull the trigger.</span></li><li><b>Tighten</b><span>Keep pulling. Let go in the green.</span></li><li><b>Go</b><span>Wait for the green light, then pull.</span></li></ol>`)
+    L.innerHTML = (res ? `<h2></h2><div class="big">${res.t.toFixed(1)} s</div><p></p>` : `<h2>Pit stop</h2><ol><li><b>Lift</b><span>Wait for the timer, then pull and let go, three times.</span></li><li><b>Choose</b><span>Steer to a tyre, then pull the trigger.</span></li><li><b>Undo</b><span>Steer the gun to the middle, then pull the trigger.</span></li><li><b>Swap</b><span>Steer the new wheel to the middle, then push the trigger.</span></li><li><b>Tighten</b><span>Keep pushing. Let go in the green.</span></li><li><b>Go</b><span>Wait for the green light, then pull.</span></li></ol>`)
       + seg('wh', [[1, '1 wheel'], [2, '2 wheels'], [4, '4 wheels']], wh) + seg('lv', [[0, 'Easy'], [1, 'Normal'], [2, 'Hard']], lv) + (!C.length && !touch ? seg('np', [[1, '1 player'], [2, '2 players']], P.np) : '')
       + `<button type="button" class="go" data-start style="min-width:200px;min-height:54px;font-size:20px"${C.length && !held ? ' disabled' : ''}>${res ? 'Again' : 'Start'}</button><p class="how"></p>`;
     L.querySelector('.how').textContent = C.length ? held ? `${C.map(id => feeds[id].name).join(' and ')}: pull the trigger to start. The car stands still.` : 'Waiting until the Race Box holds the car still. If this stays, the box needs its new program.' : touch ? 'Left thumb steers, right thumb is the trigger.' : P.np === 2 ? 'Player 1: arrow keys. Player 2: W A S D. Up is the trigger, down pushes it forward.' : 'Arrow keys: left and right steer, up is the trigger, down pushes it forward.';
