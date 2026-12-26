@@ -3701,7 +3701,7 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
 /* the tyre change game (tyregame.js): with the car's own controller connected, the stop lasts until the wheels are on.
    A crooked stop makes the crew start later. Without the controller, or if the game breaks off, the normal countdown counts. */
 const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo'}[k]||'ptick')},
-  level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre',b)}):null;
+  level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre2',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre2',b)}):null;
 function tgCfg(){const g=cfg.tg&&typeof cfg.tg==='object'?cfg.tg:{};return {on:g.on!==false,wheels:[1,2,4].includes(g.wheels)?g.wheels:2,level:[0,1,2].includes(g.level)?g.level:1}}
 function tgUI(){const g=tgCfg();$('#tgOn').checked=g.on;$('#tgWheels').value=g.wheels;$('#tgLevel').value=g.level}
 function tgStart(c,S){if(!TG||!tgCfg().on||RM||R.demo)return;const id=TG.who(c.name);if(!id)return;const race=R;
@@ -5324,7 +5324,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.57';
+const APP_VERSION='3.58';
 let updPending=false;
 function safeReload(){if(R&&!R.over||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

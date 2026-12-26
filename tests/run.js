@@ -319,15 +319,17 @@ const T={
   /* the tyre change game: its rules, the practice screen, and the pit stop with 1 and 2 simulated car controllers */
   async tyre(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'tap',cars:CARS,tg:{on:true,wheels:2,level:1}});
     /* players who react 0.2 s late on what the screen shows, on every level */
-    const sim=await p.evaluate(()=>{const out={};for(const level of [0,1,2])for(const style of ['good','floor','idle']){const T=[];for(let n=0;n<40;n++){const S=new __rclt.tyre.Sim({level,wheels:2}),Q=[];let g=0,s=0,t=0;for(;t<45&&S.ph!=='done';t+=.05){Q.push({s,ph:S.ph,mid:S.mid,x:S.x,tq:S.tq,z:S.z0+S.L.zone/2,jam:S.jam,stun:S.stun});const v=Q.length>4?Q.shift():Q[0];
-        if(style!=='idle'){if(v.ph==='loosen'){s=-1;g=style==='floor'?1:v.stun>0?0:v.mid}else if(v.ph==='pull'){s=0;g=-1}else if(v.ph==='place'){g=0;s=style==='floor'?0:Math.max(-1,Math.min(1,v.s-v.x/1.15))}else if(v.ph==='tight'){s=v.jam?-1:1;g=v.jam?.8:style==='floor'?(t%2<1.6?1:0):v.tq+.13<v.z?.6:0}else{g=0;s=0}}
+    const sim=await p.evaluate(()=>{const out={};for(const level of [0,1,2])for(const style of ['good','mash','idle']){const T=[];for(let n=0;n<40;n++){const S=new __rclt.tyre.Sim({level,wheels:2}),Q=[];let g=0,s=0,t=0;for(;t<45&&S.ph!=='done';t+=.05){Q.push({s,ph:S.ph,mid:S.mid,x:S.x,tq:S.tq,z:S.z0+S.L.zone/2,jam:S.jam,stun:S.miss});const v=Q.length>4?Q.shift():Q[0];
+        const m=v.stun||Math.abs(v.x)>S.L.tol*.8;
+        if(style==='good'){if(v.ph==='undo'||v.ph==='place')s=Math.max(-1,Math.min(1,v.s-v.x/1.15));if(v.ph==='undo')g=v.stun||(m&&!g)?0:-.8;else if(v.ph==='place')g=m?0:.6;else if(v.ph==='tight')g=v.jam?-.8:v.tq+.13<v.z?.6:0;else g=0}
+        else if(style==='mash'){s=0;g=t%1<.3?0:v.ph==='undo'?-1:1}
         for(let k=0;k<5;k++)S.step(.01,g,s)}T.push(S.ph==='done'?t:99)}T.sort((a,b)=>a-b);out[style+level]=T[20]}return out});
     console.log('    seconds (middle of 40):',JSON.stringify(sim));
     ok([0,1,2].every(l=>sim['good'+l]>4&&sim['good'+l]<20),'a careful player finishes 2 wheels in 4 to 20 s on every level');
-    ok([1,2].every(l=>sim['floor'+l]>sim['good'+l]*1.3),'just holding full gas is clearly slower');ok(sim.idle1===99,'doing nothing never finishes');
+    ok([0,1,2].every(l=>sim['mash'+l]===99),'only squeezing the trigger, without steering, never puts a wheel on');ok(sim.idle1===99,'doing nothing never finishes');
     /* practice with the keyboard opens, plays and closes */
-    await p.evaluate(()=>document.querySelector('.tgOpen').onclick());await p.click('[data-start]');await p.waitForTimeout(1700);await p.keyboard.down('ArrowLeft');await p.keyboard.down('ArrowUp');await p.waitForTimeout(700);
-    ok(await p.evaluate(()=>document.querySelector('.tgt').textContent)==='Too much gas!','practice listens to the keys');await p.keyboard.up('ArrowLeft');await p.keyboard.up('ArrowUp');await p.keyboard.press('Escape');ok(!await p.$('#tyreGame'),'Escape closes it');
+    await p.evaluate(()=>document.querySelector('.tgOpen').onclick());await p.click('[data-start]');await p.waitForTimeout(1700);await p.waitForTimeout(400);await p.keyboard.down('ArrowUp');await p.waitForTimeout(500);
+    ok(/Push it, don't pull/.test(await p.evaluate(()=>document.querySelector('.tgt').textContent)),'practice listens to the keys');await p.keyboard.up('ArrowUp');await p.keyboard.press('Escape');ok(!await p.$('#tyreGame'),'Escape closes it');
     await p.context().close();
     /* a pit stop: the page's own pit messages, with controllers that play */
     const q=await b.newContext({viewport:{width:1280,height:800}}).then(c=>c.newPage());q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
@@ -337,7 +339,7 @@ const T={
     ok(await q.evaluate(()=>!!__rclt.R&&__rclt.R.t0!=null),'a session runs');
     await q.evaluate(()=>{const T=__rclt.tyre,st=window.__c={};window.__plug=(id,name,o)=>{let g=0,s=0;const Q=[];st[id]={held:true,play:true,...o};st[id].t=setInterval(()=>{const c=st[id];if(c.off)return;const el=[...document.querySelectorAll('.tgp')].find(e=>e.querySelector('.tgh span').textContent===name);
         Q.push(el?{t:el.querySelector('.tgt').textContent,l:el.querySelector('.st small').textContent}:{t:'',l:''});const v=Q.length>3?Q.shift():Q[0];
-        if(c.play){s=/left/.test(v.l)?-45:/right/.test(v.l)?45:0;if(!/Steer the/.test(v.t))s*=2;g=/green\.|Too tight|Pull again/.test(v.t)?(/Turn left and pull\. Stay/.test(v.t)?52:60):/Push/.test(v.t)?-90:0}else{g=0;s=0}
+        if(c.play&&v.t){s=/◀/.test(v.t)?Math.max(-95,s-7):/▶/.test(v.t)?Math.min(95,s+7):s;g=/Undoing|Now push|Push to loosen/.test(v.t)?-70:/Now pull|Hold|Not tight/.test(v.t)?60:0}else{g=0;s=0}
         T.feed(id,g,s,{name:'Box '+name,color:'#e53935',app:name,held:c.held&&T.holds(id)})},50)}});
     const stop=(n,need=2000)=>q.evaluate(([n,need])=>{const t=performance.now();__ev(`pitMsg({k:'in',car:'${n}',t:${t-900},lp:0},0)`);__ev(`pitMsg({k:'lock',car:'${n}',box:0,t:${t},need:${need},base:2000,fit:96},0)`)},[n,need]);
     const st=n=>q.evaluate(n=>{const c=__rclt.R.cars.find(c=>c.name===n),S=c.pitS;return {ph:S&&S.ph,tg:!!(S&&S.tg),need:S&&S.need,pen:c.pen||0,pits:c.pits||[],h1:__rclt.tyre.holds(1),h2:__rclt.tyre.holds(2),n:document.querySelectorAll('.tgp').length}},n);
