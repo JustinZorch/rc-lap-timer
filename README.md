@@ -45,6 +45,16 @@ With one camera nothing changes. A second phone can watch another part of the tr
 - Tracks → *Second camera* → *Mark it on the track map* marks the sector line for the TV map.
 - Sector times show on the pads and the TV board in F1 colours (purple fastest, green personal best, yellow slower), "waiting" until the car passes camera 2. Results show best sectors and the ideal lap; records keep best sectors per track and tyre type. Not used in the party race.
 
+## Whole track with 2 cameras (optional)
+Instead of a line under each camera, two phones up high (about 2 m, for example on a shelf) can see the whole track together. The app joins both pictures into one map and follows every car around it. Laps, up to 3 sectors and pit stops all come from that map. The normal line timing does not change unless you switch this on: Camera → *Whole track*.
+- **Demo:** Settings → Demo → *Whole-track demo* (or *See the demo* in the card). Two pretend phones film an invented track. You see both camera pictures with a ring round each car, the live map, and the lap, sector and pit times. The pictures go through the same tracking as real ones.
+- **What you need:** your track drawn in the track maker with its real size, finish line and sector lines, camera 1 (this device or its phone) and phone 2 connected as *Camera 2* under Devices. The two pictures should overlap a little, best without a gap anywhere on the track.
+- **Set up and test:** for each camera tap a clear spot on the map and then the same spot in the picture, 4 to 8 spots spread out. A blue outline shows how the app sees your track in the picture. Then learn the empty track, put the cars down one at a time and tap their names. *Drive* shows both pictures, the map and the times without a race.
+- **Pit lane:** tap where it starts, the middle of 1 to 3 boxes and where it ends. Stops lock, score and count down with the same rules as the pit lane under one camera. From 2 m high the box score is a bit rougher.
+- **Race:** tick *Use the whole track for races*. The race screen shows both pictures, and the TV map shows where each car really is. If camera 2 drops out, the part camera 1 sees keeps working. The line-up screen, "count both directions" and Mini Mayhem still use the line under camera 1.
+- The app works out by itself how much later the picture of phone 2 arrives. It looks at a full HD picture, or a smaller one on a slower device.
+- Tested in simulation only (4 cars, two cameras 2 m high): not yet with real cars.
+
 ## Pit lane on camera 1, 2 or 3 (optional)
 Any camera can hold the pit lane: camera 2 or 3 (*Tracks → Second camera → Pit lane on camera 2 / 3*) or the finish camera (*Camera → More → Pit lane*). 1, 2 or 3 pit boxes (*Pit boxes*).
 The pit lane can also be in the finish camera's picture (*Camera → More → Pit lane*), for example a pit right behind the finish seen by one phone up high. Cars in the pit lane never count as finish crossings.
