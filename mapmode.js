@@ -27,6 +27,17 @@ function homog(P) {
   }
   const h = M.map((r, i) => r[8] / r[i]); return [h[0] * S, h[1] * S, h[2] * S, h[3] * S, h[4] * S, h[5] * S, h[6], h[7], 1];
 }
+/* what one flat view can't explain (the drawing is a bit off, the lens bends) is added on top of it: a smooth shift in cm that brings every tapped spot
+   to its place on the map and fades out away from it. From 6 spots; returns (x, y) -> [dx, dy], looked up in a grid of 4 cm */
+const BEND = 6, REACH = 55, MAXP = 40;
+function bend(h, P, G) {
+  if (!h || P.length < BEND) return null; const Q = P.map(p => { const q = apply(h, p[0], p[1]); return [q[0], q[1], p[2] - q[0], p[3] - q[1]]; }), n = Q.length, k = (a, x, y) => Math.exp(-((a[0] - x) ** 2 + (a[1] - y) ** 2) / (2 * REACH * REACH));
+  const M = Q.map((a, i) => [...Q.map((b, j) => k(b, a[0], a[1]) + (i === j ? .1 : 0)), a[2], a[3]]); // the .1 keeps a slightly wrong tap from pulling hard
+  for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r; [M[c], M[p]] = [M[p], M[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = M[r][c] / M[c][c]; for (let j = c; j < n + 2; j++) M[r][j] -= f * M[c][j]; } }
+  const A = M.map((r, i) => [r[n] / r[i], r[n + 1] / r[i]]), top = Math.max(...Q.map(q => hyp(q[2], q[3]))) * 1.2, xs = [...G.S.map(s => s[0]), ...P.map(p => p[2])], ys = [...G.S.map(s => s[1]), ...P.map(p => p[3])], C = 4, x0 = Math.min(...xs) - 60, y0 = Math.min(...ys) - 60, w = Math.ceil((Math.max(...xs) + 60 - x0) / C) + 1, hh = Math.ceil((Math.max(...ys) + 60 - y0) / C) + 1, D = new Float32Array(w * hh * 2);
+  for (let j = 0; j < hh; j++) for (let i = 0; i < w; i++) { let a = 0, b = 0; for (let m = 0; m < n; m++) { const z = k(Q[m], x0 + i * C, y0 + j * C); a += A[m][0] * z; b += A[m][1] * z; } const l = hyp(a, b), f = l > top ? top / l : 1; D[(j * w + i) * 2] = a * f; D[(j * w + i) * 2 + 1] = b * f; }
+  return (x, y) => { const u = clamp((x - x0) / C, 0, w - 1.001), v = clamp((y - y0) / C, 0, hh - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, o = (j * w + i) * 2, g = c => (D[o + c] * (1 - a) + D[o + 2 + c] * a) * (1 - b) + (D[o + 2 * w + c] * (1 - a) + D[o + 2 * w + 2 + c] * a) * b; return [g(0), g(1)]; };
+}
 const apply = (h, x, y) => { const w = h[6] * x + h[7] * y + h[8]; return [(h[0] * x + h[1] * y + h[2]) / w, (h[3] * x + h[4] * y + h[5]) / w, w]; };
 function inv3(m) {
   const [a, b, c, d, e, f, g, h, i] = m, A = e * i - f * h, B = f * g - d * i, C = d * h - e * g, D = a * A + b * B + c * C; if (Math.abs(D) < 1e-15) return null;
@@ -57,7 +68,9 @@ function layout(D, samples, dir) {
   }
   /* the part of the track a spot belongs to: 0 to ZONES - 1 in driving order */
   const zone = (x, y) => { let b = 0, m = 1e9; for (let i = 0; i < n; i++) { const d = (S[i][0] - x) ** 2 + (S[i][1] - y) ** 2; if (d < m) { m = d; b = i; } } const z = Math.floor(b / n * ZONES); return dir < 0 ? ZONES - 1 - z : z; };
-  return { D, S, L, at, lines, pit, dir, closed, zone };
+  /* the place along the track (0 to 1) closest to a spot */
+  const frac = (x, y) => { let f = 0, m = 1e9; for (let i = 0; i < (closed ? n : n - 1); i++) { const a = S[i], b = S[(i + 1) % n], l = cum[i + 1] - cum[i] || 1, k = clamp(((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l, 0, 1), d = hyp(a[0] + (b[0] - a[0]) * k - x, a[1] + (b[1] - a[1]) * k - y); if (d < m) { m = d; f = (cum[i] + l * k) / L; } } return f % 1; };
+  return { D, S, L, at, lines, pit, dir, closed, zone, frac };
 }
 const side = (l, x, y) => ({ s: (x - l.x) * l.ux + (y - l.y) * l.uy, d: (y - l.y) * l.ux - (x - l.x) * l.uy });
 /* pit lane: entry, 1 to 3 boxes, exit */
@@ -80,16 +93,18 @@ class Eye {
   constructor() { this.c = document.createElement('canvas'); this.x = this.c.getContext('2d', { willReadFrequently: true }); this.maxW = 1920; this.ms = 0; this.pts = null; this.reset(); }
   reset() { this.n = 0; this.sig = ''; this.ghosts = []; this.flood = 0; this.gain = [1, 1, 1]; }
   /* what this camera has to know: matching spots, and the layout to watch */
-  set(pts, G) { this.pts = pts; this.G = G; this.h = homog(pts); this.gsig = JSON.stringify([pts, G.S.length, G.L, G.pit && G.pit.P, G.S[0], G.S[G.S.length >> 1]]); this.err = this.h ? Math.sqrt(pts.reduce((m, p) => { const q = apply(this.h, p[0], p[1]); return m + (q[0] - p[2]) ** 2 + (q[1] - p[3]) ** 2; }, 0) / pts.length) : null; this.inv = this.h && inv3(this.h); this.pos = this.h && camPos(this.h, this.asp || 16 / 9); }
+  set(pts, G) { this.pts = pts; this.G = G; this.h = homog(pts); this.gsig = JSON.stringify([pts, G.S.length, G.L, G.pit && G.pit.P, G.S[0], G.S[G.S.length >> 1]]); this.err = this.h ? Math.sqrt(pts.reduce((m, p) => { const q = apply(this.h, p[0], p[1]); return m + (q[0] - p[2]) ** 2 + (q[1] - p[3]) ** 2; }, 0) / pts.length) : null; this.inv = this.h && inv3(this.h); this.bend = bend(this.h, pts, G); this.off = this.h ? pts.map(p => { const q = apply(this.h, p[0], p[1]); return hyp(q[0] - p[2], q[1] - p[3]); }) : []; this.pos = this.h && camPos(this.h, this.asp || 16 / 9); }
   get ready() { return !!this.h && this.n >= LEARN; }
-  toPic(x, y) { if (!this.inv) return null; const q = apply(this.inv, x, y); const w = apply(this.h, q[0], q[1])[2]; return w * this.sg > 0 ? q : null; }
+  /* a spot in the picture (0 to 1) -> its place on the map */
+  to(u, v) { const q = apply(this.h, u, v); if (this.bend) { const b = this.bend(q[0], q[1]); q[0] += b[0]; q[1] += b[1]; } return q; }
+  toPic(x, y) { if (!this.inv) return null; if (this.bend) { let b = this.bend(x, y); b = this.bend(x - b[0], y - b[1]); x -= b[0]; y -= b[1]; } const q = apply(this.inv, x, y); const w = apply(this.h, q[0], q[1])[2]; return w * this.sg > 0 ? q : null; }
   /* which pixels show the track: only those are looked at */
   prep(W, H) {
     this.sig = W + 'x' + H + this.gsig; this.W = W; this.H = H; this.n = 0; const { S, pit } = this.G, h = this.h, C = 2, xs = S.map(s => s[0]), ys = S.map(s => s[1]), x0 = Math.min(...xs) - 90, y0 = Math.min(...ys) - 90, gw = Math.ceil((Math.max(...xs) + 90 - x0) / C), gh = Math.ceil((Math.max(...ys) + 90 - y0) / C), g = new Uint8Array(gw * gh);
     const stamp = (x, y, r) => { for (let j = Math.max(0, Math.floor((y - r - y0) / C)); j < Math.min(gh, (y + r - y0) / C); j++) for (let i = Math.max(0, Math.floor((x - r - x0) / C)); i < Math.min(gw, (x + r - x0) / C); i++) if ((x0 + i * C - x) ** 2 + (y0 + j * C - y) ** 2 < r * r) g[j * gw + i] = 1; };
     for (const s of S) stamp(s[0], s[1], s[2] / 2 + 10); if (pit) for (let i = 1; i < pit.P.length; i++) { const a = pit.P[i - 1], b = pit.P[i], m = Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / 4) || 1; for (let k = 0; k <= m; k++) stamp(a[0] + (b[0] - a[0]) * k / m, a[1] + (b[1] - a[1]) * k / m, pit.hw + 7); }
     this.sg = Math.sign(this.pts.reduce((m, p) => m + apply(h, p[0], p[1])[2], 0)) || 1; const I = [];
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = apply(h, (x + .5) / W, (y + .5) / H); if (q[2] * this.sg <= 0) continue; const i = Math.floor((q[0] - x0) / C), j = Math.floor((q[1] - y0) / C); if (i >= 0 && j >= 0 && i < gw && j < gh && g[j * gw + i]) I.push(y * W + x); }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = this.to((x + .5) / W, (y + .5) / H); if (q[2] * this.sg <= 0) continue; const i = Math.floor((q[0] - x0) / C), j = Math.floor((q[1] - y0) / C); if (i >= 0 && j >= 0 && i < gw && j < gh && g[j * gw + i]) I.push(y * W + x); }
     this.I = Int32Array.from(I); const N = I.length; this.bg = new Float32Array(N * 3); this.nz = new Float32Array(N); this.lab = new Int32Array(W * H).fill(-1); this.par = new Int32Array(N); this.pos = camPos(h, W / H); this.ghosts = [];
   }
   /* look at one picture. refs = colour of each car (or null), with .z = its colour in each part of the track as this camera sees it.
@@ -124,13 +139,13 @@ class Eye {
   /* too slow for this device: look at a smaller picture (only while still setting up, a change means learning the track again) */
   cost(t0) { this.ms += (now() - t0 - this.ms) * .1; if (this.n >= LEARN + 20 && this.n < LEARN + 60 && this.ms > 24 && this.W > 960) { this.maxW = this.W > 1280 ? 1280 : 960; this.ms = 0; this.reset(); } }
   cars(F, d, t, refs, keep) {
-    const { I, W, bg, lab, par } = this, h = this.h, find = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, [g0, g1, g2] = this.gain;
+    const { I, W, bg, lab, par } = this, find = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, [g0, g1, g2] = this.gain;
     for (let k = 0; k < F.length; k++) { const p = I[F[k]]; par[k] = k; let a = k; for (const o of [p - 1, p - 2, p - W - 1, p - W, p - W + 1, p - 2 * W]) { const q = o >= 0 ? lab[o] : -1; if (q >= 0) { const r = find(q), s = find(a); if (r !== s) { par[Math.max(r, s)] = Math.min(r, s); a = Math.min(r, s); } } } lab[p] = k; }
     const G = new Map(); for (let k = 0; k < F.length; k++) { const r = find(k); let g = G.get(r); if (!g) G.set(r, g = []); g.push(F[k]); } for (const i of F) lab[I[i]] = -1;
     const out = [], nc = refs.length, blobs = [], cx = this.pos;
     for (const g of G.values()) {
       if (g.length < 5) continue; let mx = 0, my = 0; for (const i of g) { mx += I[i] % W; my += (I[i] / W) | 0; } mx = mx / g.length + .5; my = my / g.length + .5;
-      const P = (x, y) => apply(h, x / W, y / this.H), a = P(mx - .5, my), b = P(mx + .5, my), c = P(mx, my - .5), e = P(mx, my + .5), one = AREA / (Math.abs((b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0])) || 1); // pixels of a whole car here
+      const P = (x, y) => this.to(x / W, y / this.H), a = P(mx - .5, my), b = P(mx + .5, my), c = P(mx, my - .5), e = P(mx, my + .5), one = AREA / (Math.abs((b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0])) || 1); // pixels of a whole car here
       if (g.length < .12 * one) continue; const B = { x: a[0], y: a[1], n: g.length, q: g.length / one, g, hit: false };
       const fix = q => { if (!cx) return q; const k = CAR_Z / cx[2]; return [q[0] + (cx[0] - q[0]) * k, q[1] + (cx[1] - q[1]) * k]; }; [B.x, B.y] = fix(P(mx, my)); blobs.push(B);
       const zn = this.G.zone(B.x, B.y), look1 = refs.map(r => r && r.z && r.z[zn] || r); const feat = keep ? [] : null, acc = Array.from({ length: nc }, () => ({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0, px: 0, py: 0 }));
@@ -304,11 +319,11 @@ class Demo {
 /* ---------- the screen ---------- */
 const CSS = `#mapMode{position:fixed;inset:0;z-index:60;background:#0e0f13;color:#f2f1ee;display:flex;flex-direction:column;gap:8px;padding:8px;font-family:Saira,sans-serif;overflow:auto;color-scheme:dark}
 #mapMode .mh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#mapMode .mh b{font-size:18px}#mapMode button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #30333b;background:#1d1f25;color:inherit;font:600 14px Saira,sans-serif;cursor:pointer}#mapMode button[aria-pressed=true]{background:#f2f1ee;color:#121317}#mapMode button.go{background:#e8202a;border-color:#e8202a;color:#fff}#mapMode button:disabled{opacity:.45}
-#mapMode .sp{flex:1}#mapMode .msg{font-size:14px;margin:0;color:#c9ccd3;min-height:20px}#mapMode .mg{flex:1 0 270px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+#mapMode .sp{flex:1}#mapMode .mx label,#mapMode .mx span{font-size:14px;display:flex;align-items:center;gap:6px}#mapMode .mx input{width:120px}#mapMode .msg{font-size:14px;margin:0;color:#c9ccd3;min-height:20px}#mapMode .mg{flex:1 0 270px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
 #mapMode .mc{position:relative;min-height:0;min-width:0;background:#17191f;border-radius:10px;overflow:hidden}#mapMode .mc canvas,.mtRace canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#mapMode .mc span,.mtRace span{position:absolute;left:8px;top:6px;font:600 12px Saira,sans-serif;background:#000a;color:#fff;border-radius:6px;padding:2px 7px;z-index:1;pointer-events:none}
 #mapMode .mm{grid-column:2;grid-row:1/3}#mapMode .mt2{overflow-x:auto}#mapMode table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}#mapMode th{font-size:11px;text-align:right;color:#9a9ca5;font-weight:600;padding:2px 8px}#mapMode td{text-align:right;padding:4px 8px;border-top:1px solid #30333b;white-space:nowrap}#mapMode th:first-child,#mapMode td:first-child{text-align:left}#mapMode td i{display:inline-block;width:10px;height:16px;border-radius:3px;margin-right:7px;vertical-align:-3px}#mapMode .pu{color:#c77dff}
 #mapMode.set .mg{grid-template-columns:1fr 1fr;grid-template-rows:1fr}#mapMode.set .mm{grid-column:2;grid-row:1}#mapMode .hid,.mtHold{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.02;pointer-events:none}
-:where(.vbox){position:relative}.mtRace{position:absolute;inset:0;display:flex;gap:4px;background:#0e0f13;z-index:2}.mtRace>div{position:relative;flex:1;min-width:0;min-height:0}body.tv .mtRace .rm{display:none}
+:where(.vbox){position:relative}.mtRace{position:absolute;inset:0;display:flex;gap:4px;background:#0e0f13;z-index:2}.mtRace>div{position:relative;flex:1;min-width:0;min-height:0}.mtRace .why{position:absolute;left:6px;right:6px;bottom:6px;margin:0;padding:6px 10px;border-radius:8px;background:#000c;color:#fff;font:600 14px Saira,sans-serif;text-align:center;z-index:2}body.tv .mtRace .rm{display:none}
 @media(orientation:portrait){#mapMode .mg{flex-basis:320px;grid-template-columns:1fr 1fr;grid-template-rows:minmax(110px,.55fr) minmax(200px,1fr)}#mapMode .mm{grid-column:1/3;grid-row:2}#mapMode.set .mg{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#mapMode.set .mm{grid-column:1;grid-row:2}.mtRace{flex-wrap:wrap}.mtRace>div{flex:1 1 40%}.mtRace .rm{flex-basis:100%}}`;
 
 window.MapMode = H => {
@@ -387,6 +402,7 @@ window.MapMode = H => {
     { const p = G.at((G.D.sf || 0) + .035 * G.dir), a = Math.atan2(p.uy, p.ux), q = P(p.x, p.y); x.save(); x.translate(...q); x.rotate(a); x.fillStyle = '#f5b800'; x.beginPath(); x.moveTo(8 * d, 0); x.lineTo(-5 * d, -5 * d); x.lineTo(-5 * d, 5 * d); x.fill(); x.restore(); }
     if (root && tab === 'pit') { (cfg().pit?.P || []).forEach((p, i, A) => dot(x, P(p[0], p[1]), i ? i === A.length - 1 && A.length > 2 ? 'out' : 'box ' + i : 'in', d, sel && sel.i === i)); return; }
     if (k != null) { cfg().e[k].forEach((p, i) => dot(x, P(p[2], p[3]), i + 1, d, sel && sel.i === i)); if (sel && sel.map) dot(x, P(...sel.map), cfg().e[k].length + 1, d, true); return; }
+    if (root && tab === 'lines') { for (const l of G.lines) { const q = P(l.x, l.y); x.beginPath(); x.arc(q[0], q[1], 9 * d, 0, 7); x.fillStyle = l.k === 'fin' ? '#fff' : '#f5b800'; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 2 * d; x.stroke(); } return; }
     if (drive) for (let i = 0; i < S.length - 1; i++) { const z = G.zone(S[i][0], S[i][1]); if (drive.z[0][z].length > 3 || drive.z[1][z].length > 3) poly([S[i], S[i + 1]], 4 * d, '#22c55e'); }
     const t = clock(); if (tr) for (const [i, c2] of cars().entries()) {
       const T = tr.pos(i, t); if (!T) continue; const Q = T.trail; for (let j = 1; j < Q.length; j++) { if (Q[j][2] - Q[j - 1][2] > 400 || t - Q[j][2] > 1600) continue; x.globalAlpha = clamp(1 - (t - Q[j][2]) / 1600, 0, 1) * .6; poly([Q[j - 1], Q[j]], 2.5 * d, c2.color); } x.globalAlpha = T.age > 400 ? .45 : 1;
@@ -407,39 +423,54 @@ window.MapMode = H => {
     if (!root) return; const T = root.querySelector('.mt2'); if (!T || T.hidden) return; const n = G ? G.lines.length : 1, all = table.flatMap(r => r ? r.laps : []), bst = Math.min(...all), h = H.esc;
     T.innerHTML = `<table><tr><th>Car</th><th>Laps</th>${n > 1 ? Array.from({ length: n }, (_, i) => `<th>S${i + 1}</th>`).join('') : ''}<th>Last lap</th><th>Best</th>${G && G.pit ? '<th>Pit</th>' : ''}</tr>` + cars().map((c, i) => { const r = table[i] || { laps: [], sp: [] }, b = Math.min(...r.laps); return `<tr><td><i style="background:${h(c.color)}"></i>${h(c.name)}</td><td>${r.laps.length}</td>${n > 1 ? Array.from({ length: n }, (_, j) => `<td>${fmt(j === n - 1 ? r.sp[2] : r.sp[j])}</td>`).join('') : ''}<td>${fmt(r.laps.at(-1))}</td><td class="${b === bst ? 'pu' : ''}">${fmt(isFinite(b) ? b : null)}</td>${G && G.pit ? `<td>${h(r.pit || '')}</td>` : ''}</tr>`; }).join('') + '</table>';
   }
-  const HELP = { c0: k => `Tap a clear spot on the track map (a corner, the end of a wall), then the same spot in the picture. Use 4 to 8 spots, spread out.` };
+  const HELP = { c0: k => `Tap a clear spot on the track map (a corner, the end of a wall), then the same spot in the picture. At least 4 spots, spread out. More spots make it more exact.` };
   function status() {
-    if (!root || demo) return; const m = cfg(); if (tab === 'c0' || tab === 'c1') { const k = +tab[1], e = E[k], n = m.e[k].length; say(sel && sel.map ? `Now tap that same spot in the picture of camera ${k + 1}. Drag to place it exactly.` : n < 4 ? `${HELP.c0(k)} ${n} of 4 done.` : e.err == null ? 'These spots are almost on one line. Add one further away.' : `The blue outline must lie on your track in the picture. ${n} spots, ${e.err < 1.5 ? 'they fit well' : `off by ${e.err.toFixed(1)} cm: drag the spot that is wrong`}${e.pos ? `, phone about ${Math.round(e.pos[2] / 5) * 5} cm high` : ''}.`); }
+    if (!root || demo) return; const m = cfg(); if (tab === 'c0' || tab === 'c1') { const k = +tab[1], e = E[k], n = m.e[k].length; say(sel && sel.map ? `Now tap that same spot in the picture of camera ${k + 1}. Drag to place it exactly.` : n < 4 ? `${HELP.c0(k)} ${n} of 4 done.` : e.err == null ? 'These spots are almost on one line. Add one further away.' : `The blue outline must lie on your track in the picture. ${n} spots, ${e.err < 1.5 ? 'they fit well' : (w => `spot ${w + 1} fits worst (${e.off[w].toFixed(0)} cm off). Check it. ${n < BEND ? 'If it is right, add more spots' : 'If it is right, leave it: the app follows your spots'}`)(e.off.indexOf(Math.max(...e.off)))}${e.pos ? `, phone about ${Math.round(e.pos[2] / 5) * 5} cm high` : ''}.`); }
+    else if (tab === 'lines') say('Drag the finish line and the sector lines along the track. The yellow arrow is the driving direction.');
     else if (tab === 'pit') { const n = m.pit?.P?.length || 0; say(!m.pit?.on ? 'No pit lane. Turn it on if your track has one.' : n < 1 ? 'Tap the map where the pit lane starts.' : n < 2 ? 'Tap the middle of the first pit box.' : n < 3 ? 'Tap the next box, or the end of the pit lane.' : `The last spot is the end of the pit lane, ${n - 2} box${n > 3 ? 'es' : ''} between. Tap to add, drag to move.`); }
   }
   function ui() {
     if (!root) return; const set = ['c0', 'c1', 'pit'].includes(tab); root.className = set ? 'set' : ''; const m = demo ? null : cfg(), b = (t, l, x = '') => `<button data-tab="${t}" aria-pressed="${tab === t}" ${x}>${l}</button>`, tick = v => v ? ' ✓' : '', mark = c => !valid(c.mk) ? '' : c.mz && c.mz.t === where() && c.mz.done ? ' ✓' : ' · 2 laps to do';
     root.querySelector('.mh').innerHTML = demo && demo.step1 < LAST ? `<b>Set-up demo · step ${demo.step1 + 1} of ${LAST + 1}</b><span class="sp"></span><button data-step="back" ${demo.step1 ? '' : 'disabled'}>Back</button><button data-step="next" class="go">Next</button><button data-step="race">Skip to the race</button><button data-x>Close</button>` : demo ? `<b>Whole-track demo</b><span class="sp"></span><button data-step="setup">Show the set-up</button>${demo.cars.map((c, i) => `<button data-pitcar="${i}">Pit: ${H.esc(c.name)}</button>`).join('')}<button data-x>Close</button>` :
-      `<b>Whole track</b>${b('c0', 'Camera 1' + tick(camOk(0)))}${b('c1', 'Camera 2' + tick(camOk(1)))}${b('pit', 'Pit lane' + tick(m.pit && m.pit.on && G && G.pit))}${b('cars', 'Cars' + tick(H.cars().length && H.cars().every(c => valid(c.mk))))}${b('drive', 'Drive')}<span class="sp"></span><button data-x class="${tab === 'drive' ? 'go' : ''}">Done</button>`;
-    const X = root.querySelector('.mx'); X.innerHTML = demo ? tab === 'cars' && demo.step1 > 5 ? demo.cars.map((c, i) => `<button disabled style="opacity:1;border-left:8px solid ${H.esc(c.color)}${demo.cur === i ? ';outline:2px solid #f5b800' : ''}">${H.esc(c.name)}${mark(c)}</button>`).join('') : '' : tab === 'c0' || tab === 'c1' ? `<button data-undo ${m.e[+tab[1]].length || sel ? '' : 'disabled'}>Remove ${sel && sel.i != null ? 'this' : 'last'} spot</button>` : tab === 'pit' ? `<button data-piton aria-pressed="${!!(m.pit && m.pit.on)}">Pit lane</button><button data-undo ${m.pit?.P?.length ? '' : 'disabled'}>Remove ${sel && sel.i != null ? 'this' : 'last'} spot</button>` : tab === 'cars' ? `<button data-learn>Learn the empty track again</button>${H.cars().map((c, i) => `<button data-car="${i}" ${teach ? 'disabled' : ''} style="border-left:8px solid ${H.esc(c.color)}">${H.esc(c.name)}${mark(c)}</button>`).join('')}` : `<button data-learn>Learn the empty track again</button>`;
+      `<b>Whole track</b>${b('c0', 'Camera 1' + tick(camOk(0)))}${b('c1', 'Camera 2' + tick(camOk(1)))}${b('lines', 'Lines')}${b('pit', 'Pit lane' + tick(m.pit && m.pit.on && G && G.pit))}${b('cars', 'Cars' + tick(H.cars().length && H.cars().every(c => valid(c.mk))))}${b('drive', 'Drive')}<span class="sp"></span><button data-x class="${tab === 'drive' ? 'go' : ''}">Done</button>`;
+    const X = root.querySelector('.mx'); X.innerHTML = demo ? tab === 'cars' && demo.step1 > 5 ? demo.cars.map((c, i) => `<button disabled style="opacity:1;border-left:8px solid ${H.esc(c.color)}${demo.cur === i ? ';outline:2px solid #f5b800' : ''}">${H.esc(c.name)}${mark(c)}</button>`).join('') : '' : tab === 'c0' || tab === 'c1' ? `<button data-undo ${m.e[+tab[1]].length || sel ? '' : 'disabled'}>Remove ${sel && sel.i != null ? 'this' : 'last'} spot</button><span class="sp"></span>${picUI(+tab[1])}` : tab === 'pit' ? `<button data-piton aria-pressed="${!!(m.pit && m.pit.on)}">Pit lane</button><button data-undo ${m.pit?.P?.length ? '' : 'disabled'}>Remove ${sel && sel.i != null ? 'this' : 'last'} spot</button>` : tab === 'lines' ? `<button data-sec="1" aria-pressed="${D().sec != null}">Sector line 1</button><button data-sec="2" aria-pressed="${D().sec2 != null}" ${D().sec == null ? 'disabled' : ''}>Sector line 2</button><button data-turn>Turn the direction</button>` : tab === 'cars' ? `<button data-learn>Learn the empty track again</button>${H.cars().map((c, i) => `<button data-car="${i}" ${teach ? 'disabled' : ''} style="border-left:8px solid ${H.esc(c.color)}">${H.esc(c.name)}${mark(c)}</button>`).join('')}` : `<button data-learn>Learn the empty track again</button>`;
     const C = root.querySelectorAll('.mc'); C[0].hidden = tab === 'c1' || tab === 'pit' && root.dataset.pk === '1'; C[1].hidden = tab === 'c0' || tab === 'pit'; for (const c of C) c.style.display = c.hidden ? 'none' : ''; if (set) { C[0].style.gridColumn = C[1].style.gridColumn = '1'; C[0].style.gridRow = C[1].style.gridRow = '1'; } else for (const i of [0, 1]) C[i].style.gridColumn = C[i].style.gridRow = '';
     root.querySelector('.mt2').hidden = tab !== 'drive'; tableUI(); if (demo && demo.step1 < LAST) { if (!teach && !(demo.step1 === 6 && msg)) say(STEPS[demo.step1].say); } else if (demo) say('The rings show what each one sees, the map shows where every car is. Laps, sectors and pit stops come only from that map.'); else if (tab === 'cars') { if (!msg || /spot|outline|Pit|pit lane/.test(msg)) say('First an empty track. Then put one car on it, tap its name and drive it 2 laps alone.'); } else if (tab === 'drive') say(!camOk(0) && !camOk(1) ? 'Set up camera 1 and 2 first.' : H.cars().some(c => !valid(c.mk)) ? 'Drive. Cars without ✓ under Cars are not followed yet.' : 'Drive around. Every car should keep its ring and its place on the map.'); else status();
   }
   function open(what) {
     if (root) close(); demo = null; if (what === 'demo') { demo = new Demo(H.samples, H.demo || {}); demo.m = { e: [[], []], pit: { on: true, P: [], hw: 9 } }; demo.step1 = 0; tab = 'look'; } else { if (!D()) return H.noTrack(); tab = !camOk(0) ? 'c0' : !camOk(1) ? 'c1' : H.cars().some(c => !valid(c.mk)) ? 'cars' : 'drive'; cfg(); }
     msg = ''; sel = null; lay = ''; E.forEach(e => { if (demo) { e.keep = e.maxW; e.maxW = demo.W; } e.reset(); e.at = 0; }); root = document.createElement('div'); root.id = 'mapMode'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', 'Whole-track tracking'); root.innerHTML = '<div class="mh"></div><p class="msg"></p><div class="mg"><div class="mc"><span>Camera 1</span><canvas></canvas></div><div class="mc"><span>Camera 2</span><canvas></canvas></div><div class="mc mm"><span>Track map</span><canvas></canvas></div></div><div class="mt2"></div><div class="mh mx"></div><div class="hid"></div>'; document.body.append(root);
-    root.addEventListener('click', click); const cv = root.querySelectorAll('canvas'); cv.forEach((c, i) => ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(n => c.addEventListener(n, e => point(e, c, i)))); if (!demo) { build(); ui(); }
+    root.addEventListener('click', click); root.addEventListener('input', e => { if ('expo' in e.target.dataset) { const k = +tab[1]; H.picSet(k).expo = +e.target.value; clearTimeout(picUI.t); picUI.t = setTimeout(() => { H.save(); picture(k); }, 250); } }); const cv = root.querySelectorAll('canvas'); cv.forEach((c, i) => ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(n => c.addEventListener(n, e => point(e, c, i)))); if (!demo) { build(); ui(); }
     if (demo) { enter(0); runDemo(); } else { H.start('#mapMode .hid').then(ok => { if (!ok) close(); }); on = 'view'; attach(); } loop();
   }
   function close() { if (!root) return; const was = demo; if (on === 'view') { on = null; H.stop(); release(); } if (drive) driveEnd(false); root.remove(); root = null; teach = null; cancelAnimationFrame(raf); clearTimeout(watch); if (tr && !was) lagKeep = tr.lag; demo = null; tr = null; lay = ''; if (was) E.forEach(e => { e.maxW = e.keep || 1920; e.reset(); }); H.closed(); }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const s = b.dataset; if ('x' in s) return close(); if (s.step) return enter({ back: demo.step1 - 1, next: demo.step1 + 1, setup: 0, race: LAST }[s.step]); if (drive && !demo && (s.tab || s.car || 'learn' in s)) driveEnd(false); if (s.tab) { tab = s.tab; sel = null; msg = ''; return ui(); } if (s.pitcar) { demo.pitStop(+s.pitcar); b.disabled = true; setTimeout(() => b.disabled = false, 4000); return; }
+    if (s.sec || 'turn' in s) {
+      const d = D(), add = p => { d[p] = ((d.sf || 0) + (p === 'sec' ? .35 : .7) * (d.dir === -1 ? -1 : 1) + 2) % 1; };
+      if ('turn' in s) { d.dir = d.dir === -1 ? 1 : -1; for (const c of H.cars()) if (c.mz && c.mz.t === where() && Array.isArray(c.mz.z)) c.mz.z.forEach(Z => Array.isArray(Z) && Z.reverse()); }
+      else if (s.sec === '1') { if (d.sec == null) add('sec'); else { d.sec = d.sec2 ?? null; d.sec2 = null; } } else if (d.sec2 == null) add('sec2'); else d.sec2 = null;
+      order(); return changed();
+    }
+    if ('lit' in s || s.shutter) { const k = +tab[1], q = H.picSet(k); if (s.shutter) q.shut = +s.shutter; else q.torch = !lit(k); H.save(); picture(k); return ui(); }
     if ('learn' in s) { E.forEach(q => q.reset()); return say('Learning the empty track. Keep cars, hands and feet away for 2 seconds.'); } if (s.car) { if (!E.some(q => q.ready)) return say('Wait until the empty track is learned.'); drive = null; teach = { i: +s.car, f: [], many: 0, t0: now() + 150 }; say(`Looking at ${H.cars()[+s.car].name}…`); return ui(); }
     const m = cfg(); if ('piton' in s) { m.pit = { P: [], hw: 9, ...m.pit, on: !(m.pit && m.pit.on) }; } if ('undo' in s) { const A = tab === 'pit' ? m.pit.P : m.e[+tab[1]]; if (sel && sel.map) sel = null; else if (sel && sel.i != null) A.splice(sel.i, 1); else A.pop(); } sel = null; changed();
   }
+  /* sector line 1 is always the first one after the finish */
+  function order() { const d = D(), r = v => (((v - (d.sf || 0)) * (d.dir === -1 ? -1 : 1)) % 1 + 1) % 1; if (d.sec != null && d.sec2 != null && r(d.sec2) < r(d.sec)) [d.sec, d.sec2] = [d.sec2, d.sec]; }
   function changed() { H.save(); build(); ui(); }
   /* taps and drags in the set-up: first the map, then the picture */
   function point(e, c, i) {
-    if (demo || !['c0', 'c1', 'pit'].includes(tab)) return; const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), X = (e.clientX - r.left) * d, Y = (e.clientY - r.top) * d, m = cfg(), k = +tab[1], near = (A, f) => { let b = -1, bd = 24 * d; A.forEach((p, j) => { const q = f(p), z = hyp(q[0] - X, q[1] - Y); if (z < bd) { bd = z; b = j; } }); return b; }; e.preventDefault();
+    if (demo || !['c0', 'c1', 'pit', 'lines'].includes(tab)) return; const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), X = (e.clientX - r.left) * d, Y = (e.clientY - r.top) * d, m = cfg(), k = +tab[1], near = (A, f) => { let b = -1, bd = 24 * d; A.forEach((p, j) => { const q = f(p), z = hyp(q[0] - X, q[1] - Y); if (z < bd) { bd = z; b = j; } }); return b; }; e.preventDefault();
     if (i === 2) { const [ox, oy, s] = mapFit(c.width, c.height, d), P = p => [ox + p[0] * s, oy + p[1] * s], x = Math.round((X - ox) / s * 10) / 10, y = Math.round((Y - oy) / s * 10) / 10;
+      if (tab === 'lines') {
+        const d = D(), F = { fin: 'sf', s1: 'sec', s2: 'sec2' };
+        if (e.type === 'pointerdown') { const j = near(G.lines, l => P([l.x, l.y])); if (j < 0) return; c.setPointerCapture(e.pointerId); sel = { ln: F[G.lines[j].k], down: 1 }; }
+        else if (sel && sel.ln) { if (e.type === 'pointermove') { d[sel.ln] = G.frac((X - ox) / s, (Y - oy) / s); G.lines = layout(d, H.samples, G.dir).lines; } else { sel = null; order(); changed(); } } return;
+      }
       if (tab === 'pit') { if (!m.pit || !m.pit.on) return; const A = m.pit.P; if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); let j = near(A, P); if (j < 0) { if (A.length >= 5) return say('At most 3 boxes. Remove a spot first.'); A.push([x, y]); j = A.length - 1; } sel = { i: j, down: 1, on: 'map' }; } else if (sel && sel.down) { if (e.type === 'pointermove') A[sel.i] = [x, y]; else { sel = null; return changed(); } } return; }
-      const A = m.e[k]; if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); const j = near(A, p => P([p[2], p[3]])); sel = j >= 0 ? { i: j, down: 1, on: 'map' } : { map: [x, y], down: 1, on: 'map' }; } else if (sel && sel.down) { if (e.type === 'pointermove') { if (sel.map) sel.map = [x, y]; else { A[sel.i][2] = x; A[sel.i][3] = y; } } else { sel.down = 0; if (!sel.map) changed(); else ui(); } } return; }
-    if (tab === 'pit' || i !== k || !E[k].at) return; const [ox, oy, W, Hh] = picBox(E[k], c.width, c.height), u = clamp((X - ox) / W, 0, 1), v = clamp((Y - oy) / Hh, 0, 1), A = m.e[k];
+      const A = m.e[k]; if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); const j = near(A, p => P([p[2], p[3]])); if (j < 0 && A.length >= MAXP) return say(`${MAXP} spots is the most.`); sel = j >= 0 ? { i: j, down: 1, on: 'map' } : { map: [x, y], down: 1, on: 'map' }; } else if (sel && sel.down) { if (e.type === 'pointermove') { if (sel.map) sel.map = [x, y]; else { A[sel.i][2] = x; A[sel.i][3] = y; } } else { sel.down = 0; if (!sel.map) changed(); else ui(); } } return; }
+    if (tab === 'pit' || tab === 'lines' || i !== k || !E[k].at) return; const [ox, oy, W, Hh] = picBox(E[k], c.width, c.height), u = clamp((X - ox) / W, 0, 1), v = clamp((Y - oy) / Hh, 0, 1), A = m.e[k];
     if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); if (sel && sel.map) { A.push([u, v, ...sel.map]); sel = { i: A.length - 1, down: 1, on: 'pic' }; } else { const j = near(A, p => [ox + p[0] * W, oy + p[1] * Hh]); if (j < 0) return say('Tap the spot on the track map first.'); sel = { i: j, down: 1, on: 'pic' }; } } else if (sel && sel.down && sel.on === 'pic') { if (e.type === 'pointermove') { A[sel.i][0] = u; A[sel.i][1] = v; } else { sel = null; changed(); } }
   }
   function loop() { raf = requestAnimationFrame(loop); if (!root) return; const c = root.querySelectorAll('canvas'), k = tab === 'c0' ? 0 : tab === 'c1' ? 1 : null; if (c[0].clientWidth) drawCam(c[0], 0, k === 0); if (c[1].clientWidth) drawCam(c[1], 1, k === 1); drawMap(c[2], k); if (!demo && now() - (loop.t || 0) > 1000) { loop.t = now(); attach(); } }
@@ -486,23 +517,47 @@ window.MapMode = H => {
   /* ----- camera 2: its picture comes straight from the paired phone ----- */
   let off = null, lastRtp = 0;
   function attach() {
-    const s = H.cam2(); if (s === st2) return; st2 = s; H.hold(!!s); v2.srcObject = s || null; if (!s) { E[1].at = 0; return; } (root ? root.querySelector('.hid') : hold()).append(v2); v2.play().catch(() => {}); off = null; pump(s);
+    cams(); const s = H.cam2(); if (s === st2) return; st2 = s; H.hold(!!s); v2.srcObject = s || null; if (!s) { E[1].at = 0; return; } (root ? root.querySelector('.hid') : hold()).append(v2); v2.play().catch(() => {}); off = null; pump(s);
   }
   function hold() { let h = document.querySelector('.mtHold'); if (!h) { h = document.createElement('div'); h.className = 'mtHold'; document.body.append(h); } return h; }
   function pump(s) { if (st2 !== s || !on) return; const go = (n, m) => { if (st2 !== s || !on) return; let t = m && (m.captureTime || m.expectedDisplayTime) || n; if (m && m.rtpTimestamp != null && m.receiveTime) { const ms = m.rtpTimestamp / 90, o = m.receiveTime - ms; if (ms < lastRtp - 1e6) off = null; lastRtp = ms; off = off == null ? o : Math.min(o, off + .02); t = ms + off; } if (t > (E[1].t || 0)) frame(1, v2, t); pump(s); }; if (v2.requestVideoFrameCallback) v2.requestVideoFrameCallback(go); else requestAnimationFrame(() => go(now())); }
-  function release() { if (st2) { st2 = null; v2.srcObject = null; v2.remove(); } H.hold(false); }
+  function release() { PT[0] = PT[1] = null; if (st2) { st2 = null; v2.srcObject = null; v2.remove(); } H.hold(false); }
+
+  /* ----- light, brightness and shutter of each camera: kept apart from those of the finish line camera, which hangs close to the track ----- */
+  const PT = [null, null], caps = k => { const T = H.pic(k); return T && T.getCapabilities ? T.getCapabilities() || {} : {}; }, sett = k => { const T = H.pic(k); return T && T.getSettings ? T.getSettings() || {} : {}; };
+  const lit = k => { const s = H.picSet(k); return s.torch == null ? !!sett(k).torch : s.torch; };
+  function cams() { if (demo) return; for (const k of [0, 1]) { const T = H.pic(k); if (!T) { PT[k] = null; continue; } if (PT[k] === T || !Object.keys(caps(k)).length) continue; PT[k] = T; picture(k).then(() => { if (root) ui(); }); } }
+  async function picture(k) {
+    const T = H.pic(k), s = H.picSet(k), c = caps(k), st = sett(k); if (!T) return; const run = picture.n = (picture.n || 0) + 1, old = () => PT[k] !== T || !on, set = a => T.applyConstraints({ advanced: [a] }).then(() => true, () => false), modes = c.exposureMode || []; let did = false; (picture.run || (picture.run = []))[k] = run;
+    if (modes.includes('continuous') && st.exposureMode === 'manual') did = await set({ exposureMode: 'continuous' });
+    if (c.exposureCompensation && (st.exposureCompensation || 0) !== (s.expo || 0)) did = await set({ exposureMode: 'continuous', exposureCompensation: s.expo || 0 }) || await set({ exposureCompensation: s.expo || 0 }) || did;
+    if (c.torch && s.torch != null && !!st.torch !== s.torch) did = await set({ torch: s.torch }) || did;
+    if (s.shut && c.exposureTime && modes.includes('manual')) { await new Promise(r => setTimeout(r, 3300)); if (old() || picture.run[k] !== run) return; const m = sett(k), t = clamp(s.shut * 10, c.exposureTime.min, c.exposureTime.max); if (m.exposureTime && m.exposureTime > t) did = await set({ exposureMode: 'manual', exposureTime: t, ...(c.iso && m.iso ? { iso: Math.round(clamp(m.iso * m.exposureTime / t, c.iso.min, c.iso.max)) } : {}) }) || did; if (s.torch != null && c.torch) await set({ torch: s.torch }); }
+    if (did && !old()) E[k].reset();
+  }
+  function picUI(k) {
+    const c = caps(k), s = H.picSet(k), e = c.exposureCompensation, sh = c.exposureTime && (c.exposureMode || []).includes('manual'); if (!H.pic(k)) return '';
+    return (c.torch ? `<button data-lit aria-pressed="${lit(k)}">Light</button>` : '') + (e && e.max > e.min ? `<label>Brightness <input type="range" data-expo min="${+e.min}" max="${+e.max}" step="${+e.step || .1}" value="${+s.expo || 0}"></label>` : '') + (sh ? `<span>Shutter</span>${[0, 8, 4].map(v => `<button data-shutter="${v}" aria-pressed="${(s.shut || 0) === v}">${v ? v + ' ms' : 'Auto'}</button>`).join('')}` : '');
+  }
 
   /* ----- in a race ----- */
   const ready = () => camOk(0) || camOk(1);
   function race(el) { // the race starts: follow the cars from now on, with both pictures and the map in the camera panel
-    if (root) close(); on = 'race'; tr = null; lay = ''; build(); st2 = null; attach(); box = document.createElement('div'); box.className = 'mtRace'; box.innerHTML = '<div><span>Camera 1</span><canvas></canvas></div><div><span>Camera 2</span><canvas></canvas></div><div class="rm"><canvas></canvas></div>'; el.append(box); const R = H.race(); let lost = 0;
-    const tick = () => { if (on !== 'race') return; if (H.race() !== R) return end(); raf = requestAnimationFrame(tick); const c = box.querySelectorAll('canvas'); if (c[0].clientWidth && !document.hidden) { drawCam(c[0], 0); drawCam(c[1], 1); if (c[2].clientWidth) drawMap(c[2]); } if (now() - lost > 1000) { lost = now(); attach(); } }; tick();
+    if (root) close(); on = 'race'; tr = null; lay = ''; build(); st2 = null; attach(); box = document.createElement('div'); box.className = 'mtRace'; box.innerHTML = '<div><span>Camera 1</span><canvas></canvas></div><div><span>Camera 2</span><canvas></canvas></div><div class="rm"><canvas></canvas></div>'; box.insertAdjacentHTML('beforeend', '<p class="why" hidden></p>'); el.append(box); const R = H.race(), t0 = now(); let lost = 0;
+    const tick = () => { if (on !== 'race') return; if (H.race() !== R) return end(); raf = requestAnimationFrame(tick); const c = box.querySelectorAll('canvas'); if (c[0].clientWidth && !document.hidden) { drawCam(c[0], 0); drawCam(c[1], 1); if (c[2].clientWidth) drawMap(c[2]); } if (now() - lost > 1000) { lost = now(); attach(); const p = box.querySelector('.why'), s = why(t0); p.hidden = !s; if (p.textContent !== s) p.textContent = s; } }; tick();
+  }
+  /* nothing gets counted: say what is missing */
+  function why(t0) {
+    const C = cars(), L = C.filter(c => valid(refOf(c))), t = now(), live = k => E[k].at && t - E[k].at < 3000; if (!live(0) && !live(1)) return 'No picture from the cameras.';
+    if (!L.length) return 'No car is taught yet: Camera, Set up the whole track, Cars.'; if (![0, 1].some(k => live(k) && E[k].ready)) return 'Learning the empty track. Keep still.';
+    const T = L.map(c => tr && tr.T[C.indexOf(c)]), last = Math.max(0, ...T.map(q => q ? q.t : 0)); if (t - Math.max(last, t0) > 5000) return `${L.map(c => c.name).join(', ')} not seen on the track. Cars count only where the drawn track lies.`;
+    const i = C.findIndex((c, j) => c.start == null && tr && tr.T[j] && tr.T[j].n > 60 && t - tr.T[j].t < 1000); return i >= 0 && t - t0 > 8000 ? `${C[i].name} is seen. Its clock starts at the finish line.` : '';
   }
   function end() { if (on !== 'race') return; on = null; cancelAnimationFrame(raf); if (box) box.remove(); box = null; if (tr) lagKeep = tr.lag; tr = null; lay = ''; release(); }
   return {
     get on() { return !!on; }, get view() { return root ? demo ? 'demo' : tab : null; }, ready, camOk, learned: c => !!valid(c.mk), race, end, open, close,
     frame(src, t) { if (!on) return false; frame(0, src, t); return true; }, pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000),
-    _: { homog, apply, camPos, layout, Eye, Tracker, Demo, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
+    _: { homog, bend, apply, camPos, layout, Eye, Tracker, Demo, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
   };
 };
 })();
