@@ -369,7 +369,12 @@ const T={
     await q.evaluate(()=>{window.__mk=__ev('cfg').cars[3].mk;__ev('cfg').cars[3].mk=null;document.querySelector('#mapSetup').onclick()});await q.click('#mapMode [data-tab="drive"]');{const t=await q.textContent('#mapMode .msg');ok(/Drive with Yellow, White, Pink\. Not taught yet, so not followed: Red/.test(t),t)}await q.evaluate(()=>{__ev('cfg').cars[3].mk=__mk});await q.waitForTimeout(2600);
     const off=()=>q.evaluate(async()=>{const c=__all[0],G=__sim.G,D=G.D,st=__rclt.map._.E[0];const I=st.I.length;return I}),a0=await off();await q.click('#mapMode [data-open]');await q.waitForTimeout(2600);const a1=await off();
     const w=await q.evaluate(()=>{const M=__rclt.map._,G=M.E[0].G,l=G.lines[0],T=new M.Tracker(G,{line:(c,k)=>o.push(k),wrong:(c,k)=>o.push('wrong '+k),pit(){},need:()=>0}),o=[],run=(d,back)=>{for(let i=0;i<=20;i++){const s=(i-10)*2*(back?-1:1);T.add(0,[{c:0,x:l.x+l.ux*s-l.uy*d,y:l.y+l.uy*s+l.ux*d,q:1,a:0,px:[.5,.5,.02]}],1000+run.t+i*30)}run.t+=3000};run.t=0;run(45);run(0,1);return o});
-    ok(a1>a0*1.3&&w.join()==='fin,wrong fin',`open floor: ${a0} pixels watched, then ${a1}; a car 45 cm beside the middle counts, the wrong way says so: ${w}`);await q.click('#mapMode [data-open]');await q.waitForTimeout(300);await q.click('#mapMode [data-x]');await q.waitForTimeout(300);
+    ok(a1>a0*1.3&&w.join()==='fin,wrong fin',`open floor: ${a0} pixels watched, then ${a1}; a car 45 cm beside the middle counts, the wrong way says so: ${w}`);await q.click('#mapMode [data-open]');await q.waitForTimeout(2600);
+    /* a real drive in the set-up: each crossing shows at once, also a sector line before the first finish */
+    await q.evaluate(()=>{const c=__all[0],G=__sim.G;c.top=c.top0;c.v=0;c.cross=[];c.s=G.L*((((G.lines[1].f??G.D.sec)-.06)%1+1)%1);__sim.cars=[c]});const EV=[],row=()=>q.evaluate(()=>[...document.querySelectorAll('#mapMode .mt2 tr:nth-child(2) td')].map(t=>t.textContent));let z0;
+    for(let n=0;n<60;n++){await q.waitForTimeout(150);const c=await row(),t=c.at(-1);if(EV.at(-1)!==t){EV.push(t);z0=c}if(EV.length>=5)break}
+    ok(/Sector line 1 ✓/.test(EV.join('|'))&&/Sector line 2: \d/.test(EV.join('|'))&&/Finish: clock started/.test(EV.join('|'))&&/Sector line 1: \d/.test(EV.join('|')),'every line shows right away: '+EV.join(' | ')+' | row: '+z0.join(' '));if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-drive.png'});
+    await q.evaluate(()=>{__sim.cars=[]});await q.click('#mapMode [data-x]');await q.waitForTimeout(300);
     ok(/ready/.test(await q.textContent('#mapState')),'the card says: '+await q.textContent('#mapState'));
     await q.evaluate(()=>{__all.forEach((c,i)=>{c.s=__sim.G.L*(.9-i*.07);c.v=0;c.top=c.top0;c.cross=[]});__sim.cars=__all});await q.click('#start',{force:true});await q.waitForTimeout(12000);
     if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-race.png'});await q.evaluate(()=>{__sim.pitStop(0)});await q.waitForTimeout(3500);await q.evaluate(()=>setTimeout(()=>{__all[0].go=1},3200));
@@ -402,6 +407,18 @@ const T={
     await m.click('#mapMode [data-x]');await m.waitForTimeout(3000);ok(await line(),'closed: camera 2 films its line again');
     await m.click('#start',{force:true});await m.waitForTimeout(4000);ok(await m.evaluate(()=>!!__rclt.R&&__rclt.R.mt&&__rclt.map.seen().every(Boolean)),'a session uses both pictures');
     ok(!m.errors.length&&!c.errors.length,'no page errors '+[...m.errors,...c.errors].join('; '));await m.context().close();await c.context().close();ps.close()},
+  /* two camera phones: they come back by themselves after the main device reloads, and restart when it asks */
+  async phones(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const m=await page(b,U,{viewport:{width:1200,height:760}},{mode:'free',src:'cam',track:'Attic',intro:false,vOn:false}),A=await page(b,U,{},{}),B=await page(b,U,{},{}),C=()=>m.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));return [c.lkCam,c.lkSec]});
+    await m.evaluate(()=>{document.querySelector('#lkCamHost').onclick();document.querySelector('#secHostBtn').onclick()});await m.waitForTimeout(1500);const codes=await C();
+    for(const [p,k,i] of [[A,codes[0],0],[B,codes[1],1]])await p.evaluate(k=>{document.querySelector('#secIn').value=k;document.querySelector('#secJoinBtn').onclick()},k);
+    const st=()=>m.evaluate(()=>document.querySelector('#phonesState').textContent),both=async s=>{for(let n=0;n<s*4;n++){if(await st()==='Phone 1: connected · Phone 2: connected')return true;await m.waitForTimeout(250)}return false};
+    ok(await both(12),'both phones are connected');await A.evaluate(()=>window.__old=1);await B.evaluate(()=>window.__old=1);
+    await m.reload();ok(await both(30),'the main device reloads: both come back by themselves');ok((await C()).join()===codes.join(),'with the same codes');ok(await A.evaluate(()=>window.__old===1),'the phones did not have to restart for that');
+    await m.click('.tab[data-tab="camera"], [data-tabbtn="camera"], #tabs [data-tab="camera"]').catch(()=>{});await m.evaluate(()=>document.querySelector('#phonesGo').onclick());await m.waitForTimeout(3000);
+    ok(await both(30),'Refresh phones: both are back');ok(!(await A.evaluate(()=>window.__old))&&!(await B.evaluate(()=>window.__old)),'and both restarted');ok((await C()).join()===codes.join(),'still the same codes');
+    ok(await A.evaluate(()=>document.querySelector('#csTitle').textContent)==='Camera 1'&&await B.evaluate(()=>document.querySelector('#csTitle').textContent)==='Camera 2','each as the same camera');
+    ok(![m,A,B].some(p=>p.errors.length),'no page errors '+[m,A,B].flatMap(p=>p.errors).join('; '));for(const p of [m,A,B])await p.context().close();ps.close()},
   /* the tyre change game: its rules, the practice screen, and the pit stop with 1 and 2 simulated car controllers */
   async tyre(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{mode:'free',src:'tap',cars:CARS,tg:{on:true,wheels:2,level:1}});
     /* players who react 0.2 s late on what the screen shows, on every level */

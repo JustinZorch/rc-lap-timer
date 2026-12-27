@@ -833,6 +833,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <div class="seg" id="mapSeg" role="group" aria-label="Time the laps with"><button data-sys="line">Finish line · 1 camera</button><button data-sys="map">Whole track · 2 cameras</button></div>
         <p class="small" style="margin:0" id="camTabMsg">Finish line, cars and a test run, in 3 steps.</p>
         <button id="openCam" class="go" style="font-size:18px;min-height:52px;width:100%">Set up the camera</button>
+        <div class="row" id="phonesRow" hidden style="align-items:center"><span class="small" id="phonesState" style="flex:1"></span><button id="phonesGo" style="flex:none">Refresh phones</button></div>
         <div class="btns" id="camLineBtns"><button id="camTabCars">Teach cars</button><button id="camTabTest">Test run</button><button id="camTabSize">Measure the view</button></div>
       </div>
       <details class="card" id="linkCard" open>
@@ -1730,7 +1731,7 @@ $('#testVoice').onclick=()=>{readForm();audio();say(`${cfg.cars[0]?.driver||cfg.
 
 /* ================= wake lock ================= */
 async function keepAwake(on){try{if(on&&'wakeLock' in navigator){wake=await navigator.wakeLock.request('screen')}else if(!on&&wake){await wake.release();wake=null}}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(R&&!R.over||camOn())keepAwake(true);if(cfg.vc&&typeof SR!=='undefined'&&SR&&!camSend){try{rec&&rec.abort()}catch(e){}recOn=false;setTimeout(startListening,300)}}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(R&&!R.over||camOn()||$('#camsend').classList.contains('on'))keepAwake(true);if(cfg.vc&&typeof SR!=='undefined'&&SR&&!camSend){try{rec&&rec.abort()}catch(e){}recOn=false;setTimeout(startListening,300)}}});
 
 /* ================= camera ================= */
 window.__v=document.getElementById('video');const video=__v, ov=$('#ov'), octx=ov.getContext('2d');
@@ -2713,6 +2714,7 @@ $('#photoFile').onchange=async e=>{
     setKey(car,hh,ss,vv,rgb2hex(...rgb));
   }catch(err){toast('Could not read that photo')}
 };
+$('#phonesGo').onclick=()=>R&&!R.over?ask('Refresh the phones now? Cars are being timed.','Refresh').then(ok=>ok&&phonesAgain()):phonesAgain();
 $('#openCam').onclick=()=>mapWant()?MT.open():openCam('line');
 async function openCam(t){$('#mGrid').hidden=$('#mPit').hidden=!!secSend;$('#mPlane').hidden=false;readForm();await goLandscape();show('cam');placeVideo('#camBox');syncSliders();renderChips();if(typeof t==='string'&&t!=='line'){if(t==='cars')wzGo(2,camDone());else setTool(t)}else camHome();carMsg(cfg.cars.some(c=>c.key)?'Tap a car to add it or check it.':'Put one car under the camera and tap it.');$('#log').innerHTML='';
   if(!await startCam()){show('setup');return}fitVideo()}
@@ -3857,7 +3859,7 @@ async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();retur
     me.on('open',()=>{$('#spCode').textContent=cfg.spCode;$('#spCode').hidden=false;spUI()});
     me.on('connection',c=>{c.ammo=SP_AMMO;c.on('open',()=>{spConns.push(c);spUI();pFeed(null,'👀 A spectator joined');if(!R)if(sayOk('dev'))say('A spectator joined',false);specSend(c);specCall(c)});c.on('data',m=>onSpecMsg(c,m));c.on('close',()=>{spConns=spConns.filter(x=>x!==c);try{c.call&&c.call.close()}catch(e){}spUI()})});
     me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.spCode=newCode();save();start()}else if(e.type!=='peer-unavailable')$('#spState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+    me.on('disconnected',()=>peerBack(me))};
   start();clearInterval(spT);spT=setInterval(()=>{spConns.forEach(c=>{if(now()-(c.sent||0)>900)specSend(c)})},1000)}
 function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
 $('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
@@ -4840,7 +4842,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
+const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','camAt','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
 async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
@@ -4992,6 +4994,8 @@ document.addEventListener('pointerdown',()=>{if(cfg.vc&&!recOn)startListening()}
 
 /* ================= link a laptop / tablet ================= */
 let RM=null, peer=null, lkConns=[], lkTimer=null, rmTick=null, rmLastRes=null, rmLapCount=0;
+/* lost the pairing server: connect again, but not when the app closed it itself (that would keep the old code taken) */
+function peerBack(p){setTimeout(()=>{try{if(!p.destroyed&&p.disconnected)p.reconnect()}catch(e){}},400)}
 const PEER_OPTS=()=>Object.assign({debug:0},store.get('peer',{}));
 function loadPeer(){return window.Peer?Promise.resolve():new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='vendor/peerjs.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
 const newCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b&31]).join('');
@@ -5013,8 +5017,8 @@ $('#lkHost').onclick=async()=>{
   const start=()=>{peer=new Peer('rclt-'+cfg.lkCode,PEER_OPTS());
     peer.on('open',()=>{$('#lkCode').textContent=cfg.lkCode;$('#lkCode').hidden=false;lkHostUI();keepAwake(true)});
     peer.on('connection',c=>{lkConns.push(c);c.on('open',()=>{lkHostUI();c.send(snapshot());if(sayOk('dev'))say('Display connected',false)});c.on('data',onRemoteMsg);c.on('close',()=>{lkConns=lkConns.filter(x=>x!==c);lkHostUI()})});
-    peer.on('error',e=>{if(e.type==='unavailable-id'){peer.destroy();cfg.lkCode=newCode();save();start()}else{$('#lkHostState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'}});
-    peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});};
+    peer.on('error',e=>{if(e.type==='unavailable-id')codeBusy(peer,()=>peer,start,'#lkHostState');else{$('#lkHostState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'}});
+    peer.on('disconnected',()=>peerBack(peer));};
   start();
   clearInterval(lkTimer);lkTimer=setInterval(()=>{if(lkConns.length)lkSend(snapshot())},250);
 };
@@ -5052,7 +5056,7 @@ $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#secGo').onclick=()=>setRole('main',true);$$('.c2setup').forEach(b=>b.onclick=()=>cam2Setup());$$('.c3setup').forEach(b=>b.onclick=()=>cam2Setup(false,3));$$('.c2pit').forEach(b=>b.onclick=()=>cam2Setup(true));$$('.c3pit').forEach(b=>b.onclick=()=>cam2Setup(true,3));
-setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.sec3HostOn)startSecHost(true,3);if(cfg.scrOn)startScreen(true);else if(cfg.camLast)camJoin(cfg.camLast,true);else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
+setTimeout(()=>{if(SECOND)return;if(cfg.earLast&&!isEdge)rmConnect(cfg.earLast);if(cfg.camHostOn)startCamHost(true);if(cfg.secHostOn)startSecHost(true);if(cfg.sec3HostOn)startSecHost(true,3);if(cfg.scrOn)startScreen(true);else if(cfg.camLast){if(Date.now()-(cfg.camAt||0)<12*3600000){show('camsend');csName();$('#csState').textContent='Waiting for the laptop. This connects by itself.';keepAwake(true)}camJoin(cfg.camLast,true)}else if(cfg.lkScrLast)autoJoin(cfg.lkScrLast,true)},1200);
 $('#lkIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 async function rmConnect(code){
   code=String(code||'').trim().toUpperCase();if(code.length<4){toast('Type the code shown on the phone');return}
@@ -5089,12 +5093,28 @@ async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return
     me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: Camera → Devices → Phone + TV or laptop → Phone. Type this code there.'});
     me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();if(sayOk('dev'))say('Phone connected',false)});
       c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
-    me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkScr=newCode();save();start()}else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+    me.on('error',e=>{if(e.type==='unavailable-id')codeBusy(me,()=>scrPeer,start,'#lkScrState');else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
+    me.on('disconnected',()=>peerBack(me))};
   start()}
 $('#lkScrNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;if(RM&&RM.screen)rmLeave(true);try{scrPeer&&scrPeer.destroy()}catch(e){}scrPeer=null;cfg.lkScr=newCode();save();startScreen()});
 /* ===== phone as the camera of the laptop: the laptop runs the whole app, the phone only sends its video ===== */
 let camLink=null,camHost=null,camSend=null;
+/* after a reload the pairing server can hold the old code for a moment. Keep trying with the same code: a new one would lock out phones that are already paired */
+function codeBusy(me,cur,start,st){try{me.destroy()}catch(e){}const T=codeBusy.t||(codeBusy.t={}),t0=T[st]&&now()-T[st].last<30000?T[st].t0:now();T[st]={t0,last:now()};const long=now()-t0>60000;
+  $(st).textContent=long?'This code is in use in another window of the app. Close that window, or make a new code.':'Opening the same code again…';setTimeout(()=>{if(cur()===me)start()},long?15000:2500)}
+/* leaving the page: free the codes straight away */
+addEventListener('pagehide',()=>{if(CAM2W)return;for(const p of [camHost,SECS[2].host,SECS[3].host,peer,scrPeer,camSend&&camSend.peer])try{p&&p.destroy()}catch(e){}});
+/* the main device tells its camera phones every 4 s which version it runs and whether cars are being timed: they update themselves only in between */
+const camConns=()=>[camLink&&camLink.conn,...Object.values(SECS).map(K=>K.L&&K.L.conn)].filter(c=>c&&c.open);
+if(!CAM2W)setInterval(()=>{for(const c of camConns())try{c.send({camHi:{v:APP_VERSION,busy:!!(R&&!R.over||MT&&MT.view)}})}catch(e){}},4000);
+/* restart the app on the phones and open the connections again, without touching the phones */
+const phonesOn=()=>!!(cfg.camHostOn||cfg.secHostOn||cfg.sec3HostOn);
+function phonesAgain(){for(const c of camConns())try{c.send({camReload:1})}catch(e){}toast('Refreshing the phones. They come back by themselves in about 15 seconds.',6000);
+  setTimeout(()=>{if(cfg.camHostOn){const h=camHost;try{camLink&&camLink.conn.close()}catch(e){}camHost=null;try{h&&h.destroy()}catch(e){}startCamHost(true)}
+    for(const K of Object.values(SECS))if(cfg[K.on]){secStopHost(K);startSecHost(true,K.n)}},700)}
+function phonesUI(){const on=phonesOn()&&!RM&&!camSend;$('#phonesRow').hidden=!on;if(!on)return;const P=[];if(cfg.camHostOn)P.push([1,camLink&&camLink.stream&&camLink.conn.open]);for(const K of Object.values(SECS))if(cfg[K.on])P.push([K.n,K.L&&K.L.stream&&K.L.conn.open]);
+  const s=P.map(([n,ok])=>`Phone ${n}: ${ok?'connected':'waiting'}`).join(' · ');if($('#phonesState').textContent!==s)$('#phonesState').textContent=s}
+if(!CAM2W)setInterval(phonesUI,1500);
 function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.proxy;return stream?.getVideoTracks()[0]}
 function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
   return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
@@ -5119,7 +5139,7 @@ function batUI(){if(CAM2W)return;const B=batAll();
 /* a phone that vanishes (tab closed, battery, Wi-Fi) often never says goodbye: once its camera runs it reports every 3 s, so 12 s of silence means it is gone */
 function camWatch(c){c.seen=now();if(c.wd)return;c.wd=setInterval(()=>{if(!c.open){clearInterval(c.wd);return}if(now()-c.seen>12000){clearInterval(c.wd);try{c.close()}catch(e){}}},2000)}
 async function camData(L,c,m){c.seen=now();if(m.camBat)L.bat=batClean(m.camBat);if(m.camCaps)camWatch(c);if(m.camPair){cfg.camTrusted=[String(m.camPair)].concat((cfg.camTrusted||[]).filter(x=>x!==m.camPair)).slice(0,5);save();return true}
-  if(m.camAuth){for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}return true}
+  if(m.camAuth){let known=false;for(const k of cfg.camTrusted||[])if(await sha('id:'+k)===m.camAuth.id){known=true;try{c.send({camProof:await hmac(k,String(m.camAuth.n))})}catch(e){}break}if(!known)try{c.send({camNo:1})}catch(e){}return true}
   if(m.camCaps){L.caps=m.camCaps;L.settings=m.camSet}if(m.camSet&&!m.camCaps)L.settings=m.camSet;if(m.camR!=null&&L.onR)L.onR(m);return false}
 $('#lkCamHost').onclick=()=>startCamHost();
 async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;return}
@@ -5132,9 +5152,9 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
       c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(await camData(L,c,m))return;if(m.camCaps&&stream===L.stream){setupExpo();setupTorch();setupZoom()}});
       c.on('close',()=>{if(camLink&&camLink.conn===c){const was=stream&&stream===camLink.stream;camLink=null;$('#lkCamState').textContent='Phone camera disconnected. It reconnects by itself when the phone app is open.';toast('Phone camera disconnected');if(was){stopCam()}}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{if(!camLink)return;camLink.stream=st;camLink.call=call;$('#lkCamState').textContent='Phone camera connected.';toast('Phone camera connected');if(sayOk('dev'))say('Camera connected',false);
-      if($('#cam').classList.contains('on')||(R&&R.cam)){stopCam();startCam()}})});
-    me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg.lkCam=newCode();save();start()}else $('#lkCamState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+      if($('#cam').classList.contains('on')||(R&&R.cam)||(MT&&MT.view&&MT.view!=='demo')){stopCam();startCam()}})});
+    me.on('error',e=>{if(e.type==='unavailable-id')codeBusy(me,()=>camHost,start,'#lkCamState');else $('#lkCamState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
+    me.on('disconnected',()=>peerBack(me))};
   start()}
 $('#lkCamNew').onclick=()=>ask('Make a new code? The phone will need the new code to connect.','New code').then(ok=>{if(!ok)return;try{camLink&&camLink.conn.close();camHost&&camHost.destroy()}catch(e){}camHost=null;camLink=null;cfg.lkCam=newCode();cfg.camTrusted=[];save();startCamHost()});
 /* phone side */
@@ -5144,32 +5164,39 @@ const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).joi
 async function sha(t){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))}
 async function hmac(k,t){const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(k),{name:'HMAC',hash:'SHA-256'},false,['sign']);return hex(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t)))}
 async function camVerify(c,code){const K=cfg.camKey;if(!K||K.code!==code||!K.s)return false;const n=newKey(),want=await hmac(K.s,n);
-  return new Promise(res=>{const f=m=>{if(m&&m.camProof){c.off('data',f);res(m.camProof===want)}};c.on('data',f);
-    sha('id:'+K.s).then(id=>{try{c.send({camAuth:{id,n}})}catch(e){}});setTimeout(()=>{c.off('data',f);res(false)},5000)})}
+  return new Promise(res=>{const f=m=>{if(m&&m.camNo){c.off('data',f);res(false)}if(m&&m.camProof){c.off('data',f);res(m.camProof===want)}};c.on('data',f);
+    sha('id:'+K.s).then(id=>{try{c.send({camAuth:{id,n}})}catch(e){}});setTimeout(()=>{c.off('data',f);res(null)},8000)})}
 async function enterCamSend(me,c,code,auto,pfx){
   pfx=pfx||'rcltc-';if(camSend)return;
   if(auto){camSend={peer:me,conn:c,code,checking:true};const ok=await camVerify(c,code);camSend=null;
-    if(!ok){try{c.close();me.destroy()}catch(e){}cfg.camLast='';cfg.camLastP='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
+    if(ok===null){try{c.close();me.destroy()}catch(e){}camWait(code);return} // no answer in time (the laptop was still loading): try again
+    if(!ok){if($('#camsend').classList.contains('on')){keepAwake(false);show('setup')}try{c.close();me.destroy()}catch(e){}cfg.camLast='';cfg.camLastP='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
   else{const S=newKey();cfg.camKey={code,s:S};save();try{c.send({camPair:S})}catch(e){}}
-  camSend={peer:me,conn:c,code,pfx};cfg.camLast=code;cfg.camLastP=pfx;save();show('camsend');$('#csTitle').textContent=pfx==='rclts-'?'Camera 2':pfx==='rcltt-'?'Camera 3':'Camera 1';placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
+  const S0=camSend={peer:me,conn:c,code,pfx,hi:0,busy:false};cfg.camLast=code;cfg.camLastP=pfx;cfg.camAt=Date.now();save();show('camsend');csName();
+  c.on('data',m=>{if(!m||camSend!==S0)return;if(m.camReload)return void phoneReload();const h=m.camHi;if(h&&typeof h==='object'){S0.hi=now();S0.busy=!!h.busy;if(!S0.busy&&(updPending||h.v!==APP_VERSION&&now()-(S0.upd||-1e9)>60000)){S0.upd=now();updPending?safeReload():checkUpdate()}}});placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
   const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}};
-  sendCaps();camSend.capT=setInterval(()=>{try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings())),camBat:batMine()})}catch(e){}},3000);
+  sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings())),camBat:batMine()})}catch(e){}},3000);
   c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
   const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=12e6;e.maxFramerate=60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   setTimeout(tune,800);setTimeout(tune,3000);
-  c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);$('#csState').textContent='';toast('Laptop disconnected. Reconnecting…');setTimeout(()=>camJoin(code),2000)}})}
+  c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now();$('#csState').textContent=`Sending to the main device · ${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`}
-function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();keepAwake(false);if(!keep){cfg.camLast='';cfg.camLastP='';save()}show('setup')}
-$('#csStop').onclick=()=>ask('Stop sending the camera to the main device?','Stop').then(ok=>{if(ok)leaveCamSend()});
-let cjT=null,cjUntil=0;
-async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||scrLink)return;if(fresh||!cjUntil)cjUntil=now()+30*60000;if(now()>cjUntil){cjUntil=0;return}
+const csName=()=>{const p=cfg.camLastP;$('#csTitle').textContent=p==='rclts-'?'Camera 2':p==='rcltt-'?'Camera 3':'Camera 1'};
+/* the laptop is gone: stay on this screen with the display on (a phone that falls asleep can't come back) and keep looking for it */
+function camWait(code){show('camsend');csName();$('#csState').textContent='Waiting for the laptop. This connects by itself.';keepAwake(true);clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),1500)}
+/* asked by the laptop: start the app on this phone again, with the newest version */
+async function phoneReload(){$('#csState').textContent='Refreshing…';cfg.camAt=Date.now();save();try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await Promise.race([reg.update(),new Promise(r=>setTimeout(r,2000))]);for(const k of window.caches?await caches.keys():[])await caches.delete(k)}catch(e){}location.reload()}
+function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();if(keep)return;keepAwake(false);cfg.camLast='';cfg.camLastP='';save();show('setup')}
+$('#csStop').onclick=()=>ask('Stop sending the camera to the main device?','Stop').then(ok=>{if(!ok)return;if(camSend)return leaveCamSend();clearTimeout(cjT);cjUntil=0;cfg.camLast='';cfg.camLastP='';save();keepAwake(false);show('setup')});
+let cjT=null,cjUntil=0,cjFrom=0;
+async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||scrLink)return;if(fresh||!cjUntil){cjFrom=now();cjUntil=now()+12*3600000}if(now()>cjUntil){cjUntil=0;if($('#camsend').classList.contains('on')){keepAwake(false);show('setup')}return}
   try{await loadPeer()}catch(e){cjT=setTimeout(()=>camJoin(code),5000);return}
-  const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),5000)};
+  const me=new Peer(PEER_OPTS());let done=false;const again=()=>{if(done)return;done=true;try{me.destroy()}catch(e){}clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),now()-cjFrom<900000?4000:15000)};
   me.on('error',e=>{if(!camSend)again()});me.on('open',()=>{const P=cfg.camLastP||'rcltc-',c=me.connect(P+code,{reliable:true});c.on('open',()=>{done=true;cjUntil=0;enterCamSend(me,c,code,true,P)});setTimeout(()=>{if(!camSend)again()},6000)})}
 /* ===== second camera: another phone runs its own detection on its own line and sends each car's crossing time; this device turns them into sectors ===== */
 let secSend=null;
@@ -5197,8 +5224,8 @@ async function startSecHost(auto,n=2){const K=SECS[n],u=K.ui;if(K.host){$('#'+u+
       c.on('data',async m=>{const L=K.L;if(!L||L.conn!==c||!m)return;await camData(L,c,m)});
       c.on('close',()=>{if(K.L&&K.L.conn===c){K.L=null;cam2Stop(K);if(K.link)secLost(K);else secUI()}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{const L=K.L;if(!L)return;L.stream=st;L.call=call;cam2Start(K,L)})});
-    me.on('error',e=>{if(e.type==='unavailable-id'){me.destroy();cfg[K.key]=newCode();save();start()}else $('#'+u+'State').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
-    me.on('disconnected',()=>{try{me.reconnect()}catch(e){}})};
+    me.on('error',e=>{if(e.type==='unavailable-id')codeBusy(me,()=>K.host,start,'#'+u+'State');else $('#'+u+'State').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
+    me.on('disconnected',()=>peerBack(me))};
   start()}
 /* the hidden camera app: same detection and the same setup screens as camera 1, on its own line (a sector line) */
 function cam2Worker(K){return new Promise(res=>{const get=()=>K.f&&K.f.contentWindow&&K.f.contentWindow.__cam2w;if(get())return res(get());
@@ -5353,9 +5380,9 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.66';
+const APP_VERSION='3.67';
 let updPending=false;
-function safeReload(){if(R&&!R.over||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
+function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APP_VERSION){if(sessionStorage.updTried===j.v&&!manual)return;sessionStorage.updTried=j.v;if(manual)toast('Updating to version '+j.v+'…');
     try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update()}}catch(e){}
@@ -5443,6 +5470,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     cam2:()=>{const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.stream:null},
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track at the top of the Camera tab.',7000)},
+    phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
   $('#mapSetup').onclick=()=>MT.open();$$('.mapDemo').forEach(b=>b.onclick=()=>MT.open('demo'));mapUI();setInterval(mapUI,2000)}
