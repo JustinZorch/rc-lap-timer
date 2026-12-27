@@ -4464,6 +4464,7 @@ $('#bNotes').oninput=e=>{bD().notes=e.target.value;saveDesigns()};
 $('#bName').onchange=e=>{const n=e.target.value.trim();if(!n||n===cfg.track)return;
   if(designs[n]||tracks[n]){toast('A track with that name exists. Pick it from the list instead.');e.target.value=cfg.track;return}
   for(const store_ of [designs,tracks,records,srecs,drecs,xrecs]){for(const suf of ['',' (landscape)',' (cam 2)',' (cam 2) (landscape)'])if(store_[cfg.track+suf]){store_[n+suf]=store_[cfg.track+suf];delete store_[cfg.track+suf]}}
+  {const S=store.get('mapsaves',{});if(S[cfg.track]){S[n]=S[cfg.track];delete S[cfg.track];store.set('mapsaves',S)}}
   cfg.track=n;save();saveDesigns();store.set('records',records);store.set('drecs',drecs);store.set('srecs',srecs);renderBuilder();toast('Track renamed')};
 $('#bList').addEventListener('click',e=>{const cp=e.target.closest('[data-bcopy]');
   if(cp){const t=cp.dataset.bcopy;if(!designs[t])return;let n=t+' copy',k=2;while(designs[n]||tracks[n])n=t+' copy '+k++;designs[n]=JSON.parse(JSON.stringify(designs[t]));cfg.track=n;rmSel=-1;ptSel=-1;barSel=-1;bGap=-1;save();saveDesigns();renderBuilder();$('#bMenu').close();toast(`Copied ${t}. Rename it at the top`);return}
@@ -4854,7 +4855,7 @@ $('#bSave').onclick=async()=>{saveDesigns();save();const b=$('#bSave');b.classLi
   await saveFile(data,`rc-track-${t.replace(/[^\w-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40)||'track'}-${dstamp()}.json`,'RC lap timer track')};
 $('#export').onclick=async()=>{
   const c2={...cfg};for(const k of DEVICE_KEYS)delete c2[k];
-  const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,drecs,srecs,xrecs,history,designs,tmeta,phist},null,1);
+  const data=JSON.stringify({app:'rc-lap-timer',v:3,exported:new Date().toISOString(),cfg:c2,tracks,records,drecs,srecs,xrecs,history,designs,tmeta,phist,mapsaves:store.get('mapsaves',{})},null,1);
   const d=new Date(), name=`rc-lap-timer-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
   const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:'RC lap timer backup'});return}catch(e){if(e.name==='AbortError')return}}
@@ -4862,6 +4863,8 @@ $('#export').onclick=async()=>{
 };
 $('#importBtn').onclick=()=>$('#importFile').click();
 /* a backup or track file can come from anyone: keep only data of the right shape, and no < > " ` in any text, so a bad file can't break the app or run code */
+function cleanSaves(L){const fin=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite),pt=e=>Array.isArray(e)&&e.length<=40&&e.every(p=>fin(p,4));
+  return (Array.isArray(L)?L:[]).filter(q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Array.isArray(q.e)&&q.e.length===2&&q.e.every(pt)&&Array.isArray(q.l)&&q.l.length===4&&q.l.every(v=>v===null||Number.isFinite(v))&&(!q.pit||typeof q.pit==='object'&&Array.isArray(q.pit.P)&&q.pit.P.every(p=>fin(p,2)))).slice(0,12)}
 function cleanImport(d){const strip=v=>typeof v==='string'?v.replace(/[<>"`]/g,''):Array.isArray(v)?v.map(strip):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[strip(k),strip(x)])):typeof v==='number'&&!Number.isFinite(v)?0:v;
   d=strip(d);if(!d||typeof d!=='object')return {};const obj=o=>o&&typeof o==='object'&&!Array.isArray(o)?o:{},objs=o=>Object.fromEntries(Object.entries(obj(o)).filter(([k,v])=>v&&typeof v==='object'));
   const car=c=>{c.name=String(c.name||'').slice(0,40);c.color=hexCol(c.color);if(c.photo!=null&&!isPhoto(c.photo))delete c.photo;if(c.driver!=null)c.driver=String(c.driver).slice(0,40);if(c.specs!=null)c.specs=obj(c.specs);return c};
@@ -4874,6 +4877,7 @@ function cleanImport(d){const strip=v=>typeof v==='string'?v.replace(/[<>"`]/g,'
     if('track' in c2&&typeof c2.track!=='string')delete c2.track;
     out.cfg=c2}
   out.tracks=objs(d.tracks);out.designs=objs(d.designs);out.tmeta=objs(d.tmeta);
+  out.mapsaves=Object.fromEntries(Object.entries(obj(d.mapsaves)).map(([t,L])=>[t,cleanSaves(L)]));
   const recs=o=>{const r={};for(const [t,rs] of Object.entries(obj(o))){const m=r[t]={};for(const [n,x] of Object.entries(obj(rs)))if(x&&typeof x==='object'&&Number.isFinite(x.t))m[n]=x}return r};
   out.records=recs(d.records);out.drecs=recs(d.drecs);out.srecs=recs(d.srecs);
   out.xrecs={};for(const [t,byCl] of Object.entries(obj(d.xrecs))){const X=out.xrecs[t]={};for(const [cl,cars] of Object.entries(obj(byCl)))X[cl]=objs(cars)}
@@ -4888,6 +4892,7 @@ $('#importFile').onchange=async e=>{
     const ok=await ask(d.kind==='track'?`Import the track "${Object.keys(d.designs||{})[0]||''}"? A track with the same name on this device is replaced.`:'Import this backup? Cars and settings are replaced; tracks, records and race history are merged with what is on this phone.','Import');if(!ok)return;
     if(d.cfg){const c2={...d.cfg};for(const k of DEVICE_KEYS)delete c2[k];cfg=Object.assign(cfg,c2)}
     Object.assign(tracks,d.tracks||{});Object.assign(designs,d.designs||{});store.set('designs',designs);Object.assign(tmeta,d.tmeta||{});store.set('tmeta',tmeta);
+    {const S=store.get('mapsaves',{});for(const [t,L] of Object.entries(d.mapsaves||{})){const M=cleanSaves(S[t]),h=new Set(M.map(q=>q.t));S[t]=[...M,...L.filter(q=>!h.has(q.t))].sort((a,b)=>b.t-a.t).slice(0,12)}store.set('mapsaves',S)}
     for(const [t,rs] of Object.entries(d.records||{})){const mine=records[t]||(records[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}
     for(const [t,rs] of Object.entries(d.drecs||{})){const mine=drecs[t]||(drecs[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}store.set('drecs',drecs);
     for(const [t,rs] of Object.entries(d.srecs||{})){const mine=srecs[t]||(srecs[t]={});for(const [n,r] of Object.entries(rs))if(!mine[n]||r.t<mine[n].t)mine[n]=r}store.set('srecs',srecs);
@@ -5380,7 +5385,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.67';
+const APP_VERSION='3.68';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5470,6 +5475,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     cam2:()=>{const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.stream:null},
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track at the top of the Camera tab.',7000)},
+    saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
