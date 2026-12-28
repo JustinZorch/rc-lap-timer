@@ -31,6 +31,7 @@ node run.js practice   # one test
 - **phones**: two camera phones come back by themselves, with the same codes, after the main device reloads and after *Refresh phones*.
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
 - **stills**: the app finds the track by itself in a still of two pretend phones that look at foam barriers on a wooden floor: places against the true ones, and the set-up and stills after a reload.
+- **redraw**: the drawing is up to about 15 cm wrong (`MUCH=2.2` for more): "Fix the drawing" makes it follow the real track, and the old one can be put back.
 - **linecam**: crossings under a line camera against the true moments: a video that keeps changing size, 6 cars in a small video, and a dark room.
 - **seer**: whole track with two real camera phones that look for the cars themselves: places against the true ones, one phone going silent while both videos shrink, and a turned phone. Needs the local PeerJS server.
 - **mappair**: camera 2 paired as a real second device: its picture goes to the whole-track map and back to its own line. Needs the local PeerJS server.
