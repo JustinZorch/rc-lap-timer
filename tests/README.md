@@ -30,5 +30,7 @@ node run.js practice   # one test
 - **mapdemo**: the whole-track demo: its set-up steps really set up both cameras and teach the 4 cars; then the laps of 4 pretend cars, timed only from the two camera pictures, against the real ones, and a pit stop.
 - **phones**: two camera phones come back by themselves, with the same codes, after the main device reloads and after *Refresh phones*.
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
+- **linecam**: crossings under a line camera against the true moments: a video that keeps changing size, 6 cars in a small video, and a dark room.
+- **seer**: whole track with two real camera phones that look for the cars themselves: places against the true ones, one phone going silent while both videos shrink, and a turned phone. Needs the local PeerJS server.
 - **mappair**: camera 2 paired as a real second device: its picture goes to the whole-track map and back to its own line. Needs the local PeerJS server.
 - **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.

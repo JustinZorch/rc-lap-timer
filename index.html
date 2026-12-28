@@ -1816,7 +1816,7 @@ const roFit=new ResizeObserver(fitVideo);roFit.observe($('#camBox'));roFit.obser
 function placeVideo(where){$(where).appendChild($('#vwrap'));fitVideo()}
 
 let capSure=false,loopId=0,rtpOff=null,rtpLast=0,rtpWrap=0;
-function frameTime(n,m){if(camLink&&stream===camLink.stream&&m.rtpTimestamp!=null&&m.receiveTime){
+function frameTime(n,m){capSure=false;if(camLink&&stream===camLink.stream&&m.rtpTimestamp!=null&&m.receiveTime){
     if(rtpLast&&m.rtpTimestamp<rtpLast-2147483648)rtpWrap+=4294967296;rtpLast=m.rtpTimestamp;const ms=(m.rtpTimestamp+rtpWrap)/90,o=m.receiveTime-ms;
     rtpOff=rtpOff==null?o:Math.min(o,rtpOff+.02);return ms+rtpOff}
   capSure=m.captureTime!=null;return m.captureTime||m.expectedDisplayTime||n}
@@ -1890,11 +1890,13 @@ function v2Score(m,L,C,h,tol){const k=tol/18;
   if(C>m.C+10*k+6)return 1e9;const ld=(L-m.L)/(m.sL*k),cd=Math.max(0,C-m.C)/(m.sC+4);return ld*ld+cd*cd}
 /* one lookup table (32x32x32 colours -> car number, 255 = none), rebuilt only when a car's colour or the colour match setting changes */
 function v2Table(keys){const F=line().floor,sig=cfg.tol+'|'+(F||'')+'|'+keys.map(k=>k?k.hex+(k.cm?':'+k.cm.n+':'+k.cm.h.toFixed(1):'')+(k.hr||'')+(k.fp?'f':'')+(k.alt?'+'+k.alt.map(a=>a.hex).join('+'):''):'-').join(',');if(sig===v2Sig&&v2Lut)return v2Lut;
-  v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),alts=keys.map(k=>(k?.alt||[]).map(v2Model)),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1;v2Far=v2Far||new Uint8Array(32768);
+  v2Sig=sig;const T=v2Lut||(v2Lut=new Uint8Array(32768)),ms=keys.map(k=>k?v2Model(k):null),alts=keys.map(k=>(k?.alt||[]).map(v2Model)),tol=cfg.tol,lim=6.25,fi=F?(((F[0]>>3)<<10)|((F[1]>>3)<<5)|(F[2]>>3))*3:-1,lf=F?116*Math.cbrt(Math.pow(Math.max(9,F[0]*.21+F[1]*.72+F[2]*.07)/255,2.2))-16:0,dk=F?Math.min(2.5,Math.max(1,45/Math.max(1,lf))):1; // dk: above 1 in a dark room
+  v2Far=v2Far||new Uint8Array(32768);
   for(let q=0;q<32768;q++){const i=q*3,L=LAB[i],a=LAB[i+1],b=LAB[i+2],C=Math.hypot(a,b),h=(Math.atan2(b,a)*180/Math.PI+360)%360;
-    const fd=fi<0?99:Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-LAB[fi])*.5);v2Far[q]=fd>=22?1:0;if(fd<10){T[q]=255;continue} // never the floor's own colour
+    const fd=fi<0?99:Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-LAB[fi])*.5);v2Far[q]=fd>=22?1:0;if(fd<10&&(dk===1||Math.hypot(a-LAB[fi+1],b-LAB[fi+2],(L-lf)*.5*dk)<10)){T[q]=255;continue} // never the floor's own colour (in a dark room even a white car is only a little lighter than the floor, so there it counts sooner)
     const [hh,s,v]=rgb2hsv(((q>>10)&31)*8+4,((q>>5)&31)*8+4,(q&31)*8+4);let best=255,bs=lim;
-    for(let c=0;c<ms.length;c++){const m=ms[c];if(!m)continue;let sc=v2Score(m,L,C,h,tol);for(const a of alts[c])sc=Math.min(sc,v2Score(a,L,C,h,tol));if(sc>=lim&&km(keys[c],hh,s,v,tol))sc=lim*.95;if(sc<bs){bs=sc;best=c}}
+    for(let c=0;c<ms.length;c++){const m=ms[c];if(!m)continue;let sc=v2Score(m,L,C,h,tol);for(const a of alts[c])sc=Math.min(sc,v2Score(a,L,C,h,tol));if(dk>1&&m.C<14&&L>lf&&L<m.L&&sc>=lim)sc=v2Score(m,m.L-(m.L-L)/dk,C,h,tol); // a white or grey car that drives in the dark smears with the floor, so it looks darker than when it stands still
+      if(sc>=lim&&km(keys[c],hh,s,v,tol))sc=lim*.95;if(sc<bs){bs=sc;best=c}}
     T[q]=best}
   return T}
 /* floor = white reference */
@@ -2011,7 +2013,7 @@ let v2SaveT=0;
 /* every sure pass also teaches the car's colour mix and size: after 3 passes it is known as well as with Teach by driving, then keeps fine-tuning slowly */
 function bodyLearn(k,T){if(!k||!T.fpA||!T.szA||T.szA.length<2||gt)return;const ks=(R&&!R.over?R.cars:cfg.cars).map(c=>c.key);
   if(!k.fp&&ks.some(o=>o&&o!==k&&colourClose(k,o)))return; // same colour as another car and not taught yet: can't be sure which one this was
-  let tot=0;for(const v of T.fpA)tot+=v;if(tot<cfg.minPx*2)return;const H=[...T.fpA].map(v=>v/tot),sz=T.szA.slice().sort((a,b)=>a[0]-b[0])[T.szA.length>>1];
+  let tot=0;for(const v of T.fpA)tot+=v;if(tot<cfg.minPx*2)return;const H=[...T.fpA].map(v=>v/tot),sz=T.szA.slice().sort((a,b)=>a[0]-b[0])[T.szA.length>>1];if(sz[1]<sz[0]*.2||sz[0]>.6)return; // a long thin streak (a cable, a shadow, light on the floor) is not how this car looks
   const n=k.fpN||(k.fp?3:0),w=n<3?1/(n+1):.08;
   k.fp=(k.fp||H).map((x,i)=>+(x+(H[i]-x)*w).toFixed(3));k.sz=k.sz?{L:+(k.sz.L+(sz[0]-k.sz.L)*w).toFixed(3),W:+(k.sz.W+(sz[1]-k.sz.W)*w).toFixed(3)}:{L:+sz[0].toFixed(3),W:+sz[1].toFixed(3)};k.fpN=n+1;
   if(now()-v2SaveT>5000){v2SaveT=now();save()}}
@@ -2040,9 +2042,9 @@ function v2Clumps(FG,W,H,pp,zw){if(!FG||!FG.length)return null;const cs=Math.max
   return {lab,gw,cs,comps}}
 const fpSim=(a,b)=>{let s=0;for(let k=0;k<15;k++)s+=Math.min(a[k],b[k]);return s};
 /* use the fingerprint and size: a clump far too big for the car is a hand or a foot; cars with the same sticker colour are told apart by the rest of the car */
-/* there is only one of each car: pieces of the same car (split by its windows or a stripe) and specks right next to it are one sighting. Only with a known real size, and never for cars that share a colour */
-function v2Whole(dets,RP,tw){if(dets.length<2||!RP.length)return dets;const out=[];
-  for(const D of [...dets].sort((a,b)=>b.N-a.N)){const c=v2Arg(D.votes),z=RP[c],q=z&&!tw.some(g=>g.includes(c))&&out.find(o=>v2Arg(o.votes)===c&&Math.hypot(o.x-D.x,o.y-D.y)<z[0]*.95);
+/* there is only one of each car: pieces of the same car (split by its windows or a stripe) and specks right next to it are one sighting. Never for cars that share a colour */
+function v2Whole(dets,RP,tw){if(dets.length<2)return dets;const out=[];
+  for(const D of [...dets].sort((a,b)=>b.N-a.N)){const c=v2Arg(D.votes),z=RP[c],q=!tw.some(g=>g.includes(c))&&out.find(o=>v2Arg(o.votes)===c&&((o.body&&o.body===D.body)||z&&(!z[2]||D.N>o.N*.15)&&Math.hypot(o.x-D.x,o.y-D.y)<z[0]*.95));
     if(!q){out.push(D);continue}
     const N=q.N+D.N,m=(a,b)=>(a*q.N+b*D.N)/N,x0=Math.min(q.x-q.w/2,D.x-D.w/2),x1=Math.max(q.x+q.w/2,D.x+D.w/2),y0=Math.min(q.y-q.h/2,D.y-D.h/2),y1=Math.max(q.y+q.h/2,D.y+D.h/2);
     q.votes=q.votes.map((v,i)=>m(v,D.votes[i]));q.x=m(q.x,D.x);q.y=m(q.y,D.y);q.d=m(q.d,D.d);q.w=x1-x0;q.h=y1-y0;q.N=N;
@@ -2051,9 +2053,12 @@ function v2Whole(dets,RP,tw){if(dets.length<2||!RP.length)return dets;const out=
 function v2Body(dets,CL,W,keys,pp){const RC=R&&!R.over?R.cars:cfg.cars,RP=realView()?RC.map(c=>realPx(c,W)):[];if(!CL||!dets.length)return dets;const per=new Map();
   for(const D of dets){const u=((D.y/CL.cs)|0)*CL.gw+((D.x/CL.cs)|0),c=CL.comps[CL.lab[u]];D.body=c||null;if(c)per.set(c,(per.get(c)||0)+1)}
   const tw=v2Twins(keys);
-  dets=v2Whole(dets,RP,tw);
+  dets=v2Whole(dets,keys.map((k,i)=>RP[i]||(k&&k.sz&&k.fp?[k.sz.L*W,k.sz.W*W,1]:null)),tw); // 1: only a learned size, so a speck next to the car stays on its own
+  /* one car on its own: its place is the middle of everything that moves there, not of the part in its own colour, which changes with the light */
+  const own=new Map();for(const D of dets)if(D.body)own.set(D.body,(own.get(D.body)||0)+1);
+  for(const D of dets){const B=D.body,c=v2Arg(D.votes),z=RP[c]||(keys[c]?.sz&&[keys[c].sz.L*W]);if(!B||own.get(B)!==1||!z||B.len>z[0]*1.3||B.N<D.N*.9||!keys[c]?.fp||fpSim(B.hist,keys[c].fp)<.6)continue;D.x=B.x;D.y=B.y;D.d=B.d}
   return dets.filter(D=>{const B=D.body;if(!B)return true;const c=v2Arg(D.votes),k=keys[c];
-    if(k&&k.sz&&per.get(B)===1){const e=k.sz.L*W;if(B.len>e*2.6||B.len<e*.3)return false}
+    if(k&&k.sz&&(k.taught||(k.fpN||0)>2)&&per.get(B)===1){const e=k.sz.L*W;if(B.len>e*2.6||B.len<e*.3)return false}
     const z=RP[c];if(z){if(per.get(B)===1&&(B.len>z[0]*2.4||B.N*pp>z[0]*z[1]*3.2))return false;D.small=!carBig(B,CL,z,pp)} // a hand or a foot / a speck of the car's colour
     const sims=keys.map(k2=>k2&&k2.fp?fpSim(B.hist,k2.fp):null);D.fpSims=sims;
     for(const g of tw){let tot=0,wsum=0;for(const i of g)tot+=D.votes[i];if(!tot)continue;const w=g.map(i=>Math.pow(Math.max(.01,sims[i]??.5),4));for(const x of w)wsum+=x;g.forEach((i,j)=>D.votes[i]=tot*w[j]/wsum)}
@@ -2142,8 +2147,9 @@ function frame1(t){
   if(!video.videoWidth||t<=lastFrameT)return;
   const dt=t-lastFrameT;lastFrameT=t;if(dt>0&&dt<500)fpsAvg=fpsAvg*.9+(1000/dt)*.1;
   if(camSend){csTick();if(camSend.eye)camSend.eye(t);return}
-  if(MT&&MT.on){if(!R||R.mt)MT.frame(video,t);return}
-  const W=video.videoWidth>video.videoHeight?640:480,H=Math.round(W*video.videoHeight/video.videoWidth);
+  if(MT&&MT.on){if(!R||R.mt)MT.frame(video,t,capSure);return}
+  const W=video.videoWidth>video.videoHeight?640:480,H0=Math.round(W*video.videoHeight/video.videoWidth),
+    H=W===PW&&Math.abs(H0/PH-1)<.02?PH:H0; // a video link changes its size with the Wi-Fi, which rounds the shape a little: the learned empty track stays
   if(W!==PW||H!==PH){PW=W;PH=H;pc.width=W;pc.height=H;bg=null}
   if(!bg){bg=new Float32Array(W*H*3);bgFrames=0}
   pctx.drawImage(video,0,0,W,H);
@@ -2168,7 +2174,8 @@ function frame1(t){
   for(let y=0;y<bh;y+=S){const py=y0+y;
     for(let x=0;x<bw;x+=S){const px=x0+x, rx=px-ax, ry=py-ay;
       const along=(rx*ux+ry*uy)/len,d=rx*nx+ry*ny,inPL=PG&&plPix(PG,px,py);if(!inPL&&(along<-.03||along>1.03||d>zw||d<-zw))continue;
-      const i=(y*bw+x)*4, r=img[i],g=img[i+1],b=img[i+2], bi=(py*W+px)*3;
+      const i=(y*bw+x)*4, bi=(py*W+px)*3;let r=img[i],g=img[i+1],b=img[i+2];
+      if(S===2&&x+1<bw&&y+1<bh){const e=i+4,u=i+bw*4,w=u+4;r=(r+img[e]+img[u]+img[w]+2)>>2;g=(g+img[e+1]+img[u+1]+img[w+1]+2)>>2;b=(b+img[e+2]+img[u+2]+img[w+2]+2)>>2} // the 2 x 2 pixels together: half the grain of a dim picture
       if(init){const k=bgFrames?1/(bgFrames+1):1;bg[bi]+=(r-bg[bi])*k;bg[bi+1]+=(g-bg[bi+1])*k;bg[bi+2]+=(b-bg[bi+2])*k;continue}
       const diff=Math.abs(r-bg[bi])+Math.abs(g-bg[bi+1])+Math.abs(b-bg[bi+2]);
       const cd=Math.abs(r-g-bg[bi]+bg[bi+1])+Math.abs(g-b-bg[bi+1]+bg[bi+2]);nh[Math.min(63,diff>>3)]++;ch[Math.min(63,cd>>3)]++;nn++;
@@ -5187,12 +5194,13 @@ async function enterCamSend(me,c,code,auto,pfx){
   c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
-  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=12e6;e.maxFramerate=60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
-  setTimeout(tune,800);setTimeout(tune,3000);
+  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=S0.seer?4e6:12e6;e.maxFramerate=S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 /* this phone looks for one car itself and sends only its place in the picture: that arrives much sooner than the picture. Places go over
    a channel of their own that never waits for a lost message. o: {color} start, {at:[u,v]} the car is here, {off} stop */
 async function eyeAsk(S,o){
+  if('map' in o)return seerAsk(S,o.map);
   if(o.off){S.eye=null;return}const tell=st=>{if(st===S.eyeSt&&now()-(S.eyeAt||0)<1000)return;S.eyeSt=st;S.eyeAt=now();try{S.conn.send({eye:st})}catch(e){}};
   if(Array.isArray(o.at)&&o.at.length===2&&o.at.every(v=>v>=0&&v<=1)){if(S.eyeF&&S.eyeF.st==='find')S.eyeF.pick(...o.at);return}
   if(!/^#[0-9a-f]{6}$/i.test(o.color))return;
@@ -5203,6 +5211,23 @@ async function eyeAsk(S,o){
   S.eye=t=>{try{if(F.st==='moved')F=fresh();F.frame(video,t,now());tell(F.st);if(F.st!=='ready')return;const T=F.tr.T[0],m=T&&T.t===t&&T.m[0];if(m&&S.eyeCh.readyState==='open'&&S.eyeCh.bufferedAmount<2000)S.eyeCh.send(JSON.stringify([+t.toFixed(1),+m.d.px[0].toFixed(5),+m.d.px[1].toFixed(5),capSure?1:0]))}catch(e){S.eye=null;tell('no')}};
   tell(F.st);
 }
+/* the same for the whole track: this phone looks for every car itself (Seer in mapmode.js). Its video only has to be good enough to watch then, which leaves the Wi-Fi and the phone calmer */
+function seerAsk(S,o){if(!MT)return;
+  if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
+  if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
+  try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
+    if(!S.seer){S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);
+    S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m))}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
+/* places go over a channel of their own that never waits for a lost message: an old place is worth nothing */
+function placesChan(conn,on){const ch=conn.peerConnection.createDataChannel('places',{negotiated:true,id:78,ordered:false,maxRetransmits:0});ch.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<20000)on(ch,e.data)};return ch}
+/* main device: ask phone k (0 or 1) to look for the cars. The two clocks are matched by asking the time: the quickest answers of the last half minute tell the difference to about a millisecond */
+const placesLink=k=>{const L=k?SECS[2].L:camLink;return L&&L.stream&&L.conn.open&&(k||stream===L.stream)?L:null};
+function placesAsk(k,o){const L=placesLink(k);if(!L)return;
+  try{if(o&&!L.places){const P=L.places={q:[],off:null};P.ch=placesChan(L.conn,(ch,s)=>{let m;try{m=JSON.parse(s)}catch(e){return}if(!m||typeof m!=='object')return;
+      if(Number.isFinite(m.p)&&Number.isFinite(m.o)){const b=now(),rt=b-m.p;if(rt>=0&&rt<2000){P.q.push([rt,m.o-(m.p+b)/2]);if(P.q.length>30)P.q.shift();const best=[...P.q].sort((a,b)=>a[0]-b[0]).slice(0,3);P.off=best.reduce((a,q)=>a+q[1],0)/best.length;P.rt=best[0][0]}return}
+      if(P.off!=null)MT.heardFrom(k,m,t=>t-P.off)});
+      P.ping=()=>{if(!L.conn.open){clearInterval(P.iv);return}if(P.want&&P.ch.readyState==='open')try{P.ch.send(String(now()))}catch(e){}};P.iv=setInterval(P.ping,1000);P.ch.onopen=()=>{for(let i=0;i<6;i++)setTimeout(P.ping,i*60)}}
+    if(L.places)L.places.want=!!o;L.conn.send({camEye:{map:o}})}catch(e){}}
 function csTick(){const S=camSend;if(!S||now()-(S.uiT||0)<1000)return;S.uiT=now();$('#csState').textContent=`Sending to the main device · ${video.videoWidth}×${video.videoHeight} · ${Math.round(fpsAvg)} fps`}
 const csName=()=>{const p=cfg.camLastP;$('#csTitle').textContent=p==='rclts-'?'Camera 2':p==='rcltt-'?'Camera 3':'Camera 1'};
 /* the laptop is gone: stay on this screen with the display on (a phone that falls asleep can't come back) and keep looking for it */
@@ -5398,7 +5423,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.69';
+const APP_VERSION='3.70';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5489,6 +5514,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track at the top of the Camera tab.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
+    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});

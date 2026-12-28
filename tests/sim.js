@@ -1,0 +1,38 @@
+/* Pretend cameras for run.js: the true moments and places are known, so the app's own numbers can be checked against them. Every function runs inside a page. */
+
+/* linecam: cars of 11 x 4.8 cm drive under a line camera. o: fps, vw (widths the video goes through, a change every 20 pictures), q (JPEG quality, as a video link blurs), lum (light, 1 = lit room), noise (grain), n */
+exports.line = async o => {
+  let seed = 4242; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647, W = 1280, H = 720, K = W / 150, lum = o.lum || 1, ev = window.__ev;
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h }), COL = ['#f5d000', '#f2f2f0', '#ff5fa8', '#c8161c', '#1e55c8', '#1f9a4a'];
+  const lit = h => `rgb(${[1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) * lum | 0)})`, grey = l => `rgb(${[1.12, .98, .8].map(k => l * k * lum | 0)})`;
+  const floor = canvas(W, H), f = floor.getContext('2d'); for (let y = 0; y < H; y += K * 12) for (let x = -rnd() * 300; x < W; x += K * 70) { f.fillStyle = grey(112 + rnd() * 26); f.fillRect(x, y, K * 70, K * 12); } f.fillStyle = lit('#76767a'); f.fillRect(0, H * .15, W, H * .7);
+  const grain = canvas(512, 512), g = grain.getContext('2d'), gi = g.createImageData(512, 512); for (let i = 0; i < gi.data.length; i += 4) { for (let k = 0; k < 3; k++) gi.data[i + k] = rnd() < .5 ? 0 : 255; gi.data[i + 3] = rnd() * (o.noise || 12) * 1.4; } g.putImageData(gi, 0, 0);
+  const full = canvas(W, H), x = full.getContext('2d'), small = canvas(2, 2), out = canvas(2, 2), blur = lum < 1 ? 16 : 8; let pic = null, nf = 0;
+  /* the app reads its picture from the video element: give it ours */
+  const video = ev('video'), pctx = ev('pctx'), draw = pctx.drawImage; Object.defineProperty(video, 'videoWidth', { get: () => pic ? pic.width : 0 }); Object.defineProperty(video, 'videoHeight', { get: () => pic ? pic.height : 0 }); pctx.drawImage = function (s, ...a) { return draw.call(this, s === video ? pic : s, ...a); };
+  const car = (c, px, py, al) => { x.save(); x.globalAlpha = al; x.translate(px, py); x.scale(K, K); x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(-5.4, -2.2, 11.4, 5.2); x.fillStyle = lit(COL[c]); x.beginPath(); x.roundRect(-5.5, -2.4, 11, 4.8, 1); x.fill(); x.fillStyle = lit('#1c1e26'); x.fillRect(-2.9, -1.8, 1.7, 3.6); x.fillRect(1, -1.9, 2, 3.8); x.restore(); };
+  const shoot = async (cars, t) => {
+    x.drawImage(floor, 0, 0); for (const c of cars) { const n = c.v ? 6 : 1; for (let s = 0; s < n; s++) { const p = c.at(t + (s / (n - 1 || 1) - .5) * blur); car(c.c, p[0], p[1], n > 1 ? 1 - Math.pow(.03, 1 / n) : 1); } }
+    x.save(); x.fillStyle = x.createPattern(grain, 'repeat'); const a = rnd() * 512 | 0, b = rnd() * 512 | 0; x.translate(-a, -b); x.fillRect(a, b, W, H); x.restore();
+    const w = o.vw[Math.floor(nf++ / 20) % o.vw.length], h = Math.round(w * H / W / 2) * 2; for (const c of [small, out]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } small.getContext('2d').drawImage(full, 0, 0, w, h);
+    const im = await createImageBitmap(await new Promise(r => small.toBlob(r, 'image/jpeg', o.q || .5))); out.getContext('2d').drawImage(im, 0, 0); im.close(); pic = out; };
+  let T = performance.now() + 1000; const R = window.__rclt, cars = R.cfg().cars, step = async list => { Object.assign(R.line(), { ax: .5, ay: .12, bx: .5, by: .88, dir: -1, set: 1 }); await shoot(list, T); ev('frame')(T); T += 1000 / o.fps + (rnd() - .5) * 4; }, some = async (n, l) => { for (let i = 0; i < n; i++) await step(l); };
+  await some(30, []); for (let c = 0; c < cars.length; c++) { const l = [{ c, at: () => [W * .4, H / 2] }]; await some(6, l); R.teachAt(c, .4, .5); await some(3, l); await some(14, []); } await some(40, []); R.emitLog.length = 0;
+  const run = []; let st = T + 300; for (let i = 0; i < (o.n || 30); i++) { const v = (120 + rnd() * 230) * K / 1000, tc = st + W / 2 / v, lat = (i % 3 - 1) * H * .2 + (rnd() - .5) * 20; run.push({ c: i % cars.length, v, tc, at: t => [W / 2 + (t - tc) * v, H / 2 + lat] }); st += i % 4 === 3 ? 120 : Math.max(650, W / v * .9); }
+  while (T < run.at(-1).tc + 1500) await step(run.filter(r => Math.abs(r.at(T)[0] - W / 2) < W));
+  const got = R.emitLog.map(e => [...e]), err = []; let lost = 0; for (const r of run) { const j = got.findIndex(q => q[0] === r.c && Math.abs(q[1] - r.tc) < 200); if (j < 0) lost++; else err.push(got.splice(j, 1)[0][1] - r.tc); }
+  err.sort((a, b) => a - b); const m = err[err.length >> 1], d = err.map(e => Math.abs(e - m)).sort((a, b) => a - b); return { of: run.length, lost, extra: got.length, p95: d.length ? Math.round(d[Math.floor(d.length * .95)] * 10) / 10 : 99 };
+};
+
+/* seer, on both phones: k = which phone, T0 = a moment on the computer's clock. Both film the same pretend track; the cars' places follow from the clock alone. localStorage 'world' = [{s0, v} or null per car] */
+exports.phone = ([k, T0]) => {
+  navigator.mediaDevices.enumerateDevices = async () => []; navigator.mediaDevices.getUserMedia = async () => {
+    while (!window.__rclt || !__rclt.map) await new Promise(r => setTimeout(r, 50)); const M = __rclt.map._, S = window.__sim = new M.Demo(M.samples, { W: 640, lag: 0 }), L = S.G.L;
+    const draw = () => { const now = performance.now(), t = performance.timeOrigin + now - T0, w = JSON.parse(localStorage.getItem('world') || '[]'); S.cars.forEach((c, i) => { const o = w[i]; c.hide = !o; c.ph = 'race'; c.v = o ? o.v : 0; c.s = o ? ((o.s0 + o.v * t / 1000) % L + L) % L : 0; }); S.t = now; S.hist = [{ t: now, p: S.cars.map(c => ({ ...S.place(c), v: c.v })) }]; S.draw(k); }; draw(); setInterval(draw, 33); return S.cams[k].c.captureStream(30);
+  };
+};
+/* seer, on the main device: how far are the app's places from the true ones, for ms milliseconds */
+exports.compare = async ([w, T0, ms]) => {
+  const { map } = __rclt, S = __sim, L = S.G.L, d = [], end = performance.now() + ms; let n = 0, miss = 0; while (performance.now() < end) { await new Promise(r => setTimeout(r, 25)); const now = performance.now(), t = performance.timeOrigin + now - T0; w.forEach((o, i) => { n++; const p = map._.tr.pos(i, now); if (!p || p.age > 700) { miss++; return; } const q = S.place({ ph: 'race', off: S.cars[i].off, s: ((o.s0 + o.v * t / 1000) % L + L) % L }); d.push(Math.hypot(p.x - q.x, p.y - q.y)); }); }
+  d.sort((a, b) => a - b); return { miss: Math.round(miss / n * 100), cm: Math.round((d[d.length >> 1] || 99) * 10) / 10, sp: map.speed(), msg: document.querySelector('#mapMode .msg')?.textContent };
+};

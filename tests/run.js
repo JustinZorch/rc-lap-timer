@@ -3,10 +3,10 @@
         node run.js practice grid                          (some tests)
    The pairing test starts a local PeerJS server on 127.0.0.1:9000. */
 const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
-const ROOT=path.join(__dirname,'..');
+const ROOT=path.join(__dirname,'..'),sim=require('./sim.js');
 const types={'.html':'text/html','.js':'text/javascript','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json','.woff2':'font/woff2'};
 function serve(port){return new Promise(r=>{const s=http.createServer((q,res)=>{let p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0]));if(!p.startsWith(ROOT)){res.writeHead(403);res.end();return}if(p.endsWith('/'))p+='index.html';
-  fs.readFile(p,(e,d)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'});res.end(d)})}).listen(port,'127.0.0.1',()=>r(s))})}
+  fs.readFile(p,(e,d)=>{if(e){res.writeHead(404);res.end();return}res.writeHead(200,{'content-type':types[path.extname(p)]||'application/octet-stream'});res.end(/\?inside$/.test(q.url)?String(d).replace('window.__rclt={','window.__ev=s=>eval(s);window.__rclt={'):d)})}).listen(port,'127.0.0.1',()=>r(s))})}
 
 /* the fake camera: grey floor, scenes chosen through localStorage 'scene' */
 function camInit(){
@@ -54,8 +54,8 @@ function camInit(){
     const st=c.captureStream(30);if(!lux()){const tr=st.getVideoTracks()[0],g=tr.getSettings.bind(tr);tr.getSettings=()=>({...g(),deviceId:localStorage.getItem('camdev')||'camA',width:+localStorage.getItem('camw')||640,height:480,zoom:+localStorage.getItem('camzoom')||1})}if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
     return st}}
 const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
-async function page(b,url,opt={},cfg){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('crash',()=>console.log('  ! the page crashed'));
-  await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url);await p.waitForTimeout(1200);return p}
+async function page(b,url,opt={},cfg,inside){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('crash',()=>console.log('  ! the page crashed'));
+  await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url+(inside?'?inside':''));await p.waitForTimeout(1200);return p} // inside: with __ev, which reaches what the app keeps to itself
 const S=p=>p.evaluate(()=>{const R=__rclt.R;return R?{t0:R.t0,cars:R.cars.map(c=>({n:c.name,key:!!c.key,start:c.start,laps:c.laps.map(Math.round)}))}:null});
 const anyway=p=>p.evaluate(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>/start anyway/i.test(b.textContent));if(b)b.click()});
 let fails=0;const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
@@ -404,6 +404,25 @@ const T={
     await q.evaluate(()=>{const K=__ev('SECS')[2];K.L=null});await q.waitForTimeout(2500);ok(await q.evaluate(()=>!!__rclt.R&&__rclt.map.on),'without camera 2 the race goes on');
     await q.evaluate(()=>__ev('finish()'));await q.waitForTimeout(800);ok(await q.evaluate(()=>!__rclt.map.on&&!document.querySelector('.mtRace')),'after the race the map lets go of the cameras');
     ok(!q.errors.length,'no page errors '+q.errors.join('; '));await x.close()},
+  /* finish line and sector cameras against the true moments: a video that keeps changing size, a dark room, 6 cars at once */
+  async linecam(b,U){const run=async(nm,o,max)=>{const p=await page(b,U,{},{mode:'free',src:'cam',mapOn:false,intro:false,minLap:.4,vOn:false,autoFind:false,cars:[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c'],['Blue','#1e55c8'],['Green','#1f9a4a']].slice(0,o.cars||4).map(([name,color])=>({name,color,key:null}))},true);
+      const r=await p.evaluate(sim.line,o);ok(!r.lost&&!r.extra&&r.p95<=max,`${nm}: ${r.of-r.lost} of ${r.of} crossings, ${r.extra} extra, 95% within ${r.p95} ms`);ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
+    await Promise.all([run('the video keeps changing size',{fps:24,vw:[1280,854,638,482,426]},5),run('a small video, 6 cars',{fps:24,vw:[480],cars:6,n:36},5),run('a dark room',{fps:24,vw:[640],lum:.3,noise:26},12)])},
+  /* whole track with two real camera phones: they look for the cars themselves and send only places. Then one goes silent (back to its video), and one gets turned */
+  async seer(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
+    const T0=Math.floor(Date.now()/1000)*1000,CS=[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c']].map(([name,color])=>({name,color,key:null}));
+    const m=await page(b,U,{viewport:{width:1200,height:760}},{mode:'free',src:'cam',track:'Attic',intro:false,countdown:false,stageOn:false,mapOn:true,vOn:false,cars:CS},true),P=[];for(const k of [0,1]){const p=await page(b,U,{viewport:{width:700,height:400}},{},true);await p.addInitScript(sim.phone,[k,T0]);await p.reload();await p.waitForTimeout(800);P.push(p)}
+    const L=await m.evaluate(()=>{const M=__rclt.map._,S=window.__sim=new M.Demo(M.samples,{W:320}),D=JSON.parse(JSON.stringify(S.D));D.mt={pit:null,e:S.cams.map(c=>c.pts.map(p=>[...p]))};__ev('designs').Attic=D;__ev('save();saveDesigns()');document.querySelector('#lkCamHost').onclick();document.querySelector('#secHostBtn').onclick();return S.G.L});await m.waitForTimeout(1500);
+    const code=await m.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));return [c.lkCam,c.lkSec]});for(const k of [0,1])await P[k].evaluate(c=>{document.querySelector('#secIn').value=c;document.querySelector('#secJoinBtn').onclick()},code[k]);await m.waitForTimeout(4000);
+    const world=w=>Promise.all(P.map(p=>p.evaluate(w=>localStorage.setItem('world',JSON.stringify(w)),w)));await m.evaluate(()=>document.querySelector('#mapSetup').onclick());await m.waitForTimeout(5000);
+    ok((await m.evaluate(()=>__rclt.map.speed())).every(s=>s&&s.phone),'both phones look for the cars themselves');await m.click('#mapMode [data-tab="cars"]');
+    for(let i=0;i<4;i++){const w=[null,null,null,null];w[i]={s0:L*.2,v:0};await world(w);await m.waitForTimeout(700);await m.click(`#mapMode [data-car="${i}"]`);await m.waitForTimeout(1900);const t=await m.textContent('#mapMode .msg');ok(/ seen\. Now drive/.test(t),`${CS[i].name} learned`)}
+    await world([]);await m.waitForTimeout(400);await m.click('#mapMode [data-tab="drive"]');const at=(Date.now()-T0)/1000,w=[0,1,2,3].map(i=>({s0:L*(1-i*.2)-(170+i*3)*at,v:170+i*3}));await world(w);await m.waitForTimeout(2500);
+    let r=await m.evaluate(sim.compare,[w,T0,5000]);ok(r.miss<=2&&r.cm<5,`4 driving cars: ${r.cm} cm from their true place, unseen ${r.miss}%, places ${r.sp.map(s=>s.late).join(' and ')} ms old, ${r.sp.map(s=>s.fps).join(' and ')} a second`);
+    for(const p of P)await p.evaluate(async()=>{const s=__ev('camSend').call.peerConnection.getSenders().find(s=>s.track&&s.track.kind==='video'),q=s.getParameters();q.encodings[0].scaleResolutionDownBy=2.37;await s.setParameters(q)});
+    await P[0].evaluate(()=>Object.defineProperty(__ev('camSend'),'eye',{get:()=>null,set(){}}));await m.waitForTimeout(2000);r=await m.evaluate(sim.compare,[w,T0,4000]);ok(!r.sp[0].phone&&r.sp[1].phone&&r.miss<=5&&r.cm<12,`phone 1 sends no places and both videos shrink: its video is used, ${r.cm} cm, unseen ${r.miss}%`);
+    await P[1].evaluate(()=>{const C=__sim.cams[1].c,c=document.createElement('canvas');c.width=C.height;c.height=C.width;const x=c.getContext('2d');setInterval(()=>{x.setTransform(0,1,-1,0,c.width,0);x.drawImage(C,0,0)},33);const t=c.captureStream(30).getVideoTracks()[0],v=document.querySelector('video');__ev('camSend').call.peerConnection.getSenders().find(s=>s.track&&s.track.kind==='video').replaceTrack(t);v.srcObject=new MediaStream([t]);v.play()});
+    await m.waitForTimeout(3500);ok(/camera 2 was turned/.test(await m.textContent('#mapMode .msg')),'a phone that was turned is noticed');const E=[m,...P].flatMap(p=>p.errors);ok(!E.length,'no page errors '+E.join('; '));for(const p of [m,...P])await p.context().close();ps.close()},
   /* camera 2 as a real paired device: the map takes over its picture and gives it back */
   async mappair(b,U){let ps=null;try{const express=require('express'),{ExpressPeerServer}=require('peer'),app=express();ps=app.listen(9000,'127.0.0.1');app.use('/',ExpressPeerServer(ps,{path:'/'}))}catch(e){console.log('  - skipped: npm install in tests/ first');return}
     const m=await page(b,U,{viewport:{width:1200,height:760}},{mode:'free',src:'cam',track:'Attic',intro:false,mapOn:true,vOn:false,cars:[{name:'Red',color:'#e53935',mk:[2,.1,-.3]}]}),c=await page(b,U,{},{});
