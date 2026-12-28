@@ -43,30 +43,35 @@ function hue(r, g, b) { const m = Math.max(r, g, b), d = m - Math.min(r, g, b); 
    picture stays here, so the parts around the car can be renewed in it */
 function onCard(E) {
   E.c = document.createElement('canvas'); const x = E.c.getContext('2d', { willReadFrequently: false }); E.last = null;
+  /* somebody in the picture: only the part around the car is worked out, the rest can wait */
+  const cars = E.cars; E.cars = function (F, ...a) { const o = this.focus, W = this.W, I = this.I; if (o && F.length > CROWD) F = F.filter(i => { const x = I[i] % W, y = (I[i] / W) | 0; return x > o[0] && x < o[2] && y > o[1] && y < o[3]; }); return cars.call(this, F, ...a); };
   E.x = { drawImage(a, ...b) { x.drawImage(a.real || a, ...b); E.last = null; }, getImageData(a, b, w, h) {
     const L = E.last; if (!L || L.width !== E.c.width || L.height !== E.c.height) { const q = x.getImageData(a, b, w, h); if (!a && !b && w === E.c.width && h === E.c.height) E.last = q; return q; }
     if (!a && !b && w === L.width && h === L.height) return L;
     const o = new ImageData(w, h); for (let j = Math.max(0, -b); j < h && b + j < L.height; j++) { const f = Math.max(0, a), e = Math.min(L.width, a + w); if (e > f) o.data.set(L.data.subarray(((b + j) * L.width + f) * 4, ((b + j) * L.width + e) * 4), (j * w + f - a) * 4); } return o;
   } }; return E;
 }
-const FULL_MS = 500;   // the whole picture at least this often: for the light, things that lie still and a pushed camera
+const PIXELS = 730000, CROWD = 15000;   // 640 x 1138 is sharp enough for a car of 4 cm, and a slow laptop or phone keeps up with it
+const FULL_MS = 500;   // the whole picture at least this often: for the light, things that lie still and a pushed camera. A slow computer does it less often, or it would do nothing else
 
 class Floor {
   /* color = '#rrggbb' of the car, to find it by itself */
-  constructor(app, color) { this.app = app; this.E = onCard(new app.Eye()); this.E.maxW = 1280; this.st = 'floor'; this.real = null; this.S = []; this.T = []; this.at = 0; this.born = Date.now(); const c = /^#([0-9a-f]{6})$/i.exec(color || ''); this.want = c ? hue(...[16, 8, 0].map(k => parseInt(c[1], 16) >> k & 255)) : null; }
+  constructor(app, color) { this.app = app; this.E = onCard(new app.Eye()); this.slow = 0; this.st = 'floor'; this.real = null; this.S = []; this.T = []; this.at = 0; this.born = Date.now(); const c = /^#([0-9a-f]{6})$/i.exec(color || ''); this.want = c ? hue(...[16, 8, 0].map(k => parseInt(c[1], 16) >> k & 255)) : null; }
   frame(src, t, got) {
     const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 100) return; this.at = got; if (this.st === 'moved') return;
     /* a video link sends a smaller picture when it is busy, and a bigger one later. It shows the same, so it is looked at in the size that was learned.
        Another shape is another view: a phone that was turned */
     const B = this.base; let big = src; if (this.st === 'ready' || this.st === 'find') { if (Math.abs(h / w / this.asp - 1) > .02) { this.st = 'moved'; return; } if (this.st === 'find' && w > B[0] * 1.3) this.st = 'floor'; /* better: learn that one */ else if (w !== B[0] || h !== B[1]) big = { width: B[0], height: B[1], real: src }; }
-    if (this.st === 'ready') { this.src = src; let D = this.quick(src, t); this.part = !!D; if (!D) { D = this.E.step(big, t, [this.ref], true); this.full = got; } if (this.E.n < LEARNED) { this.st = 'moved'; return; } for (const g of this.E.ghosts) if (g.hit) g.t0 = t; this.tr.add(0, D, t); if (!this.real) this.look(t); return; }
-    if (this.st === 'floor' && this.size !== w + 'x' + h) { this.size = w + 'x' + h; this.asp = h / w; this.base = [w, h]; const W = Math.min(w, 1280) * 1.17, H = W * this.asp; this.E.set([[0, 0, 0, 0], [1, 0, W, 0], [1, 1, W, H], [0, 1, 0, H]], world(W, H)); }
+    if (this.st === 'ready') { this.src = src; let D = this.quick(src, t); this.part = !!D; if (!D && got - (this.full || -1e9) < this.slow * 2) return; /* leave time for the rest of the page */ if (!D) { const T = this.tr.T[0], a = performance.now(); this.E.focus = T && T.n > 2 && t - T.t < 1000 ? this.around(T.x, T.y, 60) : null; D = this.E.step(big, t, [this.ref], true); this.full = got; const ms = performance.now() - a; this.slow += (ms - this.slow) * .4; this.held = ms; } if (this.E.n < LEARNED) { this.st = 'moved'; return; } for (const g of this.E.ghosts) if (g.hit) g.t0 = t; this.tr.add(0, D, t); if (!this.real) this.look(t); return; }
+    if (this.st === 'floor' && this.size !== w + 'x' + h) { this.size = w + 'x' + h; this.asp = h / w; this.base = [w, h]; this.E.maxW = Math.round(Math.min(1280, Math.sqrt(PIXELS * w / h))); const W = Math.min(w, 1280) * 1.17, H = W * this.asp; this.E.set([[0, 0, 0, 0], [1, 0, W, 0], [1, 1, W, H], [0, 1, 0, H]], world(W, H)); }
     this.E.step(big, t, [], true); if (this.E.n <= LEARNED + 21) { this.st = 'floor'; return; } this.st = 'find'; this.src = src;   // 21: by then the eye knows if this laptop needs a smaller picture
     if (t - (this.tried || 0) > 350) { this.tried = t; const p = this.search(); if (p && this.near && hyp(p[0] - this.near[0], p[1] - this.near[1]) < .01) this.pick(...p); else this.near = p; }
   }
+  /* the piece of the picture up to r cm around a spot, in pixels */
+  around(x, y, r) { const { E } = this, P = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]].map(q => E.toPic(...q)); if (P.some(q => !q)) return null; const U = P.map(q => q[0] * E.W), V = P.map(q => q[1] * E.H); return [Math.min(...U), Math.min(...V), Math.max(...U), Math.max(...V)]; }
   /* only the part of the picture around the car: a fraction of the work. Null = look at the whole picture (car not found there, or it is time to) */
   quick(src, t) {
-    const { E } = this, W = E.W, H = E.H, T = this.tr.T[0]; if (!T || T.n < 3 || this.at - (this.full || -1e9) > FULL_MS || !E.last || E.last.width !== W || E.c.width !== W ||  t - T.t > 300 || t <= T.t) return null;
+    const { E } = this, W = E.W, H = E.H, T = this.tr.T[0]; if (!T || T.n < 3 || this.at - (this.full || -1e9) > Math.max(FULL_MS, this.slow * 8) || !E.last || E.last.width !== W || E.c.width !== W ||  t - T.t > 300 + Math.min(300, this.held || 0) || t <= T.t) return null;
     const dt = (t - T.t) / 1000, x = T.x + T.vx * dt, y = T.y + T.vy * dt, r = 22 + 150 * dt, P = [[x - r, y - r], [x + r, y - r], [x + r, y + r], [x - r, y + r]].map(q => E.toPic(...q)); if (P.some(q => !q)) return null;
     const x0 = Math.max(0, Math.floor(Math.min(...P.map(q => q[0])) * W)), x1 = Math.min(W, Math.ceil(Math.max(...P.map(q => q[0])) * W)), y0 = Math.max(0, Math.floor(Math.min(...P.map(q => q[1])) * H)), y1 = Math.min(H, Math.ceil(Math.max(...P.map(q => q[1])) * H)), w = x1 - x0, h = y1 - y0; if (w < 12 || h < 12 || w * h > W * H * .3) return null;
     const c = this.pc ||= document.createElement('canvas'), X = this.px ||= c.getContext('2d', { willReadFrequently: false }), cw = (w + 63) & ~63, ch = (h + 63) & ~63; if (c.width < cw || c.height < ch) { c.width = Math.max(cw, c.width); c.height = Math.max(ch, c.height); }
@@ -103,7 +108,7 @@ class Floor {
     const { E, src } = this; if (!['find', 'ready'].includes(this.st) || !src) return false; if (this.st === 'ready') E.x.drawImage(src, 0, 0, E.W, E.H); const c = this.cut(u, v); if (!c) return false; const W = E.W, H = E.H, at = new Int32Array(W * H).fill(-1); E.I.forEach((p, i) => at[p] = i);
     /* the eye learned the car as a piece of floor: put the floor beside it there */
     const g = 6, xa = Math.max(0, c.x0 - g), xb = Math.min(W - 1, c.x1 + g), M = [0, 1, 2]; for (let y = Math.max(0, c.y0 - g); y <= Math.min(H - 1, c.y1 + g); y++) { const mean = (a, b, k) => { let s = 0, n = 0; for (let x = Math.max(0, a); x <= Math.min(W - 1, b); x++) { const i = at[y * W + x]; if (i >= 0) { s += E.bg[i * 3 + k]; n++; } } return n ? s / n : null; }, L = M.map(k => mean(xa - 6, xa - 1, k)), R = M.map(k => mean(xb + 1, xb + 6, k)); for (let x = xa; x <= xb; x++) { const i = at[y * W + x], f = (x - xa) / (xb - xa || 1); if (i < 0) continue; for (const k of M) { const l = L[k] ?? R[k], r = R[k] ?? L[k]; if (l != null) E.bg[i * 3 + k] = l + (r - l) * f; } E.nz[i] = Math.min(E.nz[i], 25); } }
-    E.step(src, E.t + 1, this.ref ? [this.ref] : [], true); const mx = (c.x0 + c.x1) / 2, my = (c.y0 + c.y1) / 2; let b = null, bd = 1e9; for (const B of E.blobs || []) { let x = 0, y = 0; for (const i of B.g) { x += E.I[i] % W; y += (E.I[i] / W) | 0; } x /= B.g.length; y /= B.g.length; const e = hyp(x - mx, y - my); if (B.g.length > .3 * c.n && e < bd) { bd = e; b = B; } } if (!b || bd > .8 * Math.sqrt(c.n) + 8) return false; if (keep) return true;
+    E.focus = null; E.step(src, E.t + 1, this.ref ? [this.ref] : [], true); const mx = (c.x0 + c.x1) / 2, my = (c.y0 + c.y1) / 2; let b = null, bd = 1e9; for (const B of E.blobs || []) { let x = 0, y = 0; for (const i of B.g) { x += E.I[i] % W; y += (E.I[i] / W) | 0; } x /= B.g.length; y /= B.g.length; const e = hyp(x - mx, y - my); if (B.g.length > .3 * c.n && e < bd) { bd = e; b = B; } } if (!b || bd > .8 * Math.sqrt(c.n) + 8) return false; if (keep) return true;
     const a = Math.max(20, b.g.length - this.shade(b.g, c.x0, c.y0, c.x1, c.y1) - 1.5 * (c.y1 - c.y0 + 1)) / W / W, cm = Math.sqrt(CAR / a), g0 = { near: () => 1, to: (u, v) => [u * cm, v * this.asp * cm] };
     this.ref = b.f; this.ref.z = null; this.real = null; this.S = []; this.T = []; this.spot = [mx / W, my / H]; return this.use(g0, 0, [0, 0, cm, cm * this.asp]);
   }
@@ -129,7 +134,7 @@ class Floor {
   enough() { const S = this.S; if (S.length < 80) return false; const c = Math.sqrt(median(S.map(s => s.a))) / 7.8, X = (pct(S.map(s => s.u), .95) - pct(S.map(s => s.u), .05)) / c, Y = (pct(S.map(s => s.v), .95) - pct(S.map(s => s.v), .05)) * this.asp / c; return Math.max(X, Y) > 110 && Math.min(X, Y) > 60; }
   /* the real centimetres, for what is saved for the game. The box and the driving stay on the straight-down map, so nothing on
      the screen ever changes shape */
-  learn() { const g = this.enough() ? fit(this.S, this.asp) : null, o = g && g.to(0, 0); if (o) this.real = { born: Date.now(), at: (x, y) => { const p = this.E.toPic(x, y), q = p && g.to(...p); return q ? [q[0] - o[0], q[1] - o[1]] : null; } }; return !!o; }
+  learn() { const g = this.enough() ? fit(this.S, this.asp) : null, o = g && g.to(0, 0); if (o) this.real = { born: Date.now(), h: g.h, at: (x, y) => { const p = this.E.toPic(x, y), q = p && g.to(...p); return q ? [q[0] - o[0], q[1] - o[1]] : null; } }; return !!o; }
   /* from now on: this view of the floor, for this piece of it. What the eye learned goes along, because the car stands or drives on it now */
   use(g, lo, [x0, y0, x1, y1]) {
     const old = this.E, w = x1 - x0, h = y1 - y0, G = world(w, h), E = onCard(new this.app.Eye()), S = this.S, r = (k, a, b) => S.length ? [pct(S.map(s => s[k]), .05), pct(S.map(s => s[k]), .95)] : [a, b], u = r('u', .1, .9), v = r('v', .1, .9), pts = [[u[0], v[0]], [u[1], v[0]], [u[1], v[1]], [u[0], v[1]]].map(([u, v]) => { const q = g.to(u, v); return [u, v, q[0] - x0, q[1] - y0]; });
