@@ -5458,7 +5458,7 @@ async function enterCamSend(me,c,code,auto,pfx){
     try{c.send(err&&!again?{camR:m.id,ok:false,err,camSet:setNow()}:{camR:m.id,ok:true,again,camSet:setNow()})}catch(e){}if(again)setTimeout(phoneReload,300)});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
-  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=S0.seer?4e6:12e6;e.maxFramerate=S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.seer&&S0.calm;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 /* this phone looks for one car itself and sends only its place in the picture: that arrives much sooner than the picture. Places go over
@@ -5480,8 +5480,8 @@ function seerAsk(S,o){if(!MT)return;
   if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
   try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
-    if(!S.seer){S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);
-    S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m))}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
+    if(!S.seer){S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm){S.calm=!!o.calm;S.tune&&S.tune()}
+    S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m));E.rest(video,t)}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
 /* places go over a channel of their own that never waits for a lost message: an old place is worth nothing */
 function placesChan(conn,on){const ch=conn.peerConnection.createDataChannel('places',{negotiated:true,id:78,ordered:false,maxRetransmits:0});ch.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<20000)on(ch,e.data)};return ch}
 /* main device: ask phone k (0 or 1) to look for the cars. The two clocks are matched by asking the time: the quickest answers of the last half minute tell the difference to about a millisecond */
@@ -5708,7 +5708,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.84';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.85';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
