@@ -4984,7 +4984,7 @@ $('#export').onclick=async()=>{
 $('#importBtn').onclick=()=>$('#importFile').click();
 /* a backup or track file can come from anyone: keep only data of the right shape, and no < > " ` in any text, so a bad file can't break the app or run code */
 function cleanSaves(L){const fin=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(Number.isFinite),pt=e=>Array.isArray(e)&&e.length<=40&&e.every(p=>fin(p,4));
-  return (Array.isArray(L)?L:[]).filter(q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Array.isArray(q.e)&&q.e.length===2&&q.e.every(pt)&&Array.isArray(q.l)&&q.l.length===4&&q.l.every(v=>v===null||Number.isFinite(v))&&(!q.pit||typeof q.pit==='object'&&Array.isArray(q.pit.P)&&q.pit.P.every(p=>fin(p,2)))&&(!q.d||okDraw(q.d))).slice(0,12)}
+  return (Array.isArray(L)?L:[]).filter(q=>q&&typeof q==='object'&&Number.isFinite(q.t)&&Array.isArray(q.e)&&q.e.length===2&&q.e.every(pt)&&Array.isArray(q.l)&&q.l.length===4&&q.l.every(v=>v===null||Number.isFinite(v))&&(!q.pit||typeof q.pit==='object'&&Array.isArray(q.pit.P)&&q.pit.P.every(p=>fin(p,2)))&&(!q.d||okDraw(q.d))&&(q.n==null||typeof q.n==='string'&&q.n.length<61)).slice(0,12)}
 /* a whole drawing kept in a saved set-up: numbers only, room items by a plain name */
 function okDraw(d){const num=(o,...k)=>o&&typeof o==='object'&&k.every(x=>Number.isFinite(o[x]));return num(d,'w','h')&&Array.isArray(d.pts)&&d.pts.length<=400&&d.pts.every(p=>Array.isArray(p)&&p.length>1&&p.length<5&&p.every(v=>v==null||typeof v==='boolean'||Number.isFinite(v)))&&Array.isArray(d.bars)&&d.bars.every(b=>num(b,'x','y','l','a'))&&Array.isArray(d.items)&&d.items.every(i=>num(i,'x','y')&&/^\w+$/.test(i.k))}
 function cleanImport(d){const strip=v=>typeof v==='string'?v.replace(/[<>"`]/g,''):Array.isArray(v)?v.map(strip):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[strip(k),strip(x)])):typeof v==='number'&&!Number.isFinite(v)?0:v;
@@ -5552,7 +5552,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.75';
+const APP_VERSION='3.76';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
