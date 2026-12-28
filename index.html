@@ -5246,7 +5246,7 @@ function pairAgain(n){const K=SECS[n],C=K?K.L&&K.L.conn:camLink&&camLink.conn;tr
   setTimeout(()=>{if(K){secStopHost(K);startSecHost(false,n)}else{const h=camHost;try{C&&C.close()}catch(e){}camHost=null;try{h&&h.destroy()}catch(e){}startCamHost()}},500);
   toast(`Phone ${n} comes back by itself in about 15 seconds. If not, type its code on the phone again.`,6000)}
 /* restart the app on the phones and open the connections again, without touching the phones */
-const phonesOn=()=>!!(cfg.camHostOn||cfg.secHostOn||cfg.sec3HostOn);
+function phonesOn(){return !!(cfg.camHostOn||cfg.secHostOn||cfg.sec3HostOn)} // used while the page starts, so it must be a real function
 function phonesAgain(){for(const c of camConns())try{c.send({camReload:1})}catch(e){}toast('Refreshing the phones. They come back by themselves in about 15 seconds.',6000);
   setTimeout(()=>{if(cfg.camHostOn){const h=camHost;try{camLink&&camLink.conn.close()}catch(e){}camHost=null;try{h&&h.destroy()}catch(e){}startCamHost(true)}
     for(const K of Object.values(SECS))if(cfg[K.on]){secStopHost(K);startSecHost(true,K.n)}},700)}
@@ -5585,7 +5585,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.79';
+const APP_VERSION='3.79.1';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
