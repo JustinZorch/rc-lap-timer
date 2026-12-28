@@ -139,7 +139,7 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .cdphoto.has{border-style:solid}
 .cdname{display:grid;gap:8px}
 .cdcol{display:flex;gap:8px;align-items:center}.cdcol input{width:44px;height:32px;padding:0;flex:none}
-details.cdmore{margin-top:12px}details.cdmore summary{cursor:pointer;color:var(--mute);font-weight:600;min-height:36px;display:flex;align-items:center}
+details.cdmore{margin-top:12px}details.cdmore summary{cursor:pointer;color:var(--ink);font-weight:600;min-height:36px;display:flex;align-items:center}
 details.cdmore .specs{margin-top:6px}
 #cdDel{margin-right:auto;flex:none}
 .sw{flex:none;width:30px;height:30px;border-radius:8px;border:2px dashed var(--line);display:grid;place-items:center;font-size:11px;color:var(--mute)}
@@ -402,10 +402,40 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 .brand{font-family:"Saira Condensed";font-weight:800;font-size:24px;flex:1;white-space:nowrap}
 .chip.trk{background:#2a2d35;border-color:#3a3d46;color:#f2f1ee;max-width:48vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:22px;padding:0 14px;font-size:14px}
 .flag.thin{height:8px;background-size:8px 8px}
+/* the connections button: one place, on every page, for phones, screens and what else is connected */
+#connBtn{display:inline-flex;align-items:center;gap:8px;min-height:40px;white-space:nowrap;max-width:none;flex:none}#connBtn i{width:11px;height:11px;border-radius:50%;background:#8a8d96;flex:none}#connBtn.ok i{background:#22c55e}#connBtn.bad i{background:#ff4d55;border-radius:2px}html body #connBtn.lim{background:#f5b800;border-color:#f5b800;color:#121317}
+#connBtn[aria-expanded=true]{outline:2px solid #f5b800}
+#conn{flex:none;max-height:72dvh;overflow:auto;background:#1d1f25;color:#f2f1ee;color-scheme:dark;border-bottom:1px solid #33363f;--panel:#262932;--ink:#f2f1ee;--bg:#121317;--mute:#b0b2ba;--line:#3a3d46}#conn[hidden]{display:none}
+.view:not(#setup)>#conn{position:fixed;right:0;top:var(--cy,60px);width:min(460px,100vw);z-index:45;border:1px solid #33363f;border-radius:0 0 0 14px;box-shadow:0 12px 40px #000a}
+.cin{max-width:1200px;margin:auto;padding:12px 16px;display:grid;gap:12px}.crow{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.crow>span:first-child{flex:1 1 200px;font-weight:600}
+#linkCard>summary{cursor:pointer;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;min-height:44px;list-style:none}#linkCard>summary::-webkit-details-marker{display:none}#linkCard>summary small{color:var(--mute);flex:1}#linkCard[open]{display:grid;gap:10px;max-width:760px}
+@media(max-width:520px){#connBtn{padding:0 10px}.top{gap:7px;padding:10px}.top .brand{visibility:hidden;width:0}.top #trackChip{max-width:34vw}.luprow{flex-wrap:wrap}.luprow b{flex:1 0 40%}.luprow .x{order:1}.luprow select{order:2;flex:1 1 60%}.luprow .tyreBtn{order:3}.luprow+.luprow{border-top:1px solid var(--line);padding-top:8px}.view:not(#setup) #connBtn span{display:none}}
+#conn button[aria-pressed=true]{color:#121317;--mute:#4a4d55}
+/* folds and steps: the same everywhere */
+.col{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;min-width:0}.card>*{min-width:0}.vsay{overflow-x:auto;contain:inline-size}.card{min-width:0}
+.fold,.folds .cdmore{border-top:1px solid var(--line);margin:0!important}.folds{gap:0!important}.folds>:first-child,.folds>[data-slot]:first-child>:first-child,.folds>[data-slot]:empty+*{border-top:0}
+.fold>summary,.folds .cdmore>summary,#carDlg .cdmore>summary,summary.f{cursor:pointer;color:var(--ink)!important;font-weight:600;font-size:16px;min-height:46px;display:flex;align-items:center;gap:8px;list-style:none}
+.fold>summary::-webkit-details-marker,.folds .cdmore>summary::-webkit-details-marker,#carDlg .cdmore>summary::-webkit-details-marker{display:none}
+.fold>summary::after,.folds .cdmore>summary::after,#linkCard>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mute)}.fold[open]>summary::after,.folds .cdmore[open]>summary::after,#linkCard[open]>summary::after{content:"–"}
+.fold[open],.folds .cdmore[open]{display:grid;gap:10px;padding-bottom:12px}.fold>*,.folds .cdmore>*{min-width:0}.folds .cdmore .cdmore{border-top:0}
+.modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.modes button{grid-column:span 2;min-height:64px;padding:6px;font:800 19px/1.05 "Saira Condensed",Saira;display:grid;align-content:center;justify-items:center;gap:4px}.modes button:nth-child(n+4){grid-column:span 3}.modes small{font:500 13px/1.2 Saira;opacity:.8}.modes button[aria-pressed=true]:not(.pbtn){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ch{font-family:"Saira Condensed",Saira;font-weight:800;font-size:22px;line-height:1.15}
+.next{background:#f5b800!important;border-color:#f5b800!important;color:#121317!important;font-weight:700}
+#readyList{display:grid;gap:8px}.need{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:light-dark(#fff3cc,#3a300f);border-radius:10px;padding:8px 12px}.need span{flex:1 1 150px;font-weight:600}.need button{min-height:40px}.allok{color:light-dark(#0b7a35,#4ade80);font-weight:700;margin:0}
+.stps{display:grid}.stp{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;counter-increment:s}.stps{counter-reset:s}
+.stp>i{grid-row:1/3;display:grid;justify-items:center;grid-template-rows:34px 1fr;font-style:normal}.stp>i::before{content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira Condensed",Saira;background:var(--line)}.stp>i::after{content:"";width:3px;background:var(--line);min-height:10px}.stp:last-child>i::after{display:none}
+.stp.ok>i::before{content:"✓";background:#15803d;color:#fff}.stp.ok>i::after{background:#15803d}.stp.now>i::before{background:#f5b800;color:#121317}
+.stp>button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:2px 12px;align-items:baseline;flex-wrap:wrap;min-height:34px;padding:4px 0}.stp>button:focus-visible{outline:3px solid #3b82f6}.stp>button b{font:800 19px/1.3 "Saira Condensed",Saira;flex:1 0 auto}.stp>button span{font-size:14px;color:var(--mute)}
+.stp>div{grid-column:2;padding:2px 0 16px;display:grid;gap:10px;min-width:0}.stp>div[hidden]{display:block;height:0;padding:0 0 10px;overflow:hidden;visibility:hidden}.stp p{margin:0}.stp .btns>*{flex:0 1 auto}.stp .btns>:empty{display:none}
+#cdSteps:not(:has(.stp+.stp))>.stp{grid-template-columns:minmax(0,1fr)}#cdSteps:not(:has(.stp+.stp))>.stp>i{display:none}#cdSteps:not(:has(.stp+.stp))>.stp>div{grid-column:1}
+#carDlg[hidden]{display:none}.cdhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cdhead h2{flex:1 1 150px;font-size:30px;overflow:hidden;text-overflow:ellipsis}.cdhead .seg button{padding:0 14px}#carDlg h3{font-size:18px;margin:4px 0 0}.stp .cdmem{margin:0;border:0;padding:0}.carrow[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+#trkMap{padding:8px;background:#17191f;min-height:120px;width:100%;color:#b9bbc3;display:block}#trkMap svg{width:100%;height:auto;max-height:42dvh;display:block;pointer-events:none}
+[data-slot]:empty{display:none}[data-slot]{min-width:0}
 .tabs{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .tabs::-webkit-scrollbar{display:none}
 .pane{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-y:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:12px;max-width:100%}
-.pane>*{width:100%;max-width:720px;margin-inline:auto}
+.pane>*,[data-tab=race]>.col>*{width:100%;max-width:720px;margin-inline:auto}
+@media(max-width:999px){[data-tab=race]>.col{display:contents}#readyCard{order:9;position:sticky;bottom:-6px;z-index:3;margin-top:auto;padding:10px;gap:8px;box-shadow:0 -8px 24px #0003}}
 .tabbar{flex:none;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar button{border:0;border-radius:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 0 8px;font-size:12px;color:var(--mute);min-height:56px}
 .tabbar button[aria-current=page]{color:var(--acc)}
@@ -465,15 +495,15 @@ body.tv .evban{top:calc(72px + 1vh);font-size:1.5vw;padding:.3em .9em}
 .rmwrap{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));max-width:1000px;align-items:start}
 body.remote #raceBox{display:none!important}
 @media (min-width:1000px){
-  #setup .top,#setup .flag{order:-2}
+  #setup .top,#setup .flag{order:-2}#setup>#conn{order:-1}
   #setup .tabbar{order:-1;grid-template-columns:repeat(5,auto);justify-content:center;gap:6px;background:#121317;border-top:0;border-bottom:1px solid #2a2d35;padding:6px 12px}
   #setup .tabbar button{grid-auto-flow:column;align-items:center;gap:8px;min-height:44px;padding:0 22px;font-size:15px;font-weight:600;color:#9a9ca5;border-radius:10px}
   #setup .tabbar button:hover{color:#f2f1ee}
   #setup .tabbar button[aria-current=page]{color:#f5b800;background:#2a2d35}
-  #setup .pane{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));align-content:start;align-items:start;gap:14px;padding:20px max(24px,calc((100% - 1200px)/2))}
+  #setup .pane{display:grid;grid-template-columns:minmax(0,1fr) 410px;align-content:start;align-items:start;gap:16px;padding:20px max(24px,calc((100% - 1200px)/2))}
+  #setup .pane[data-tab=cars]{grid-template-columns:320px minmax(0,1fr)}#setup .pane[data-tab=tracks],#setup .pane[data-tab=results]{grid-template-columns:repeat(2,minmax(0,1fr))}
+  [data-tab=race]>.col>*{max-width:none}.modes{grid-template-columns:repeat(5,minmax(0,1fr))}.modes button,.modes button:nth-child(n+4){grid-column:auto;min-height:76px}
   #setup .pane>*{max-width:none;margin:0}
-  #setup .pane>.startbar,#setup .pane>.small{grid-column:1/-1}
-  .startbar{position:static;background:none}
   .wrap{max-width:1100px}
   #builder .wrap{grid-template-columns:minmax(0,1fr)}
 }
@@ -712,132 +742,18 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   <header class="top">
     <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><circle cx="12" cy="13" r="8" fill="none" stroke="#e8202a" stroke-width="2.6"/><path d="M12 13V8.5M12 13l3 2" stroke="#f2f1ee" stroke-width="2.2" stroke-linecap="round"/><rect x="10" y="2" width="4" height="2.5" fill="#e8202a"/></svg>
     <b class="brand">RC lap timer</b>
+    <button class="chip trk" id="connBtn" aria-expanded="false" aria-controls="conn"><i></i><span>Connect</span></button>
     <button class="chip trk fsBtn" aria-label="Full screen" title="Full screen" style="max-width:none">⛶</button>
     <button class="chip trk" id="helpBtn" aria-label="Voice commands and shortcuts" style="max-width:none">?</button>
     <button class="chip trk" id="trackChip" aria-label="Choose track"></button>
   </header>
   <div class="flag thin"></div>
-  <div class="tabs" id="tabs">
-    <div class="pane" data-tab="race">
-      <div class="card first" id="firstRun">
-        <h2>Getting started</h2>
-        <ol class="steps">
-          <li>Put the phone <b>above the track</b>, camera down, about 50–70 cm high.</li>
-          <li>In the <b>Camera</b> tab, press <b>Set up the camera</b> and set the finish line.</li>
-          <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
-        </ol>
-        <p class="small" style="margin:6px 0 0">Want the race on a TV or laptop? <a href="#" id="frSetup">See Devices</a>.</p>
-      </div>
-      <div class="card step">
-        <h2><span class="sn">1</span>Session</h2>
-        <div class="seg" role="group" aria-label="Race type">
-          <button data-mode="free" aria-pressed="false">Practice</button>
-          <button data-mode="quali" aria-pressed="false">Qualify</button>
-          <button data-mode="laps" aria-pressed="true">Race</button>
-          <button data-mode="time" aria-pressed="false">Timed</button>
-        </div>
-        <button data-mode="party" aria-pressed="false" class="pbtn pwide">🎉 <span class="pname">Mini Mayhem</span><small>party race</small></button>
-        <div class="row">
-          <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
-          <label id="timeBox" hidden><span class="lbl">Minutes</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
-          <label id="qBox" hidden><span class="lbl">Qualifying minutes</span><input id="qMins" type="number" min="0.5" max="60" step="0.5" value="5" inputmode="decimal"></label>
-        </div>
-        <label class="chk" id="stripBox" hidden><input type="checkbox" id="stripOn"> Count laps when driving back and forth (for testing on a short strip)</label>
-        <p class="small" style="margin:0" id="modeHelp"></p>
-        <div class="pcard" id="partyCard" hidden>
-          <label><span class="lbl">Name of this race mode</span><input id="pName" maxlength="24" placeholder="Mini Mayhem"></label>
-          <div><span class="lbl">Bonus spots on the track</span><div class="seg" role="group" aria-label="Bonus spots"><button data-pspots="0">Off</button><button data-pspots="1">Some</button><button data-pspots="2">Lots</button></div></div>
-          <div><span class="lbl">Penalty calls</span><div class="seg" role="group" aria-label="Penalty calls"><button data-ppen="0">Off</button><button data-ppen="1">Some</button><button data-ppen="2">Lots</button></div></div>
-          <div><span class="lbl">Track direction</span><div class="seg" role="group" aria-label="Track direction"><button data-prev="0">Normal</button><button data-prev="1">Reversed</button><button data-prev="2">Surprise flips</button></div></div>
-          <p class="small" style="margin:0" id="pPitInfo"></p>
-          <div class="sprow"><button id="spHostBtn">Let a spectator join</button><button id="spStop" hidden>Stop</button><div class="code" id="spCode" hidden></div><p class="small" id="spState" style="margin:0"></p></div>
-        </div>
-        <div class="pcard evcard" id="evCard" hidden>
-          <label class="chk"><input type="checkbox" id="evOn"> <span><b>Race events</b>: rain, safety car, tyres and pit stops</span></label>
-          <p class="small" id="evSum" style="margin:0"></p>
-          <details class="sub" id="evSet"><summary>Change the chances and rules</summary>
-            <div class="evg">
-              <label class="chk evh"><input type="checkbox" data-ev="rain.on"> <b>Rain</b></label>
-              <div class="row"><label><span class="lbl">Chance a lap (%)</span><input type="number" data-ev="rain.ch" min="0" max="100" inputmode="numeric"></label><label><span class="lbl">Max a race</span><input type="number" data-ev="rain.max" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Warning (laps)</span><input type="number" data-ev="rain.warn" min="0" max="5" inputmode="numeric"></label></div>
-              <div class="row"><label><span class="lbl">Lasts (laps, min)</span><input type="number" data-ev="rain.min" min="1" max="20" inputmode="numeric"></label><label><span class="lbl">Lasts (max)</span><input type="number" data-ev="rain.maxL" min="1" max="20" inputmode="numeric"></label></div>
-              <div class="row"><label><span class="lbl">Slicks: no faster than (% of best)</span><input type="number" data-ev="rain.slick" min="100" max="300" inputmode="numeric"></label><label><span class="lbl">Wets (%, 100 = free)</span><input type="number" data-ev="rain.wet" min="100" max="300" inputmode="numeric"></label></div>
-              <div class="row"><label><span class="lbl">Wets when dry (+ s a lap)</span><input type="number" data-ev="rain.dry" min="0" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">Too fast twice (+ s)</span><input type="number" data-ev="rain.pen" min="0" max="60" inputmode="numeric"></label></div>
-            </div>
-            <div class="evg">
-              <label class="chk evh"><input type="checkbox" data-ev="sc.on"> <b>Safety car</b></label>
-              <div class="row"><label><span class="lbl">Chance a lap (%)</span><input type="number" data-ev="sc.ch" min="0" max="100" inputmode="numeric"></label><label><span class="lbl">Max a race</span><input type="number" data-ev="sc.max" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Lasts (laps)</span><input type="number" data-ev="sc.laps" min="1" max="10" inputmode="numeric"></label></div>
-              <div class="row"><label><span class="lbl">No faster than (% of best)</span><input type="number" data-ev="sc.pace" min="100" max="300" inputmode="numeric"></label><label><span class="lbl">Too fast twice (+ s)</span><input type="number" data-ev="sc.pen" min="0" max="60" inputmode="numeric"></label><label><span class="lbl">Overtaking (+ s)</span><input type="number" data-ev="sc.ov" min="0" max="60" inputmode="numeric"></label></div>
-            </div>
-            <div class="evg">
-              <label class="chk evh"><input type="checkbox" data-ev="ty.on"> <b>Tyres</b>: wear and compounds</label>
-              <div><span class="lbl">Start on</span><div class="seg" role="group" aria-label="Start tyres"><button data-evst="S">Soft</button><button data-evst="M">Medium</button><button data-evst="H">Hard</button></div></div>
-              <div class="evtab"><span></span><span class="lbl">Life (laps)</span><span class="lbl">New: faster by (s, fades to 0)</span>
-                <b class="tyc tS">S</b><input type="number" data-ev="ty.S.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.S.bon" min="0" max="5" step="0.05" inputmode="decimal">
-                <b class="tyc tM">M</b><input type="number" data-ev="ty.M.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.M.bon" min="0" max="5" step="0.05" inputmode="decimal">
-                <b class="tyc tH">H</b><input type="number" data-ev="ty.H.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.H.bon" min="0" max="5" step="0.05" inputmode="decimal"></div>
-              <label><span class="lbl">After their life: slower by (s, grows every lap)</span><input type="number" data-ev="ty.deg" min="0" max="5" step="0.05" inputmode="decimal"></label>
-            </div>
-            <div class="evg">
-              <b class="evh">Pit stop rules</b>
-              <div class="row"><label><span class="lbl">Pit stops needed</span><input type="number" data-ev="pit.min" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Window from lap</span><input type="number" data-ev="pit.from" min="0" max="999" inputmode="numeric"></label><label><span class="lbl">to lap (0 = end)</span><input type="number" data-ev="pit.to" min="0" max="999" inputmode="numeric"></label></div>
-              <label class="chk"><input type="checkbox" data-ev="pit.two"> Use 2 different dry tyres (not needed if it rained)</label>
-              <label><span class="lbl">Breaking a pit rule (+ s at the finish)</span><input type="number" data-ev="pit.pen" min="0" max="120" inputmode="numeric"></label>
-            </div>
-            <p class="small" style="margin:0">A pit stop counts when a car drives through the pit lane on camera 2, or when you say "pit red" (or "pit red softs"), or tap Events on the race screen. Rain and the safety car are checked at every camera line against each car's own best, so slow drivers are treated fairly. Pit window 0 = any lap. Raw lap times and records are never changed.</p>
-            <button class="quiet" id="evReset">Back to the standard settings</button>
-          </details>
-        </div>
-        <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
-      </div>
-      <div class="card step">
-        <h2><span class="sn">2</span>Track</h2>
-        <div class="row"><label style="flex:1 1 200px"><span class="lbl">Racing on</span><select id="trackSel" aria-label="Track"></select></label><button id="trackEdit" style="flex:none">Track setup</button></div>
-        <div class="status">
-          <button class="st" id="stLine"><span class="k">Finish line</span><b id="lineOk">Not set</b></button>
-          <button class="st" id="stMin"><span class="k">Min lap</span><b id="minOk">2 s</b></button>
-          <button class="st" id="stSrc"><span class="k">Counting</span><b id="srcOk">Camera</b></button>
-        </div>
-        <div class="seg" role="group" aria-label="How laps are counted" hidden>
-          <button data-src="cam" aria-pressed="true">Camera</button>
-          <button data-src="tap" aria-pressed="false">Tapping</button>
-        </div>
-      </div>
-      <div class="card step" id="lineupCard">
-        <h2><span class="sn">3</span>Cars and drivers <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
-        <div class="list" id="lineup"></div>
-        <div class="row"><select id="lineupAdd" aria-label="Add a car to this race" style="flex:1"></select><button id="stCars" style="flex:none">Garage</button></div>
-        <p class="small" style="margin:0" id="lineupHelp"></p>
-        <b id="carsOk" hidden></b>
-      </div>
-      <details class="card step">
-        <summary><h2><span class="sn">4</span>Race options</h2></summary>
-          <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
-          <label class="chk"><input type="checkbox" id="stageOn" checked> Line-up screen before the lights (camera shows who is in their grid slot)</label>
-          <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before each session</label>
-          <label class="chk"><input type="checkbox" id="firstCross"> Flying start: the first crossing starts each car's clock (off = grid start, lap 1 timed from the green light)</label>
-          <div class="row"><label><span class="lbl">Lights out after, at least (s)</span><input id="lightsMin" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">at most (s)</span><input id="lightsMax" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label></div>
-          <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
-          <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
-          <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
-          <label class="chk"><input type="checkbox" id="tgOn" checked> Pit stop game in the pit box: lift, tyres, go light (needs a pit lane and the laptop with the Race Box)</label>
-          <div class="row"><label><span class="lbl">Wheels to change</span><select id="tgWheels"><option value="1">1 wheel</option><option value="2">2 wheels</option><option value="4">4 wheels</option></select></label><label><span class="lbl">Level</span><select id="tgLevel"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div>
-          <button class="tgOpen" type="button">Try the pit stop</button>
-          <p class="small" style="margin:0">Your car stops in the box and you are the pit crew, with the car's own controller. The stop lasts until the wheels are on. Tick "Race effects slow the cars" in the Race Box panel, or the game doesn't start.</p>
-      </details>
-      <div class="startbar"><button class="go" id="start">Start race</button></div>
-    </div>
-
-    <div class="pane" data-tab="camera">
-      <div class="card" id="camCard">
-        <h2>Camera</h2>
-        <div class="seg" id="mapSeg" role="group" aria-label="Time the laps with"><button data-sys="line">Finish line · 1 camera</button><button data-sys="map">Whole track · 2 cameras</button></div>
-        <p class="small" style="margin:0" id="camTabMsg">Finish line, cars and a test run, in 3 steps.</p>
-        <button id="openCam" class="go" style="font-size:18px;min-height:52px;width:100%">Set up the camera</button>
-        <div class="row" id="phonesRow" hidden style="align-items:center"><span class="small" id="phonesState" style="flex:1"></span><button id="phonesGo" style="flex:none">Refresh phones</button></div>
-        <div class="btns" id="camLineBtns"><button id="camTabCars">Teach cars</button><button id="camTabTest">Test run</button><button id="camTabSize">Measure the view</button></div>
-      </div>
-      <details class="card" id="linkCard" open>
-        <summary><h2>Devices <span class="small" style="font-family:Saira;font-weight:400">which phone films, TV, laptop</span></h2></summary>
+  <div id="conn" hidden>
+    <div class="cin">
+      <div class="crow" id="phonesRow" hidden><span id="phonesState"></span><button id="phonesGo">Refresh phones</button><span class="bats"></span></div>
+      <div data-slot="conn"></div>
+      <details id="linkCard">
+        <summary><b>Phones and screens</b><small>which phone films, TV, laptop</small></summary>
         <div class="lbl">1. How do you race? <span style="font-weight:400">(pick the same on each device)</span></div>
         <div class="recipes" role="group" aria-label="Setup">
           <button data-recipe="solo"><b>Phone only</b><small>One phone does everything.</small></button>
@@ -900,79 +816,252 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <p class="small" id="lkJoinState" style="margin:0"></p>
         <p class="small" style="margin:0;opacity:.75">Devices connect directly over your Wi-Fi. Nothing is stored online.</p>
       </details>
-      <details class="card" id="secCard">
-        <summary><h2>Sector cameras <span class="small" style="font-family:Saira;font-weight:400">optional · cameras 2 and 3</span></h2></summary>
-        <p class="small" style="margin:0">Phone 2 films a second spot, like camera 1 films the finish line. Connect it under Devices above (this device <i>Main</i>, phone 2 <i>Camera 2</i>), then <i>Set up camera 2</i> here: its line is the sector line. Phone 3 (<i>Camera 3</i>) is optional and films a spot after camera 2: then each lap gets 3 sectors.</p>
-        <p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane on camera 2</button><button class="c3pit" hidden>Pit lane on camera 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 or 3 with 1 to 3 printed boxes (or under the finish camera: Camera → More → Pit lane). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p>
-      </details>
-      <details class="card" id="mapCard">
-        <summary><h2>Whole track <span class="small" style="font-family:Saira;font-weight:400">optional · 2 cameras up high</span></h2></summary>
-        <p class="small" style="margin:0">Two phones up high (about 2 m) see the whole track together. The app joins their pictures into one map and follows every car around it. Laps, sectors and pit stops come from that map instead of from a line under a camera. This device is camera 1 (or shows its picture), phone 2 connects as <i>Camera 2</i> under Devices.</p>
-        <p class="small" id="mapState" style="margin:0"></p>
-        <div class="btns"><button id="mapSetup" class="go">Set up and test</button><button class="mapDemo">See the demo</button></div>
-      </details>
+    </div>
+  </div>
+  <div class="tabs" id="tabs">
+    <div class="pane" data-tab="race">
+      <div class="col">
+      <div class="card">
+        <h2>What do you want to drive?</h2>
+        <div class="modes" role="group" aria-label="Race type">
+          <button data-mode="free" aria-pressed="false">Practice<small>drive freely</small></button>
+          <button data-mode="quali" aria-pressed="false">Qualify<small>best lap</small></button>
+          <button data-mode="laps" aria-pressed="true">Race<small>first to finish</small></button>
+          <button data-mode="time" aria-pressed="false">Timed<small>most laps</small></button>
+          <button data-mode="party" aria-pressed="false" class="pbtn"><span class="pname">Mini Mayhem</span><small>party race</small></button>
+        </div>
+        <div class="row">
+          <label id="lapsBox"><span class="lbl">Laps to win</span><input id="laps" type="number" min="1" max="999" value="10" inputmode="numeric"></label>
+          <label id="timeBox" hidden><span class="lbl">Minutes</span><input id="mins" type="number" min="0.5" max="120" step="0.5" value="3" inputmode="decimal"></label>
+          <label id="qBox" hidden><span class="lbl">Qualifying minutes</span><input id="qMins" type="number" min="0.5" max="60" step="0.5" value="5" inputmode="decimal"></label>
+        </div>
+        <label class="chk" id="stripBox" hidden><input type="checkbox" id="stripOn"> Count laps when driving back and forth (for testing on a short strip)</label>
+        <p class="small" style="margin:0" id="modeHelp"></p>
+        <div class="pcard" id="partyCard" hidden>
+          <label><span class="lbl">Name of this race mode</span><input id="pName" maxlength="24" placeholder="Mini Mayhem"></label>
+          <div><span class="lbl">Bonus spots on the track</span><div class="seg" role="group" aria-label="Bonus spots"><button data-pspots="0">Off</button><button data-pspots="1">Some</button><button data-pspots="2">Lots</button></div></div>
+          <div><span class="lbl">Penalty calls</span><div class="seg" role="group" aria-label="Penalty calls"><button data-ppen="0">Off</button><button data-ppen="1">Some</button><button data-ppen="2">Lots</button></div></div>
+          <div><span class="lbl">Track direction</span><div class="seg" role="group" aria-label="Track direction"><button data-prev="0">Normal</button><button data-prev="1">Reversed</button><button data-prev="2">Surprise flips</button></div></div>
+          <p class="small" style="margin:0" id="pPitInfo"></p>
+          <div class="sprow"><button id="spHostBtn">Let a spectator join</button><button id="spStop" hidden>Stop</button><div class="code" id="spCode" hidden></div><p class="small" id="spState" style="margin:0"></p></div>
+        </div>
+      </div>
+      <div class="card" id="lineupCard">
+        <h2>Who drives? <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
+        <div class="list" id="lineup"></div>
+        <div class="row"><select id="lineupAdd" aria-label="Add a car to this race" style="flex:1"></select><button id="stCars" style="flex:none">Change cars</button></div>
+        <p class="small" style="margin:0" id="lineupHelp"></p>
+        <div data-slot="who"></div>
+        <b id="carsOk" hidden></b>
+      </div>
+      </div>
+      <div class="col">
+      <div class="card" id="readyCard">
+        <div id="readyList" role="status"></div>
+        <button class="go" id="start">Start race</button>
+      </div>
+      <div class="card evcard" id="evCard" hidden>
+          <label class="chk"><input type="checkbox" id="evOn"> <b class="ch">Rain, safety car, tyres, pit stops</b></label>
+          <p class="small" id="evSum" style="margin:0"></p>
+          <details class="sub" id="evSet"><summary>How often?</summary>
+            <div class="evg">
+              <label class="chk evh"><input type="checkbox" data-ev="rain.on"> <b>Rain</b></label>
+              <div class="row"><label><span class="lbl">Chance a lap (%)</span><input type="number" data-ev="rain.ch" min="0" max="100" inputmode="numeric"></label><label><span class="lbl">Max a race</span><input type="number" data-ev="rain.max" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Warning (laps)</span><input type="number" data-ev="rain.warn" min="0" max="5" inputmode="numeric"></label></div>
+              <div class="row"><label><span class="lbl">Lasts (laps, min)</span><input type="number" data-ev="rain.min" min="1" max="20" inputmode="numeric"></label><label><span class="lbl">Lasts (max)</span><input type="number" data-ev="rain.maxL" min="1" max="20" inputmode="numeric"></label></div>
+              <div class="row"><label><span class="lbl">Slicks: no faster than (% of best)</span><input type="number" data-ev="rain.slick" min="100" max="300" inputmode="numeric"></label><label><span class="lbl">Wets (%, 100 = free)</span><input type="number" data-ev="rain.wet" min="100" max="300" inputmode="numeric"></label></div>
+              <div class="row"><label><span class="lbl">Wets when dry (+ s a lap)</span><input type="number" data-ev="rain.dry" min="0" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">Too fast twice (+ s)</span><input type="number" data-ev="rain.pen" min="0" max="60" inputmode="numeric"></label></div>
+            </div>
+            <div class="evg">
+              <label class="chk evh"><input type="checkbox" data-ev="sc.on"> <b>Safety car</b></label>
+              <div class="row"><label><span class="lbl">Chance a lap (%)</span><input type="number" data-ev="sc.ch" min="0" max="100" inputmode="numeric"></label><label><span class="lbl">Max a race</span><input type="number" data-ev="sc.max" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Lasts (laps)</span><input type="number" data-ev="sc.laps" min="1" max="10" inputmode="numeric"></label></div>
+              <div class="row"><label><span class="lbl">No faster than (% of best)</span><input type="number" data-ev="sc.pace" min="100" max="300" inputmode="numeric"></label><label><span class="lbl">Too fast twice (+ s)</span><input type="number" data-ev="sc.pen" min="0" max="60" inputmode="numeric"></label><label><span class="lbl">Overtaking (+ s)</span><input type="number" data-ev="sc.ov" min="0" max="60" inputmode="numeric"></label></div>
+            </div>
+            <div class="evg">
+              <label class="chk evh"><input type="checkbox" data-ev="ty.on"> <b>Tyres</b>: wear and compounds</label>
+              <div><span class="lbl">Start on</span><div class="seg" role="group" aria-label="Start tyres"><button data-evst="S">Soft</button><button data-evst="M">Medium</button><button data-evst="H">Hard</button></div></div>
+              <div class="evtab"><span></span><span class="lbl">Life (laps)</span><span class="lbl">New: faster by (s, fades to 0)</span>
+                <b class="tyc tS">S</b><input type="number" data-ev="ty.S.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.S.bon" min="0" max="5" step="0.05" inputmode="decimal">
+                <b class="tyc tM">M</b><input type="number" data-ev="ty.M.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.M.bon" min="0" max="5" step="0.05" inputmode="decimal">
+                <b class="tyc tH">H</b><input type="number" data-ev="ty.H.life" min="1" max="99" inputmode="numeric"><input type="number" data-ev="ty.H.bon" min="0" max="5" step="0.05" inputmode="decimal"></div>
+              <label><span class="lbl">After their life: slower by (s, grows every lap)</span><input type="number" data-ev="ty.deg" min="0" max="5" step="0.05" inputmode="decimal"></label>
+            </div>
+            <div class="evg">
+              <b class="evh">Pit stop rules</b>
+              <div class="row"><label><span class="lbl">Pit stops needed</span><input type="number" data-ev="pit.min" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Window from lap</span><input type="number" data-ev="pit.from" min="0" max="999" inputmode="numeric"></label><label><span class="lbl">to lap (0 = end)</span><input type="number" data-ev="pit.to" min="0" max="999" inputmode="numeric"></label></div>
+              <label class="chk"><input type="checkbox" data-ev="pit.two"> Use 2 different dry tyres (not needed if it rained)</label>
+              <label><span class="lbl">Breaking a pit rule (+ s at the finish)</span><input type="number" data-ev="pit.pen" min="0" max="120" inputmode="numeric"></label>
+            </div>
+            <p class="small" style="margin:0">A pit stop counts when a car drives through the pit lane on camera 2, or when you say "pit red" (or "pit red softs"), or tap Events on the race screen. Rain and the safety car are checked at every camera line against each car's own best, so slow drivers are treated fairly. Pit window 0 = any lap. Raw lap times and records are never changed.</p>
+            <button class="quiet" id="evReset">Back to the standard settings</button>
+          </details>
+        </div>
+      <div class="card folds">
+        <div data-slot="effects"></div>
+        <details class="fold"><summary>Pit stop game</summary>
+          <label class="chk"><input type="checkbox" id="tgOn" checked> Pit stop game in the pit box: lift, tyres, go light</label>
+          <div class="row"><label><span class="lbl">Wheels to change</span><select id="tgWheels"><option value="1">1 wheel</option><option value="2">2 wheels</option><option value="4">4 wheels</option></select></label><label><span class="lbl">Level</span><select id="tgLevel"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div>
+          <button class="tgOpen" type="button">Try the pit stop</button>
+          <p class="small" style="margin:0">Your car stops in the box and you are the pit crew, with the car's own controller. The stop lasts until the wheels are on. It needs a pit lane and a laptop with the Race Box.</p>
+          <div data-slot="pitgame"></div>
+        </details>
+        <details class="fold" id="startFold"><summary>Start and speed</summary>
+          <label class="chk"><input type="checkbox" id="countdown" checked> Start lights countdown</label>
+          <label class="chk"><input type="checkbox" id="stageOn" checked> Line-up screen before the lights (camera shows who is in their grid slot)</label>
+          <label class="chk"><input type="checkbox" id="introOn" checked> Show the track and line-up before each session</label>
+          <label class="chk"><input type="checkbox" id="firstCross"> Flying start: the first crossing starts each car's clock (off = grid start, lap 1 timed from the green light)</label>
+          <div class="row"><label><span class="lbl">Lights out after, at least (s)</span><input id="lightsMin" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label><label><span class="lbl">at most (s)</span><input id="lightsMax" type="number" min="0.2" max="10" step="0.1" inputmode="decimal"></label></div>
+          <p class="small" style="margin:0">Like F1, the lights go out at a random moment between these two times after the fifth red light.</p>
+          <label><span class="lbl">Jump start penalty (seconds, 0 = off)</span><input id="jumpPen" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
+          <p class="small" style="margin:0">A car the camera sees crossing the line before the lights go green gets this time added to its race.</p>
+          <div class="row" id="gridRow" hidden><p class="small" style="margin:0;flex:1" id="gridInfo"></p><button id="gridClear" class="quiet" style="flex:none">Clear grid</button></div>
+          <div data-slot="speed"></div>
+        </details>
+        <div data-slot="drive"></div>
+      </div>
+      </div>
     </div>
 
     <div class="pane" data-tab="cars">
+      <div class="col side">
       <div class="card">
         <h2>Cars <span class="small" id="carsN" style="font-family:Saira;font-weight:400"></span></h2>
         <div class="cars" id="cars"></div>
+        <button id="addCar">Add a car</button>
+        <div data-slot="cars"></div>
         <p class="small" style="margin:0" id="carsHelp"></p>
-        <div class="btns"><button id="addCar">Add a car</button><button id="teachCars">Teach colours</button></div>
-        <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Learn cars automatically</label>
-        <button id="forgetCars" class="quiet">Forget all cars</button>
       </div>
-      <div class="card">
-        <h2>Drivers</h2>
-        <p class="small" style="margin:0">Add the people who race. Pick a driver for each car by tapping the car above. Results and track stats then show who drove.</p>
-        <div class="list" id="drivers"></div>
+      </div>
+      <div class="col">
+      <section class="card" id="carDlg" aria-label="Car" hidden>
+        <div class="cdhead"><h2 id="cdTitle"></h2><div class="seg" role="group" aria-label="Tyres"><button data-cdtyre="Drift">Drift</button><button data-cdtyre="Race (grip)">Rubber</button></div></div>
+        <div data-slot="carwiz"></div>
+        <div class="stps" id="cdSteps">
+          <div class="stp" id="cdLook"><i></i><button type="button" aria-expanded="true"><b>The camera knows it</b><span></span></button><div><p class="small" id="cdCam" style="margin:0" hidden></p><div id="cdMem" class="cdmem"></div></div></div>
+        </div>
+        <h3>More about this car</h3>
+        <div class="folds">
+        <details class="cdmore" id="cdName1"><summary>Name, photo, size and driver</summary>
+        <div class="cdtop">
+    <button class="cdphoto" id="cdPhoto" aria-label="Add a photo of this car"><img id="cdImg" alt="" hidden><span id="cdPhHint">📷<br>Add a photo</span></button>
+    <input type="file" id="cdFile" accept="image/*" hidden>
+    <div class="cdname">
+      <label><span class="lbl">Name</span><input id="cdName" maxlength="16" placeholder="e.g. Supra" autocomplete="off"></label>
+      <label class="cdcol"><input type="color" id="cdColor" aria-label="Pad colour"><span class="small">Pad colour</span></label>
+      <button class="quiet" id="cdPhDel" hidden style="min-height:32px;padding:0;justify-self:start;font-size:14px">Remove photo</button>
+    </div>
+  </div>
+        <label style="display:block;margin-top:12px"><span class="lbl">Model</span><select id="cdModel" style="width:100%"></select></label>
+  <div class="chips" id="cdCols" style="margin-top:8px" hidden></div>
+  <label id="cdModelBox" style="display:block;margin-top:8px" hidden><span class="lbl">Model name</span><input data-spec="model" maxlength="40" placeholder="e.g. Toyota Supra" style="width:100%"></label>
+  <details class="cdmore" id="cdSheet" hidden><summary>Data sheet</summary><dl class="sheetdl" id="cdSheetL"></dl></details>
+  <div class="specs" style="margin-top:12px">
+    <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
+    <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
+    <label><span class="lbl">Length (mm)</span><input id="cdLen" data-dim="0" type="number" inputmode="decimal" min="20" max="600" placeholder="e.g. 102"></label>
+    <label><span class="lbl">Width (mm)</span><input id="cdWid" data-dim="1" type="number" inputmode="decimal" min="10" max="400" placeholder="e.g. 44"></label>
+  </div>
+  <details class="cdmore"><summary>More details</summary>
+  <div class="specs">
+    <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
+    <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
+    <label><span class="lbl">Top speed (km/h)</span><input data-spec="top" type="number" inputmode="decimal" min="0" max="200" placeholder="15"></label>
+    <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
+    <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
+    <label><span class="lbl">Map icon</span><select data-spec="icon"><option value="">Car</option><option value="dot">Dot with letter</option></select></label>
+    <label><span class="lbl">Gearing / setup</span><input data-spec="setup" maxlength="60"></label>
+    <label style="grid-column:1/-1"><span class="lbl">Notes</span><textarea data-spec="notes" rows="2"></textarea></label>
+  </div>
+  </details>
+        </details>
+        <div data-slot="carmore"></div>
+        <details class="cdmore"><summary>Remove</summary><div class="btns"><span data-slot="carremove"></span><button id="cdDel" class="quiet danger">Remove this car</button></div></details>
+        </div>
+      </section>
+      <div class="card folds">
+        <details class="fold"><summary>Drivers</summary>
+          <p class="small" style="margin:0">Add the people who race. Results then show who drove.</p>
+          <div class="list" id="drivers"></div>
         <button id="addDriver">Add a driver</button>
+        </details>
+        <details class="fold"><summary>All cars</summary>
+          <label class="chk" id="autoFindRow"><input type="checkbox" id="autoFind" checked> Learn cars automatically</label>
+          <div class="btns"><button id="teachCars">Teach colours</button><button id="forgetCars" class="quiet">Forget all cars</button></div>
+        </details>
+      </div>
       </div>
     </div>
 
     <div class="pane" data-tab="tracks">
+      <div class="col">
       <div class="card">
-        <h2>Tracks</h2>
-        <p class="small" style="margin:0">Pick the track you race on. Its finish line, layout, records and stats are kept separately.</p>
-        <div class="list" id="trackPick"></div>
-        <label><span class="lbl">Current track name (type a new name to start a new track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
-        <datalist id="trackList"></datalist>
-        <label><span class="lbl">Minimum lap time on this track (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
-        <p class="small" style="margin:0">A crossing sooner than this after the last one is ignored, for example a crash on the line. About two thirds of the fastest lap here works well. Each track keeps its own.</p>
-        <div class="btns"><button id="openBuilder" style="min-height:48px">Track builder</button></div>
-        <p class="small" style="margin:0">Track builder: draw the layout, sizes and direction for the TV map and speeds. The finish line is set in the Camera tab.</p>
-        <button id="delTrack" class="quiet danger">Delete this track</button>
+        <div class="row" style="align-items:center"><h2 style="flex:1 1 90px">Track</h2><select id="trackSel" aria-label="Track" style="flex:3 1 160px"></select></div>
+        <button id="trkMap" aria-label="Open the track builder"></button>
+        <div class="status">
+          <button class="st" id="stLine"><span class="k">Finish line</span><b id="lineOk">Not set</b></button>
+          <button class="st" id="stMin"><span class="k">Shortest lap</span><b id="minOk">2 s</b></button>
+          <button class="st" id="stSrc"><span class="k">Counting</span><b id="srcOk">Camera</b></button>
+        </div>
+        <details class="fold" id="trkFold"><summary>Track details</summary>
+          <label><span class="lbl">Shortest possible lap on this track (s)</span><input id="minLap" type="number" min="0" max="120" step="0.5" value="2" inputmode="decimal"></label>
+          <p class="small" style="margin:0">A crossing sooner than this after the last one is ignored, for example a crash on the line. About two thirds of the fastest lap here works well.</p>
+          <div><span class="lbl">Laps are counted by</span><div class="seg" role="group" aria-label="How laps are counted">
+            <button data-src="cam" aria-pressed="true">Camera</button>
+            <button data-src="tap" aria-pressed="false">Tapping</button>
+          </div></div>
+          <label><span class="lbl">Track name (type a new name to start a new track)</span><input id="trackName" list="trackList" maxlength="30" placeholder="Living room"></label>
+          <datalist id="trackList"></datalist>
+          <button id="delTrack" class="quiet danger">Delete this track</button>
+        </details>
+        <details class="fold"><summary>All tracks</summary><div class="list" id="trackPick"></div></details>
       </div>
-      <div class="card pcard2" id="pHallCard" hidden>
-        <h2 id="pHallTitle">Trophy room</h2>
-        <div id="pHall"></div>
+      </div>
+      <div class="col">
+      <div class="card" id="camCard">
+        <div class="seg" id="mapSeg" role="group" aria-label="Time the laps with"><button data-sys="line">Finish line, 1 phone</button><button data-sys="map">Whole track, 2 phones</button></div>
+        <p class="small" style="margin:0" id="camTabMsg"></p>
+        <div class="stps" id="tkSteps">
+          <div class="stp" id="tkCam"><i></i><button type="button" aria-expanded="false"><b>Cameras</b><span></span></button><div hidden><p data-sysonly="map">Two phones up high, about 2 m, see the whole track together. This device is camera 1, or shows its picture.</p><p data-sysonly="line">Hang the phone above the finish line, camera down, about 50 to 70 cm high.</p><div class="btns"><button class="phonesAgain" hidden>Refresh the phones</button><button class="connOpen">Connect a phone</button><button id="tkPic">Light and picture</button><button data-sysonly="line" id="camTabSize">Measure the view</button><button data-sysonly="line" id="tkArea">Part of the picture, zoom</button><span data-sysonly="map"><button class="mapDemo">See how it works</button></span></div></div></div>
+          <div class="stp" id="tkDraw"><i></i><button type="button" aria-expanded="false"><b>Layout</b><span></span></button><div hidden><p>Draw the track at its real size, with the room around it.</p><div class="btns"><button id="openBuilder">Open the track builder</button></div></div></div>
+          <div class="stp" id="tkLine"><i></i><button type="button" aria-expanded="false"><b>Finish line</b><span></span></button><div hidden><p data-sysonly="line">Drag the line across the track. The arrow points the way the cars drive.</p><p data-sysonly="map">Tap a spot on the map, then the same spot in the picture. At least 4 spots for each phone.</p><div class="btns"><button id="openCam" class="next">Set up the camera</button></div></div></div>
+          <div class="stp" id="tkSec"><i></i><button type="button" aria-expanded="false"><b>Sectors and pit lane</b><span></span></button><div hidden><p>Optional: split times and pit stops.</p><div data-sysonly="map" class="btns"><button id="tkLines">Sector lines</button><button id="tkPit">Pit lane</button></div><div data-sysonly="line" id="secCard"><p class="small" id="secTrk" style="margin:0"></p>
+        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane on camera 2</button><button class="c3pit" hidden>Pit lane on camera 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
+        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 or 3 with 1 to 3 printed boxes (or under the finish camera). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p></div><div class="btns"><button id="tkGrid">Starting grid spots</button><button id="tkBox">Party pit box</button></div></div></div>
+          <div class="stp" id="tkBg"><i></i><button type="button" aria-expanded="false"><b>Learn the empty track</b><span></span></button><div hidden><p>Take the cars off the track for 2 seconds. Do this again after you moved something.</p><div class="btns"><button id="tkLearn">Learn it now</button></div></div></div>
+          <div class="stp" id="tkTest"><i></i><button type="button" aria-expanded="false"><b>Test drive</b><span></span></button><div hidden><p class="small" id="mapState" data-sysonly="map" style="margin:0"></p><p data-sysonly="line">Drive over the line. Every pass shows here, with how sure the app was.</p><div class="btns"><button id="mapSetup" class="next" data-sysonly="map">Test drive</button><button id="camTabTest" class="next" data-sysonly="line">Test drive</button></div></div></div>
+        </div>
+      </div>
+      </div>
+    </div>
+
+    <div class="pane" data-tab="results">
+      <div class="col">
+      <div class="card" id="recCard" hidden>
+        <h2 id="recTitle">Track records</h2>
+        <div id="recs"></div>
       </div>
       <div class="card" id="statCard">
         <h2 id="statTitle">Track stats</h2>
         <div class="tstats" id="tStats"></div>
         <div class="scroll" id="tWho"></div>
       </div>
-      <div class="card" id="recCard" hidden>
-        <h2 id="recTitle">Track records</h2>
-        <div id="recs"></div>
       </div>
+      <div class="col">
       <div class="card" id="histCard" hidden>
         <h2>Past races</h2>
         <label class="chk"><input type="checkbox" id="histAll"> Show races on all tracks</label>
         <div class="list" id="hist"></div>
+        <button id="clearHist" class="quiet">Clear race history</button>
+      </div>
+      <div data-slot="results"></div>
+      <div class="card pcard2" id="pHallCard" hidden>
+        <h2 id="pHallTitle">Trophy room</h2>
+        <div id="pHall"></div>
+      </div>
       </div>
     </div>
 
     <div class="pane" data-tab="more">
-      <div class="card">
-        <h2>Your data</h2>
-        <p class="small" style="margin:0">Everything is stored on this phone only. Export a backup file to keep your records safe or move them to another phone.</p>
-        <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
-        <input type="file" id="importFile" accept=".json,application/json" hidden>
-        <button id="clearHist" class="quiet">Clear race history</button>
-      </div>
+      <div class="col">
       <details class="card">
         <summary><h2>Voice <span class="small" style="font-family:Saira;font-weight:400">calls, sounds, voice commands</span></h2></summary>
         <label class="chk"><input type="checkbox" id="vOn" checked> Voice announcements</label>
@@ -1018,6 +1107,12 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
         <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
       </details>
+      <details class="card">
+        <summary><h2>Which device does what</h2></summary>
+        <p class="small" style="margin:0">Pick what this phone, laptop or TV does: run the race, film, or show the race.</p>
+        <button id="devGo">Choose</button>
+      </details>
+      <div data-slot="settings"></div>
       <details class="card demo">
         <summary><h2>Demo <span class="small" style="font-family:Saira;font-weight:400">simulated cars, nothing saved</span></h2></summary>
         <div class="demos"><button data-demo="free">Practice</button><button data-demo="quali">Qualifying</button><button data-demo="laps" id="demoBtn">Race</button><button data-demo="weekend">Full weekend</button><button data-demo="party" class="pbtn"><span class="pname">Mayhem</span></button></div>
@@ -1031,25 +1126,42 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       </details>
       <details class="card">
         <summary><h2>Help and tips</h2></summary>
+        <ol class="steps">
+          <li>Put the phone <b>above the track</b>, camera down, about 50–70 cm high.</li>
+          <li>In <b>Track</b>, set the finish line.</li>
+          <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
+        </ol>
+        <p class="small" id="firstRun" style="margin:0">Want the race on a TV or laptop? <a href="#" id="frSetup">Connect a screen</a>.</p>
         <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
       <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
-      <p><b>A car is missed:</b> in <i>Camera → Set up the camera → More → Fine tuning</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
+      <p><b>A car is missed:</b> in <i>Track → Cameras → Light and picture</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
       <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
-      <p><b>A wrong car was found</b> (a hand, a shoe…): tap it in the Cars tab, then Remove car.</p>
+      <p><b>A wrong car was found</b> (a hand, a shoe…): choose it in Cars, then Remove.</p>
       <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
     
       </details>
-      
+      </div>
+      <div class="col">
+      <div class="card">
+        <h2>Backup</h2>
+        <div data-slot="backup"></div>
+        <p class="small" style="margin:0">Everything stays on this device only. Export makes a file, to keep your records safe or move them to another device.</p>
+        <div class="btns"><button id="export">Export</button><button id="importBtn">Import</button></div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div class="card">
       <div class="row" style="align-items:center;justify-content:space-between"><span class="small" id="verLine"></span><button id="updBtn" class="quiet" style="min-height:36px">Check for updates</button></div>
       <p class="small" id="installTip">Tip: in Chrome tap ⋮ then "Add to Home screen" to install it as an app. It then works without internet.</p>
+      </div>
+      </div>
     </div>
   </div>
   <nav class="tabbar" aria-label="Sections">
-    <button data-go="race" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h13l-2 4 2 4H4"/></svg>Race</button>
-    <button data-go="camera"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>Camera</button>
+    <button data-go="race" aria-current="page"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4M4 4h13l-2 4 2 4H4"/></svg>Drive</button>
     <button data-go="cars"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5h14l2 5v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>Cars</button>
-    <button data-go="tracks"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a5 5 0 0 1 0 10h-3a3 3 0 0 0 0 6H7a5 5 0 0 1 0-10h3a3 3 0 0 0 0-6z"/></svg>Tracks</button>
-    <button data-go="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Settings</button>
+    <button data-go="tracks"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10a5 5 0 0 1 0 10h-3a3 3 0 0 0 0 6H7a5 5 0 0 1 0-10h3a3 3 0 0 0 0-6z"/></svg>Track</button>
+    <button data-go="results"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4c0 3 1.5 5 4 5M16 6h4c0 3-1.5 5-4 5M12 14v4M8 20h8"/></svg>Results</button>
+    <button data-go="more"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>Settings</button>
   </nav>
 </section>
 
@@ -1452,41 +1564,6 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
   </div>
 </dialog>
 
-<dialog id="carDlg">
-  <div class="cdtop">
-    <button class="cdphoto" id="cdPhoto" aria-label="Add a photo of this car"><img id="cdImg" alt="" hidden><span id="cdPhHint">📷<br>Add a photo</span></button>
-    <input type="file" id="cdFile" accept="image/*" hidden>
-    <div class="cdname">
-      <label><span class="lbl">Name</span><input id="cdName" maxlength="16" placeholder="e.g. Supra" autocomplete="off"></label>
-      <label class="cdcol"><input type="color" id="cdColor" aria-label="Pad colour"><span class="small">Pad colour</span></label>
-      <button class="quiet" id="cdPhDel" hidden style="min-height:32px;padding:0;justify-self:start;font-size:14px">Remove photo</button>
-    </div>
-  </div>
-  <p class="small" id="cdCam" style="margin:10px 0 0" hidden></p><div id="cdMem" class="cdmem"></div>
-  <label style="display:block;margin-top:12px"><span class="lbl">Model</span><select id="cdModel" style="width:100%"></select></label>
-  <div class="chips" id="cdCols" style="margin-top:8px" hidden></div>
-  <label id="cdModelBox" style="display:block;margin-top:8px" hidden><span class="lbl">Model name</span><input data-spec="model" maxlength="40" placeholder="e.g. Toyota Supra" style="width:100%"></label>
-  <details class="cdmore" id="cdSheet" hidden><summary>Data sheet</summary><dl class="sheetdl" id="cdSheetL"></dl></details>
-  <div class="specs" style="margin-top:12px">
-    <label><span class="lbl">Driver</span><select id="cdDriver"></select></label>
-    <label><span class="lbl">Tyres</span><select data-spec="tyres"><option value="">Not set</option><option>Race (grip)</option><option>Drift</option><option>Rally</option><option>Other</option></select></label>
-    <label><span class="lbl">Length (mm)</span><input id="cdLen" data-dim="0" type="number" inputmode="decimal" min="20" max="600" placeholder="e.g. 102"></label>
-    <label><span class="lbl">Width (mm)</span><input id="cdWid" data-dim="1" type="number" inputmode="decimal" min="10" max="400" placeholder="e.g. 44"></label>
-  </div>
-  <details class="cdmore"><summary>More details</summary>
-  <div class="specs">
-    <label><span class="lbl">Scale</span><input data-spec="scale" maxlength="8" placeholder="1:43"></label>
-    <label><span class="lbl">Weight (g)</span><input data-spec="weight" type="number" inputmode="decimal" min="0"></label>
-    <label><span class="lbl">Top speed (km/h)</span><input data-spec="top" type="number" inputmode="decimal" min="0" max="200" placeholder="15"></label>
-    <label><span class="lbl">Motor</span><input data-spec="motor" maxlength="40"></label>
-    <label><span class="lbl">Battery</span><input data-spec="battery" maxlength="40"></label>
-    <label><span class="lbl">Map icon</span><select data-spec="icon"><option value="">Car</option><option value="dot">Dot with letter</option></select></label>
-    <label><span class="lbl">Gearing / setup</span><input data-spec="setup" maxlength="60"></label>
-    <label style="grid-column:1/-1"><span class="lbl">Notes</span><textarea data-spec="notes" rows="2"></textarea></label>
-  </div>
-  </details>
-  <div class="btns" style="margin-top:12px"><button id="cdDel" class="quiet danger">Remove car</button><button id="cdClose" class="go" style="font-size:18px;min-height:44px">Done</button></div>
-</dialog>
 <div id="celeb" aria-live="polite"></div><div id="cd"><div class="intro" id="intro" hidden></div><div class="stage" id="stage" hidden><div class="sh"><h2>Line up on the grid</h2><span id="stageMsg"></span></div><div class="sgrid"><div class="vbox" id="stageBox"></div><div class="slist" id="stageList"></div></div><button id="stageGo" class="go">Start the lights</button><p class="small" style="margin:0;color:#9a9ca5;text-align:center">Or say "start", or press Space on a keyboard.</p></div><div class="lights" id="lights"><i></i><i></i><i></i><i></i><i></i></div><div class="num" id="cdt"></div><div class="btns" style="flex:none"><button id="introSkip" style="background:#2a2d35;color:#fff;border-color:#3a3d46" hidden>Skip to the start</button><button id="cdCancel" style="background:#2a2d35;color:#fff;border-color:#3a3d46">Cancel</button></div></div>
 <dialog id="evDlg" class="sheet">
   <div class="sheethead"><h2>Race events</h2><button id="evClose">Close</button></div>
@@ -1548,11 +1625,43 @@ function save(){if(SPJ)return;store.set('cfg',cfg);store.set('tracks',tracks)}
 let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAvailable:true},l=>{if(!l){SECOND=true;return}return new Promise(()=>{})})}catch(e){}
 
 /* ================= setup ================= */
+let TABSOK=false; // the home pages are only filled in once the whole script has run
+let specIdx=-1;
+/* what a page on top of the app (window.__rclt.ui) can add: a line under a car, things that are still missing before a start, and what is connected */
+const UI={sub:null,needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
+  add(name,color){if(cfg.cars.length>=6)return -1;cfg.cars.push({name:String(name).slice(0,16),color,key:null});save();renderCars();openSpecs(cfg.cars.length-1);return cfg.cars.length-1}};
+/* the line above Start: only what is still missing, with the button that fixes it */
+function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out),map=cam&&cfg.mode!=='party'&&mapWant();
+  if(!inn.length)M.push(['Choose at least one car.','Cars',()=>goTab('cars')]);
+  if(cam&&!map&&!tracks[lkey()]?.set)M.push(['The finish line is not set yet.','Set it',()=>openCam('line')]);
+  if(map&&!mapRace())M.push(['The whole track is not set up yet.','Set it up',()=>MT.open()]);
+  else if(map){const nk=inn.filter(c=>!MT.learned(c)).map(c=>c.name);if(nk.length)M.push([`The cameras don't know ${nk.join(', ')} yet.`,'Teach',()=>MT.open('cars')])}
+  if(cam)for(const [n,ok] of phoneList())if(!ok)M.push([`Phone ${n} is not connected.`,'Refresh the phones',()=>$('#phonesGo').onclick()]);
+  for(const f of UI.needs)try{M.push(...f(inn))}catch(e){}
+  return M}
+let needs=[],needKey='';
+function readyUI(){if(!TABSOK)return;needs=missing();const k=JSON.stringify(needs);if(k===needKey)return;needKey=k;$('#readyList').innerHTML=needs.map(([t,b],i)=>`<div class="need"><span>${esc(t)}</span>${b?`<button class="next" data-need="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>'}
+$('#readyList').addEventListener('click',e=>{const b=e.target.closest('[data-need]');if(b){const n=needs[+b.dataset.need];if(n)n[2]()}});
+/* steps that fold open one at a time */
+for(const id of ['#tkSteps','#cdSteps'])$(id).addEventListener('click',e=>{const b=e.target.closest('.stp>button');if(!b)return;const open=b.getAttribute('aria-expanded')==='true';$(id).dataset.by='you';for(const x of $(id).children)stepOpen(x,x===b.parentNode&&!open)});
+function stepOpen(x,v){x.children[1].setAttribute('aria-expanded',v);x.children[2].hidden=!v}
+function stepSet(x,cls,note,title){if(typeof x==='string')x=$(x);x.className='stp '+cls;const s=x.children[1].children;if(s[1].textContent!==note)s[1].textContent=note;if(title&&s[0].textContent!==title)s[0].textContent=title}
+/* the track page: what is done, and what is next */
+let mapDrawn='';
+function trackUI(){if(!TABSOK)return;const w=cfg.src==='cam'&&mapWant(),t=cfg.track,D=designs[t],drawn=!!(D&&D.pts.length>2),L=line(),P=phoneList();
+  $$('[data-sysonly]').forEach(e=>e.hidden=e.dataset.sysonly!==(w?'map':'line'));$$('.phonesAgain').forEach(b=>b.hidden=!phonesOn());
+  const k=drawn?t+JSON.stringify(D):t;if(k!==mapDrawn){mapDrawn=k;const m=$('#trkMap');m.innerHTML=drawn?'<svg preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>':'Draw this track';if(drawn)drawTrack(m.firstChild,{...D,sf:D.sf||0,dir:D.dir||1,width:D.width||30},{})}
+  const a=!!MT&&MT.camOk(0),b=!!MT&&MT.camOk(1),off=P.filter(p=>!p[1]).map(p=>p[0]),nk=w?cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name):[],ns=w?drawn&&D.sec!=null?D.sec2!=null?3:2:0:1+(secUp(2)?1:0)+(secUp(3)?1:0);
+  const S=[['#tkCam',!off.length&&(!w||P.some(p=>p[0]===2)),off.length?`phone ${off.join(' and ')} not connected`:P.length?`${P.length} phone${P.length>1?'s':''} connected`:w?'connect phone 2':'this phone'],['#tkDraw',drawn,drawn?(trackLen(D)/100).toFixed(1)+' m':w?'not drawn yet':'optional',0,!w],
+    ['#tkLine',w?a&&b:!!tracks[lkey()]?.set,w?a&&b?'both match':a||b?`camera ${a?2:1} still to do`:'not done yet':tracks[lkey()]?.set?'set':'not set yet',w?'Match the pictures':'Finish line'],['#tkSec',ns>1,ns>1?ns+' sectors':'optional',0,true],
+    ['#tkBg',w||!!L.floor,w?'by itself, each time':L.floor?'learned':'not learned yet'],['#tkTest',w&&a&&b&&!nk.length,w&&nk.length?'still to learn: '+nk.join(', '):'try it out',0,!w]];
+  const now=S.find(x=>!x[1]&&!x[4]);for(const x of S)stepSet(x[0],x[1]?'ok':x===now?'now':'',x[2],x[3]);
+  if($('#tkSteps').dataset.by!=='you')for(const x of S)stepOpen($(x[0]),x===(now||S[5]))}
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
   $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
   $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
   $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
-  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car. Cars taken out stay in your garage.'}
+  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car. ✕ only takes a car out of this race.';readyUI()}
 $('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup();return}const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
 $('#lineupAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='new'){$('#addCar').click();return}if(v!==''){cfg.cars[+v].out=false;save();renderCars()}};
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
@@ -1567,9 +1676,9 @@ function renderCars(){
   $('#carsN').textContent=cfg.cars.length?`${cfg.cars.length} of 6`:'';
   $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>{const s=c.specs||{},bits=[c.driver,s.model,s.tyres&&(tyreCls(c)==='drift'?'Drift':s.tyres)].filter(Boolean);
     const camBit=cam&&!c.key?'<em>Colour not seen yet</em>':'';
-    const sub=[...bits.map(esc),camBit].filter(Boolean).join(' · ')||(isColourName(c.name)?'Tap to give it a name and photo':'Tap to add details');
-    return `<button class="carrow" data-spec-i="${i}" aria-label="Edit ${esc(c.name)}">${carThumb(c)}<span class="cinfo"><b>${esc(c.name||'Car '+(i+1))}</b><span>${sub}</span></span><span class="cgo" aria-hidden="true">›</span></button>`}).join('');
-  $('#addCar').hidden=cfg.cars.length>=6;renderLineup();
+    const sub=esc(UI.sub&&UI.sub(i)||'')||[...bits.map(esc),camBit].filter(Boolean).join(' · ')||(isColourName(c.name)?'Tap to give it a name and photo':'Tap to add details');
+    return `<button class="carrow" data-spec-i="${i}" aria-current="${i===specIdx}" aria-label="${esc(c.name)}">${carThumb(c)}<span class="cinfo"><b>${esc(c.name||'Car '+(i+1))}</b><span>${sub}</span></span><span class="cgo" aria-hidden="true">›</span></button>`}).join('');
+  $('#addCar').hidden=cfg.cars.length>=6;renderLineup();carPage();
   camStatus();
 }
 function camStatus(){
@@ -1579,11 +1688,11 @@ function camStatus(){
   $('#carsOk').textContent=cam?(known?`${known} known`:(cfg.autoFind?'Auto':'Teach them')):`${cfg.cars.length} cars`;$('#carsOk').className=cam&&!known&&!cfg.autoFind?'bad':'';
   $('#srcOk').textContent=cam?'Camera':'Tapping';
   const map=cam&&cfg.mode!=='party'&&mapWant();$('#stLine .k').textContent=cam?'Timing with':'Finish line';if(cam&&!map)$('#lineOk').textContent=set?'✓ Finish line':'Finish line: set it';if(map){const ok=mapRace();$('#lineOk').textContent=ok?'✓ Whole track':'Whole track: set it up';$('#lineOk').className=ok?'good':'bad'}
-  $('#firstRun').hidden=!cam||set||map;
+  readyUI();trackUI();
   $('#trackChip').textContent='Track: '+cfg.track;
   for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);try{sayUI()}catch(e){}
-  $('#autoFindRow').hidden=$('#teachCars').hidden=!cam;
-  $('#carsHelp').textContent=(cam?(cfg.autoFind?'The camera learns a car by itself when it crosses the line. ':'Teach each car its colour with Teach colours. '):'Each car gets a big pad on the race screen to tap. ')+'Tap a car to name it, add a photo or change its details.';
+  $('#autoFindRow').hidden=$('#teachCars').hidden=$('#cdLook').hidden=!cam;
+  $('#carsHelp').textContent=cfg.cars.length?'':'Add your first car. The camera then learns how it looks.';
   const MH={quali:'Qualifying: each car sets its fastest lap in the time given. The order of best laps becomes the starting grid for the next race.',laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.',party:`${pName()}: every car drives all the laps. Grab ⚡ boosts (−1 s) and ❓ mystery boxes, dodge 💧 oil (+1 s), and do the penalty calls the camera checks. Lowest total after the pluses and minuses wins. Its trophies, stars and records stay apart from your normal ones.`};
   $('#modeHelp').textContent=MH[cfg.mode];
   const G=cfg.grid&&cfg.grid.length&&(cfg.mode==='laps'||cfg.mode==='time');$('#gridRow').hidden=!G;if(G)$('#gridInfo').textContent='Starting grid from qualifying: '+cfg.grid.map((n,k)=>`${k+1}. ${n}`).join('  ');
@@ -1595,7 +1704,7 @@ function loadForm(){
   $('#trackName').value=cfg.track;
   useTrackMeta();setMode(cfg.mode);setSrc(cfg.src);renderPartyCard();renderTrackList();renderHist();renderRecs();renderDrivers();renderTrackPick();renderTrackStats();
 }
-function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=!lapsMode(m);$('#partyCard').hidden=$('#pHallCard').hidden=m!=='party';$('#evCard').hidden=!evAble(m);$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';$('#stripBox').hidden=m!=='free';$('#start').textContent={free:'Start practice',quali:'Start qualifying',laps:'Start race',time:'Start race',party:'Start '+pName()}[m];save();camStatus();if(m==='party')renderPartyCard()}
+function setMode(m){cfg.mode=m;if(m==='laps'||m==='time')cfg.lastRaceMode=m;$$('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===m));$('#lapsBox').hidden=!lapsMode(m);$('#partyCard').hidden=m!=='party';$('#pHallCard').hidden=m!=='party'&&!phist.length;$('#evCard').hidden=!evAble(m);$('#timeBox').hidden=m!=='time';$('#qBox').hidden=m!=='quali';$('#stripBox').hidden=m!=='free';$('#start').textContent={free:'Start practice',quali:'Start qualifying',laps:'Start race',time:'Start race',party:'Start '+pName()}[m];save();camStatus();if(m==='party')renderPartyCard()}
 function setSrc(s){cfg.src=s;$$('[data-src]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.src===s));save();camStatus()}
 function readForm(){
   for(const k of ['laps','mins','minLap','rate','qMins','jumpPen','lightsMin','lightsMax']){const v=parseFloat($('#'+k).value);if(isFinite(v))cfg[k]=v}
@@ -1609,7 +1718,7 @@ function renderTrackList(){$('#trackList').innerHTML=[...new Set([...Object.keys
 $('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp)openSpecs(+sp.dataset.specI)});
 $('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
 $('#teachCars').onclick=()=>openCam('cars');
-$('#addCar').onclick=()=>{const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save();openSpecs(cfg.cars.length-1,true)};
+$('#addCar').onclick=()=>{goTab('cars',false);const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save();openSpecs(cfg.cars.length-1,true)};
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-src]').forEach(b=>b.onclick=()=>setSrc(b.dataset.src));
 $('#setup').addEventListener('change',readForm);
@@ -2087,7 +2196,7 @@ let snapCv=null;
 function snapKeep(k,img,gap){if(!k||!img)return;if(gap&&k.snap&&Date.now()-(k.snapT||0)<gap)return;
   const a=document.createElement('canvas');a.width=img.width;a.height=img.height;a.getContext('2d').putImageData(img,0,0);
   snapCv=snapCv||document.createElement('canvas');snapCv.width=snapCv.height=96;const g=snapCv.getContext('2d');g.drawImage(a,0,0,96,96);
-  k.snap=snapCv.toDataURL('image/jpeg',.8);k.snapT=Date.now();clearTimeout(snapKeep.t);snapKeep.t=setTimeout(()=>{save();if($('#carDlg').open&&specIdx>=0)cdMem(cfg.cars[specIdx])},400)}
+  k.snap=snapCv.toDataURL('image/jpeg',.8);k.snapT=Date.now();clearTimeout(snapKeep.t);snapKeep.t=setTimeout(()=>{save();if(specIdx>=0)cdMem(cfg.cars[specIdx])},400)}
 function gtStart(i){if(!stream){toast('Camera is not on');return}audio();const list=gtList();if(!list.length){toast('No cars');return}
   gt={i:list.includes(i)?i:list[0],n:0,passes:[],cur:null};gtUI();say('Drive '+cfg.cars[gt.i].name+' over the line',true)}
 const gtList=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out);
@@ -2269,7 +2378,7 @@ function lightCheck(){if(now()-lcT<400||!['test','tune','sum'].includes(tool)||!
   const tr=camTrack(),st=tr?.getSettings?.()||{},man=st.exposureMode==='manual'&&st.exposureTime,ms=man?st.exposureTime/10:null,fps=Math.round(fpsAvg)||0;
   const expMs=ms||(fps?Math.min(1000/fps,16.7):16.7),blur=Math.round(expMs*Math.max(...(cfg.cars.some(c=>!c.out)?cfg.cars.filter(c=>!c.out).map(topOf):[TOP]))/3.6),Y=v2Floor?Math.round((v2Floor[0]*.3+v2Floor[1]*.59+v2Floor[2]*.11)/2.55):null;
   const bad=[];if(Y!=null&&Y<22)bad.push('too dark: add light');if(noiseLvl>55)bad.push('grainy picture: add light');if(blur>=40)bad.push(ms&&cfg.shutter?`dark room: the shutter slowed to ${Math.round(ms)} ms, a lamp gives a sharper picture`:shutMsg?'cars smear: add more light':'cars smear: set the shutter to 2 ms (More → Fine tuning)');if(fps&&fps<45)bad.push(fps+' fps: close other apps');{const mp=missPct();if(mp>=10)bad.push(`the phone misses ${mp}% of frames: close other apps`)}
-  if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (Camera → Devices)');
+  if(camLink&&stream===camLink.stream)bad.push('the picture comes over Wi-Fi: for the sharpest timing let the phone on the mount be the main device (the Connect button at the top)');
   if(shutMsg&&blur<40)bad.push(shutMsg);
   const vals=[ms?ms.toFixed(ms<2?1:0)+' ms':'auto shutter',st.iso?'ISO '+Math.round(st.iso):'',fps+' fps'+(missPct()?` (${missPct()}% missed)`:''),'smear '+(blur>=10?(blur/10).toFixed(1)+' cm':blur+' mm'),Y==null?'':'light '+Y+'%','grain '+Math.round(noiseLvl)].filter(Boolean);
   picBad=bad;if(tool==='sum'){renderSum();return}
@@ -2319,7 +2428,7 @@ const lineEv={};
 const stripNow=()=>!!(R&&!R.over&&R.cfg.mode==='free'&&R.cfg.strip===true);
 /* say on the session screen why a crossing gave no lap */
 function noLap(c,why){if(!R||R.over||R.t0==null||secSend)return;const x=R.cars[c];if(x)toast(`${x.driver||x.name}: ${why}, no lap`)}
-function wrongWay(c,t){noLap(c,'wrong way');owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];if(sayOk('wrong'))say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Camera → Set up the camera → Finish line → Flip direction.',9000);if(sayOk('wrong'))say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
+function wrongWay(c,t){noLap(c,'wrong way');owed[c]=t;lineEv[c]={k:'wrong',t:now()};if(R&&!R.over){R.ww=(R.ww||0)+1;if(R.rev){if(now()-(R.wwSaid||0)>8000){R.wwSaid=now();const car=R.cars[c];if(sayOk('wrong'))say(`${car?car.driver||car.name:'Wrong way'}, wrong way! The track runs the other way round.`,false,2)}return}if(R.ww===3&&!R.cars.some(x=>x.laps.length)){toast('Cars are crossing against the arrow, so no laps count. Fix it in Track → Finish line → Flip arrow.',9000);if(sayOk('wrong'))say('Cars are crossing the line the wrong way. Flip the direction in the finish line setup.',false,3)}return}const car=cfg.cars[c];if(!car)return;beep(330,.2);vflash(car,'✗ '+car.name+' crossed against the arrow: tap Flip direction if that is the race direction')}
 const emitLog=[];
 function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,100);
   /* after a crossing against the arrow, the next one along it only brings the car back to where it was: not a lap */
@@ -2408,7 +2517,7 @@ function szMsg(t,c){const m=$('#szMsg');m.textContent=t;m.className='msg'+(c?' '
 function szOpen(){sz=szG=null;if(!cfg.cars[szI]||cfg.cars[szI].out){szI=cfg.cars.findIndex(c=>!c.out&&carMM(c)[0]);if(szI<0)szI=cfg.cars.findIndex(c=>!c.out)}szCars();szOut()}
 function szCars(){$('#szCars').innerHTML=cfg.cars.map((c,i)=>c.out?'':`<button class="chip tchip" data-sz="${i}" aria-pressed="${i===szI}" style="--c:${esc(c.color)}"><i></i>${esc(c.name)}</button>`).join('');
   const m=carMM(cfg.cars[szI]);$('#szL').value=m[0]||'';$('#szW').value=m[1]||'';szAsk()}
-function szAsk(){const m=carMM(cfg.cars[szI]);if(!cfg.cars[szI])szMsg('Add a car first (Cars tab).','warn');else if(!m[0]&&!m[1])szMsg('Type the length and width of this car.');else if(!sz)szMsg('Put the car in the middle of the picture, then tap it.')}
+function szAsk(){const m=carMM(cfg.cars[szI]);if(!cfg.cars[szI])szMsg('Add a car first (Cars).','warn');else if(!m[0]&&!m[1])szMsg('Type the length and width of this car.');else if(!sz)szMsg('Put the car in the middle of the picture, then tap it.')}
 $('#szCars').onclick=e=>{const b=e.target.closest('[data-sz]');if(!b)return;szI=+b.dataset.sz;szCars();szCalc()};
 for(const id of ['#szL','#szW'])$(id).oninput=()=>{const c=cfg.cars[szI];if(!c)return;setMM(c,$('#szL').value,$('#szW').value);szAsk();szCalc()};
 $('#szHset').onclick=()=>{const v=line().view&&viewNow(),h=+$('#szH').value;if(!v)return;if(!(h>=10&&h<=400)){toast('Type the height in cm');return}
@@ -2730,7 +2839,7 @@ $('#camBack').onclick=()=>{if(carBack!=null&&!secSend){const i=carBack;carBack=n
 
 /* ================= race ================= */
 function elapsed(abs){if(!R||R.t0==null)return 0;return (abs!=null?abs:(R.paused?R.pausedAt:now()))-R.t0-R.pausedTotal}
-function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('party',id==='race'&&!!R&&R.cfg?.mode==='party');scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}}
+function show(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));document.body.classList.toggle('party',id==='race'&&!!R&&R.cfg?.mode==='party');scrollTo(0,0);if(id==='setup'){camStatus();requestAnimationFrame(()=>goTab(TABS[curTab]||'race',false))}try{connUI()}catch(e){}}
 async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').close();
   if(RM){rmSend({cmd:'start race'});return}
   demoStop();
@@ -3537,7 +3646,7 @@ $('#pitClear').onclick=()=>{line().pit=null;save();syncPit()};
 const PLDEF={on:true,en:null,ex:null,bx:[null,null,null],n:2,l:120,w:50,m:10,lp:25,pen:5,base:2};
 const plN=p=>p&&[1,2,3].includes(+p.n)?+p.n:2; // how many boxes are in use
 const plLP=p=>p&&p.lp!=null?+p.lp:25;
-/* a car's top speed in real km/h (garage), else that of its model, else 15 (what these 1:43 cars do); the pit limit is a share of it */
+/* a car's top speed in real km/h (car page), else that of its model, else 15 (what these 1:43 cars do); the pit limit is a share of it */
 /* a car's real length and width in mm ([0,0] = not filled in), kept as "102 × 44" in its specs */
 const carMM=c=>{const m=String(c?.specs?.size||c?.sz||'').replace(/,/g,'.').match(/(\d+(?:\.\d+)?)?\s*[x×*]\s*(\d+(?:\.\d+)?)?/i),k=m&&+m[1]>0&&+m[1]<20?10:1;return m?[(+m[1]||0)*k,(+m[2]||0)*k]:[0,0]};
 const setMM=(c,l,w)=>{const f=v=>+v>0?String(+v):'',t=f(l)||f(w)?f(l)+' × '+f(w):'';(c.specs||(c.specs={})).size=t;if('sz' in c)c.sz=t;save()};
@@ -3870,7 +3979,7 @@ async function startSpecHost(){if(spHost){$('#spCode').hidden=false;spUI();retur
   start();clearInterval(spT);spT=setInterval(()=>{spConns.forEach(c=>{if(now()-(c.sent||0)>900)specSend(c)})},1000)}
 function stopSpecHost(){clearInterval(spT);for(const c of spConns){try{c.call&&c.call.close();c.close()}catch(e){}}spConns=[];try{spHost&&spHost.destroy()}catch(e){}spHost=null;$('#spCode').hidden=true;spUI()}
 $('#spStop').onclick=()=>{stopSpecHost();toast('Spectators disconnected. The next spectator needs a new code.')};
-function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: Camera → Devices → More phones: sector cameras and spectators → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
+function spUI(){const n=spConns.filter(c=>c.open).length;$('#spState').textContent=spHost?(n?`${n} spectator${n>1?'s':''} connected. Each gets ${SP_AMMO} throws per race; a hit adds ${SP_HIT/1000} s.`:'On the spectator\'s phone open this app: Connect (at the top) → Phones and screens → More phones: sector cameras and spectators → Spectator, and type this code.'):'';$('#spHostBtn').textContent=spHost?'Show the spectator code':'Let a spectator join';$('#spStop').hidden=!spHost}
 function specCall(c){if(!spHost||!c.open||!stream||!(R&&R.P&&R.cam&&!R.over))return;if(c.call&&c.callStream===stream)return;try{c.call&&c.call.close()}catch(e){}
   try{const call=spHost.call(c.peer,stream);c.call=call;c.callStream=stream;
     const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const Pm=snd.getParameters();(Pm.encodings||(Pm.encodings=[{}])).forEach(x=>{x.maxBitrate=1.5e6;x.maxFramerate=30;x.scaleResolutionDownBy=2});snd.setParameters(Pm).catch(()=>{})}}catch(e){}};
@@ -4541,31 +4650,37 @@ $('#bGridTop').onchange=e=>{cfg.gridTop=e.target.value==='1';save();renderBuilde
 $('#bRulerSz').onchange=e=>{cfg.rulerSz=e.target.value;save();renderBuilder()};
 $('#bFloor').onchange=e=>{const D=bD();if(e.target.value==='none')D.floor='none';else delete D.floor;saveDesigns();renderBuilder()};
 $('#bCn').onchange=e=>{bD().cn=e.target.checked;saveDesigns();renderBuilder()};
-/* garage */
-let specIdx=-1;
+/* one page per car */
 function specLine(c){const s=c.specs||{};return [c.driver&&'Driver: '+c.driver,s.model,s.scale,s.weight&&s.weight+' g',s.tyres&&s.tyres+' tyres',s.motor,s.battery].filter(Boolean).join(' · ')}
-function openSpecs(i,isNew){specIdx=i;const c=cfg.cars[i];$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
-  $('#cdCam').textContent=cfg.src!=='cam'?'':c.key?'✓ The camera knows this car\'s colour.':'The camera hasn\'t learned this car\'s colour yet: use Teach colours, or let it cross the line with Learn cars on.';$('#cdCam').hidden=true;
+let carShown=null;
+/* one page per car, always open for the car that is chosen */
+function carPage(){const n=cfg.cars.length;$('#carDlg').hidden=!n;if(!n){specIdx=-1;carShown=null;return}
+  if(specIdx<0||specIdx>=n||cfg.cars[specIdx]!==carShown)openSpecs(Math.min(Math.max(0,cfg.cars.includes(carShown)?cfg.cars.indexOf(carShown):specIdx),n-1),false,true);else carHead()}
+function carHead(){const c=cfg.cars[specIdx];$('#cdTitle').textContent=c.name||'Car '+(specIdx+1);$$('[data-cdtyre]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.cdtyre==='Drift')===(tyreCls(c)==='drift')));const mt=!!MT&&MT.learned(c),k=!!c.key||mt;stepSet('#cdLook',k?'ok':'now',k?'learned'+(mt?', from up high too':''):'not yet');$$('#cars .carrow').forEach((b,i)=>b.setAttribute('aria-current',i===specIdx));dispatchEvent(new Event('rclt:car'))}
+$$('[data-cdtyre]').forEach(b=>b.onclick=()=>{const c=cfg.cars[specIdx];if(!c)return;(c.specs||(c.specs={})).tyres=b.dataset.cdtyre;save();$('#carDlg [data-spec=tyres]').value=c.specs.tyres;renderCars()});
+function openSpecs(i,isNew,quiet){specIdx=i;const c=carShown=cfg.cars[i];$('#carDlg').hidden=false;$('#cdName').value=c.name||'';$('#cdColor').value=c.color;cdPhoto(c);
   $('#cdDriver').innerHTML='<option value="">No driver</option>'+cfg.drivers.filter(Boolean).map(d=>`<option>${esc(d)}</option>`).join('');$('#cdDriver').value=c.driver||'';$$('[data-spec]').forEach(f=>f.value=(c.specs||{})[f.dataset.spec]||'');
-  {const m=carMM(c);$('#cdLen').value=m[0]||'';$('#cdWid').value=m[1]||''}cdMem(c);$$('#carDlg .cdmore').forEach(d=>d.open=false);cdModelUI(c);$('#carDlg').showModal();if(isNew||isColourName(c.name)){$('#cdName').focus();$('#cdName').select()}else $('#cdClose').focus()}
+  {const m=carMM(c);$('#cdLen').value=m[0]||'';$('#cdWid').value=m[1]||''}cdMem(c);cdModelUI(c);if(!quiet)$$('#carDlg .cdmore').forEach(d=>d.open=false);carHead();if(quiet)return;
+  if(isNew||isColourName(c.name)){$('#cdName1').open=true;if(isNew){$('#cdName').focus();$('#cdName').select()}}
+  if(!isNew&&innerWidth<1000)$('#carDlg').scrollIntoView({behavior:'smooth',block:'start'})}
 /* the car card shows what the camera remembers: its picture(s), colour mix, size and how often it was seen */
 function labHex(L,a,b){let y=(L+16)/116,x=a/500+y,z=y-b/200;const f=t=>t**3>.008856?t**3:(t-16/116)/7.787;x=.95047*f(x);y=f(y);z=1.08883*f(z);
   const g=v=>{v=v>.0031308?1.055*v**(1/2.4)-.055:12.92*v;return Math.round(Math.min(1,Math.max(0,v))*255)};return rgb2hex(g(x*3.2406-y*1.5372-z*.4986),g(-x*.9689+y*1.8758+z*.0415),g(x*.0557-y*.204+z*1.057))}
 const FPC=[...Array(12)].map((_,b)=>{const h=(b*30+15)*Math.PI/180;return labHex(55,62*Math.cos(h),62*Math.sin(h))}).concat(['#1b1b1b','#8a8a8a','#f4f4f4']);
 function cdMem(c){const el=$('#cdMem');if(!el)return;if(cfg.src!=='cam'||!c){el.hidden=true;return}el.hidden=false;const k=c.key;
-  if(!k){el.innerHTML='<h3>What the camera remembers</h3><p class="small" style="margin:0">Nothing yet. Tap <b>Learn with the camera</b> and drive this car over the finish line 3 times.</p><div class="btns"><button class="go" id="cdLearn">Learn with the camera</button></div>';return}
+  if(!k){el.innerHTML='<p class="small" style="margin:0">Nothing yet. Press <b>Learn with the camera</b> and drive this car over the finish line 3 times.</p><div class="btns"><button class="go" id="cdLearn">Learn with the camera</button></div>';return}
   const S=cfg.lights||[],act=cfg.lightAct??0,two=S.length>=2,pic=(src,lab)=>`<figure>${src?`<img src="${esc(src)}" alt="${esc(lab)}">`:'<span class="nos">No picture yet: drive it over the line</span>'}${esc(lab)}</figure>`;
   const snaps=two?[0,1].map(i=>{const P=i===act?k:(k.prof||[])[i];return pic(P&&P.snap,(lightName(i)||'Light '+(i+1))+(P&&(P.fp||P.cm)?'':' (not learned yet)'))}).join(''):pic(k.snap,'Last sure pass');
   const fp=Array.isArray(k.fp)?k.fp:null,mix=fp?fp.map((v,i)=>v>=.03?`<i style="flex:${v};background:${FPC[i]}" title="${Math.round(v*100)}%"></i>`:'').join(''):`<i style="flex:1;background:${esc(k.hex||c.color)}"></i>`;
   const sz=k.sz?`size ${Math.round(k.sz.L*100)}×${Math.round(k.sz.W*100)}% of the picture width`:'size not learned yet',n=k.fpN||k.cm?.n||0;
-  el.innerHTML=`<h3>What the camera remembers</h3><div class="snaps">${snaps}</div>
+  el.innerHTML=`<div class="snaps">${snaps}</div>
     <div class="facts">Main colour <i style="display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;background:${esc(k.hex||c.color)}"></i> · colour mix the app looks for:</div><div class="mix">${mix}</div>
     <div class="facts">${n?`Seen on ${n} sure pass${n===1?'':'es'}`:'Taught'} · ${sz}${two?' · day and night are kept apart and swap by themselves':''}</div>
     <div class="btns"><button class="go" id="cdLearn">Learn again</button><button id="cdTest">Test runs</button><button class="quiet" id="cdForget">Forget</button></div>`}
 let carBack=null;
 $('#carDlg').addEventListener('click',async e=>{const b=e.target.closest('#cdLearn,#cdTest,#cdForget');if(!b||specIdx<0)return;const i=specIdx,c=cfg.cars[i];
-  if(b.id==='cdForget'){ask(`Forget what the camera learned about ${c.name}? Its name, photo and details stay.`,'Forget').then(ok=>{if(ok){c.key=null;c.mk=null;save();renderCars();cdMem(c)}});return}
-  $('#carDlg').close();carBack=i;c.out=false;save();
+  if(b.id==='cdForget'){ask(`Forget what the camera learned about ${c.name}? Its name, photo and details stay.`,'Forget').then(ok=>{if(ok){c.key=null;c.mk=null;save();cdMem(c);renderCars()}});return}
+  carBack=i;c.out=false;save();
   if(b.id==='cdLearn'){await openCam('cars');if(stream){gtStart(i);if(gt)gt.only=true}}
   else{await openCam('test');carMsg(`Drive ${c.name} over the line a few times. Each pass shows how sure the app was.`)}});
 function cdPhoto(c){$('#cdImg').hidden=!c.photo;if(c.photo)$('#cdImg').src=c.photo;else $('#cdImg').removeAttribute('src');$('#cdPhHint').hidden=!!c.photo;$('#cdPhoto').classList.toggle('has',!!c.photo);$('#cdPhDel').hidden=!c.photo;$('#cdPhoto').setAttribute('aria-label',c.photo?'Change the photo of this car':'Add a photo of this car')}
@@ -4597,9 +4712,7 @@ $('#cdModel').onchange=e=>{const c=cfg.cars[specIdx];if(!c)return;const s=c.spec
   $$('[data-spec]').forEach(f=>f.value=s[f.dataset.spec]||'');{const d=carMM(c);$('#cdLen').value=d[0]||'';$('#cdWid').value=d[1]||''}cdModelUI(c);if(m)$('#cdSheet').open=true};
 $('#carDlg').addEventListener('input',e=>{const c=cfg.cars[specIdx];if(c&&e.target.id!=='cdModel')cdSheet(c)});
 for(const id of ['#cdLen','#cdWid'])$(id).oninput=()=>{if(specIdx>=0)setMM(cfg.cars[specIdx],$('#cdLen').value,$('#cdWid').value)};
-$('#carDlg').addEventListener('close',()=>{const c=cfg.cars[specIdx];if(c&&!c.name.trim()){c.name='Car '+(specIdx+1);save()}renderCars()});
-$('#cdClose').onclick=()=>$('#carDlg').close();
-$('#cdDel').onclick=()=>{const k=specIdx,c=cfg.cars[k];if(!c)return;$('#carDlg').close();ask(`Remove ${c.name||'this car'} from your garage? Its colour, photo and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);save();renderCars()}else if(cfg.cars[k]===c)openSpecs(k)})};
+$('#cdDel').onclick=()=>{const k=specIdx,c=cfg.cars[k];if(!c)return;ask(`Remove ${c.name||'this car'}? Its colour, photo and details are removed. Past results are kept.`,'Remove').then(ok=>{if(ok&&cfg.cars[k]===c){cfg.cars.splice(k,1);save();renderCars()}})};
 $('#cdDriver').onchange=e=>{if(specIdx<0)return;cfg.cars[specIdx].driver=e.target.value;save()};
 function renderDrivers(){setTimeout(renderLineup);$('#drivers').innerHTML=cfg.drivers.length?cfg.drivers.map((d,i)=>`<div class="drow"><input value="${esc(d)}" data-dv="${i}" maxlength="20" aria-label="Driver ${i+1} name" placeholder="Name"><button class="x" data-ddel="${i}" aria-label="Remove driver ${i+1}">✕</button></div>`).join(''):'<p class="small" style="margin:0">No drivers yet.</p>'}
 $('#drivers').addEventListener('change',e=>{const t=e.target;if(t.dataset.dv==null)return;const old=cfg.drivers[+t.dataset.dv],v=t.value.trim();cfg.drivers[+t.dataset.dv]=v;cfg.cars.forEach(c=>{if(c.driver===old)c.driver=v});save();renderCars()});
@@ -4820,11 +4933,11 @@ $('#delTrack').onclick=()=>{const t=cfg.track,n=history.filter(h=>h.track===t).l
 function allTracks(){return [...new Set([cfg.track,...Object.keys(tracks).map(t=>t.replace(/( \(cam 2\))?( \(landscape\))?$/,'')),...Object.keys(designs),...Object.keys(records),...Object.keys(drecs),...history.map(h=>h.track).filter(Boolean)])]}
 function trackSummary(t){const H=history.filter(h=>h.track===t),laps=H.flatMap(h=>h.cars.flatMap(c=>c.laps)),rec=Object.entries(records[t]||{}).sort((a,b)=>a[1].t-b[1].t)[0];return {races:H.length,laps:laps.length,best:rec?{t:rec[1].t,name:rec[0],driver:rec[1].driver}:null,avg:laps.length?laps.reduce((a,b)=>a+b,0)/laps.length:null,last:H[0]?.date||null,len:designs[t]?trackLen(designs[t]):(H.find(h=>h.len)?.len||0)}}
 function renderTrackSel(){const sel=$('#trackSel');if(!sel)return;sel.innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>`<option${t===cfg.track?' selected':''}>${esc(t)}</option>`).join('')+'<option value="__new">+ New track…</option>';$('#minOk').textContent=(cfg.minLap||0)+' s'}
-function selectTrack(t){cfg.track=t;$('#trackName').value=t;useTrackMeta();save();camStatus();renderTrackPick();renderTrackStats();renderRecs();renderHist();renderTrackSel()}
+function selectTrack(t){delete $('#tkSteps').dataset.by;cfg.track=t;$('#trackName').value=t;useTrackMeta();save();camStatus();renderTrackPick();renderTrackStats();renderRecs();renderHist();renderTrackSel()}
 function renderTrackPick(){renderTrackSel();$('#trackPick').innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>{const S=trackSummary(t);return `<button data-tp="${esc(t)}" aria-current="${t===cfg.track}"><span><b>${esc(t)}</b><br><span class="small">${S.races} race${S.races===1?'':'s'}${S.best?` · record ${fmt(S.best.t)} ${esc(S.best.driver||S.best.name)}`:''}${S.len?` · ${(S.len/100).toFixed(2)} m lap`:''}</span></span><span class="small">${t===cfg.track?'Selected':'Pick'}</span></button>`}).join('')}
 $('#trackPick').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;selectTrack(b.dataset.tp);toast('Track: '+cfg.track)});
 $('#trackSel').onchange=e=>{const v=e.target.value;if(v==='__new'){const n=(prompt('New track name')||'').trim().slice(0,30);if(n)selectTrack(n);else renderTrackSel();return}selectTrack(v)};
-$('#trackEdit').onclick=()=>goTab('tracks');$('#stMin').onclick=()=>{goTab('tracks');setTimeout(()=>$('#minLap').focus(),400)};
+$('#stMin').onclick=()=>{$('#trkFold').open=true;setTimeout(()=>$('#minLap').focus(),400)};
 function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter(h=>h.track===t);
   $('#statTitle').textContent='Stats: '+t;
   const kv=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
@@ -5020,8 +5133,8 @@ function snapshot(){
   if(R&&!R.over)Object.assign(base,{race:{demo:!!R.demo,mt:!!R.mt,rev:!!R.rev,e:elapsed(),started:R.t0!=null,paused:R.paused,finishing:R.finishing,best:R.best,feed:(R.feed||[]).slice(0,8),track:R.track,design:designs[R.track]||null,cfg:{mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,qMins:R.cfg.qMins,pName:R.cfg.pName||''},grid:R.grid||null,
     pace:R.pace||null,sec:!!R.sec,pit:pitView(),ev:evView(),sec3:!!R.sec3,cars:R.cars.map(c=>({i:c.i,pit:c.pitS?(c.pitS.ph==='lock'?2:1):0,mp:mapSend(c),s3:c.s3||[],sp2:c.sp2??null,...(c.ty?{ty:{k:c.ty.k,age:c.ty.age,stops:c.ty.stops,d:(c.tyL||[]).at(-1)?.d||0},tyT:c.tyT||0,dl:c.dl?{v:c.dl.v,ok:c.dl.ok,age:now()-c.dl.at}:null}:{}),s1:c.s1||[],s2:c.s2||[],sp:c.sp??null,name:c.name,pen:c.pen||0,driver:c.driver||'',icon:c.icon||'',color:c.color,laps:c.laps,cross:c.cross,start:c.start,done:c.done,tr:c.tr,react:c.react,fx:c.fx||null,task:c.task?{k:c.task.k,need:c.task.need}:null}))}});
   return base}
-function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then Camera → Devices → Phone + TV or laptop → TV or laptop → Code from the phone, and type it.'):''}
-$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to Camera → Devices → Phone + TV or laptop → TV or laptop → Code from the phone, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
+function lkHostUI(){const n=lkConns.filter(c=>c.open).length;$('#lkHostState').textContent=peer&&!RM?(n?`Connected to ${n} device${n>1?'s':''}. Keep this phone awake at the track.`:'Waiting. On the laptop or tablet open this app, then Connect (at the top) → Phones and screens → Phone + TV or laptop → TV or laptop → Code from the phone, and type it.'):''}
+$('#earBtn').onclick=async()=>{cfg.earOn=true;save();await $('#lkHost').onclick();const show=()=>{if(cfg.lkCode&&peer&&peer.open){$('#earCode').textContent=cfg.lkCode;$('#earCode').hidden=false;$('#earState').textContent=lkConns.some(c=>c.open)?'Chrome is listening.':'In Chrome on this laptop open the app, go to Connect (at the top) → Phones and screens → Phone + TV or laptop → TV or laptop → Code from the phone, type this code and press Connect.'}else setTimeout(show,500)};show();clearInterval(window.__earT);window.__earT=setInterval(show,3000)};
 $('#lkHost').onclick=async()=>{
   if(peer&&!RM){$('#lkCode').hidden=false;return}
   try{await loadPeer()}catch(e){toast('Could not load the pairing code');return}
@@ -5050,7 +5163,7 @@ function onRemoteMsg(m){
 }
 /* the laptop / tablet side */
 $('#lkJoin').onclick=()=>rmConnect($('#lkIn').value);
-/* Camera → Devices: pick a setup (phone only / phone + screen / laptop + phone camera), then what this device is; extra roles (cameras 2-3, spectator) are folded away */
+/* Phones and screens: pick a setup (phone only / phone + screen / laptop + phone camera), then what this device is; extra roles (cameras 2-3, spectator) are folded away */
 const RCP={solo:[],pair:[['main','Phone','Films and times'],['screen','TV or laptop','Shows the race']],lapcam:[['main','Laptop','Times the race'],['cam1','Phone','Only films']]};
 function recipeUI(){const r=cfg.devRole||'main',x=['cam2','cam3','spec'].includes(r);let k=cfg.setup;
   if(!RCP[k]||!(RCP[k].some(q=>q[0]===r)||(k==='solo'&&r==='main')))k=r==='screen'?'pair':r==='cam1'?'lapcam':x?k:(cfg.lkScrLast?'pair':cfg.camHostOn?'lapcam':'solo');
@@ -5063,7 +5176,7 @@ $$('[data-recipe]').forEach(b=>b.onclick=()=>{const k=b.dataset.recipe;cfg.setup
 $$('[data-pick]').forEach(b=>b.onclick=()=>{const q=(RCP[cfg.setup]||[])[+b.dataset.pick];if(q)setRole(q[0])});
 $('#xRoles').addEventListener('toggle',()=>recipeUI());
 function setRole(r,open){cfg.devRole=r;$$('[data-role]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.role===r));$$('[data-rpane]').forEach(p=>p.hidden=p.dataset.rpane!==r);recipeUI();save();
-  if(open){goTab('camera');const d=$('#linkCard');d.open=true;setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),350)}}
+  if(open){connOpen(true);$('#linkCard').open=true}}
 $$('[data-role]').forEach(b=>b.onclick=()=>setRole(b.dataset.role));setRole(cfg.devRole||(cfg.scrOn?'screen':cfg.camLast?'cam1':cfg.secLast?'cam2':'main'));
 $('#cam1Join').onclick=()=>rmConnect($('#cam1In').value);$('#cam1In').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
 $('#scrJoin').onclick=()=>rmConnect($('#scrIn').value);$('#scrIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
@@ -5102,7 +5215,7 @@ async function startScreen(auto){if(scrPeer){$('#lkScrCode').hidden=false;return
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkScr=cfg.lkScr||newCode();cfg.scrOn=true;save();$('#lkScrNew').hidden=false;
   const start=()=>{const me=scrPeer=new Peer('rcltd-'+cfg.lkScr,PEER_OPTS());
-    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: Camera → Devices → Phone + TV or laptop → Phone. Type this code there.'});
+    me.on('open',()=>{$('#lkScrCode').textContent=cfg.lkScr;$('#lkScrCode').hidden=false;$('#lkScrState').textContent='On the phone: Connect (at the top) → Phones and screens → Phone + TV or laptop → Phone. Type this code there.'});
     me.on('connection',c=>{c.on('open',()=>{if(RM&&RM.conn&&RM.conn.open&&RM.conn!==c){try{c.close()}catch(e){}return}RM={peer:me,conn:c,code:null,screen:true};rmEnter();audio();if(sayOk('dev'))say('Phone connected',false)});
       c.on('data',onPhoneMsg);c.on('close',()=>{if(RM&&RM.conn===c){$('#rmState').textContent='Phone disconnected. Waiting for it to connect again…';toast('Phone disconnected')}})});
     me.on('error',e=>{if(e.type==='unavailable-id')codeBusy(me,()=>scrPeer,start,'#lkScrState');else $('#lkScrState').textContent='Pairing problem: '+e.type+'. Check the internet connection.'});
@@ -5124,8 +5237,18 @@ const phonesOn=()=>!!(cfg.camHostOn||cfg.secHostOn||cfg.sec3HostOn);
 function phonesAgain(){for(const c of camConns())try{c.send({camReload:1})}catch(e){}toast('Refreshing the phones. They come back by themselves in about 15 seconds.',6000);
   setTimeout(()=>{if(cfg.camHostOn){const h=camHost;try{camLink&&camLink.conn.close()}catch(e){}camHost=null;try{h&&h.destroy()}catch(e){}startCamHost(true)}
     for(const K of Object.values(SECS))if(cfg[K.on]){secStopHost(K);startSecHost(true,K.n)}},700)}
-function phonesUI(){const on=phonesOn()&&!RM&&!camSend;$('#phonesRow').hidden=!on;if(!on)return;const P=[];if(cfg.camHostOn)P.push([1,camLink&&camLink.stream&&camLink.conn.open]);for(const K of Object.values(SECS))if(cfg[K.on])P.push([K.n,K.L&&K.L.stream&&K.L.conn.open]);
-  const s=P.map(([n,ok])=>`Phone ${n}: ${ok?'connected':'waiting'}`).join(' · ');if($('#phonesState').textContent!==s)$('#phonesState').textContent=s}
+function phoneList(){const P=[];if(!phonesOn()||RM||camSend)return P;if(cfg.camHostOn)P.push([1,!!(camLink&&camLink.stream&&camLink.conn.open)]);for(const K of Object.values(SECS))if(cfg[K.on])P.push([K.n,!!(K.L&&K.L.stream&&K.L.conn.open)]);return P}
+function phonesUI(){const P=phoneList();$('#phonesRow').hidden=!P.length;
+  const s=P.map(([n,ok])=>`Phone ${n}: ${ok?'connected':'waiting'}`).join(' · ');if($('#phonesState').textContent!==s)$('#phonesState').textContent=s;connUI();if(!R){readyUI();trackUI()}}
+/* the button at the top: green = all there, red = something is gone. It opens in place, on every page */
+function connUI(){if(!TABSOK)return;const P=phoneList(),X=Object.values(UI.parts).filter(Boolean),off=P.filter(p=>!p[1]).map(p=>p[0]),scr=lkConns.some(c=>c.open)||!!RM,b=$('#connBtn'),x=X.find(v=>v.lv==='lim')||X.find(v=>v.lv==='bad');
+  const lv=x&&x.lv==='lim'?'lim':off.length||x?'bad':P.length||scr||X.some(v=>v.lv==='ok')?'ok':'',t=x&&x.lv==='lim'?x.text:off.length?`Phone ${off.join(' and ')} gone`:x?x.text:lv==='ok'?'Connected':'Connect';
+  const c='chip trk '+lv;if(b.className!==c)b.className=c;if(b.lastElementChild.textContent!==t)b.lastElementChild.textContent=t;b.title=t;connSeat(!!(P.length||X.length))}
+function connSeat(any){const v=$$('.view').find(v=>v.classList.contains('on')),C=$('#conn'),b=$('#connBtn'),q=v&&any&&{race:'#voxBtn',builder:'#bDims',cam:'#torchBtn',remote:'.fsBtn'}[v.id],bar=q?v.querySelector(':scope>.bar,:scope>.top'):$('#setup>.top'),home=q?v:$('#setup');
+  if(!bar||b.parentElement===bar)return;connOpen(false);bar.insertBefore(b,q?bar.querySelector(':scope>'+q):bar.querySelector('.fsBtn'));if(q)home.append(C);else $('#setup>.flag').after(C)}
+function connOpen(v){const C=$('#conn'),b=$('#connBtn');if(v==null)v=C.hidden;C.hidden=!v;b.setAttribute('aria-expanded',v);if(v){C.style.setProperty('--cy',b.parentElement.getBoundingClientRect().bottom+'px');if(!phonesOn()&&!Object.keys(UI.parts).length)$('#linkCard').open=true;C.scrollTop=0}dispatchEvent(new Event('rclt:conn'))}
+$('#connBtn').onclick=()=>connOpen();$('#connBtn').addEventListener('keydown',e=>e.stopPropagation());$('#conn').addEventListener('keydown',e=>e.stopPropagation());
+$$('.connOpen').forEach(b=>b.onclick=()=>{connOpen(true);$('#linkCard').open=true});$$('.phonesAgain').forEach(b=>b.onclick=()=>$('#phonesGo').onclick());
 if(!CAM2W)setInterval(phonesUI,1500);
 function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.proxy;return stream?.getVideoTracks()[0]}
 function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
@@ -5158,7 +5281,7 @@ async function startCamHost(auto){if(camHost){$('#lkCamCode').hidden=false;retur
   try{await loadPeer()}catch(e){if(!auto)toast('Could not load pairing');return}if(!auto)audio();
   cfg.lkCam=cfg.lkCam||newCode();cfg.camHostOn=true;save();$('#lkCamNew').hidden=false;
   const start=()=>{const me=camHost=new Peer('rcltc-'+cfg.lkCam,PEER_OPTS());
-    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: Camera → Devices → Laptop + phone camera → Phone. Type this code there.'});
+    me.on('open',()=>{$('#lkCamCode').textContent=cfg.lkCam;$('#lkCamCode').hidden=false;$('#lkCamState').textContent=camLink?'Phone camera connected.':'On the phone: Connect (at the top) → Phones and screens → Laptop + phone camera → Phone. Type this code there.'});
     me.on('connection',c=>{c.on('open',()=>{if(camLink&&camLink.conn&&camLink.conn.open&&camLink.conn!==c){try{camLink.conn.close()}catch(e){}}
         const L={conn:c,stream:null,caps:null,settings:null};L.proxy=mkProxy(L);camLink=L;$('#lkCamState').textContent='Phone connected, waiting for its picture…'});
       c.on('data',async m=>{const L=camLink;if(!L||L.conn!==c||!m)return;if(await camData(L,c,m))return;if(m.camCaps&&stream===L.stream){setupExpo();setupTorch();setupZoom()}});
@@ -5249,7 +5372,7 @@ const SECS={2:{n:2,pfx:'rclts-',key:'lkSec',on:'secHostOn',ui:'sec',host:null,li
 setInterval(batUI,2000);
 function secUp(n){const L=SECS[n].link;return !!(L&&L.conn.open)}
 function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n;$('#'+u+'Btns').hidden=!K.host;
-    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: Camera → Devices → More phones: sector cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
+    $('#'+u+'State').textContent=!K.host?'':L&&L.conn.open?`Camera ${n} connected${L.st?` · ${L.st.fps} fps${L.st.set?'':` · set its line: Set up camera ${n}`}`:''}.`:K.L?`Phone ${n} connected, waiting for its picture…`:`On phone ${n}: Connect (at the top) → Phones and screens → More phones: sector cameras and spectators → Camera ${n}, type this code and press Connect as camera ${n}.`;
     $$('.c'+n+'setup').forEach(b=>b.hidden=!(L&&L.w))}
   for(const n of [2,3])$$('.c'+n+'pit').forEach(b=>b.hidden=!(SECS[n].link&&SECS[n].link.w));
   const a=secUp(2),b=secUp(3),pl=SECS[2].link&&SECS[2].link.st&&SECS[2].link.st.pl;
@@ -5388,13 +5511,14 @@ function onPhoneMsg(m){
 if(/^#link-[A-Z0-9]{4,8}$/i.test(location.hash)){$('#lkIn').value=location.hash.slice(6).toUpperCase();history.replaceState(null,'',location.pathname+location.search)}
 
 /* ================= home tabs ================= */
-const TABS=['race','camera','cars','tracks','more'];
+const TABS=['race','cars','tracks','results','more'];
 /* phone back button: step back inside the app instead of leaving it */
 let backGuard=false;
 function armBack(){if(backGuard)return;backGuard=true;try{window.history.pushState({rclt:1},'')}catch(e){}}
 function appBack(){
   const dl=[...$$('dialog')].find(d=>d.open);if(dl){if(dl.id==='dlg')$('#dlgNo').click();else dl.close();return}
   const on=id=>$('#'+id).classList.contains('on');
+  if(!$('#conn').hidden)return connOpen(false);
   if(TG&&TG.isOpen)return TG.close();
   if(on('cam'))return $('#camBack').click();
   if(on('builder'))return $('#bBack').click();
@@ -5406,7 +5530,7 @@ function appBack(){
 addEventListener('popstate',()=>{backGuard=false;appBack();armBack()});
 for(const ev of ['pointerdown','keydown'])addEventListener(ev,armBack,true);
 
-function goTab(t,smooth=true){const i=TABS.indexOf(t);const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth?'smooth':'instant'});markTab(i)}
+function goTab(t,smooth=true){const i=TABS.indexOf(t);const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth&&Math.abs(i*el.clientWidth-el.scrollLeft)<el.clientWidth*1.5?'smooth':'instant'});markTab(i)}
 let curTab=0;
 function markTab(i){curTab=i;$$('[data-go]').forEach((b,k)=>k===i?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'))}
 $$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
@@ -5416,14 +5540,17 @@ $('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
 $('#stLine').onclick=()=>cfg.src==='cam'?cfg.mode!=='party'&&mapWant()?MT.open():openCam('line'):goTab('tracks');
 $('#stCars').onclick=()=>goTab('cars');
-$('#camTabCars').onclick=()=>openCam('cars');$('#camTabTest').onclick=()=>openCam('test');$('#camTabSize').onclick=()=>openCam('size');
+$('#trkMap').onclick=()=>$('#openBuilder').click();$('#devGo').onclick=()=>setRole(cfg.devRole||'main',true);
+{const go=(id,l,m)=>$(id).onclick=()=>cfg.src==='cam'&&mapWant()&&m?MT.open(m):typeof l==='string'?openCam(l):l&&l();
+  go('#tkPic','tune','c0');go('#tkArea','area');go('#tkLines',null,'lines');go('#tkPit',null,'pit');go('#tkGrid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
+$('#camTabTest').onclick=()=>openCam('test');$('#camTabSize').onclick=()=>openCam('size');
 $('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
 $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()});
 
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.71';
+const APP_VERSION='3.72';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5512,7 +5639,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     pic:k=>{if(!k)return camTrack()||null;const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.proxy||(L.proxy=mkProxy(L)):null},picSet:k=>(cfg.mapCam||(cfg.mapCam=[{},{}]))[k],
     cam2:()=>{const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.stream:null},
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
-    async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track at the top of the Camera tab.',7000)},
+    async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track on the Track page.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
     phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
@@ -5525,19 +5652,19 @@ function mapPit(){return {...PLDEF,...(line().pl||{})}}
 function mapWant(){return !!MT&&(cfg.mapOn??(MT.camOk(0)&&MT.camOk(1)))}
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&cfg.mode!=='party'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
 function mapSec(){const D=designs[R.track];R.sec=D.sec!=null;R.sec3=R.sec&&D.sec2!=null}
-function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));$('#camLineBtns').hidden=w;$('#openCam').textContent=w?'Set up the whole track':'Set up the camera';const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
-  const s=`${t}: `+(!D?'draw the track first (Tracks).':!a&&!b?'not set up yet.':!a||!b?`only camera ${a?1:2} is set up.`:nk.length?`both cameras are set up. Still to learn: ${nk.join(', ')}.`:'ready.')+(w&&D&&b&&!SECS[2].L?' Camera 2 is not connected.':'');if(e.textContent!==s)e.textContent=s;const c=$('#camTabMsg'),n=w?s:'Finish line, cars and a test run, in 3 steps.';if(c.textContent!==n)c.textContent=n}
+function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));$('#openCam').textContent=w?'Match the pictures':'Set the finish line';trackUI();readyUI();const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
+  const s=`${t}: `+(!D?'draw the track first.':!a&&!b?'not set up yet.':!a||!b?`only camera ${a?1:2} is set up.`:nk.length?`both cameras are set up. Still to learn: ${nk.join(', ')}.`:'ready.')+(w&&D&&b&&!SECS[2].L?' Camera 2 is not connected.':'');if(e.textContent!==s)e.textContent=s;const c=$('#camTabMsg'),n=w?s:'One phone above the finish line times every lap.';if(c.textContent!==n)c.textContent=n}
 /* before a whole-track race: say clearly what will not work */
 function mapCheck(cars){const nk=cars.filter(c=>!MT.learned(c)).map(c=>c.name),p=[];
   if(MT.camOk(1)&&!SECS[2].L)p.push('Camera 2 is not connected, so only the part of the track that camera 1 sees is followed.');else if(!MT.camOk(0)||!MT.camOk(1))p.push(`Only camera ${MT.camOk(0)?1:2} is set up, so only the part of the track it sees is followed.`);
-  if(nk.length)p.push(`${nk.join(', ')} ${nk.length>1?'are':'is'} not learned from up high yet and won't be timed. Camera → Whole track → Set up and test → Cars.`);
+  if(nk.length)p.push(`${nk.join(', ')} ${nk.length>1?'are':'is'} not learned from up high yet and won't be timed. Teach them on the Track page.`);
   if(!p.length)return Promise.resolve(true);if(sayOk('start'))say('Check the cameras before the start.',true);return ask(p.join('\n\n'),'Start anyway','Cancel')}
 /* a car's real place on the track map [x, y, angle], from the cameras or (on a paired screen) from the main device; null = not seen just now */
 function mapPos(c){if(R&&R.mt&&MT&&!RM){const p=MT.pos(c.i);return p?[p.x,p.y,p.a*180/Math.PI]:null}
   const m=c.mp;if(!m||m.length<6||now()-m[5]>700)return null;const k=Math.min(.15,(now()-m[5])/1000);return [m[0]+m[3]*k,m[1]+m[4]*k,m[2]]}
 function mapSend(c){const p=R&&R.mt&&MT?MT.pos(c.i):null;return p?[p.x,p.y,p.a*180/Math.PI,p.v*Math.cos(p.a),p.v*Math.sin(p.a)].map(v=>Math.round(v*10)/10):undefined}
-window.__rclt={tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
-loadForm();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
+window.__rclt={ui:UI,tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
+TABSOK=true;loadForm();phonesUI();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
       show('secview');placeVideo('#secBox');startCam().then(()=>fitVideo())},
