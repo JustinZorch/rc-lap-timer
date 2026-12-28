@@ -416,6 +416,17 @@ const T={
     await q.evaluate(()=>__ev('finish()'));await q.waitForTimeout(800);ok(await q.evaluate(()=>!__rclt.map.on&&!document.querySelector('.mtRace')),'after the race the map lets go of the cameras');
     ok(!q.errors.length,'no page errors '+q.errors.join('; '));await x.close()},
   /* finish line and sector cameras against the true moments: a video that keeps changing size, a dark room, 6 cars at once */
+  /* the app finds the track in a still by itself: two pretend phones look at round foam barriers on a wooden floor, laid along the demo's own track */
+  async stills(b,U){const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+    await q.addInitScript(()=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__foam)await new Promise(r=>setTimeout(r,50));return __foam[0].captureStream(10)};
+      localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars:[{name:'Yellow',color:'#f5d000',key:null}]}))});
+    await q.goto(U+'?inside');await q.waitForTimeout(800);await q.addScriptTag({url:U+'match.js'});await q.evaluate(sim.foam);await q.evaluate(()=>document.querySelector('#mapSetup').onclick());await q.waitForTimeout(1500);
+    await q.click('#mapMode [data-tab="c0"]');await q.click('#mapMode [data-find]');await q.waitForFunction(()=>/Check that|nothing was changed|no still/.test(document.querySelector('#mapMode .msg').textContent),null,{timeout:90000});
+    const msg=await q.textContent('#mapMode .msg');ok((msg.match(/found/g)||[]).length===2,`both cameras matched with one click: ${msg}`);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT});
+    for(const k of [0,1]){const r=await q.evaluate(sim.foamOff,k);ok(r.n>60&&r.mid<1&&r.p95<2.5,`camera ${k+1}: places on the track ${r.mid} cm off in the middle, 95% within ${r.p95} cm (${r.n} places)`)}
+    ok(await q.evaluate(()=>/^data:image\/jpeg/.test(__rclt.map.still(0))),'the still can be saved');
+    await q.click('#mapMode [data-x]');await q.reload();await q.waitForTimeout(800);ok(await q.evaluate(()=>__rclt.map.camOk(0)&&__rclt.map.camOk(1)),'the set-up is still there after a reload');await q.addScriptTag({url:U+'match.js'});await q.evaluate(sim.foam);await q.evaluate(()=>__rclt.map.open('c1'));await q.waitForTimeout(1200);ok(await q.evaluate(()=>!!__rclt.map.still(1)),'and so are the stills');
+    ok(!q.errors.length,'no page errors '+q.errors.join(' '));await x.close()},
   async linecam(b,U){const run=async(nm,o,max)=>{const p=await page(b,U,{},{mode:'free',src:'cam',mapOn:false,intro:false,minLap:.4,vOn:false,autoFind:false,cars:[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c'],['Blue','#1e55c8'],['Green','#1f9a4a']].slice(0,o.cars||4).map(([name,color])=>({name,color,key:null}))},true);
       const r=await p.evaluate(sim.line,o);ok(!r.lost&&!r.extra&&r.p95<=max,`${nm}: ${r.of-r.lost} of ${r.of} crossings, ${r.extra} extra, 95% within ${r.p95} ms`);ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()};
     await Promise.all([run('the video keeps changing size',{fps:24,vw:[1280,854,638,482,426]},5),run('a small video, 6 cars',{fps:24,vw:[480],cars:6,n:36},5),run('a dark room',{fps:24,vw:[640],lum:.3,noise:26},12)])},
