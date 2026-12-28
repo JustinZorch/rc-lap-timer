@@ -236,6 +236,8 @@ function heard(m, cars) {
 }
 
 /* ---------- both cameras together ---------- */
+/* only a part of the car is in the picture: its middle is then a few cm off */
+const cut = d => { const p = d && d.px; if (!p) return false; const m = p[2] * .8; return p[0] < m || p[0] > 1 - m || p[1] < m * 1.6 || p[1] > 1 - m * 1.6; };
 class Tracker {
   constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; }
   /* which kind of times come in: x = the moment the phone took the picture, on one clock for both; v = when its video arrived, so an unknown bit later. The difference between
@@ -259,6 +261,7 @@ class Tracker {
         const o = T.m[1 - k], bk = (t - T.t) / 1000; if (o && sure && Math.abs(t - o.t) < 250) ds = ds.filter(d => hyp(d.x - T.x - T.vx * bk, d.y - T.y - T.vy * bk) < 12 + .06 * hyp(T.vx, T.vy));
         const val = d => (d.minor ? .3 : 1) * d.q * Math.exp(-(((d.x - px) ** 2 + (d.y - py) ** 2) / gate / gate) * 2); ds = ds.filter(d => hyp(d.x - px, d.y - py) < gate && !(d.minor && (t - T.t > 300 || this.taken(c, d, t)))); if (!ds.length) continue; b = ds.reduce((a, d) => val(d) > val(a) ? d : a);
       } else { ds = ds.filter(d => !part(d) && d.q >= .2 && !this.taken(c, d, t)); if (!ds.length) continue; b = ds.reduce((a, d) => d.q > a.q ? d : a); }
+      if (cut(b)) { const o = T && T.m[1 - k]; if (o && Math.abs(t - o.t) < 150 && !cut(o.d) && !o.d.minor && o.d.q >= .5) continue; } // the other camera sees all of it
       let x = 0, y = 0, w = 0; for (const d of ds) if (hyp(d.x - b.x, d.y - b.y) < 9) { x += d.x * d.q; y += d.y * d.q; w += d.q; } this.see(+c, k, t, x / w, y / w, b);
     }
     this.pitTick(t);
@@ -279,7 +282,7 @@ class Tracker {
   /* the matching spots are never perfect, so the two cameras put the same car a few cm apart. Every car they both see tells how much, there on the track: this is remembered
      per place and shared between them (the camera that sees the car biggest is trusted most), so a car doesn't jump when one takes over from the other */
   agree(c, k, t, x, y, d) {
-    const T = this.T[c], R = T && T.raw || [[], []], C = 25, i = Math.round(x / C), j = Math.round(y / C), s = d && d.px ? d.px[2] : 1, H = R[k], P = d && d.px, ok = !!d && !d.minor && d.q >= .75 && (!P || (P[0] > .03 && P[0] < .97 && P[1] > .03 && P[1] < .97)); if (T) { T.raw = R; H.push([t, x, y, s, ok]); if (H.length > 4) H.shift(); }
+    const T = this.T[c], R = T && T.raw || [[], []], C = 25, i = Math.round(x / C), j = Math.round(y / C), s = d && d.px ? d.px[2] : 1, H = R[k], ok = !!d && !d.minor && d.q >= .75 && !cut(d); if (T) { T.raw = R; H.push([t, x, y, s, ok]); if (H.length > 4) H.shift(); }
     const o = R[1 - k], b = o[o.length - 1], a = o[o.length - 2]; if (T && ok && b && b[4] && (!a || a[4]) && t >= b[0] && t - b[0] < 70 && (this.exact || this.lags.length > 14)) {
       const e = a && b[0] - a[0] < 120 ? (t - b[0]) / (b[0] - a[0]) : t - b[0] < 2 ? 0 : null; if (e != null) {
         const q = [x - b[1] - (b[1] - a?.[1] || 0) * e, y - b[2] - (b[2] - a?.[2] || 0) * e]; if (hyp(...q) < 14) { const m = i + ',' + j, g = this.fit.get(m) || { i, j, n: 0, x: 0, y: 0, w: .5 }; g.n = Math.min(60, g.n + 1); const u = 1 / g.n, z = k ? -1 : 1, w = k ? b[3] ** 2 / (s * s + b[3] ** 2) : s * s / (s * s + b[3] ** 2); g.x += (q[0] * z - g.x) * u; g.y += (q[1] * z - g.y) * u; g.w += (w - g.w) * u; this.fit.set(m, g); }
@@ -289,7 +292,7 @@ class Tracker {
   }
   /* one steady place and speed per car out of all sightings: a car can't change its speed at once, so a single sighting that is a bit off only counts partly */
   steady(T, t, x, y, d) {
-    const q = .25 + (d && d.q < .5 ? 1 : 0) + (d && d.minor ? 3 : 0); let f = T.f; if (!f || t - f.t > 400 || t < f.t - 60) { T.f = { t, x, y, vx: T.vx, vy: T.vy, a: 1, b: 0, c: 9e4 }; return; }
+    const q = .25 + (d && d.q < .5 ? 1 : 0) + (d && d.minor ? 3 : 0) + (cut(d) ? 4 : 0); let f = T.f; if (!f || t - f.t > 400 || t < f.t - 60) { T.f = { t, x, y, vx: T.vx, vy: T.vy, a: 1, b: 0, c: 9e4 }; return; }
     const dt = Math.max(0, t - f.t) / 1000, A = 5e5, a = f.a + 2 * dt * f.b + dt * dt * f.c + A * dt ** 4 / 4, b = f.b + dt * f.c + A * dt ** 3 / 2, c = f.c + A * dt * dt, k0 = a / (a + q), k1 = b / (a + q);
     const ex = x - f.x - f.vx * dt, ey = y - f.y - f.vy * dt; if (hyp(ex, ey) > 25) { T.f = null; return this.steady(T, t, x, y, d); }
     T.f = { t: Math.max(t, f.t), x: f.x + f.vx * dt + k0 * ex, y: f.y + f.vy * dt + k0 * ey, vx: f.vx + k1 * ex, vy: f.vy + k1 * ey, a: a * (1 - k0), b: b * (1 - k0), c: c - k1 * b };
