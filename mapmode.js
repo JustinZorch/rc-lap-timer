@@ -91,7 +91,7 @@ function look(F) {
 
 /* ---------- one camera ---------- */
 class Eye {
-  constructor() { this.c = document.createElement('canvas'); this.x = this.c.getContext('2d', { willReadFrequently: true }); this.maxW = 1920; this.ms = 0; this.pts = null; this.reset(); }
+  constructor() { this.c = document.createElement('canvas'); this.x = this.c.getContext('2d', { willReadFrequently: true }); this.maxW = 1920; this.least = 960; this.ms = 0; this.pts = null; this.reset(); }
   reset() { this.n = 0; this.sig = ''; this.ghosts = []; this.flood = 0; this.gain = [1, 1, 1]; }
   /* what this camera has to know: matching spots, and the layout to watch */
   set(pts, G) { this.pts = pts; this.G = G; this.h = homog(pts); this.gsig = JSON.stringify([pts, G.free, G.S.length, G.L, G.pit && G.pit.P, G.S[0], G.S[G.S.length >> 1]]); this.err = this.h ? Math.sqrt(pts.reduce((m, p) => { const q = apply(this.h, p[0], p[1]); return m + (q[0] - p[2]) ** 2 + (q[1] - p[3]) ** 2; }, 0) / pts.length) : null; this.inv = this.h && inv3(this.h); if (this.h) this.sg = Math.sign(pts.reduce((m, p) => m + apply(this.h, p[0], p[1])[2], 0)) || 1; this.bend = bend(this.h, pts, G); this.off = this.h ? pts.map(p => { const q = apply(this.h, p[0], p[1]); return hyp(q[0] - p[2], q[1] - p[3]); }) : []; this.pos = this.h && camPos(this.h, this.asp || 16 / 9); }
@@ -112,8 +112,10 @@ class Eye {
   }
   /* the size to look at. The video of a phone shrinks and grows with the Wi-Fi: as long as its shape stays the same the learned size is kept, otherwise the empty
      track would have to be learned again with the cars on it. A much sharper picture is only taken over when nothing has been on the track for a while */
+  /* maxW is the width of a picture that lies on its side. An upright one gets as many pixels, not three times as many: that made a phone manage only 4 pictures a second */
+  widest(a) { return a < 1 ? Math.round(this.maxW * Math.sqrt(a * 9 / 16) / 2) * 2 : this.maxW; }
   size(sw, sh) {
-    const W = Math.min(sw, this.maxW), H = Math.round(W * sh / sw); if (!this.sig || !this.W || this.W > this.maxW) return [W, H];
+    const max = this.widest(sw / sh), W = Math.min(sw, max), H = Math.round(W * sh / sw); if (!this.sig || !this.W || this.W > max) return [W, H];
     if (Math.abs(sw / sh / (this.W / this.H) - 1) > .02) return [W, H]; // the phone was turned
     const more = W > this.W * 1.3; this.calm = more && !(this.blobs || []).length ? (this.calm || 0) + 1 : 0; return more && (this.n < LEARN || this.calm > 150) ? [W, H] : [this.W, this.H];
   }
@@ -166,7 +168,10 @@ class Eye {
   /* only the picture, for the screen */
   show(src) { const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 16 || !this.W) return; if (this.c.width !== this.W) { this.c.width = this.W; this.c.height = this.H; } this.x.drawImage(src, 0, 0, this.W, this.H); this.asp = w / h; }
   /* too slow for this device: look at a smaller picture (only while still setting up, a change means learning the track again) */
-  cost(t0) { this.ms += (now() - t0 - this.ms) * .1; if (this.n >= LEARN + 20 && this.n < LEARN + 60 && this.ms > 24 && this.W > 960) { this.maxW = this.W > 1280 ? 1280 : 960; this.ms = 0; this.reset(); } }
+  cost(t0) {
+    this.ms += (now() - t0 - this.ms) * .1; if (this.n < LEARN + 20 || this.n >= LEARN + 60 || this.ms <= 24 || this.maxW <= this.least) return;
+    const as = this.asp < 1 ? this.W / Math.sqrt(this.asp * 9 / 16) : this.W, to = [1280, 960, 800, 640].find(w => w < as - 8 && this.ms * (w / as) ** 2 < 24) || 640; if (to < as - 8 && to >= this.least) { this.maxW = to; this.ms = 0; this.reset(); }
+  }
   cars(F, d, t, refs, keep) {
     const { I, W, bg, lab, par } = this, find = a => { while (par[a] !== a) a = par[a] = par[par[a]]; return a; }, [g0, g1, g2] = this.gain;
     for (let k = 0; k < F.length; k++) { const p = I[F[k]]; par[k] = k; let a = k; for (const o of [p - 1, p - 2, p - W - 1, p - W, p - W + 1, p - 2 * W]) { const q = o >= 0 ? lab[o] : -1; if (q >= 0) { const r = find(q), s = find(a); if (r !== s) { par[Math.max(r, s)] = Math.min(r, s); a = Math.min(r, s); } } } lab[p] = k; }
@@ -216,7 +221,7 @@ class Eye {
    The main device sends what to look for: the drawing, the matching spots and how the cars look. The phone sends back only the places, with the moment each picture was
    taken. That is much sooner than a video picture arrives, every picture counts, and no video compression blurs the cars. Both sides use the same Eye. */
 class Seer {
-  constructor(samples) { this.samples = samples; this.E = new Eye(); this.E.maxW = 1280; this.t = -1e9; this.sig = ''; this.q = 0; }
+  constructor(samples) { this.samples = samples; this.E = new Eye(); this.E.maxW = 1280; this.E.least = 640; this.t = -1e9; this.sig = ''; this.q = 0; }
   ask(o) {
     if (o.D) { const s = JSON.stringify([o.D, o.pts, o.dir]); if (s !== this.sig) { this.sig = s; this.G = layout(o.D, this.samples, o.dir < 0 ? -1 : 1); this.E.set(o.pts, this.G); } }
     if (o.again !== this.again) { if (this.again != null) this.E.reset(); this.again = o.again; } this.refs = o.refs || []; this.keep = !!o.keep; this.q = o.q; this.on = now();
