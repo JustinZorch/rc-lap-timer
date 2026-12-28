@@ -656,6 +656,7 @@ window.MapMode = H => {
       else if (s.sec === '1') { if (d.sec == null) add('sec'); else { d.sec = d.sec2 ?? null; d.sec2 = null; } } else if (d.sec2 == null) add('sec2'); else d.sec2 = null;
       order(); return changed();
     }
+    if ('z1' in s) { const k = +tab[1]; H.picSet(k).z1 = true; H.save(); b.disabled = true; say(`Camera ${k + 1} zooms out to 1×. After this, press Find the track again, because the picture changes.`); return picture(k).then(() => { if (root) ui(); }); }
     if ('lit' in s || s.shutter) { const k = +tab[1], q = H.picSet(k); if (s.shutter) q.shut = +s.shutter; else q.torch = !lit(k); H.save(); picture(k); return ui(); }
     if ('learn' in s) { E.forEach((q, k) => relearn(k)); return say('Learning the empty track. Keep cars, hands and feet away for 2 seconds.'); } if (s.car) { if (!E.some(q => q.ready)) return say('Wait until the empty track is learned.'); drive = null; teach = { i: +s.car, f: [], many: 0, t0: now() + 150 }; say(`Looking at ${H.cars()[+s.car].name}…`); return ui(); }
     const m = cfg(); if ('piton' in s) { m.pit = { P: [], hw: 9, ...m.pit, on: !(m.pit && m.pit.on) }; } if ('undo' in s) { const A = tab === 'pit' ? m.pit.P : m.e[+tab[1]]; if (sel && sel.map) sel = null; else if (sel && sel.i != null) A.splice(sel.i, 1); else A.pop(); } sel = null; changed();
@@ -714,7 +715,7 @@ window.MapMode = H => {
     if (tab === 'pit' || tab === 'lines' || finding || i !== k || !E[k].at && !stills[k].c) return; const st = !live && stills[k].c, pa = st ? st.width / st.height : E[k].asp || 16 / 9, [ox, oy, W, Hh] = picBox({ asp: pa }, c.width, c.height), u = clamp((X - ox) / W, 0, 1), v = clamp((Y - oy) / Hh, 0, 1), A = m.e[k];
     if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); if (sel && sel.map) { if (!Array.isArray(m.a)) m.a = []; if (!A.length || !(m.a[k] > 0)) m.a[k] = Math.round(pa * 1e4) / 1e4; A.push([u, v, ...sel.map]); sel = { i: A.length - 1, down: 1, on: 'pic' }; } else { const j = near(A, p => [ox + p[0] * W, oy + p[1] * Hh]); if (j < 0) return say('Tap the spot on the track map first.'); sel = { i: j, down: 1, on: 'pic', all: adj }; if (adj) follow.last = copy(A); } } else if (sel && sel.down && sel.on === 'pic') { if (e.type === 'pointermove') { A[sel.i][0] = u; A[sel.i][1] = v; if (sel.all) follow(k, sel.i); } else { sel = null; changed(); if (adj) say(`${E[k].err != null && E[k].err < 1.5 ? 'The spots fit well. ' : ''}Check the blue outline. Still off? Drag another spot, far from the last one.`); } }
   }
-  function loop() { raf = requestAnimationFrame(loop); if (!root) return; const c = root.querySelectorAll('canvas'), k = tab === 'c0' ? 0 : tab === 'c1' ? 1 : null; if (c[0].clientWidth) drawCam(c[0], 0, k === 0); if (c[1].clientWidth) drawCam(c[1], 1, k === 1); drawMap(c[2], k); if (!demo && now() - (loop.t || 0) > 1000) { loop.t = now(); attach(); driving(); } if (!demo && now() - farT > 120) { farT = now(); askPhones(); } }
+  function loop() { raf = requestAnimationFrame(loop); if (!root) return; const c = root.querySelectorAll('canvas'), k = tab === 'c0' ? 0 : tab === 'c1' ? 1 : null; if (c[0].clientWidth) drawCam(c[0], 0, k === 0); if (c[1].clientWidth) drawCam(c[1], 1, k === 1); drawMap(c[2], k); if (!demo && now() - (loop.t || 0) > 1000) { if (k != null && !saves) { const p = root.querySelector('[data-pic]'), v = seesHow(k); if (!p ? v : !root.querySelector('[data-z1]') === zoomed(k) && !finding) ui(); else if (p && p.textContent !== v) p.textContent = v; } loop.t = now(); attach(); driving(); } if (!demo && now() - farT > 120) { farT = now(); askPhones(); } }
 
   /* ----- the demo: first the set-up, step by step with the real set-up code, then the cars race ----- */
   const spots = k => demo.cams[k].pts.slice(0, 6), TAP = 1500;
@@ -770,15 +771,19 @@ window.MapMode = H => {
   function cams() { if (demo) return; for (const k of [0, 1]) { const T = H.pic(k); if (!T) { PT[k] = null; continue; } if (PT[k] === T || !Object.keys(caps(k)).length) continue; PT[k] = T; picture(k).then(() => { if (root) ui(); }); } }
   async function picture(k) {
     const T = H.pic(k), s = H.picSet(k), c = caps(k), st = sett(k); if (!T) return; const run = picture.n = (picture.n || 0) + 1, old = () => PT[k] !== T || !on, set = a => T.applyConstraints({ advanced: [a] }).then(() => true, () => false), modes = c.exposureMode || []; let did = false; (picture.run || (picture.run = []))[k] = run;
+    if (s.z1 && zoomed(k)) did = await set({ zoom: Math.max(1, +c.zoom.min || 1) }); // the phone itself may remember another zoom
     if (modes.includes('continuous') && st.exposureMode === 'manual') did = await set({ exposureMode: 'continuous' });
     if (c.exposureCompensation && (st.exposureCompensation || 0) !== (s.expo || 0)) did = await set({ exposureMode: 'continuous', exposureCompensation: s.expo || 0 }) || await set({ exposureCompensation: s.expo || 0 }) || did;
     if (c.torch && s.torch != null && !!st.torch !== s.torch) did = await set({ torch: s.torch }) || did;
     if (s.shut && c.exposureTime && modes.includes('manual')) { await new Promise(r => setTimeout(r, 3300)); if (old() || picture.run[k] !== run) return; const m = sett(k), t = clamp(s.shut * 10, c.exposureTime.min, c.exposureTime.max); if (m.exposureTime && m.exposureTime > t) did = await set({ exposureMode: 'manual', exposureTime: t, ...(c.iso && m.iso ? { iso: Math.round(clamp(m.iso * m.exposureTime / t, c.iso.min, c.iso.max)) } : {}) }) || did; if (s.torch != null && c.torch) await set({ torch: s.torch }); }
     if (did && !old()) relearn(k);
   }
+  /* what the camera really does now, so nobody has to climb up to a phone: zoom, picture size and which of its back cameras (0 = the main one on Android) */
+  const zoomed = k => { const c = caps(k).zoom; return !!c && c.max > 1 && sett(k).zoom > 1.04; };
+  function seesHow(k) { const t = sett(k), n = /camera2? ?(\d+)/i.exec(t.lens || (H.pic(k) || {}).label || ''); return [t.zoom > 0 ? `Zoom ${t.zoom.toFixed(1)}×` : '', t.width && t.height ? `${t.width} × ${t.height}` : '', n ? `lens ${n[1]}` : ''].filter(Boolean).join(' · '); }
   function picUI(k) {
     const c = caps(k), s = H.picSet(k), e = c.exposureCompensation, sh = c.exposureTime && (c.exposureMode || []).includes('manual'); if (!H.pic(k)) return '';
-    return (c.torch ? `<button data-lit aria-pressed="${lit(k)}">Light</button>` : '') + (e && e.max > e.min ? `<label>Brightness <input type="range" data-expo min="${+e.min}" max="${+e.max}" step="${+e.step || .1}" value="${+s.expo || 0}"></label>` : '') + (sh ? `<span>Shutter</span>${[0, 8, 4].map(v => `<button data-shutter="${v}" aria-pressed="${(s.shut || 0) === v}">${v ? v + ' ms' : 'Auto'}</button>`).join('')}` : '');
+    return `<span data-pic>${H.esc(seesHow(k))}</span>` + (zoomed(k) ? '<button data-z1 class="go">Zoom out to 1×</button>' : '') + (c.torch ? `<button data-lit aria-pressed="${lit(k)}">Light</button>` : '') + (e && e.max > e.min ? `<label>Brightness <input type="range" data-expo min="${+e.min}" max="${+e.max}" step="${+e.step || .1}" value="${+s.expo || 0}"></label>` : '') + (sh ? `<span>Shutter</span>${[0, 8, 4].map(v => `<button data-shutter="${v}" aria-pressed="${(s.shut || 0) === v}">${v ? v + ' ms' : 'Auto'}</button>`).join('')}` : '');
   }
 
   /* ----- in a race ----- */
