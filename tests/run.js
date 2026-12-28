@@ -253,7 +253,7 @@ const T={
     ps.close()},
   /* car card: picking a model fills in its details and shows the data sheet; everything stays editable */
   async model(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Test',color:'#f5d000',key:null}]});
-    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.selectOption('#cdModel','absima-supra-43');
+    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.click('#cdName1>summary');await p.selectOption('#cdModel','absima-supra-43');
     ok(await p.inputValue('#cdLen')==='120'&&await p.inputValue('#cdWid')==='50','length and width filled in');ok(/75 g[\s\S]*33 mm[\s\S]*USB-C/.test(await p.innerText('#cdSheetL')),'data sheet shown');
     await p.click('[data-mcol="3"]');ok(await p.inputValue('#cdColor')==='#e53935'&&/Red/.test(await p.innerText('#cdSheetL')),'colour picked from the model\'s four');
     await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-model.png')});
@@ -272,9 +272,9 @@ const T={
     ok(await lp.evaluate(()=>!!document.querySelector('.bat.low')),'red at 18%');const n=await lp.evaluate(()=>__t.filter(x=>/battery 18%/.test(x)).length);ok(n===1,`warned once (${n})`);
     await ph.evaluate(()=>{__bat.charging=true;__bat.onchargingchange()});await lp.waitForTimeout(6000);ok(/⚡18%/.test(await txt())&&await lp.evaluate(()=>!document.querySelector('.bat.low')),'charging: no warning colour');
     ok(!ph.errors.length&&!lp.errors.length,'no page errors '+[...ph.errors,...lp.errors].join('; '));await ph.context().close();await lp.context().close();ps.close()},
-  /* More → Setup: each setup shows the right choice and the right connect box */
+  /* the Connect button at the top: each setup shows the right choice and the right connect box */
   async setup(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{});
-    await p.evaluate(()=>{document.querySelectorAll('#tabs .pane').forEach(x=>x.style.display=x.dataset.tab==='camera'?'block':'none');document.querySelector('#linkCard').open=true});
+    await p.evaluate(()=>{document.querySelector('#connBtn').click();document.querySelector('#linkCard').open=true});
     const st=()=>p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg'));const vis=s=>{const e=document.querySelector(s);return !!(e&&e.offsetParent)};return {setup:c.setup,role:c.devRole,screenBox:vis('#lkIn'),cam1Code:vis('#lkCamHost'),cam1Join:vis('#cam1Join'),scrCode:vis('#lkScreen'),pick:vis('#devPick')}});
     await p.click('[data-recipe=solo]');let s=await st();ok(s.setup==='solo'&&s.role==='main'&&!s.screenBox&&!s.cam1Code&&!s.pick,'phone only: nothing to connect');
     await p.click('[data-recipe=pair]');s=await st();ok(s.role==='main'&&s.screenBox&&!s.cam1Code,'phone + screen, phone: types the screen code');
@@ -283,7 +283,18 @@ const T={
     await p.click('[data-pick="1"]');s=await st();ok(s.role==='cam1'&&s.cam1Join,'laptop + phone camera, phone: connects as camera 1');
     await p.click('#xRoles summary');await p.click('[data-role=cam2]');s=await st();ok(s.role==='cam2'&&!s.pick,'extra role camera 2 reachable');
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
-  /* no control lost: every element id the app had stays (ids.json, taken before the 3.40 clean-up) */
+  /* the five pages: nothing sticks out, what is missing before a start is said with a button that fixes it, and the Connect button works on every page */
+  async layout(b,U){for(const [w,h] of [[1366,768],[390,844],[360,740],[820,1180]]){const p=await page(b,U,{viewport:{width:w,height:h}},{src:'cam',track:'Attic',cars:[{name:'Pink Supra',color:'#ec407a',key:null,driver:'Guest'},{name:'Yellow Supra',color:'#fdd835',key:null}],drivers:['Guest']}),bad=[];
+      for(const t of ['race','cars','tracks','results','more']){await p.click(`[data-go=${t}]`);await p.waitForTimeout(500);await p.evaluate(t=>document.querySelectorAll(`[data-tab=${t}] details`).forEach(d=>d.open=true),t);await p.waitForTimeout(100);
+        const o=await p.evaluate(t=>{const e=document.querySelector(`#tabs [data-tab=${t}]`),r=e.getBoundingClientRect();return [Math.round(r.left),e.scrollWidth-e.clientWidth,...[...e.querySelectorAll('button,input,select,p,b')].filter(x=>x.offsetParent&&!x.closest('.scroll,.vsay')&&x.getBoundingClientRect().right>r.right+1).map(x=>x.id||x.textContent.slice(0,20))]},t);if(Math.abs(o[0])>1||o[1]||o.length>2)bad.push(t+' '+o.join())}
+      ok(!bad.length,`${w} x ${h}: all five pages fit ${bad.join(' | ')}`);
+      await p.click('[data-go=race]');await p.waitForTimeout(500);ok(/finish line is not set/i.test(await p.textContent('#readyList')),'the start says that the finish line is missing');
+      await p.click('#connBtn');ok(await p.isVisible('#linkCard')&&await p.isVisible('#start'),'Connect opens in place, Start stays in sight');await p.click('#connBtn');ok(!await p.isVisible('#conn'),'and closes again');
+      await p.click('#readyList [data-need]');await p.waitForTimeout(1500);ok(await p.isVisible('#cam'),'its button opens the finish line');await p.click('#camBack');await p.waitForTimeout(600);ok(/ready/.test(await p.textContent('#readyList')),'after that everything is ready');
+      await p.click('[data-go=cars]');await p.waitForTimeout(500);await p.click('[data-spec-i="1"]');ok(await p.textContent('#cdTitle')==='Yellow Supra','a tap shows the page of that car');await p.click('[data-cdtyre="Drift"]');ok(await p.evaluate(()=>/Drift/.test(document.querySelector('[data-lutyre="1"]').textContent)),'its tyres are the same on the Drive page');
+      await p.click('[data-go=tracks]');await p.waitForTimeout(500);await p.click('#tkSec>button');ok(await p.isVisible('#tkGrid')&&!await p.isVisible('#openCam'),'one step open at a time');
+      ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* no control lost: every element id the app had stays (ids.json, taken before the 3.40 clean-up; 3.72 merged 3 of them into others) */
   async features(b,U){const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),ids=JSON.parse(fs.readFileSync(path.join(__dirname,'ids.json'),'utf8'));
     const gone=ids.filter(i=>!html.includes(` id="${i}"`));ok(!gone.length,`all ${ids.length} controls still there${gone.length?': missing '+gone.join(', '):''}`)},
   /* the demos run every feature with simulated cars: race with events, pit lane and sectors, then a full weekend */
@@ -303,7 +314,7 @@ const T={
     ok(await p.evaluate(()=>document.querySelector('[data-pane="test"]')&&!document.querySelector('[data-pane="test"]').hidden),'after teaching it goes to the test step');
     await p.waitForTimeout(7000);const passes=await p.evaluate(()=>__rclt.passLog.filter(x=>x.ok&&x.name==='Red').length);console.log('   passlog',await p.evaluate(()=>JSON.stringify(__rclt.passLog.slice(0,5).map(x=>[x.name,x.ok,x.why,+x.conf.toFixed(2)]))),await p.evaluate(()=>JSON.stringify(__rclt.blobs)));ok(passes>=1,`test runs counted (${passes})`);
     await p.click('#camBack');await p.waitForTimeout(1200);
-    ok(await p.evaluate(()=>document.querySelector('#carDlg').open&&!!document.querySelector('#cdMem img')),'Done goes back to the card, which shows the picture');
+    ok(await p.evaluate(()=>!document.querySelector('#carDlg').hidden&&!!document.querySelector('#cdMem img')),'Done goes back to the card, which shows the picture');
     await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-memory.png')}).catch(()=>{});
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* teaching is only sure when 3 passes in a row look the same: an odd first pass (a car twice as long) makes it ask for one more */
@@ -441,7 +452,7 @@ const T={
     const st=()=>m.evaluate(()=>document.querySelector('#phonesState').textContent),both=async s=>{for(let n=0;n<s*4;n++){if(await st()==='Phone 1: connected · Phone 2: connected')return true;await m.waitForTimeout(250)}return false};
     ok(await both(12),'both phones are connected');await A.evaluate(()=>window.__old=1);await B.evaluate(()=>window.__old=1);
     await m.reload();ok(await both(30),'the main device reloads: both come back by themselves');ok((await C()).join()===codes.join(),'with the same codes');ok(await A.evaluate(()=>window.__old===1),'the phones did not have to restart for that');
-    await m.click('.tab[data-tab="camera"], [data-tabbtn="camera"], #tabs [data-tab="camera"]').catch(()=>{});await m.evaluate(()=>document.querySelector('#phonesGo').onclick());await m.waitForTimeout(3000);
+    ok(await m.evaluate(()=>document.querySelector('#connBtn').className.includes('ok')),'the button at the top is green with both phones there');await m.evaluate(()=>document.querySelector('#phonesGo').onclick());await m.waitForTimeout(3000);
     ok(await both(30),'Refresh phones: both are back');ok(!(await A.evaluate(()=>window.__old))&&!(await B.evaluate(()=>window.__old)),'and both restarted');ok((await C()).join()===codes.join(),'still the same codes');
     ok(await A.evaluate(()=>document.querySelector('#csTitle').textContent)==='Camera 1'&&await B.evaluate(()=>document.querySelector('#csTitle').textContent)==='Camera 2','each as the same camera');
     ok(![m,A,B].some(p=>p.errors.length),'no page errors '+[m,A,B].flatMap(p=>p.errors).join('; '));for(const p of [m,A,B])await p.context().close();ps.close()},
