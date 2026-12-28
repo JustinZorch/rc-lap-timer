@@ -1,6 +1,6 @@
 // Offline support. The page is fetched fresh from the network first (falls back to the cache offline),
-// other files come from the cache and are refreshed in the background.
-const CACHE = 'rclt-v3-78';
+// just like the app's own scripts; other files come from the cache and are refreshed in the background.
+const CACHE = 'rclt-v3-79-2';
 const CORE = ['./', './index.html', './tyregame.js', './mapmode.js', './match.js', './floor.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/peerjs.min.js', './vendor/fonts/saira-latin-7068a3.woff2', './vendor/fonts/saira-latin-ext-b46f78.woff2', './vendor/fonts/saira-cond-latin-7e4b16.woff2', './vendor/fonts/saira-cond-latin-baab28.woff2', './vendor/fonts/saira-cond-latin-ext-4f27ba.woff2', './vendor/fonts/saira-cond-latin-ext-67318a.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -17,6 +17,12 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
     e.respondWith(fetch(e.request.url, { cache: 'no-store' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put('./', c)); } return r; })
       .catch(() => caches.match('./', { ignoreSearch: true })));
+    return;
+  }
+  // the app's own scripts belong to the page: also the newest ones first, or a new page would run with old scripts until the next visit
+  if (url.origin === self.location.origin && /\/(mapmode|match|floor|tyregame)\.js$/.test(url.pathname)) {
+    e.respondWith(fetch(e.request.url, { cache: 'no-store' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put(url.pathname, c)); } return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })));
     return;
   }
   e.respondWith(caches.open(CACHE).then(async c => {
