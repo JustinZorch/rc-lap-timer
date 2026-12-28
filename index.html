@@ -2926,7 +2926,7 @@ function renderStage(){const S=R&&R.stage;if(!S)return;const slots=gridNow();
     return `<div style="--c:${esc(c.color)}"><b>P${k+1}</b><i></i><span>${esc(c.driver||c.name)}${c.driver?` <small style="opacity:.6">${esc(c.name)}</small>`:''}</span><span class="s${st&&st.ok?' ok':''}">${txt}</span></div>`}).join('');
   $('#stageList').innerHTML=rows;
   const all=S.order.length>0&&S.order.some(c=>c.key||R.mt)&&S.order.every((c,k)=>{if(!c.key&&!R.mt)return true;const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
-  const m=$('#stageMsg');m.textContent=!slots.length?(R.mt?'No grid spots set: add them on the Track page, Match the pictures, Lines':'No grid spots set: add them in Camera setup → More → Starting grid spots'):slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':R.mt&&now()-(S.t0||(S.t0=now()))>12000&&S.order.some((c,k)=>MT.learned(c.src||c)&&!(k<slots.length?S.st[k]:S.extra[k-slots.length])?.seen)?'A car is not seen? Take it off the track for 5 seconds and put it back':'Waiting for cars to line up';m.classList.toggle('ok',all);
+  const m=$('#stageMsg');m.textContent=!slots.length?(R.mt?'No grid spots set: add them on the Track page, Match the pictures, Grid':'No grid spots set: add them in Camera setup → More → Starting grid spots'):slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':R.mt&&now()-(S.t0||(S.t0=now()))>12000&&S.order.some((c,k)=>MT.learned(c.src||c)&&!(k<slots.length?S.st[k]:S.extra[k-slots.length])?.seen)?'A car is not seen? Take it off the track for 5 seconds and put it back':'Waiting for cars to line up';m.classList.toggle('ok',all);
   $('#stageGo').classList.toggle('ready',all);$('#stageGo').textContent=all?'All set: start the lights':'Start the lights';
   if(all&&!S.all){S.all=true;beep(880,.15);if(sayOk('start'))say('All cars in position. Say start.',false,3)}else if(!all&&S.all&&S.st.some(x=>x.seen))S.all=false}
 function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidden=true;$('#lights').hidden=false;if(R.mt)MT.show($('#raceBox'));else placeVideo('#raceBox');setTimeout(fitVideo,80);S.next()}
@@ -5615,7 +5615,7 @@ $('#stLine').onclick=()=>cfg.src==='cam'?cfg.mode!=='party'&&mapWant()?MT.open()
 $('#stCars').onclick=()=>goTab('cars');
 $('#trkMap').onclick=()=>$('#openBuilder').click();$('#devGo').onclick=()=>setRole(cfg.devRole||'main',true);
 {const go=(id,l,m)=>$(id).onclick=()=>cfg.src==='cam'&&mapWant()&&m?MT.open(m):typeof l==='string'?openCam(l):l&&l();
-  go('#tkPic','tune','c0');go('#tkArea','area');go('#tkLines',null,'lines');go('#tkPit',null,'pit');go('#tkGrid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
+  go('#tkPic','tune','c0');go('#tkArea','area');go('#tkLines',null,'lines');go('#tkPit',null,'pit');go('#tkGrid','grid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
 $('#camTabTest').onclick=()=>openCam('test');$('#camTabSize').onclick=()=>openCam('size');
 $('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
 $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()});
@@ -5623,7 +5623,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.81';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.82';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
