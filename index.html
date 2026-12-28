@@ -430,6 +430,11 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 #cdSteps:not(:has(.stp+.stp))>.stp{grid-template-columns:minmax(0,1fr)}#cdSteps:not(:has(.stp+.stp))>.stp>i{display:none}#cdSteps:not(:has(.stp+.stp))>.stp>div{grid-column:1}
 #carDlg[hidden]{display:none}.cdhead{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.cdhead h2{flex:1 1 150px;font-size:30px;overflow:hidden;text-overflow:ellipsis}.cdhead .seg button{padding:0 14px}#carDlg h3{font-size:18px;margin:4px 0 0}.stp .cdmem{margin:0;border:0;padding:0}.carrow[aria-current=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 #trkMap{padding:8px;background:#17191f;min-height:120px;width:100%;color:#b9bbc3;display:block}#trkMap svg{width:100%;height:auto;max-height:42dvh;display:block;pointer-events:none}
+/* the controller and its car, joined by a line in the colour of the car. It fills while the trigger is pulled */
+.carrow.wired{flex-wrap:wrap}.wired .cinfo{flex:1 1 0}.wire{flex:1 0 100%;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;color:var(--mute)}.wire svg{fill:currentColor}.wire u{height:6px;border-radius:6px;text-decoration:none;background:var(--line)}.wire small{font-size:13px}.wire.on{color:var(--ink)}.wire.on u{background:linear-gradient(90deg,#15803d calc(var(--g,0)*100%),var(--c) 0)}
+/* a switch: on or off, never a button to press */
+input[type=checkbox].sw{appearance:none;-webkit-appearance:none;width:50px;height:30px;min-height:30px;min-width:50px;border-radius:99px;background:light-dark(#8d9099,#5b5f6a);position:relative;cursor:pointer;flex:none;margin:0;padding:0;border:0}input.sw::after{content:"";position:absolute;left:4px;top:4px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}input[type=checkbox].sw:checked{background:#15803d}input.sw:checked::after{left:24px}
+.evq{display:grid}.evq label{display:flex;align-items:center;gap:12px;min-height:50px;border-top:1px solid var(--line);cursor:pointer}.evq label:first-child{border:0}.evq span{flex:1;display:grid;line-height:1.25}.evq small{color:var(--mute);font-size:14px}
 /* Set up: the steps, what belongs to the step, and the pictures */
 #setup .pane[hidden]{display:none}.su section[hidden],#suStage[hidden],#suOff[hidden]{display:none}.su section.card{display:grid;gap:10px}.su section>p,.su .card>p{margin:0}.sucars{display:grid;gap:14px;align-items:start}.sucars[hidden]{display:none}#suTeach{grid-column:1/-1;align-items:center}
 .sunav{display:grid;gap:2px}.sunav button{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 10px;align-items:center;text-align:left;border:0;background:none;min-height:56px;padding:6px 10px}.sunav i{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira Condensed",Saira;background:var(--line)}.sunav .ok i{background:#15803d;color:#fff}.sunav .now i{background:#f5b800;color:#121317}.sunav b{align-self:end;line-height:1.2}.sunav small{align-self:start;font-size:13px;line-height:1.2;color:var(--mute);font-weight:400}.sunav [aria-current=step]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--ink)}
@@ -1015,9 +1020,10 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <button class="go" id="start">Start race</button>
       </div>
       <div class="card evcard" id="evCard" hidden>
-          <label class="chk"><input type="checkbox" id="evOn"> <b class="ch">Rain, safety car, tyres, pit stops</b></label>
+          <h2>In this race</h2><input type="checkbox" id="evOn" hidden>
+          <div class="evq"><label><span><b>Tyres wear out</b><small>soft, medium and hard, each with its own life</small></span><input type="checkbox" class="sw" data-evq="ty"></label><label><span><b>Rain</b><small>comes by surprise, wets are faster then</small></span><input type="checkbox" class="sw" data-evq="rain"></label><label><span><b>Safety car</b><small>everybody slow, no overtaking</small></span><input type="checkbox" class="sw" data-evq="sc"></label><label><span><b>Pit stop needed</b><small>at least one in every race</small></span><input type="checkbox" class="sw" data-evq="pit"></label></div>
           <p class="small" id="evSum" style="margin:0"></p>
-          <details class="sub" id="evSet"><summary>How often?</summary>
+          <details class="fold" id="evSet"><summary>How often and how much?</summary>
             <div class="evg">
               <label class="chk evh"><input type="checkbox" data-ev="rain.on"> <b>Rain</b></label>
               <div class="row"><label><span class="lbl">Chance a lap (%)</span><input type="number" data-ev="rain.ch" min="0" max="100" inputmode="numeric"></label><label><span class="lbl">Max a race</span><input type="number" data-ev="rain.max" min="0" max="9" inputmode="numeric"></label><label><span class="lbl">Warning (laps)</span><input type="number" data-ev="rain.warn" min="0" max="5" inputmode="numeric"></label></div>
@@ -1052,7 +1058,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <div class="card folds">
         <div data-slot="effects"></div>
         <details class="fold"><summary>Pit stop game</summary>
-          <label class="chk"><input type="checkbox" id="tgOn" checked> Pit stop game in the pit box: lift, tyres, go light</label>
+          <label class="chk"><input type="checkbox" class="sw" id="tgOn" checked> Change the tyres yourself in the pit box</label>
           <div class="row"><label><span class="lbl">Wheels to change</span><select id="tgWheels"><option value="1">1 wheel</option><option value="2">2 wheels</option><option value="4">4 wheels</option></select></label><label><span class="lbl">Level</span><select id="tgLevel"><option value="0">Easy</option><option value="1">Normal</option><option value="2">Hard</option></select></label></div>
           <button class="tgOpen" type="button">Try the pit stop</button>
           <p class="small" style="margin:0">Your car stops in the box and you are the pit crew, with the car's own controller. The stop lasts until the wheels are on. It needs a pit lane and a laptop with the Race Box.</p>
@@ -1676,7 +1682,7 @@ let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAva
 let TABSOK=false; // the home pages are only filled in once the whole script has run
 let specIdx=-1;
 /* what a page on top of the app (window.__rclt.ui) can add: a line under a car, things that are still missing before a start, and what is connected */
-const UI={sub:null,needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
+const UI={sub:null,link:null,gas(i,v){const e=$(`#cars [data-wire="${i}"]`);if(e)e.style.setProperty('--g',Math.min(1,Math.abs(v)||0).toFixed(2))},needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
   add(name,color){if(cfg.cars.length>=6)return -1;cfg.cars.push({name:String(name).slice(0,16),color,key:null});save();renderCars();openSpecs(cfg.cars.length-1);return cfg.cars.length-1}};
 /* the line above Start: only what is still missing, with the button that fixes it */
 function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out),map=cam&&cfg.mode!=='party'&&mapWant();
@@ -1754,9 +1760,10 @@ function renderCars(){
   const cam=cfg.src==='cam';
   $('#carsN').textContent=cfg.cars.length?`${cfg.cars.length} of 6`:'';
   $('#cars').innerHTML=(cfg.cars.length?'':'<p class="small" style="margin:0">No cars yet.</p>')+cfg.cars.map((c,i)=>{const s=c.specs||{},bits=[c.driver,s.model,s.tyres&&(tyreCls(c)==='drift'?'Drift':s.tyres)].filter(Boolean);
-    const camBit=cam&&mapWant()?MT.learned(c)?'':'<em>The phones must learn it</em>':cam&&!c.key?'<em>Colour not seen yet</em>':'';
+    const camBit=cam&&mapWant()?MT.learned(c)?'':'<em>Not learned yet</em>':cam&&!c.key?'<em>Colour not seen yet</em>':'';
     const sub=esc(UI.sub&&UI.sub(i)||'')||[...bits.map(esc),camBit].filter(Boolean).join(' · ')||(isColourName(c.name)?'Tap to give it a name and photo':'Tap to add details');
-    return `<button class="carrow" data-spec-i="${i}" aria-current="${i===specIdx}" aria-label="${esc(c.name)}">${carThumb(c)}<span class="cinfo"><b>${esc(c.name||'Car '+(i+1))}</b><span>${sub}</span></span><span class="cgo" aria-hidden="true">›</span></button>`}).join('');
+    const l=UI.link&&UI.link(i),wire=l?`<span class="wire${l.on?' on':''}" data-wire="${i}" style="--c:${esc(c.color)}"><svg viewBox="0 0 34 26" width="34" height="26" aria-hidden="true"><path d="M4 3h17v8h-5l-2 13H7l1-13H4z"/><circle cx="25" cy="8" r="7"/></svg><u></u><small>${esc(l.text||(l.on?'controller connected':'no controller'))}</small></span>`:'';
+    return `<button class="carrow${l?' wired':''}" data-spec-i="${i}" aria-current="${i===specIdx}" aria-label="${esc(c.name)}">${carThumb(c)}<span class="cinfo"><b>${esc(c.name||'Car '+(i+1))}</b><span>${sub}</span></span><span class="cgo" aria-hidden="true">›</span>${wire}</button>`}).join('');
   $('#addCar').hidden=cfg.cars.length>=6;renderLineup();carPage();
   camStatus();
 }
@@ -3361,16 +3368,20 @@ const EVD={on:false,rain:{on:true,ch:10,max:2,warn:2,min:2,maxL:4,slick:130,wet:
 const TYN={S:'softs',M:'mediums',H:'hards',W:'wets'},TYL={S:'Soft',M:'Medium',H:'Hard',W:'Wet'},EVLIM={ch:[0,100],max:[0,9],warn:[0,5],min:[1,20],maxL:[1,20],slick:[100,300],wet:[100,300],dry:[0,10],pen:[0,120],laps:[1,10],pace:[100,300],ov:[0,60],life:[1,99],bon:[0,5],deg:[0,5],from:[0,999],to:[0,999]};
 /* settings, always complete and in range (also for a file someone imported) */
 function evCfg(o){o=o&&typeof o==='object'?o:cfg.ev||{};const C=JSON.parse(JSON.stringify(EVD)),walk=(d,s)=>{for(const k in d){if(!s||!(k in s))continue;const v=s[k];
-    if(d[k]&&typeof d[k]==='object')walk(d[k],v);else if(typeof d[k]==='boolean')d[k]=!!v;else if(k==='start')d[k]=['S','M','H'].includes(v)?v:'M';else{const L=EVLIM[k]||[0,999];d[k]=Math.min(L[1],Math.max(L[0],num(v,d[k])))}}};
+    if(d[k]&&typeof d[k]==='object')walk(d[k],v);else if(typeof d[k]==='boolean')d[k]=!!v;else if(k==='start')d[k]=['S','M','H'].includes(v)?v:'M';else{const L=k==='min'&&'two' in d?[0,9]:EVLIM[k]||[0,999];d[k]=Math.min(L[1],Math.max(L[0],num(v,d[k])))}}};
   walk(C,o);if(C.rain.maxL<C.rain.min)C.rain.maxL=C.rain.min;return C}
 function evAble(m){return m==='laps'||m==='time'}
 function evSummary(C){const p=[];if(C.rain.on&&C.rain.ch&&C.rain.max)p.push(`rain ${C.rain.ch}% a lap`);if(C.sc.on&&C.sc.ch&&C.sc.max)p.push(`safety car ${C.sc.ch}% a lap`);if(C.ty.on)p.push(`tyres (start on ${TYN[C.ty.start]})`);
   if(C.pit.min)p.push(`${C.pit.min} pit stop${C.pit.min>1?'s':''} needed${C.pit.from||C.pit.to?` (laps ${C.pit.from||1}–${C.pit.to||'end'})`:''}`);if(C.pit.two&&C.ty.on)p.push('2 dry tyres');
   return p.length?p.join(' · ')[0].toUpperCase()+p.join(' · ').slice(1)+'.':'Nothing switched on: turn on rain, the safety car or tyres below.'}
-function evUI(){const on=!!(cfg.ev&&cfg.ev.on),C=evCfg();$('#evOn').checked=on;$('#evSum').textContent=on?evSummary(C):'Off. Turn on for random rain, safety cars, tyre wear and pit stop rules. All of it can be changed.';$('#evSet').hidden=!on;
+function evUI(){const on=!!(cfg.ev&&cfg.ev.on),C=evCfg();$('#evOn').checked=on;$('#evSum').textContent=on?evSummary(C):'';$('#evSum').hidden=!on;$$('[data-evq]').forEach(x=>x.checked=on&&evHas(C,x.dataset.evq));$('#evSet').hidden=!on;
   $$('[data-ev]').forEach(x=>{const v=x.dataset.ev.split('.').reduce((o,k)=>o?.[k],C);if(x.type==='checkbox')x.checked=!!v;else if(document.activeElement!==x)x.value=v});
   $$('[data-evst]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.evst===C.ty.start))}
 function evSave(path,v){const C=evCfg();C.on=!!(cfg.ev&&cfg.ev.on);const ks=path.split('.'),last=ks.pop();ks.reduce((o,k)=>o[k],C)[last]=v;cfg.ev=evCfg(C);cfg.ev.on=C.on;save();evUI()}
+/* one switch each. The first one you turn on starts with the others off, and with all of them off it is a plain race */
+function evHas(C,k){return k==='pit'?C.pit.min>0:!!C[k].on}
+$$('[data-evq]').forEach(x=>x.onchange=()=>{const C=evCfg(),on=!!(cfg.ev&&cfg.ev.on),K=['ty','rain','sc','pit'];for(const k of K){const v=k===x.dataset.evq?x.checked:on&&evHas(C,k);if(k!=='pit')C[k].on=v;else if(!v){C.pit.min=0;C.pit.two=false}else if(!C.pit.min){C.pit.min=1;C.pit.two=true}}
+  cfg.ev=evCfg(C);cfg.ev.on=K.some(k=>evHas(cfg.ev,k));save();evUI()});
 $('#evOn').onchange=e=>{cfg.ev=evCfg();cfg.ev.on=e.target.checked;save();evUI();if(e.target.checked)$('#evSet').open=false};
 $$('[data-ev]').forEach(x=>x.onchange=()=>evSave(x.dataset.ev,x.type==='checkbox'?x.checked:x.value));
 $$('[data-evst]').forEach(b=>b.onclick=()=>evSave('ty.start',b.dataset.evst));
@@ -5697,7 +5708,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.83';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.84';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
