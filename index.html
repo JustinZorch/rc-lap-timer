@@ -547,7 +547,7 @@ body.remote #raceBox{display:none!important}
 /* race */
 #race{height:100dvh;min-height:0}
 #race .vbox{height:30dvh;transition:height .2s}
-#race .vbox.big{height:58dvh}
+#race .vbox.big{height:58dvh}#race .vbox:has(.mtRace){height:50dvh}#race .vbox.big:has(.mtRace){height:72dvh}
 #race .vbox[hidden]{display:none}
 .bar .clock{font-size:clamp(30px,9vw,44px);flex:1}
 .clock i{font-style:normal}
@@ -568,6 +568,7 @@ body.remote #raceBox{display:none!important}
 .mnb{display:flex;gap:2px;height:6px;margin-top:3px;max-width:260px}.brow{position:relative}.brow .mnb{position:absolute;left:0;right:0;bottom:1px;height:5px;margin:0 6px;max-width:none}#race .mnb i{display:block!important;flex:1;width:auto!important;height:100%!important;min-width:3px;margin:0;border-radius:2px;background:#8886!important}#race .mnb .mp{background:#c77dff!important}#race .mnb .mg{background:#22d36b!important}#race .mnb .my{background:#ffd21f!important}#race .mnb .mm{background:#888b!important}
 .pad .secs .lp{color:#d29bff}.pad .secs .lg{color:#22d36b}.pad .secs .ly{color:#ffd21f}.pad .secs .wt{color:#a9abb3;font-weight:500}
 #board.sec .brow{grid-template-columns:2.2em 8px minmax(0,1.4fr) repeat(7,minmax(0,1fr))}#board.sec3 .brow{grid-template-columns:2.2em 8px minmax(0,1.4fr) repeat(8,minmax(0,1fr))}.brow .wt{color:#7d818c;font-size:.55em;font-weight:500}.brow.hd .wt{font-size:inherit}
+.pad .pitn{font-size:14px;font-weight:700;margin-top:3px}
 .pad.done{filter:saturate(.35)}
 .pad .chq{position:absolute;right:0;bottom:0;width:60px;height:60px;background:conic-gradient(#000 25%,#fff 0 50%,#000 0 75%,#fff 0) 0 0/20px 20px;opacity:.9;display:none}
 .pad.done .chq{display:block}
@@ -2896,7 +2897,7 @@ function introSpeech(){const t=R.track,S=trackSummary(t),m=R.cfg.mode;const orde
   if(pitIntro())p.push(`Pit lane speed limit, ${pitIntro().replace('–',' to ')} kilometres an hour.`);
   return p.join(' ')}
 /* the pit limit for this session's cars, e.g. "5" or "4–6" (camera 2 with a pit lane, or the demo's pit lane) */
-function pitIntro(){if(!R||R.P||RM)return '';const st=[2,3].map(n=>SECS[n].link&&SECS[n].link.st).find(x=>x&&x.pl),P1=PL(),lp=R.dpit?25:st?num(st.lp):P1&&P1.on&&P1.en&&P1.ex?plLP(P1):0;if(!lp)return '';
+function pitIntro(){if(!R||R.P||RM)return '';const st=[2,3].map(n=>SECS[n].link&&SECS[n].link.st).find(x=>x&&x.pl),P1=PL(),lp=R.dpit?25:st?num(st.lp):R.mt?(mapPitOn()?plLP(mapPit()):0):P1&&P1.on&&P1.en&&P1.ex?plLP(P1):0;if(!lp)return '';
   const L=R.cars.map(c=>pitLim(c,lp));if(!L.length)return '';const a=Math.min(...L),b=Math.max(...L);return a===b?String(a):a+'–'+b}
 function introThen(next){const I=$('#intro');I.innerHTML=introHTML();I.hidden=false;$('#lights').hidden=true;$('#cdt').textContent='';$('#introSkip').hidden=false;$('#cd').classList.add('on');
   const txt=introSpeech();say(txt,true);const est=Math.max(5000,txt.length*70),t0i=now(),canHear=cfg.vOn&&synth&&!phoneQuiet();
@@ -3150,7 +3151,7 @@ function renderPads(){
     return `<button class="pad${c.done?' done':''}" style="--c:${esc(c.color)};--fg:${fg(c.color)}" data-i="${c.i}" aria-label="${esc(c.name)} lap">
       <div class="top"><span class="nm">${esc(c.name)}${c.driver?`<small style="font-weight:600;opacity:.75"> · ${esc(c.driver)}</small>`:''}${c.pitS||c.pit?'<span class="pitb">PIT</span>':''}${evChips(c,EV)}</span><span class="pos num">${R.cfg.mode==='free'?'':'P'+pos}</span></div>
       <div class="num last">${waiting?`<span style="font-size:.4em">${waiting}</span>`:fmt(last)}</div>
-      <div><div class="meta"><span>Lap ${n}${lapsMode(R.cfg.mode)?'/'+R.cfg.laps:''}</span><span>Best ${fmt(best)} ${c.tr?'<span class="tag tr">Record</span>':isFast&&!bestMode(R.cfg.mode)?'<span class="tag">Fastest</span>':''}</span></div><div class="delta">${c.done?'Finished':esc(gap)}</div>${secOn()?`<div class="secs">${secView(c).map((x,k)=>`<span class="${x.c}">S${k+1} ${secTxt(x)}</span>`).join('')}</div>`:''}${miniBar(c)}</div>
+      <div><div class="meta"><span>Lap ${n}${lapsMode(R.cfg.mode)?'/'+R.cfg.laps:''}</span><span>Best ${fmt(best)} ${c.tr?'<span class="tag tr">Record</span>':isFast&&!bestMode(R.cfg.mode)?'<span class="tag">Fastest</span>':''}</span></div><div class="delta">${c.done?'Finished':esc(gap)}</div>${secOn()?`<div class="secs">${secView(c).map((x,k)=>`<span class="${x.c}">S${k+1} ${secTxt(x)}</span>`).join('')}</div>`:''}${miniBar(c)}${(t=>t?`<div class="pitn">${esc(t)}</div>`:'')(pitLine(c))}</div>
       <span class="chq"></span></button>`}).join('');
   renderBoard();
 }
@@ -3176,6 +3177,9 @@ function pushFeed(color,text){if(!R)return;(R.feed||(R.feed=[])).unshift({color,
 function renderFeed(){$('#feed').innerHTML=(R?.feed||[]).slice(0,7).map(f=>`<div><i style="--c:${esc(f.color)}"></i>${esc(f.text)}</div>`).join('')}
 $('#board').addEventListener('pointerdown',e=>{const r=e.target.closest('.brow[data-i]');if(r){e.preventDefault();lap(+r.dataset.i,null,'tap')}});
 let mapKey='';
+/* the pit boxes on the TV map: the box takes the colour of the car in it, with the time that is left */
+function pitSvg(P){if(!P)return '';const Z=pitSpots();return P.boxes.map((b,i)=>{const z=Z.find(z=>z.box===i),a=(Math.atan2(b.uy,b.ux)*180/Math.PI).toFixed(0),t=z?z.txt:'',sz=9;
+  return `<g transform="translate(${(+b.x).toFixed(1)} ${(+b.y).toFixed(1)})"><rect x="-9" y="-5.5" width="18" height="11" rx="1" fill="${z?esc(z.col):'#7dd3fc'}" fill-opacity="${z?.55:.12}" stroke="#7dd3fc" stroke-width="1" transform="rotate(${a})"/><text y="${t?-10:3}" text-anchor="middle" font-size="${t?sz*1.5:sz}" font-weight="800" fill="${z&&z.ph==='go'?'#22d36b':t?'#fff':'#7dd3fc'}" stroke="#000" stroke-width="${t?2:0}" paint-order="stroke" font-family="Saira">${esc(t||String(i+1))}</text></g>`}).join('')}
 function updateMap(){
   if(!R||!document.body.classList.contains('tv'))return;
   const D0=R.design||designFor(R.track), D=R.rev?{...D0,dir:-D0.dir}:D0, svg=$('#map'), k=R.track+JSON.stringify(D).length+(R.rev?'r':'');
@@ -3185,6 +3189,7 @@ function updateMap(){
   $("#mapT").textContent=R.track+(L?` · ${(L/100).toFixed(2)} m`:"");
   $('#mapB').innerHTML=R.best?`Fastest lap <b>${esc(R.cars[R.best.i]?.driver||R.cars[R.best.i]?.name||'')} ${fmt(R.best.t)}</b>`:'';
   const st=standings(), gord=[...R.cars].sort((a,b)=>gridPos(a)-gridPos(b));if(R.rev)gord.reverse();
+  const PX=svg.querySelector('.pitx');if(PX&&MT){const h=pitSvg(MT.marks(D).pit);if(PX._h!==h){PX._h=h;PX.innerHTML=h}}
   const look=[];svg.querySelector('.dots').innerHTML=R.cars.map((c,k)=>{
     /* whole track: only where the cameras really saw the car. Out of sight it stays, faded, at its last real place; never seen = not on the map */
     if(R.mt){const W=R.mapW||(R.mapW={}),p=mapPos(c),q=p||W[c.i];if(p)W[c.i]=p;if(!q)return '';look.push({c:c.color,t:[q[0],q[1]],n:c.driver||c.name});return `<g transform="translate(${q[0].toFixed(1)},${q[1].toFixed(1)})" opacity="${p?1:.35}">${mapCar(c,q[2],r,st.indexOf(c)+1)}</g>`}
@@ -3888,6 +3893,15 @@ function pitView(){if(!R)return null;const c=R.cars[R.pitI];if(!c)return null;co
   if(!S&&!(L&&now()-L.at<9000))return null;
   return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,tg:S&&S.ph==='lock'&&S.tg?1:0,rem:S&&S.ph==='lock'?Math.max(0,S.tg?now()-S.tLock:S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
     res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img,lim:S?S.lim||0:L.lim,v:S&&S.v!=null&&now()-S.vAt<1500&&S.ph!=='lock'?S.v:null}}
+/* who is in which pit box right now, for the maps: number of the box, colour, what to write there. A finished stop stays a few seconds */
+function pitSpots(){if(!R)return [];const one=(ph,box,col,left,stop,early)=>({ph,box,col,txt:ph==='lock'?(left/1000).toFixed(1):ph==='go'?'GO':ph==='early'?'EARLY':ph==='done'?(stop==null?'':(stop/1000).toFixed(1)+' s'):'PIT'}),L=[];
+  if(RM){const V=R.pitV;if(V&&now()-V.at<1500)L.push(one(V.ph,V.box,hexCol(V.color),Math.max(0,V.rem-(now()-V.at)*(V.tg?-1:1)),V.res?V.res.stop:null));return L}
+  for(const c of R.cars){const S=c.pitS;if(S)L.push(one(S.ph,S.box,c.color,S.tLock==null?0:Math.max(0,S.tg?now()-S.tLock:S.tLock+S.need-now())))}
+  const E=R.pitLast;if(E&&now()-E.r.at<4000&&E.r.stop!=null&&!L.some(z=>z.box===E.r.box))L.push(one('done',E.r.box,R.cars[E.i]?.color||'#fff',0,E.r.stop));return L}
+/* pit stops of this session under the car's times. Practice says so when there is a pit lane to practise in */
+function pitLine(c){const P=(c.pits||[]).filter(p=>p.stop!=null),t=v=>(v/1000).toFixed(1)+' s';
+  if(P.length)return `Pit stops ${P.length} · last ${t(P.at(-1).lane)} · best ${t(Math.min(...P.map(p=>p.lane)))}`;return R.cfg.mode==='free'&&mapPitOn()?'Pit lane is on: drive in and stop in a box':''}
+function mapPitOn(){return !!(R&&R.mt&&MT&&!RM&&designs[R.track]&&MT.marks(designs[R.track]).pit)}
 function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=RM?(R&&R.pitV&&now()-R.pitV.at<1500?R.pitV:null):pitView();
   if(!V){if(E.classList.contains('on')&&!$('#race').classList.contains('ed'))E.classList.remove('on');return}
   const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)*(V.tg?-1:1)):0;
@@ -4328,6 +4342,8 @@ function drawTrack(svg,D,o){
   {const cid='rca'+(++rcClip),room=roomSvg(D,'rp'+rcClip)+'<g class="ppl"></g>';
     g+=o.edit?room+GRt+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/><g pointer-events="none">${RUL}</g>`
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
+  const ML=!o.edit&&D.mt&&MT&&(R?R.mt:D===designs[cfg.track]&&mapWant())?MT.marks(D):null; // whole track: every line as it really lies on the map
+  if(d&&ML&&ML.pit)g+=`<polyline points="${ML.pit.P.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#1d3a52" stroke-width="${ML.pit.hw*2}" stroke-linecap="round" stroke-linejoin="round"/>`;
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('')+sqCorners(D,S);g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3,sl=Math.max(.5,+b.sl||barSL(t)),n=Math.min(1000,Math.ceil(b.l/sl));let st='';for(let k=0;k<n;k+=2)st+=`<rect x="${(k*sl).toFixed(1)}" y="${-t/2}" width="${Math.min(sl,b.l-k*sl).toFixed(1)}" height="${t}" fill="#e8202a"/>`;
@@ -4338,7 +4354,7 @@ function drawTrack(svg,D,o){
   if(D.pts.length>=2){
     const c=svg.querySelector('.ctr'),L=c.getTotalLength(),at=f=>{const a=c.getPointAtLength(((f%1+1)%1)*L),b=c.getPointAtLength(((f+.002)%1+1)%1*L);const dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;return {x:a.x,y:a.y,ux:dx/n,uy:dy/n}};
     let deco='';const sf=at(D.sf),hw=D.width*.6,sq=sfSz(D)/6;if(o.edit)bLnPos={sf:[sf.x,sf.y,-sf.uy,sf.ux,sq*3,sq]};
-    const ML=!o.edit&&D.mt&&MT&&(R?R.mt:D===designs[cfg.track]&&mapWant())?MT.marks(D):null; // whole track: every line as it really lies on the map
+    if(ML&&ML.pit)deco+='<g class="pitx"></g>';
     if(ML){for(const l of ML.lines){const q=(p,v=1)=>p.map(z=>z.toFixed(v)),[x1,y1]=q(l.A),[x2,y2]=q(l.B),k=l.k,m=k[0]==='m',w=D.width*(k==='fin'?.16:m?.05:.09),ln=(col,ds)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${w.toFixed(1)}"${ds?` stroke-dasharray="${ds}"`:' stroke-linecap="round"'}/>`;deco+=k==='fin'?ln('#fff','none')+ln('#000',`${w.toFixed(1)} ${w.toFixed(1)}`):ln(m?'#7dd3fc':k==='s1'?'#c77dff':'#ff9f43')}for(const [i,g] of ML.grid.entries())deco+=`<g transform="translate(${g.x.toFixed(1)} ${g.y.toFixed(1)})"><rect x="-7" y="-4" width="14" height="8" fill="none" stroke="#fff" stroke-width="1" transform="rotate(${(g.a*180/Math.PI).toFixed(0)})"/></g>`}
     if(!ML)for(let k=-3;k<3;k++)for(let j=0;j<2;j++){const cx=sf.x-sf.uy*(k+.5)*sq+sf.ux*(j-.5)*sq,cy=sf.y+sf.ux*(k+.5)*sq+sf.uy*(j-.5)*sq;deco+=`<rect x="${(cx-sq/2).toFixed(1)}" y="${(cy-sq/2).toFixed(1)}" width="${sq.toFixed(1)}" height="${sq.toFixed(1)}" fill="${(k+j)%2?'#fff':'#000'}" transform="rotate(${(Math.atan2(sf.uy,sf.ux)*180/Math.PI).toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`}
     if(o.edit)bArrPos=[];
@@ -5607,7 +5623,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.80';
+const APP_VERSION='3.81';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5691,7 +5707,7 @@ function rsHook(d){if(!d)return;
   d.addEventListener('focusout',()=>setTimeout(()=>{if(rsPend)rsApply(rsPend)},50))}
 /* ================= whole track: 2 cameras up high, one map (mapmode.js). It replaces the line under the camera for laps, sectors and pit stops ================= */
 if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[cfg.track]||null,track:()=>cfg.track,cars:()=>cfg.cars,race:()=>R&&!R.over&&R.mt?R:null,save(){save();saveDesigns()},esc,beep:()=>beep(990,.06),
-    fin:(c,t)=>emit(c,t),sec:(c,n,t)=>n===1?secHit(c,t):secHit3(c,t),mini:miniHit,
+    fin:(c,t)=>emit(c,t),sec:(c,n,t)=>n===1?secHit(c,t):secHit3(c,t),mini:miniHit,pits:()=>pitSpots(),
     pit(c,m){const p=mapPit(),n=R&&R.cars[c];if(n)pitMsg({...m,car:n.name,lp:plLP(p),pen:+p.pen||0,base:Math.round((+p.base||2)*1000)},0)},need:(fit,moves)=>Math.round((+mapPit().base||2)*1000+plExtra(fit)+500*moves),
     pic:k=>{if(!k)return camTrack()||null;const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.proxy||(L.proxy=mkProxy(L)):null},picSet:k=>(cfg.mapCam||(cfg.mapCam=[{},{}]))[k],
     cam2:()=>{const L=SECS[2].L;return L&&L.stream&&L.conn.open?L.stream:null},
