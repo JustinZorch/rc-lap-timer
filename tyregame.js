@@ -211,13 +211,14 @@ const css = `
 .tg .tgs{flex:1;min-height:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px}
 .tgp{display:flex;flex-direction:column;min-width:0;min-height:0;background:#1d1f25}
 .tgh{display:flex;align-items:center;gap:8px;padding:6px 12px;flex:none;font:700 20px 'Saira Condensed',Saira,sans-serif;border-top:5px solid var(--c)}
-.tgh span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgh i{width:13px;height:13px;border-radius:50%;border:2px solid #f2f1ee}.tgh i.on{background:#25c265;border-color:#25c265}.tgh em{font-style:normal;font-size:26px;min-width:62px;text-align:right;font-variant-numeric:tabular-nums}
+.tgh span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tgh i{width:13px;height:13px;border-radius:50%;border:2px solid #f2f1ee}.tgh i.on{background:#25c265;border-color:#25c265}.tgh em{font-style:normal;font-size:26px;min-width:76px;text-align:right;font-variant-numeric:tabular-nums}
 .tgc{flex:1;min-height:0;position:relative}.tgc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .tgc{container-type:size}.tgy{position:absolute;inset:0;background:#121317e0;display:flex;flex-direction:column;justify-content:center;gap:8px;padding:10px}.tgy[hidden]{display:none}
 .tgy ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}.tgy li{background:#262930;border:3px solid #3a3e47;border-radius:12px;padding:10px 6px;text-align:center;opacity:.88}.tgy li.sel{border-color:#25c265;opacity:1;background:#30343d}
 .tgy li>i{display:block;width:44px;height:44px;margin:0 auto 6px;border-radius:50%;border:9px solid var(--t);background:#0c0d0f;box-shadow:0 0 0 5px #0c0d0f}.tgy b{display:block;font:700 23px/1.1 'Saira Condensed',Saira,sans-serif}
 .tgy p{margin:7px 0 0;font:600 clamp(16px,2.1cqw,22px)/1.2 Saira,system-ui,sans-serif;text-align:left}.tgy p::before{font-weight:800;margin-right:5px}.tgy .pro{color:#6fe39d}.tgy .pro::before{content:'+'}.tgy .con{color:#ff9d98}.tgy .con::before{content:'\\2212'}
 .tgy>div{display:none;min-height:92px}@container (max-width:479px){.tgy li p{display:none}.tgy>div{display:block}.tgy>div p{font-size:19px;text-align:center}}@container (max-height:250px){.tgy li>i{width:26px;height:26px;border-width:6px;margin-bottom:5px}.tgy li{padding:7px 6px}.tgy p{margin-top:3px;font-size:14px}.tgy>div{min-height:0}.tgy>div p{font-size:16px}}
+.tgv{position:absolute;left:10px;right:10px;top:8px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font:700 clamp(26px,7cqw,46px)/1 'Saira Condensed',Saira,sans-serif;font-variant-numeric:tabular-nums}.tgv span{background:#121317d9;border-radius:10px;padding:6px 10px}.tgv small{display:block;font:600 13px/1.2 Saira,system-ui,sans-serif;color:#c9ccd3}.tgv .ok{background:#1a9c50}.tgv .ok small{color:#fff}.tgv .bad{background:#e8202a}.tgv .bad small{color:#fff}@container (max-height:180px){.tgv{font-size:22px;top:4px}.tgv span{padding:3px 8px}}
 .tgt{flex:none;margin:0;padding:10px 12px;text-align:center;font:700 clamp(23px,3.4vmin,38px)/1.15 'Saira Condensed',Saira,sans-serif;min-height:42px;display:grid;place-items:center}.tgt.tgbad{background:#e8202a}.tgt.tgok{background:#1a9c50}
 .tg:not(.touch) .tgk{display:none}.tgk{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 10px}
 .tgk>div{position:relative;height:46px;border-radius:12px;background:#30333b;overflow:hidden}.tg.touch .tgk>div{height:clamp(96px,20vh,160px);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -230,20 +231,29 @@ const css = `
 @media(max-height:480px){.tgl{gap:7px;padding:8px}.tgl h2{font-size:24px}.tgl ol{grid-template-columns:1fr 1fr;gap:4px 18px;font-size:14px}.tgl li{grid-template-columns:62px 1fr}.tgl li b{font-size:17px}.tgl .big{font-size:44px}.tg.touch .tgk>div{height:86px}.tgt{font-size:19px;min-height:32px;padding:4px 10px}.tgh{padding:2px 12px}}
 @media(max-height:480px) and (min-width:600px){.tg.touch:not(.two) .tgk{position:absolute;left:0;right:0;bottom:0;pointer-events:none;grid-template-columns:minmax(0,190px) minmax(0,190px);justify-content:space-between;z-index:1}.tg.touch:not(.two) .tgk>div{height:150px;pointer-events:auto;opacity:.86}.tg.touch:not(.two) .tgy{justify-content:start;padding-top:4px}.tg.touch:not(.two) .tgy li p{display:none}.tg.touch:not(.two) .tgy>div{display:block}.tg.touch:not(.two) .tgy>div p{text-align:center;font-size:17px}}`;
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+/* the numbers of this moment: [what, value, 'ok' | 'bad' | ''], at most two */
+function values(S) {
+  const pc = v => Math.round(clamp(v, 0, 9.99) * 100), at = () => { const n = Math.round(Math.abs(S.x) * 100); return [n ? `${n} ${S.x < 0 ? 'left' : 'right'}` : 'middle', S.miss ? 'bad' : S.mid ? 'ok' : '']; };
+  if (S.ph === 'jack') return [['Car lifted', pc(S.h) + '%', S.h >= 1 ? 'ok' : '']];
+  if (S.ph === 'undo') return [['Gun', ...at()], ['Nut loose', pc(S.out) + '%', '']];
+  if (S.ph === 'place') return [['Wheel', ...at()]];
+  if (S.ph === 'tight') return [['Tightness', pc(S.tq), S.tq > S.z0 + S.L.zone ? 'bad' : S.tq >= S.z0 ? 'ok' : ''], ['Green', `${pc(S.z0)} to ${pc(S.z0 + S.L.zone)}`, '']];
+  return S.ph === 'done' ? [['Reaction', S.react.toFixed(2) + ' s', 'ok']] : [];
+}
 class Pane {
   constructor(P, o) {
-    this.P = P; const Y = this.Y = o.tyres || []; this.sim = new Sim({ ...o, picks: Y.length }); this.root = el('div', 'tgp', `<div class="tgh"><span></span>${'<i></i>'.repeat(this.sim.wheels)}<em></em></div><div class="tgc"><canvas></canvas><div class="tgy" hidden><ol></ol><div></div></div></div><p class="tgt" role="status"></p><div class="tgk"><div class="st"><u></u><small></small></div><div class="ga"><u></u><small></small></div></div>`);
+    this.P = P; const Y = this.Y = o.tyres || []; this.sim = new Sim({ ...o, picks: Y.length }); this.root = el('div', 'tgp', `<div class="tgh"><span></span>${'<i></i>'.repeat(this.sim.wheels)}<em></em></div><div class="tgc"><canvas></canvas><div class="tgv"></div><div class="tgy" hidden><ol></ol><div></div></div></div><p class="tgt" role="status"></p><div class="tgk"><div class="st"><u></u><small></small></div><div class="ga"><u></u><small></small></div></div>`);
     this.root.style.setProperty('--c', /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935'); const q = s => this.root.querySelector(s);
-    q('.tgh span').textContent = P.name; this.dots = this.root.querySelectorAll('.tgh i'); this.clock = q('em'); this.cv = q('canvas'); this.txt = q('.tgt'); this.ty = q('.tgy');
+    q('.tgh span').textContent = P.name; this.dots = this.root.querySelectorAll('.tgh i'); this.clock = q('em'); this.cv = q('canvas'); this.txt = q('.tgt'); this.val = q('.tgv'); this.ty = q('.tgy');
     const lines = (box, y) => { for (const k of ['pro', 'con']) for (const t of y[k]) { const e = el('p', k); e.textContent = t; box.append(e); } };
     this.cards = Y.map(y => { const e = el('li', '', '<i></i><b></b>'); e.style.setProperty('--t', TY[y.k]); e.children[1].textContent = y.name; lines(e, y); return e; }); this.ty.firstChild.append(...this.cards); this.about = i => { const d = this.ty.lastChild; d.replaceChildren(); lines(d, Y[i]); }; this.st = q('.st'); this.ga = q('.ga'); P.sparks = !matchMedia('(prefers-reduced-motion:reduce)').matches;
   }
   draw(live) {
     const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); const pk = S.ph === 'pick' && live !== false; if (this.ty.hidden === pk) this.ty.hidden = !pk;
-    if (pk && this.sel !== S.pick) { this.sel = S.pick; this.cards.forEach((e, i) => e.classList.toggle('sel', i === S.pick)); this.about(S.pick); } this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1);
+    if (pk && this.sel !== S.pick) { this.sel = S.pick; this.cards.forEach((e, i) => e.classList.toggle('sel', i === S.pick)); this.about(S.pick); } this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1) + ' s'; const V = live === false ? '' : values(S).map(([n, v, c]) => `<span class="${c}"><small>${n}</small>${v}</span>`).join(''); if (V !== this.vals) this.val.innerHTML = this.vals = V;
     const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.free || S.ph === 'next' || S.ph === 'drop' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
     this.st.firstChild.style.left = 50 + clamp(S.s, -1, 1) * 44 + '%'; this.ga.style.setProperty('--v', clamp(S.g, -.5, 1));
-    this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger';
+    this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.st.lastChild.textContent += ' ' + Math.round(Math.abs(clamp(S.s, -1, 1)) * 100); this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger'; this.ga.lastChild.textContent += ' ' + Math.round(clamp(S.g, -1, 1) * 100);
     this.st.classList.toggle('want', !!s); this.ga.classList.toggle('want', g != null);
   }
 }
