@@ -1022,7 +1022,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
         <div class="stps" id="tkSteps">
           <div class="stp" id="tkCam"><i></i><button type="button" aria-expanded="false"><b>Cameras</b><span></span></button><div hidden><p data-sysonly="map">Two phones up high, about 2 m, see the whole track together. This device is camera 1, or shows its picture.</p><p data-sysonly="line">Hang the phone above the finish line, camera down, about 50 to 70 cm high.</p><div class="btns"><button class="phonesAgain" hidden>Refresh the phones</button><button class="connOpen">Connect a phone</button><button id="tkPic">Light and picture</button><button data-sysonly="line" id="camTabSize">Measure the view</button><button data-sysonly="line" id="tkArea">Part of the picture, zoom</button><span data-sysonly="map"><button class="mapDemo">See how it works</button></span></div></div></div>
           <div class="stp" id="tkDraw"><i></i><button type="button" aria-expanded="false"><b>Layout</b><span></span></button><div hidden><p>Draw the track at its real size, with the room around it.</p><div class="btns"><button id="openBuilder">Open the track builder</button></div></div></div>
-          <div class="stp" id="tkLine"><i></i><button type="button" aria-expanded="false"><b>Finish line</b><span></span></button><div hidden><p data-sysonly="line">Drag the line across the track. The arrow points the way the cars drive.</p><p data-sysonly="map">Tap a spot on the map, then the same spot in the picture. At least 4 spots for each phone.</p><div class="btns"><button id="openCam" class="next">Set up the camera</button></div></div></div>
+          <div class="stp" id="tkLine"><i></i><button type="button" aria-expanded="false"><b>Finish line</b><span></span></button><div hidden><p data-sysonly="line">Drag the line across the track. The arrow points the way the cars drive.</p><p data-sysonly="map">Press Find the track. The app works out where each phone hangs, its angle and the distances. Then check that the blue lines lie on your barriers.</p><div class="btns"><button id="openCam" class="next">Set up the camera</button></div></div></div>
           <div class="stp" id="tkSec"><i></i><button type="button" aria-expanded="false"><b>Sectors and pit lane</b><span></span></button><div hidden><p>Optional: split times and pit stops.</p><div data-sysonly="map" class="btns"><button id="tkLines">Sector lines</button><button id="tkPit">Pit lane</button></div><div data-sysonly="line" id="secCard"><p class="small" id="secTrk" style="margin:0"></p>
         <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane on camera 2</button><button class="c3pit" hidden>Pit lane on camera 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
         <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 or 3 with 1 to 3 printed boxes (or under the finish camera). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p></div><div class="btns"><button id="tkGrid">Starting grid spots</button><button id="tkBox">Party pit box</button></div></div></div>
@@ -1717,7 +1717,7 @@ function readForm(){
 function renderTrackList(){$('#trackList').innerHTML=[...new Set([...Object.keys(tracks),...Object.keys(designs)])].filter(t=>!/ \((landscape|cam 2)\)$/.test(t)).map(t=>`<option value="${esc(t)}">`).join('')}
 $('#cars').addEventListener('click',e=>{const sp=e.target.closest('[data-spec-i]');if(sp)openSpecs(+sp.dataset.specI)});
 $('#forgetCars').onclick=()=>ask('Forget all cars and the colours the camera learned? Race history and records are kept.','Forget').then(ok=>{if(ok){cfg.cars=[];save();renderCars()}});
-$('#teachCars').onclick=()=>openCam('cars');
+$('#teachCars').onclick=()=>cfg.src==='cam'&&mapWant()?MT.open('cars'):openCam('cars');
 $('#addCar').onclick=()=>{goTab('cars',false);const used=cfg.cars.map(c=>c.color);const p=PALETTE.find(p=>!used.includes(p[1]))||PALETTE[0];cfg.cars.push({name:p[0],color:p[1],key:null});renderCars();save();openSpecs(cfg.cars.length-1,true)};
 $$('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 $$('[data-src]').forEach(b=>b.onclick=()=>setSrc(b.dataset.src));
@@ -4668,6 +4668,7 @@ function labHex(L,a,b){let y=(L+16)/116,x=a/500+y,z=y-b/200;const f=t=>t**3>.008
   const g=v=>{v=v>.0031308?1.055*v**(1/2.4)-.055:12.92*v;return Math.round(Math.min(1,Math.max(0,v))*255)};return rgb2hex(g(x*3.2406-y*1.5372-z*.4986),g(-x*.9689+y*1.8758+z*.0415),g(x*.0557-y*.204+z*1.057))}
 const FPC=[...Array(12)].map((_,b)=>{const h=(b*30+15)*Math.PI/180;return labHex(55,62*Math.cos(h),62*Math.sin(h))}).concat(['#1b1b1b','#8a8a8a','#f4f4f4']);
 function cdMem(c){const el=$('#cdMem');if(!el)return;if(cfg.src!=='cam'||!c){el.hidden=true;return}el.hidden=false;const k=c.key;
+  if(mapWant()){const ok=MT.learned(c);el.innerHTML=`<p class="small" style="margin:0">${ok?'The cameras up high know this car. Only do this again when it is not followed well.':'Put only this car on the track, press the button and tap its name. Then drive it 2 laps.'}</p><div class="btns"><button class="${ok?'':'go'}" id="cdMapTeach">${ok?'Learn again':'Learn with the cameras'}</button></div>`;$('#cdMapTeach').onclick=()=>{$('#carDlg').close();MT.open('cars')};return}
   if(!k){el.innerHTML='<p class="small" style="margin:0">Nothing yet. Press <b>Learn with the camera</b> and drive this car over the finish line 3 times.</p><div class="btns"><button class="go" id="cdLearn">Learn with the camera</button></div>';return}
   const S=cfg.lights||[],act=cfg.lightAct??0,two=S.length>=2,pic=(src,lab)=>`<figure>${src?`<img src="${esc(src)}" alt="${esc(lab)}">`:'<span class="nos">No picture yet: drive it over the line</span>'}${esc(lab)}</figure>`;
   const snaps=two?[0,1].map(i=>{const P=i===act?k:(k.prof||[])[i];return pic(P&&P.snap,(lightName(i)||'Light '+(i+1))+(P&&(P.fp||P.cm)?'':' (not learned yet)'))}).join(''):pic(k.snap,'Last sure pass');
@@ -5253,8 +5254,9 @@ $('#connBtn').onclick=()=>connOpen();$('#connBtn').addEventListener('keydown',e=
 $$('.connOpen').forEach(b=>b.onclick=()=>{connOpen(true);$('#linkCard').open=true});$$('.phonesAgain').forEach(b=>b.onclick=()=>$('#phonesGo').onclick());
 if(!CAM2W)setInterval(phonesUI,1500);
 function camTrack(){if(camLink&&stream&&stream===camLink.stream)return camLink.proxy;return stream?.getVideoTracks()[0]}
-function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]():w[1](new Error(m.err||'refused'))}};
-  return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{L.conn.send({camC:c,id:k})}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('timeout'))}},4000)})}}
+/* camera 2 has a page of its own inside this one: an object made there can't be sent by the connection made here, so it goes as text (L.say) */
+function mkProxy(L){let id=0;const wait={};L.onR=m=>{const w=wait[m.camR];if(w){delete wait[m.camR];m.ok?w[0]({again:!!m.again}):w[1](new Error(m.err||'refused'))}};
+  return {getCapabilities:()=>L.caps||{},getSettings:()=>L.settings||{},applyConstraints:c=>new Promise((res,rej)=>{const k=++id;wait[k]=[res,rej];try{const o={camC:c,id:k};L.say?L.say(JSON.stringify(o)):L.conn.send(o)}catch(e){rej(e)}setTimeout(()=>{if(wait[k]){delete wait[k];rej(new Error('no answer from the phone'))}},5000)})}}
 /* ===== battery of every phone that films. A web page can't read a phone's temperature; a picture that stays much slower than it was is only a possible sign of heat ===== */
 let myBat=null,fpsTop=0,fpsLow=0,batRemote=[];const batSaid={};
 if(navigator.getBattery&&!CAM2W)navigator.getBattery().then(b=>{const f=()=>{myBat={l:Math.round(b.level*100),c:!!b.charging}};f();b.onlevelchange=b.onchargingchange=f}).catch(()=>{});
@@ -5317,7 +5319,11 @@ async function enterCamSend(me,c,code,auto,pfx){
   const setNow=()=>({...JSON.parse(JSON.stringify(tr.getSettings())),lens:String(tr.label||'').slice(0,60)});
   const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:setNow()})}catch(e){}};
   sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:setNow(),camBat:batMine()})}catch(e){}},3000);
-  c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:setNow()})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
+  c.on('data',async m=>{if(!m||!m.camC)return;const z=(m.camC.advanced||[]).map(a=>+a.zoom).find(v=>v>0);let err='';
+    try{await Promise.race([tr.applyConstraints(m.camC),new Promise((_,no)=>setTimeout(()=>no(new Error('the camera did not answer')),2500))])}catch(e){err=[e&&e.name!=='Error'&&e.name,e&&e.message].filter(Boolean).join(': ').slice(0,120)||'refused'}
+    /* a zoom from the laptop is the phone's own setting from now on. When the running camera doesn't take it, the page starts again: a camera that starts does */
+    let again=false;if(z){await new Promise(ok=>setTimeout(ok,400));cfg.zoom=z;save();const n=tr.getSettings().zoom;again=n>0&&Math.abs(n-z)>.05&&!sessionStorage.zoomAgain;if(again)sessionStorage.zoomAgain=1;else if(!(n>0)||Math.abs(n-z)<=.05)delete sessionStorage.zoomAgain}
+    try{c.send(err&&!again?{camR:m.id,ok:false,err,camSet:setNow()}:{camR:m.id,ok:true,again,camSet:setNow()})}catch(e){}if(again)setTimeout(phoneReload,300)});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
   const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=S0.seer?4e6:12e6;e.maxFramerate=S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
@@ -5389,7 +5395,7 @@ async function startSecHost(auto,n=2){const K=SECS[n],u=K.ui;if(K.host){$('#'+u+
   cfg[K.key]=cfg[K.key]||newCode();cfg[K.on]=true;cfg.secEver=true;if(n===3)cfg.sec3Ever=true;save();
   const start=()=>{const me=K.host=new Peer(K.pfx+cfg[K.key],PEER_OPTS());
     me.on('open',()=>{$('#'+u+'Code').textContent=cfg[K.key];$('#'+u+'Code').hidden=false;secUI()});
-    me.on('connection',c=>{c.on('open',()=>{if(K.L&&K.L.conn!==c){try{K.L.conn.close()}catch(e){}}K.L={conn:c,stream:null,caps:null,settings:null};secUI()});
+    me.on('connection',c=>{c.on('open',()=>{if(K.L&&K.L.conn!==c){try{K.L.conn.close()}catch(e){}}K.L={conn:c,stream:null,caps:null,settings:null,say:t=>c.send(JSON.parse(t))};secUI()});
       c.on('data',async m=>{const L=K.L;if(!L||L.conn!==c||!m)return;await camData(L,c,m)});
       c.on('close',()=>{if(K.L&&K.L.conn===c){K.L=null;cam2Stop(K);if(K.link)secLost(K);else secUI()}})});
     me.on('call',call=>{call.answer();call.on('stream',st=>{const L=K.L;if(!L)return;L.stream=st;L.call=call;cam2Start(K,L)})});
@@ -5553,7 +5559,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.77';
+const APP_VERSION='3.78';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
