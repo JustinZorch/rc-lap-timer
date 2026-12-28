@@ -5314,9 +5314,10 @@ async function enterCamSend(me,c,code,auto,pfx){
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
-  const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){}};
-  sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:JSON.parse(JSON.stringify(tr.getSettings())),camBat:batMine()})}catch(e){}},3000);
-  c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:JSON.parse(JSON.stringify(tr.getSettings()))})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
+  const setNow=()=>({...JSON.parse(JSON.stringify(tr.getSettings())),lens:String(tr.label||'').slice(0,60)});
+  const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:setNow()})}catch(e){}};
+  sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:setNow(),camBat:batMine()})}catch(e){}},3000);
+  c.on('data',async m=>{if(m&&m.camC){try{await tr.applyConstraints(m.camC);c.send({camR:m.id,ok:true,camSet:setNow()})}catch(e){c.send({camR:m.id,ok:false,err:String(e&&e.name||e)})}}});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
   const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();P.degradationPreference='maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=S0.seer?4e6:12e6;e.maxFramerate=S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
@@ -5552,7 +5553,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.76';
+const APP_VERSION='3.77';
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
