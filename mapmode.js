@@ -94,7 +94,9 @@ class Eye {
   constructor() { this.c = document.createElement('canvas'); this.x = this.c.getContext('2d', { willReadFrequently: true }); this.maxW = 1920; this.least = 960; this.ms = 0; this.pts = null; this.reset(); }
   reset() { this.n = 0; this.sig = ''; this.ghosts = []; this.flood = 0; this.gain = [1, 1, 1]; }
   /* what this camera has to know: matching spots, and the layout to watch */
-  set(pts, G) { this.pts = pts; this.G = G; this.h = homog(pts); this.gsig = JSON.stringify([pts, G.free, G.S.length, G.L, G.pit && G.pit.P, G.S[0], G.S[G.S.length >> 1]]); this.err = this.h ? Math.sqrt(pts.reduce((m, p) => { const q = apply(this.h, p[0], p[1]); return m + (q[0] - p[2]) ** 2 + (q[1] - p[3]) ** 2; }, 0) / pts.length) : null; this.inv = this.h && inv3(this.h); if (this.h) this.sg = Math.sign(pts.reduce((m, p) => m + apply(this.h, p[0], p[1])[2], 0)) || 1; this.bend = bend(this.h, pts, G); this.off = this.h ? pts.map(p => { const q = apply(this.h, p[0], p[1]); return hyp(q[0] - p[2], q[1] - p[3]); }) : []; this.pos = this.h && camPos(this.h, this.asp || 16 / 9); }
+  set(pts, G) { this.pts = pts; this.G = G; this.h = homog(pts); this.gsig = JSON.stringify([pts, G.free, G.S.length, G.L, G.pit && G.pit.P, G.S[0], G.S[G.S.length >> 1]]); this.err = this.h ? Math.sqrt(pts.reduce((m, p) => { const q = apply(this.h, p[0], p[1]); return m + (q[0] - p[2]) ** 2 + (q[1] - p[3]) ** 2; }, 0) / pts.length) : null; this.inv = this.h && inv3(this.h); if (this.h) this.sg = Math.sign(pts.reduce((m, p) => m + apply(this.h, p[0], p[1])[2], 0)) || 1; this.bend = bend(this.h, pts, G); this.off = this.h ? pts.map(p => { const q = apply(this.h, p[0], p[1]); return hyp(q[0] - p[2], q[1] - p[3]); }) : []; this.hang(); }
+  /* where the phone hangs can only be told with the shape of its picture, which is not known before the first one. With the wrong shape an upright phone seemed much lower, and then every car was put up to 20 cm off */
+  hang() { this.pos = this.h && camPos(this.h, this.asp || 16 / 9); }
   /* far: what the phone says when it looks for the cars itself (see Seer); then its learned floor counts */
   get ready() { return !!this.h && (this.far ? this.far.n : this.n) >= LEARN; }
   /* a spot in the picture (0 to 1) -> its place on the map */
@@ -124,7 +126,7 @@ class Eye {
   step(src, t, refs, keep) {
     const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (sw < 16) return []; const t0 = now(); // a phone that just connected first shows an empty 2 x 2 picture
 
-    const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } X.drawImage(src, 0, 0, W, H); this.asp = W / H; this.t = t;
+    const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } X.drawImage(src, 0, 0, W, H); const asp = this.asp; this.asp = W / H; if (!asp || Math.abs(asp / this.asp - 1) > .01) this.hang(); this.t = t;
     if (!this.h) return []; if (this.sig !== W + 'x' + H + this.gsig) this.prep(W, H);
     const d = X.getImageData(0, 0, W, H).data, { I, bg, nz } = this, N = I.length; if (N < 50) return [];
     if (this.n < LEARN) { // learn the empty track: first its colour, then how much every pixel flickers
@@ -166,7 +168,7 @@ class Eye {
     }
   }
   /* only the picture, for the screen */
-  show(src) { const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 16 || !this.W) return; if (this.c.width !== this.W) { this.c.width = this.W; this.c.height = this.H; } this.x.drawImage(src, 0, 0, this.W, this.H); this.asp = w / h; }
+  show(src) { const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 16 || !this.W) return; if (this.c.width !== this.W) { this.c.width = this.W; this.c.height = this.H; } this.x.drawImage(src, 0, 0, this.W, this.H); const a = this.asp; this.asp = w / h; if (!a || Math.abs(a / this.asp - 1) > .01) this.hang(); }
   /* too slow for this device: look at a smaller picture (only while still setting up, a change means learning the track again) */
   cost(t0) {
     this.ms += (now() - t0 - this.ms) * .1; if (this.n < LEARN + 20 || this.n >= LEARN + 60 || this.ms <= 24 || this.maxW <= this.least) return;
@@ -244,15 +246,28 @@ function heard(m, cars) {
 /* only a part of the car is in the picture: its middle is then a few cm off */
 const cut = d => { const p = d && d.px; if (!p) return false; const m = p[2] * .8; return p[0] < m || p[0] > 1 - m || p[1] < m * 1.6 || p[1] > 1 - m * 1.6; };
 class Tracker {
-  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; }
+  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.cam = [null, null]; this.spots = [[], []]; }
   /* which kind of times come in: x = the moment the phone took the picture, on one clock for both; v = when its video arrived, so an unknown bit later. The difference between
      the cameras is learned for each combination */
-  clocks(s) { if (s === this.how) return; if (this.how) this.known[this.how] = this.lag; this.how = s; this.exact = s === 'xx'; this.lag = this.known[s] || 0; this.lags = []; for (const T of this.T) if (T) { T.m = []; T.hist = [[], []]; T.raw = [[], []]; T.last = T.f = null; } }
+  clocks(s) { if (s === this.how) return; if (this.how) this.known[this.how] = this.lag; this.how = s; this.exact = s === 'xx'; this.lag = this.known[s] || 0; this.lags = []; for (const T of this.T) if (T) { T.m = []; T.hist = [[], []]; T.raw = [[], []]; } }
+  /* something that looks like the car but never moves (a reflection, a toy, a bit of foam) must not win over the car that really drives. Every sighting belongs to a path: when one
+     path of this colour travels and another has been still for a second somewhere else, the still one is left out, whichever camera sees it */
+  moving(c, k, t, ds) {
+    for (const j of [0, 1]) this.spots[j] = this.spots[j].filter(s => t - s.t < 1500); const L = this.spots[k], of = ds.map(d => {
+      let s = null, m = 1e9; for (const o of L) if (o.c === c && o.t < t) { const e = hyp(o.x - d.x, o.y - d.y) - (o.still ? 0 : 1e-3); if (e < (t - o.at < 1000 || o.go ? 10 + 200 * Math.min(.5, (t - o.t) / 1000) : 4) && e < m) { m = e; s = o; } }
+      if (!s) L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor ? 0 : d.q; s.P.push([t, d.x, d.y]); while (t - s.P[0][0] > 1000) s.P.shift();
+      if (s.P.some(p => hyp(p[1] - d.x, p[2] - d.y) > 5)) s.at = t; s.go = s.P.length > 4 && hyp(s.P[0][1] - d.x, s.P[0][2] - d.y) > 30; return s; });
+    const go = [...this.spots[0], ...this.spots[1]].filter(s => s.c === c && s.go && s.q >= .4 && t - s.t < 400); if (!go.length) return ds;
+    const out = ds.filter((d, i) => t - of[i].at < 1000 || go.some(s => hyp(s.x - d.x, s.y - d.y) < 30)); if (out.length < ds.length) { const T = this.T[c], g = ds.find(d => !out.includes(d)); if (T && hyp(T.x - g.x, T.y - g.y) < 8) { T.t = -1e9; T.m = []; T.f = null; T.b = null; T.trail = []; } } return out;
+  }
+  /* how sure a camera is of a place, in cm2: far away one pixel covers much more floor, and mostly in the direction it looks. [xx, xy, yy] */
+  blur(k, x, y) { const p = this.cam[k]; if (!p) return [.25, 0, .25]; const dx = x - p[0], dy = y - p[1], g = Math.max(1, hyp(dx, dy)), D2 = g * g + p[2] * p[2], a = (.0014 * D2 / p[2]) ** 2, b = .0014 ** 2 * D2, ux = dx / g, uy = dy / g; return [.1 + a * ux * ux + b * uy * uy, (a - b) * ux * uy, .1 + a * uy * uy + b * ux * ux]; }
   /* the sightings of one camera (k = 0, 1) at time t */
   add(k, dets, t0) {
     const t = k ? t0 - this.lag : t0, by = {}; for (const d of dets) (by[d.c] || (by[d.c] = [])).push(d);
     for (const c in by) {
       let T = this.T[c], ds = by[c], b;
+      ds = this.moving(+c, k, t, ds); if (!ds.length) continue; T = this.T[c];
       /* a red car can show some pink. Whoever is followed where its colour is only a part of another car, while its colour clearly drives somewhere else, was mixed up: start again there */
       const part = d => d.minor || dets.some(o => o.c !== d.c && o.q > d.q && hyp(o.x - d.x, o.y - d.y) < 9);
       if (T && t - T.t < 1200) {
@@ -261,9 +276,9 @@ class Tracker {
       }
       const fresh = T && t - T.t < 1200;
       if (fresh) {
-        const sure = this.lag || this.lags.length > 14, m = T.m[k], own = m && t - m.t < 200, base = own ? m : T, dt = (t - base.t) / 1000, px = base.x + T.vx * dt, py = base.y + T.vy * dt, gate = Math.min(130, 14 + 270 * Math.abs(dt) + (own ? 0 : (sure ? .03 : .12) * hyp(T.vx, T.vy)));
+        const sure = this.exact || this.lag || this.lags.length > 14, m = T.m[k], own = m && t - m.t < 200, base = own ? m : T, dt = (t - base.t) / 1000, px = base.x + T.vx * dt, py = base.y + T.vy * dt, gate = Math.min(130, 14 + 270 * Math.abs(dt) + (own ? 0 : (sure ? .03 : .12) * hyp(T.vx, T.vy)));
         /* the other camera sees this car right now: then this sighting has to be in the same place */
-        const o = T.m[1 - k], bk = (t - T.t) / 1000; if (o && sure && Math.abs(t - o.t) < 250) ds = ds.filter(d => hyp(d.x - T.x - T.vx * bk, d.y - T.y - T.vy * bk) < 12 + .06 * hyp(T.vx, T.vy));
+        const o = T.m[1 - k], bk = (t - T.t) / 1000; if (o && sure && Math.abs(t - o.t) < 250) ds = ds.filter(d => hyp(d.x - T.x - T.vx * bk, d.y - T.y - T.vy * bk) < (this.exact ? 22 : 12) + .06 * hyp(T.vx, T.vy));
         const val = d => (d.minor ? .3 : 1) * d.q * Math.exp(-(((d.x - px) ** 2 + (d.y - py) ** 2) / gate / gate) * 2); ds = ds.filter(d => hyp(d.x - px, d.y - py) < gate && !(d.minor && (t - T.t > 300 || this.taken(c, d, t)))); if (!ds.length) continue; b = ds.reduce((a, d) => val(d) > val(a) ? d : a);
       } else { ds = ds.filter(d => !part(d) && d.q >= .2 && !this.taken(c, d, t)); if (!ds.length) continue; b = ds.reduce((a, d) => d.q > a.q ? d : a); }
       if (cut(b)) { const o = T && T.m[1 - k]; if (o && Math.abs(t - o.t) < 150 && !cut(o.d) && !o.d.minor && o.d.q >= .5) continue; } // the other camera sees all of it
@@ -274,7 +289,7 @@ class Tracker {
   /* is another car already followed right here? then a bit of colour is no new car */
   taken(c, d, t) { return this.T.some((T, o) => T && o !== +c && T.n > 5 && Math.abs(t - T.t) < 250 && hyp(T.x + T.vx * (t - T.t) / 1000 - d.x, T.y + T.vy * (t - T.t) / 1000 - d.y) < 9); }
   see(c, k, t, x, y, d) {
-    [x, y] = this.agree(c, k, t, x, y, d); let T = this.T[c]; if (!T || t - T.t >= 1200) T = this.T[c] = { x, y, vx: 0, vy: 0, t, m: [], n: 0, hist: [[], []], L: T ? T.L : {}, trail: T ? T.trail : [], a: 0, still: 0 };
+    [x, y] = this.agree(c, k, t, x, y, d); [x, y] = this.blend(c, k, t, x, y, d); let T = this.T[c]; if (!T || t - T.t >= 1200) T = this.T[c] = { x, y, vx: 0, vy: 0, t, m: [], n: 0, hist: [[], []], L: T ? T.L : {}, trail: T ? T.trail : [], a: 0, still: 0 };
     const own = T.m[k] && t - T.m[k].t < 200 ? T.m[k] : null, prev = own || (T.last && T.last.t < t ? T.last : null); T.n++;
     if (own && t > own.t) { const dt = (t - own.t) / 1000, g = Math.min(.5, dt * 14); T.vx += ((x - own.x) / dt - T.vx) * g; T.vy += ((y - own.y) / dt - T.vy) * g; }
     else if (prev && !own) { const dt = Math.max(.02, (t - prev.t) / 1000); if (T.n < 4 || t - prev.t > 200) { T.vx = (x - prev.x) / dt; T.vy = (y - prev.y) / dt; } }
@@ -282,25 +297,37 @@ class Tracker {
     /* the pictures of one phone can arrive later than those of the other: a car seen by both tells how much */
     const H = T.hist; H[k].push([t, x, y]); while (H[k].length && t - H[k][0][0] > 700) H[k].shift(); if (v > 50 && T.n > 5) this.late(H[1 - k], k, t, x, y);
     const P = { t, x, y, k, d }; if (prev && t > prev.t && T.n > 1) for (const l of this.G.lines) this.line(c, T, l, prev, P); T.m[k] = P; if (!T.last || t >= T.last.t) T.last = P;
-    this.steady(T, t, x, y, d); if (t >= T.t) { T.x = x; T.y = y; T.t = t; T.trail.push([x, y, t]); if (T.trail.length > 70) T.trail.shift(); } if (T.n > 1) this.pit(c, T, t, x, y, d);
+    this.steady(T, t, x, y, d, k); if (t >= T.t) { T.x = x; T.y = y; T.t = t; T.trail.push([T.f.x, T.f.y, t]); if (T.trail.length > 70) T.trail.shift(); } if (T.n > 1) this.pit(c, T, t, x, y, d);
   }
   /* the matching spots are never perfect, so the two cameras put the same car a few cm apart. Every car they both see tells how much, there on the track: this is remembered
      per place and shared between them (the camera that sees the car biggest is trusted most), so a car doesn't jump when one takes over from the other */
   agree(c, k, t, x, y, d) {
-    const T = this.T[c], R = T && T.raw || [[], []], C = 25, i = Math.round(x / C), j = Math.round(y / C), s = d && d.px ? d.px[2] : 1, H = R[k], ok = !!d && !d.minor && d.q >= .75 && !cut(d); if (T) { T.raw = R; H.push([t, x, y, s, ok]); if (H.length > 4) H.shift(); }
+    const T = this.T[c], R = T && T.raw || [[], []], C = 25, i = Math.round(x / C), j = Math.round(y / C), u0 = this.cam[k] && this.blur(k, x, y), s = u0 ? 1 / Math.sqrt(u0[0] + u0[2]) : d && d.px ? d.px[2] : 1, H = R[k], ok = !!d && !d.minor && d.q >= .75 && !cut(d); if (T) { T.raw = R; H.push([t, x, y, s, ok]); if (H.length > 4) H.shift(); }
     const o = R[1 - k], b = o[o.length - 1], a = o[o.length - 2]; if (T && ok && b && b[4] && (!a || a[4]) && t >= b[0] && t - b[0] < 70 && (this.exact || this.lags.length > 14)) {
       const e = a && b[0] - a[0] < 120 ? (t - b[0]) / (b[0] - a[0]) : t - b[0] < 2 ? 0 : null; if (e != null) {
-        const q = [x - b[1] - (b[1] - a?.[1] || 0) * e, y - b[2] - (b[2] - a?.[2] || 0) * e]; if (hyp(...q) < 14) { const m = i + ',' + j, g = this.fit.get(m) || { i, j, n: 0, x: 0, y: 0, w: .5 }; g.n = Math.min(60, g.n + 1); const u = 1 / g.n, z = k ? -1 : 1, w = k ? b[3] ** 2 / (s * s + b[3] ** 2) : s * s / (s * s + b[3] ** 2); g.x += (q[0] * z - g.x) * u; g.y += (q[1] * z - g.y) * u; g.w += (w - g.w) * u; this.fit.set(m, g); }
+        const q = [x - b[1] - (b[1] - a?.[1] || 0) * e, y - b[2] - (b[2] - a?.[2] || 0) * e]; if (hyp(...q) < 25) { const m = i + ',' + j, g = this.fit.get(m) || { i, j, n: 0, x: 0, y: 0, w: .5 }; g.n = Math.min(60, g.n + 1); const u = 1 / g.n, z = k ? -1 : 1, w = k ? b[3] ** 2 / (s * s + b[3] ** 2) : s * s / (s * s + b[3] ** 2); g.x += (q[0] * z - g.x) * u; g.y += (q[1] * z - g.y) * u; g.w += (w - g.w) * u; this.fit.set(m, g); }
       } }
     if (!this.fit.size) return [x, y]; let X = 0, Y = 0, S = .35, Z = 0; for (let v = -2; v <= 2; v++) for (let u = -2; u <= 2; u++) { const g = this.fit.get((i + u) + ',' + (j + v)); if (!g) continue; const f = Math.exp(-((g.i * C - x) ** 2 + (g.j * C - y) ** 2) / 900) * Math.min(1, g.n / 8), h = k ? g.w : g.w - 1; X += g.x * f * h; Y += g.y * f * h; S += f; }
     return [x + X / S, y + Y / S];
   }
-  /* one steady place and speed per car out of all sightings: a car can't change its speed at once, so a single sighting that is a bit off only counts partly */
-  steady(T, t, x, y, d) {
-    const q = .25 + (d && d.q < .5 ? 1 : 0) + (d && d.minor ? 3 : 0) + (cut(d) ? 4 : 0); let f = T.f; if (!f || t - f.t > 400 || t < f.t - 60) { T.f = { t, x, y, vx: T.vx, vy: T.vy, a: 1, b: 0, c: 9e4 }; return; }
-    const dt = Math.max(0, t - f.t) / 1000, A = 5e5, a = f.a + 2 * dt * f.b + dt * dt * f.c + A * dt ** 4 / 4, b = f.b + dt * f.c + A * dt ** 3 / 2, c = f.c + A * dt * dt, k0 = a / (a + q), k1 = b / (a + q);
-    const ex = x - f.x - f.vx * dt, ey = y - f.y - f.vy * dt; if (hyp(ex, ey) > 25) { T.f = null; return this.steady(T, t, x, y, d); }
-    T.f = { t: Math.max(t, f.t), x: f.x + f.vx * dt + k0 * ex, y: f.y + f.vy * dt + k0 * ey, vx: f.vx + k1 * ex, vy: f.vy + k1 * ey, a: a * (1 - k0), b: b * (1 - k0), c: c - k1 * b };
+  /* what is still left between the two cameras: the one that sees the car worst (far away, only a part) moves over to the other. When only one of them sees the car that shift
+     fades away slowly, so the place glides from one camera to the other and never jumps */
+  blend(c, k, t, x, y, d) {
+    const T = this.T[c], f = T && T.f; if (!f || t - T.t >= 1200) return [x, y]; const B = T.b || (T.b = [[0, 0, t], [0, 0, t]]), b = B[k], o = T.m[1 - k], dt = clamp(t - b[2], 0, 500) / 1000; b[2] = t;
+    const both = o && Math.abs(t - o.t) < 300; if (!both) { const z = Math.exp(-dt / .8); b[0] *= z; b[1] *= z; return [x - b[0], y - b[1]]; }
+    const h = clamp(t - f.t, -60, 250) / 1000, ex = x - b[0] - f.x - f.vx * h, ey = y - b[1] - f.y - f.vy * h, R = q => { const r = this.blur(q ? 1 - k : k, x, y), e = q ? o.d : d; return (r[0] + r[2]) * (cut(e) ? 20 : 1) * (e && e.minor ? 9 : 1); }, r0 = R(0), r1 = R(1);
+    if (hyp(ex, ey) < 30) { const g = Math.min(.5, dt * 5) * r0 / (r0 + r1); b[0] += ex * g; b[1] += ey * g; } return [x - b[0], y - b[1]];
+  }
+  /* one steady place and speed per car out of all sightings: a car can't change its speed at once, so a single sighting that is a bit off only counts partly, and least in the
+     direction in which that camera sees worst */
+  steady(T, t, x, y, d, k) {
+    const m = 1 + (d && d.q < .5 ? 4 : 0) + (d && d.minor ? 12 : 0) + (cut(d) ? 16 : 0), r = this.blur(k, x, y).map(v => v * m), f = T.f; if (!f || t - f.t > 400 || t < f.t - 60) { T.f = { t, x, y, vx: T.vx, vy: T.vy, a: r, b: [0, 0, 0], c: [9e4, 0, 9e4], far: 0 }; return; }
+    /* a, b, c: how unsure place, place with speed, and speed are, each as [xx, xy, yy] */
+    const h = Math.max(0, t - f.t) / 1000, A = 5e5, I = [1, 0, 1], a = I.map((i, j) => f.a[j] + 2 * h * f.b[j] + h * h * f.c[j] + i * A * h ** 4 / 4), b = I.map((i, j) => f.b[j] + h * f.c[j] + i * A * h ** 3 / 2), c = I.map((i, j) => f.c[j] + i * A * h * h);
+    const ex = x - f.x - f.vx * h, ey = y - f.y - f.vy * h; if (hyp(ex, ey) > 25 && ++f.far > 2) { T.f = null; return this.steady(T, t, x, y, d, k); }
+    const s = a.map((v, j) => v + r[j]), n = s[0] * s[2] - s[1] * s[1], S = [s[2] / n, -s[1] / n, s[0] / n], far = hyp(ex, ey) > 25 ? 0 : 1, mul = (p, q) => [p[0] * q[0] + p[1] * q[1], p[0] * q[1] + p[1] * q[2], p[1] * q[0] + p[2] * q[1], p[1] * q[1] + p[2] * q[2]], K = mul(a, S).map(v => v * far), V = mul(b, S).map(v => v * far);
+    const less = (M, L, N) => [M[0] - L[0] * N[0] - L[1] * N[1], M[1] - (L[0] * N[1] + L[1] * N[2] + L[2] * N[0] + L[3] * N[1]) / 2, M[2] - L[2] * N[1] - L[3] * N[2]];
+    T.f = { t: Math.max(t, f.t), x: f.x + f.vx * h + K[0] * ex + K[1] * ey, y: f.y + f.vy * h + K[2] * ex + K[3] * ey, vx: f.vx + V[0] * ex + V[1] * ey, vy: f.vy + V[2] * ex + V[3] * ey, a: less(a, K, a), b: less(b, K, b), c: less(c, V, b), far: far ? 0 : f.far };
   }
   late(h, k, t, x, y) {
     let b = null; for (let i = 1; i < h.length; i++) { const p = h[i - 1], q = h[i], dx = q[1] - p[1], dy = q[2] - p[2], l = dx * dx + dy * dy; if (l < 1 || q[0] - p[0] > 120) continue; const u = ((x - p[1]) * dx + (y - p[2]) * dy) / l; if (u < 0 || u > 1) continue; const e = hyp(x - p[1] - dx * u, y - p[2] - dy * u); if (e < 6 && (!b || e < b.e)) b = { e, t: p[0] + (q[0] - p[0]) * u }; }
@@ -464,7 +491,7 @@ window.MapMode = H => {
     const d = e.step(src, t, wanted(k), keeps()); kind[k] = sure ? 'x' : 'v'; took(k, d, t);
   }
   /* sightings of camera k, found here or by the phone itself */
-  function took(k, d, t) { const e = E[k]; e.dets = d; e.at = now(); if (shape(k)) return; if (teach) teachStep(k); if (e.ready) { tr.clocks(kind.join('')); tr.add(k, d, t); if (drive) driveStep(k, d); } }
+  function took(k, d, t) { const e = E[k]; e.dets = d; e.at = now(); if (shape(k)) return; if (teach) teachStep(k); if (e.ready) { tr.clocks(kind.join('')); tr.cam = E.map(q => q.pos); tr.add(k, d, t); if (drive) driveStep(k, d); } }
   /* the spots only fit the picture they were tapped in: when a phone gets turned (upright or lying) its places would be nonsense */
   function shape(k) { const e = E[k], m = demo ? null : cfg(), a = e.far ? e.far.asp : e.asp; if (!m || !a || !camOk(k)) return bad[k] = false; if (!Array.isArray(m.a)) m.a = []; if (!(m.a[k] > 0)) { if (a < 1) return bad[k] = false; m.a[k] = Math.round(a * 1e4) / 1e4; } /* spots from before this was remembered: whole-track phones lie flat */ return bad[k] = Math.abs(a / m.a[k] - 1) > .04; }
 
@@ -523,10 +550,13 @@ window.MapMode = H => {
     if (finding || demo) return; const K = [0, 1].filter(seenBy); if (!K.length) return say('No picture from the phones yet.'); finding = true; live = false; const T = where(), res = []; sel = null; ui(); say('Taking a still from every phone. Keep hands and cars off the track.');
     const got = await Promise.all(K.map(still)); for (const [i, k] of K.entries()) {
       if (!root || T !== where()) { finding = false; return; } const nm = `Camera ${k + 1}`; if (!got[i]) { res.push(`${nm}: no still, its picture stopped.`); continue; } tab = 'c' + k; ui(); say(`${nm}: looking for the barriers. This takes a few seconds.`); const r = await match1(k); if (!root || T !== where()) { finding = false; return; }
-      stills[k].seen = r && r.seen; if (!r || !r.ok || r.spots.length < 8) { res.push(`${nm}: ${r && r.why === 'none' ? 'no barriers seen' : r && r.why === 'drawing' ? 'your drawing has no track yet' : 'not sure enough'}, so nothing was changed. Is your drawing the same as the real track? Then tap 5 spots (map, then picture) and press Find the track again. Not the same? Tap them in both cameras, then press Fix the drawing.`); continue; }
+      stills[k].seen = r && r.seen; if (!r || !r.ok || r.spots.length < 8) {
+        /* what was there belongs to another picture (zoomed or hung differently since): better no match than lines and places that are wrong. It stays under Saved. Spots tapped by hand stay, and so does a match on a track without these barriers: there the search says nothing about it */
+        const was = cfg().e[k], gone = !!r && r.old !== null && r.old < .5 && r.share > Math.max(.55, r.old + .25) && was.length > 7; if (gone) { keepSet(true); cfg().e[k] = []; stills[k].taps = stills[k].fits = null; H.save(); build(); }
+        res.push(`${nm}: not found, ${!r ? 'the search stopped' : r.why === 'none' ? 'no barriers seen in the picture' : r.why === 'drawing' ? 'your drawing has no track yet' : 'the barriers in the picture do not lie like the ones in your drawing'}.${gone ? ' Its earlier match belonged to another picture, so that is off now and this camera waits until it is found.' : ' Nothing was changed.'} ${r && r.why === 'none' ? 'Is there enough light?' : 'Was something moved or added on the track? Then the drawing has to change with it. You can also help it with 5 spots: tap the map, then the same place in the picture, and press Find the track again.'}`); continue; }
       stills[k].fits = { most: r.most, is: JSON.stringify([D().pts, r.spots]) }; const m = cfg(), mine = m.e[k]; if (mine.length) keepSet(true); m.e[k] = r.spots; stills[k].taps = mine.length > 3 && mine.length < 20 ? { e: copy(mine), auto: JSON.stringify([D().pts, r.spots]) } : stills[k].taps && mine.length ? { ...stills[k].taps, auto: JSON.stringify([D().pts, r.spots]) } : null; if (!Array.isArray(m.a)) m.a = []; m.a[k] = Math.round(stills[k].c.width / stills[k].c.height * 1e4) / 1e4; H.save(); build(); res.push(`${nm}: found, ${Math.round(r.share * 100)}% of the drawn barriers in view, about ${Math.max(.5, r.left).toFixed(1)} cm off${r.most > NEARLY ? `. The real track lies up to ${Math.round(r.most)} cm beside your drawing. That is followed, or press Fix the drawing to correct it` : ''}.`);
     }
-    finding = false; if (!root) return; const bad1 = res.findIndex(q => /not sure|no barriers|drawing has/.test(q)); tab = 'c' + K[Math.max(0, bad1)]; ui(); say(res.join(' ') + (res.some(q => /found/.test(q)) ? ' Check that the blue outline lies on the barriers.' : ''));
+    finding = false; if (!root) return; const bad1 = res.findIndex(q => /not found|no still/.test(q)); tab = 'c' + K[Math.max(0, bad1)]; ui(); say(res.join(' ') + (res.some(q => /: found/.test(q)) ? ' Check that the blue outline lies on the barriers.' : ''));
   }
   /* the drawing differs from the real track: the stills and some matching spots give the real line, width and lengths, and the drawing itself is corrected. The old drawing goes to Saved. Only kept when a camera then really matches it */
   const fixable = () => !demo && G && G.closed && [0, 1].some(k => stills[k].c && cfg().e[k].length > 3);
@@ -590,8 +620,9 @@ window.MapMode = H => {
   function drawCam(c, k, edit) {
     const [x, w, h, d] = fitC(c), e = E[k]; if (!w) return; const st = edit && !live && stills[k].c, [ox, oy, W, Hh] = picBox(st ? { asp: st.width / st.height } : e, w, h), q = p => [ox + p[0] * W, oy + p[1] * Hh]; x.font = `600 ${13 * d}px Saira, sans-serif`;
     if (!st && (!e.at || now() - e.at > 3000)) { x.fillStyle = '#9a9ca5'; x.textAlign = 'center'; x.fillText(k ? 'Camera 2 is not connected' : 'Waiting for camera 1', w / 2, h / 2); return; } x.imageSmoothingEnabled = true; x.drawImage(st || e.c, ox, oy, W, Hh); if (st && finding && stills[k].seen) { x.fillStyle = '#22c55e'; for (const p of stills[k].seen) x.fillRect(...q(p), 2 * d, 2 * d); }
-    if (e.h && G && (e.sg || edit) && (demo || camOk(k))) { const path = (P, wd) => { x.beginPath(); let up = true; for (const p of P) { const z = e.toPic(p[0], p[1]); if (!z) { up = true; continue; } const m = q(z); if (up) x.moveTo(...m); else x.lineTo(...m); up = false; } x.lineWidth = wd * d; x.stroke(); }, S = G.S, n = S.length;
-      if (edit) { x.strokeStyle = '#22d3ee'; const B = demo ? [] : barsOf(G.D), all = B.reduce((m, b) => m + hyp(b[2] - b[0], b[3] - b[1]), 0) > 1.2 * G.L; for (const b of B) path(Array.from({ length: 21 }, (_, i) => [b[0] + (b[2] - b[0]) * i / 20, b[1] + (b[3] - b[1]) * i / 20]), 2); if (!all) for (const s of [1, -1]) path([...S.keys(), 0].map(i => { const a = S[i], b = S[(i + 1) % n], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] - (b[1] - a[1]) / l * a[2] / 2 * s, a[1] + (b[0] - a[0]) / l * a[2] / 2 * s]; }), 1.5); }
+    if (e.h && G && (e.sg || edit) && (demo || camOk(k))) { /* a barrier is seen at its middle, 2.8 cm above the floor: on the floor that is a bit further from the phone */ const lift = p => { const c = e.pos; if (!c || !(c[2] > 20)) return p; const g = c[2] / (c[2] - 2.8); return [c[0] + (p[0] - c[0]) * g, c[1] + (p[1] - c[1]) * g]; };
+      const path = (P, wd) => { x.beginPath(); let up = true; for (const p of P) { const z = e.toPic(p[0], p[1]); if (!z) { up = true; continue; } const m = q(z); if (up) x.moveTo(...m); else x.lineTo(...m); up = false; } x.lineWidth = wd * d; x.stroke(); }, S = G.S, n = S.length;
+      if (edit) { x.strokeStyle = '#22d3ee'; const B = demo ? [] : barsOf(G.D), all = B.reduce((m, b) => m + hyp(b[2] - b[0], b[3] - b[1]), 0) > 1.2 * G.L; for (const b of B) path(Array.from({ length: 21 }, (_, i) => lift([b[0] + (b[2] - b[0]) * i / 20, b[1] + (b[3] - b[1]) * i / 20])), 2); if (!all) for (const s of [1, -1]) path([...S.keys(), 0].map(i => { const a = S[i], b = S[(i + 1) % n], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] - (b[1] - a[1]) / l * a[2] / 2 * s, a[1] + (b[0] - a[0]) / l * a[2] / 2 * s]; }), 1.5); }
       for (const l of G.lines) { x.strokeStyle = l.k === 'fin' ? '#fff' : '#f5b800'; path([[l.x - l.uy * (l.half - 5), l.y + l.ux * (l.half - 5)], [l.x + l.uy * (l.half - 5), l.y - l.ux * (l.half - 5)]], 2); } if (G.pit && (edit || tab === 'pit')) { x.strokeStyle = '#7dd3fc'; path(G.pit.P, 1.5); } }
     if (edit) { cfg().e[k].forEach((p, i, A) => A.length > 12 && !(sel && sel.i === i) ? speck(x, q(p), d) : dot(x, q(p), i + 1, d, sel && sel.i === i)); if (sel && sel.map && !sel.pic) { x.fillStyle = '#f5b800'; } loupe(x, k, w, h, d, q); return; }
     if (tr) for (const [i, c2] of cars().entries()) { const T = tr.T[i], m = T && ringAt(k, i, T); if (!m || T.n < 2) continue; const p = q(m.d.px), r = Math.max(12 * d, m.d.px[2] * W * 1.1); x.strokeStyle = '#000a'; x.lineWidth = 5 * d; x.beginPath(); x.arc(p[0], p[1], r, 0, 7); x.stroke(); x.strokeStyle = c2.color; x.lineWidth = 3 * d; x.stroke(); tag(x, c2.name, p[0], p[1] - r - 5 * d, d, c2.color); }
