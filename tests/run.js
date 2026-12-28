@@ -55,8 +55,21 @@ function camInit(){
       if(localStorage.getItem('camzoom')){tr.getCapabilities=()=>({zoom:{min:1,max:8},torch:true});tr.applyConstraints=async q=>{for(const a of q.advanced||[]){if(a.torch!=null)throw new DOMException('no light here','NotSupportedError');if(a.zoom&&(performance.now()<9000||!localStorage.getItem('zstuck')))localStorage.setItem('camzoom',a.zoom)}}}}if(lux()){const tr=st.getVideoTracks()[0];tr.getCapabilities=()=>({exposureMode:['continuous','manual'],exposureTime:{min:1,max:10000},iso:{min:50,max:3200}});tr.getSettings=()=>({width:640,height:480,frameRate:30,...cam});tr.applyConstraints=async q=>{for(const a of q.advanced||[])cam={...cam,...a}}}
     return st}}
 const CARS=[{name:'Red',color:'#e53935',key:null},{name:'Blue',color:'#1e88e5',key:null}];
+/* the whole track with two pretend phones, on an invented track; matched = the pictures already fit the map */
+async function attic(b,U,{width=1280,height=800,matched=false}={}){
+    const x=await b.newContext({viewport:{width,height}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+    await q.route(u=>u.pathname==='/',async r=>{const z=await r.fetch();r.fulfill({response:z,body:(await z.text()).replace('window.__rclt={','window.__ev=s=>eval(s);window.__rclt={')})});
+    await q.addInitScript(cars=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__sim)await new Promise(r=>setTimeout(r,50));const s=__sim.cams[0].c.captureStream(30),t=s.getVideoTracks()[0],S=window.__set={zoom:2,width:1280,height:720,lens:'camera2 0, facing back',exposureMode:'continuous',exposureTime:160,iso:400,exposureCompensation:0,torch:false};
+        t.getCapabilities=()=>({zoom:{min:.5,max:8,step:.1},torch:true,exposureMode:['continuous','manual'],exposureTime:{min:1,max:330},iso:{min:50,max:3200},exposureCompensation:{min:-2,max:2,step:.1}});t.getSettings=()=>({...S});t.applyConstraints=async c=>{for(const a of c.advanced||[])Object.assign(S,a)};return s};
+      localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars}))},[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c']].map(([name,color])=>({name,color,key:null})));
+    await q.goto(U);await q.waitForTimeout(800);
+    await q.evaluate(()=>{const M=__rclt.map._,S=window.__sim=new M.Demo(M.samples,{W:960,lag:100});__ev('designs')['Attic']={...JSON.parse(JSON.stringify(S.D)),mt:{pit:S.D.mt.pit}};__ev('save();saveDesigns()');window.__all=S.cars;S.cars=[];window.__go=()=>{};
+      let l=performance.now();S.cams[1].st=S.cams[1].c.captureStream(30);const f=()=>{const n=performance.now();let d=Math.min(200,n-l);l=n;while(d>0){S.step(Math.min(d,17));d-=17}S.off=n-S.t;S.draw(0);S.draw(1)};f();setInterval(f,33);__ev('SECS')[2].L={stream:S.cams[1].st,conn:{open:true,send(){},close(){}}}});
+    if(matched)await q.evaluate(()=>{const D=__ev('designs').Attic;D.mt.e=__sim.cams.map(c=>c.pts.slice(0,6));D.sec=D.sec??.4;__ev('save();saveDesigns()')});
+    return q}
 async function page(b,url,opt={},cfg,inside){const ctx=await b.newContext(opt),p=await ctx.newPage();p.errors=[];p.on('pageerror',e=>p.errors.push(e.message));p.on('crash',()=>console.log('  ! the page crashed'));
-  await p.addInitScript(camInit);if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url+(inside?'?inside':''));await p.waitForTimeout(1200);return p} // inside: with __ev, which reaches what the app keeps to itself
+  await p.addInitScript(camInit);if(cfg&&cfg.src==='cam'&&!('mapOn' in cfg)&&cfg.track!=='Attic')cfg={...cfg,mapOn:false}; // the tests with one phone above the finish line
+  if(cfg)await p.addInitScript(c=>{if(!localStorage.getItem('rclt_cfg'))localStorage.setItem('rclt_cfg',c)},JSON.stringify(cfg));await p.goto(url+(inside?'?inside':''));await p.waitForTimeout(1200);return p} // inside: with __ev, which reaches what the app keeps to itself
 const S=p=>p.evaluate(()=>{const R=__rclt.R;return R?{t0:R.t0,cars:R.cars.map(c=>({n:c.name,key:!!c.key,start:c.start,laps:c.laps.map(Math.round)}))}:null});
 const anyway=p=>p.evaluate(()=>{const b=[...document.querySelectorAll('dialog[open] button')].find(b=>/start anyway/i.test(b.textContent));if(b)b.click()});
 let fails=0;const ok=(c,m)=>{console.log((c?'  ✓ ':'  ✗ ')+m);if(!c)fails++};
@@ -258,7 +271,7 @@ const T={
     ps.close()},
   /* car card: picking a model fills in its details and shows the data sheet; everything stays editable */
   async model(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Test',color:'#f5d000',key:null}]});
-    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.click('#cdName1>summary');await p.selectOption('#cdModel','absima-supra-43');
+    await p.evaluate(()=>__rclt.ui.tab('cars'));await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(300);await p.click('#cdName1>summary');await p.selectOption('#cdModel','absima-supra-43');
     ok(await p.inputValue('#cdLen')==='120'&&await p.inputValue('#cdWid')==='50','length and width filled in');ok(/75 g[\s\S]*33 mm[\s\S]*USB-C/.test(await p.innerText('#cdSheetL')),'data sheet shown');
     await p.click('[data-mcol="3"]');ok(await p.inputValue('#cdColor')==='#e53935'&&/Red/.test(await p.innerText('#cdSheetL')),'colour picked from the model\'s four');
     await p.locator('#carDlg').screenshot({path:path.join(__dirname,'car-model.png')});
@@ -304,16 +317,27 @@ const T={
     await p.click('#xRoles summary');await p.click('[data-role=cam2]');s=await st();ok(s.role==='cam2'&&!s.pick,'extra role camera 2 reachable');
     ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* the five pages: nothing sticks out, what is missing before a start is said with a button that fixes it, and the Connect button works on every page */
-  async layout(b,U){for(const [w,h] of [[1366,768],[390,844],[360,740],[820,1180]]){const p=await page(b,U,{viewport:{width:w,height:h}},{src:'cam',track:'Attic',cars:[{name:'Pink Supra',color:'#ec407a',key:null,driver:'Guest'},{name:'Yellow Supra',color:'#fdd835',key:null}],drivers:['Guest']}),bad=[];
-      for(const t of ['race','cars','tracks','results','more']){await p.click(`[data-go=${t}]`);await p.waitForTimeout(500);await p.evaluate(t=>document.querySelectorAll(`[data-tab=${t}] details`).forEach(d=>d.open=true),t);await p.waitForTimeout(100);
-        const o=await p.evaluate(t=>{const e=document.querySelector(`#tabs [data-tab=${t}]`),r=e.getBoundingClientRect();return [Math.round(r.left),e.scrollWidth-e.clientWidth,...[...e.querySelectorAll('button,input,select,p,b')].filter(x=>x.offsetParent&&!x.closest('.scroll,.vsay')&&x.getBoundingClientRect().right>r.right+1).map(x=>x.id||x.textContent.slice(0,20))]},t);if(Math.abs(o[0])>1||o[1]||o.length>2)bad.push(t+' '+o.join())}
-      ok(!bad.length,`${w} x ${h}: all five pages fit ${bad.join(' | ')}`);
-      await p.click('[data-go=race]');await p.waitForTimeout(500);ok(/finish line is not set/i.test(await p.textContent('#readyList')),'the start says that the finish line is missing');
+  async layout(b,U){for(const [w,h] of [[1366,768],[390,844],[360,740],[820,1180]]){const p=await page(b,U,{viewport:{width:w,height:h}},{src:'cam',mapOn:null,track:'Attic',cars:[{name:'Pink Supra',color:'#ec407a',key:null,driver:'Guest'},{name:'Yellow Supra',color:'#fdd835',key:null}],drivers:['Guest']}),bad=[];
+      for(const t of ['race','tracks','results','more']){await p.click(`[data-go=${t}]`);await p.waitForTimeout(500);await p.evaluate(t=>document.querySelectorAll(`[data-tab=${t}] details`).forEach(d=>d.open=true),t);await p.waitForTimeout(100);
+        const o=await p.evaluate(t=>{const e=document.querySelector(`#tabs [data-tab=${t}]`),r=e.getBoundingClientRect();return [Math.round(r.left),e.scrollWidth-e.clientWidth,...[...e.querySelectorAll('button,input,select,p,b')].filter(x=>x.offsetParent&&!x.closest('.scroll,.vsay,.sunav')&&x.getBoundingClientRect().right>r.right+1).map(x=>x.id||x.textContent.slice(0,20))]},t);if(Math.abs(o[0])>1||o[1]||o.length>2)bad.push(t+' '+o.join())}
+      ok(!bad.length,`${w} x ${h}: all four pages fit ${bad.join(' | ')}`);
+      await p.click('[data-go=race]');await p.waitForTimeout(500);ok(/whole track is not set up/i.test(await p.textContent('#readyList')),'two phones are the normal way: the start says that the track is missing');await p.evaluate(()=>document.querySelector('#mapSeg [data-sys=line]').click());await p.waitForTimeout(200);ok(/finish line is not set/i.test(await p.textContent('#readyList')),'one phone only: the finish line is missing');
       await p.click('#connBtn');ok(await p.isVisible('#linkCard')&&await p.isVisible('#start'),'Connect opens in place, Start stays in sight');await p.click('#connBtn');ok(!await p.isVisible('#conn'),'and closes again');
       await p.click('#readyList [data-need]');await p.waitForTimeout(1500);ok(await p.isVisible('#cam'),'its button opens the finish line');await p.click('#camBack');await p.waitForTimeout(600);ok(/ready/.test(await p.textContent('#readyList')),'after that everything is ready');
-      await p.click('[data-go=cars]');await p.waitForTimeout(500);await p.click('[data-spec-i="1"]');ok(await p.textContent('#cdTitle')==='Yellow Supra','a tap shows the page of that car');await p.click('[data-cdtyre="Drift"]');ok(await p.evaluate(()=>/Drift/.test(document.querySelector('[data-lutyre="1"]').textContent)),'its tyres are the same on the Drive page');
-      await p.click('[data-go=tracks]');await p.waitForTimeout(500);await p.click('#tkSec>button');ok(await p.isVisible('#tkGrid')&&!await p.isVisible('#openCam'),'one step open at a time');
+      await p.click('[data-go=tracks]');await p.waitForTimeout(400);await p.click('#suNav [data-step=cars]');await p.waitForTimeout(500);await p.click('[data-spec-i="1"]');ok(await p.textContent('#cdTitle')==='Yellow Supra','a tap shows the page of that car');await p.click('[data-cdtyre="Drift"]');ok(await p.evaluate(()=>/Drift/.test(document.querySelector('[data-lutyre="1"]').textContent)),'its tyres are the same on the Drive page');
+      await p.click('#suNav [data-step=line]');await p.waitForTimeout(300);await p.click('#tkSec>button');ok(await p.isVisible('#tkGrid')&&!await p.isVisible('#openCam'),'one step open at a time');
       ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()}},
+  /* Set up: one path, the pictures sit in the page while their step is open and let go of the camera when you leave */
+  async setup6(b,U){for(const [width,height] of [[1366,768],[390,844]]){const q=await attic(b,U,{width,height,matched:true}),shot=async n=>{if(process.env.SHOT)await q.screenshot({path:`${process.env.SHOT}-${width}-${n}.png`})},wide=()=>q.evaluate(()=>{const e=document.querySelector('.pane.su');return e.scrollWidth-e.clientWidth});
+      await q.click('[data-go=tracks]');await q.waitForTimeout(600);const names=await q.$$eval('#suNav b',B=>B.map(e=>e.textContent).join());ok(names==='Phones,Track,Lines,Pit and grid,Cars,Test',`six steps: ${names}`);const over=[];
+      for(const [k,tab] of [['phones',''],['track','c0'],['lines','lines'],['pit','pit'],['cars',''],['test','drive']]){await q.click(`#suNav [data-step=${k}]`);await q.waitForTimeout(300);if(k==='track'){ok(await q.isVisible('#suShow')&&!await q.$('#mapMode'),'the camera waits for a tap');await q.click('#suShow');await q.waitForTimeout(1500)}
+        const v=await q.evaluate(()=>[__rclt.map.view||'',!!document.querySelector('#suStage #mapMode'),[...document.querySelectorAll('#suStage .mc')].filter(c=>c.offsetParent).every(c=>c.clientWidth>80&&c.clientHeight>80)]);ok(tab?v[0]===tab&&v[1]&&v[2]:!v[0],`step ${k}: ${tab?'the pictures are in the page':'no pictures, the camera rests'} (${v})`);if(await wide())over.push(k);await shot(k)}
+      ok(!over.length,`every step fits ${width} px ${over}`);
+      await q.click('#suNav [data-step=pit]');await q.waitForTimeout(400);await q.click('#mapMode [data-tab=grid]');await q.click('#mapMode [data-gr="1"]');ok(await q.evaluate(()=>/1 grid spot/.test(document.querySelector('#suNav').textContent)||(__ev('trackUI()'),/1 grid spot/.test(document.querySelector('#suNav').textContent))),'a grid spot shows in the step');
+      await q.evaluate(()=>{document.querySelector('#pitRules').open=true;const e=document.querySelector('[data-prule=base]');e.value=3;e.onchange()});ok(await q.evaluate(()=>__ev('mapPit()').base===3),'the pit rules are kept');
+      await q.click('#mapSetup');await q.waitForTimeout(900);ok(await q.evaluate(()=>!!document.querySelector('body>#mapMode')),'full screen opens');await q.click('#mapMode [data-x]');await q.waitForTimeout(700);ok(await q.evaluate(()=>!!document.querySelector('#suStage #mapMode')),'and comes back into the page');
+      await q.click('[data-go=race]');await q.waitForTimeout(900);const left=await q.evaluate(()=>[!!document.querySelector('#mapMode'),__rclt.map.on,__ev('[curTab,TABS[curTab],tabTo&&tabTo[0],R&&1,document.querySelector("#tabs").scrollLeft]')]);ok(!left[0]&&!left[1],'on another page the camera rests '+left);
+      ok(!q.errors.length,'no page errors '+q.errors.join('; '));await q.context().close()}},
   /* no control lost: every element id the app had stays (ids.json, taken before the 3.40 clean-up; 3.72 merged 3 of them into others) */
   async features(b,U){const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),ids=JSON.parse(fs.readFileSync(path.join(__dirname,'ids.json'),'utf8'));
     const gone=ids.filter(i=>!html.includes(` id="${i}"`));ok(!gone.length,`all ${ids.length} controls still there${gone.length?': missing '+gone.join(', '):''}`)},
@@ -326,7 +350,7 @@ const T={
   /* Cars tab: learn a car with the camera from its card, test runs, then the card shows what the camera remembers */
   async carmemory(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Red',color:'#e53935',key:null}]});
     await p.evaluate(()=>{localStorage.setItem('scene','one')});await p.reload();await p.waitForTimeout(1200);
-    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);
+    await p.evaluate(()=>__rclt.ui.tab('cars'));await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);
     ok(await p.evaluate(()=>/Nothing yet/.test(document.querySelector('#cdMem').innerText)),'new car: card says nothing learned yet');
     await p.click('#cdLearn');await p.waitForTimeout(14000);
     const k=await p.evaluate(()=>{const c=JSON.parse(localStorage.getItem('rclt_cfg')).cars[0];return c.key?{snap:!!c.key.snap,fp:!!c.key.fp,sz:!!c.key.sz}:null});
@@ -341,7 +365,7 @@ const T={
   async teachsure(b,U){const p=await page(b,U,{viewport:{width:412,height:915},isMobile:true,hasTouch:true},{src:'cam',cars:[{name:'Red',color:'#e53935',key:null}]});
     await p.evaluate(()=>{localStorage.setItem('scene','one');localStorage.setItem('odd1','1')});await p.reload();await p.waitForTimeout(1200);
     await p.evaluate(()=>{window.__msgs=[];new MutationObserver(()=>__msgs.push(document.querySelector('#carMsg').textContent)).observe(document.querySelector('#carMsg'),{childList:true,characterData:true,subtree:true})});
-    await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);await p.click('#cdLearn');
+    await p.evaluate(()=>__rclt.ui.tab('cars'));await p.waitForTimeout(400);await p.evaluate(()=>document.querySelector('[data-spec-i="0"]').click());await p.waitForTimeout(500);await p.click('#cdLearn');
     await p.waitForTimeout(17000);const m1=await p.evaluate(()=>__msgs.join('|')),i1=m1.indexOf('Not sure yet'),i2=m1.indexOf('learned');
     ok(i1>0&&i2>i1&&/●●●○/.test(m1),'after 3 passes with an odd one it asks for one more, then learns');
     const k=await p.evaluate(()=>JSON.parse(localStorage.getItem('rclt_cfg')).cars[0].key);
@@ -364,14 +388,7 @@ const T={
     const pit=await p.evaluate(()=>__pit.filter(m=>m[0]===1).map(m=>m[1]).join(' '));ok(/in .*lock .*go .*out/.test(pit),'demo pit stop: in, stopped in the box, GO, out');
     await p.click('#mapMode [data-x]');ok(!await p.$('#mapMode')&&!await p.evaluate(()=>__rclt.map.on),'the demo closes');ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   async maprace(b,U){/* two pretend phones on the same invented track; the page only gets their pictures */
-    const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
-    await q.route(u=>u.pathname==='/',async r=>{const z=await r.fetch();r.fulfill({response:z,body:(await z.text()).replace('window.__rclt={','window.__ev=s=>eval(s);window.__rclt={')})});
-    await q.addInitScript(cars=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__sim)await new Promise(r=>setTimeout(r,50));const s=__sim.cams[0].c.captureStream(30),t=s.getVideoTracks()[0],S=window.__set={zoom:2,width:1280,height:720,lens:'camera2 0, facing back',exposureMode:'continuous',exposureTime:160,iso:400,exposureCompensation:0,torch:false};
-        t.getCapabilities=()=>({zoom:{min:.5,max:8,step:.1},torch:true,exposureMode:['continuous','manual'],exposureTime:{min:1,max:330},iso:{min:50,max:3200},exposureCompensation:{min:-2,max:2,step:.1}});t.getSettings=()=>({...S});t.applyConstraints=async c=>{for(const a of c.advanced||[])Object.assign(S,a)};return s};
-      localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars}))},[['Yellow','#f5d000'],['White','#f2f2f0'],['Pink','#ff5fa8'],['Red','#c8161c']].map(([name,color])=>({name,color,key:null})));
-    await q.goto(U);await q.waitForTimeout(800);
-    await q.evaluate(()=>{const M=__rclt.map._,S=window.__sim=new M.Demo(M.samples,{W:960,lag:100});__ev('designs')['Attic']={...JSON.parse(JSON.stringify(S.D)),mt:{pit:S.D.mt.pit}};__ev('save();saveDesigns()');window.__all=S.cars;S.cars=[];window.__go=()=>{};
-      let l=performance.now();S.cams[1].st=S.cams[1].c.captureStream(30);const f=()=>{const n=performance.now();let d=Math.min(200,n-l);l=n;while(d>0){S.step(Math.min(d,17));d-=17}S.off=n-S.t;S.draw(0);S.draw(1)};f();setInterval(f,33);__ev('SECS')[2].L={stream:S.cams[1].st,conn:{open:true,send(){},close(){}}}});
+    const q=await attic(b,U),x=q.context();
     await q.evaluate(()=>document.querySelector('#mapSetup').onclick());await q.waitForTimeout(1500);
     /* tap the matching spots: first on the map, then in the picture */
     for(const k of [0,1]){await q.click(`#mapMode [data-tab="c${k}"]`);await q.waitForTimeout(400);
