@@ -550,9 +550,9 @@ window.MapMode = H => {
     d.pts = pts; d.w = Math.max(d.w, Math.ceil(Math.max(...L.map(p => p[0] + p[2] / 2)) + 5)); d.h = Math.max(d.h, Math.ceil(Math.max(...L.map(p => p[1] + p[2] / 2)) + 5));
   }
   /* back to the normal picture; the match belongs to the zoomed picture, so the track is found again */
-  async function zoom1(k) { H.picSet(k).z1 = true; H.save(); await picture(k); if (told[k] === 'again') say(`Camera ${k + 1} starts again at 1×. This takes about 15 seconds.`);
-    for (const t0 = now(), most = told[k] === 'again' ? 40000 : 4000; root && (zoomed(k) || !seenBy(k)) && now() - t0 < most;) await new Promise(go => setTimeout(go, 300)); await new Promise(go => setTimeout(go, 1200)); if (!root) return;
-    if (zoomed(k) || !seenBy(k)) { ui(); return say(`Camera ${k + 1} did not zoom out: ${told[k] && told[k] !== 'again' ? told[k] : 'the phone kept its zoom'}. The track can be found with this zoom too: press Find the track.`); } return findAll(); }
+  async function zoom1(k) { H.picSet(k).z1 = true; H.save(); fresh[k] = false; await picture(k); const anew = fresh[k], said = told[k]; if (anew) { say(`Camera ${k + 1} starts again at 1×. This takes about 15 seconds.`); for (const t0 = now(); root && seenBy(k) && now() - t0 < 12000;) await new Promise(go => setTimeout(go, 200)); }
+    for (const t0 = now(), most = anew ? 40000 : 4000; root && (zoomed(k) || !seenBy(k)) && now() - t0 < most;) await new Promise(go => setTimeout(go, 300)); await new Promise(go => setTimeout(go, 1200)); if (!root) return;
+    if (zoomed(k) || !seenBy(k)) { ui(); return say(`Camera ${k + 1} did not zoom out: ${!anew && said ? said : 'the phone kept its zoom'}. The track can be found with this zoom too: press Find the track.`); } return findAll(); }
   const relearn = k => { E[k].reset(); again++; askPhones(); };
   /* a car's colour for camera k: in general, and per part of the track when it has driven its laps on this track */
   function look(c, k) { const b = valid(refOf(c)), m = demo ? c.mz : (c.src || c).mz; if (!b) return null; const r = [...b]; if (m && m.t === where() && Array.isArray(m.z) && Array.isArray(m.z[k])) r.z = m.z[k].map(valid); return r; }
@@ -666,7 +666,7 @@ window.MapMode = H => {
       order(); return changed();
     }
     if ('z1' in s) { const k = +tab[1]; b.disabled = true; say(`Camera ${k + 1} zooms out to 1×.`); return zoom1(k); }
-    if ('lit' in s || s.shutter) { const k = +tab[1], q = H.picSet(k); if (s.shutter) q.shut = +s.shutter; else q.torch = !lit(k); H.save(); picture(k).then(() => { if (root && told[k] && told[k] !== 'again') say(`Camera ${k + 1} did not take that setting: ${told[k]}.`); }); return ui(); }
+    if ('lit' in s || s.shutter) { const k = +tab[1], q = H.picSet(k); if (s.shutter) q.shut = +s.shutter; else q.torch = !lit(k); H.save(); picture(k).then(() => { if (root && told[k]) say(`Camera ${k + 1} did not take that setting: ${told[k]}.`); }); return ui(); }
     if ('learn' in s) { E.forEach((q, k) => relearn(k)); return say('Learning the empty track. Keep cars, hands and feet away for 2 seconds.'); } if (s.car) { if (!E.some(q => q.ready)) return say('Wait until the empty track is learned.'); drive = null; teach = { i: +s.car, f: [], many: 0, t0: now() + 150 }; say(`Looking at ${H.cars()[+s.car].name}…`); return ui(); }
     const m = cfg(); if ('piton' in s) { m.pit = { P: [], hw: 9, ...m.pit, on: !(m.pit && m.pit.on) }; } if ('undo' in s) { const A = tab === 'pit' ? m.pit.P : m.e[+tab[1]]; if (sel && sel.map) sel = null; else if (sel && sel.i != null) A.splice(sel.i, 1); else A.pop(); } sel = null; changed();
   }
@@ -776,11 +776,11 @@ window.MapMode = H => {
 
   /* ----- light, brightness and shutter of each camera: kept apart from those of the finish line camera, which hangs close to the track ----- */
   const PT = [null, null], caps = k => { const T = H.pic(k); return T && T.getCapabilities ? T.getCapabilities() || {} : {}; }, sett = k => { const T = H.pic(k); return T && T.getSettings ? T.getSettings() || {} : {}; };
-  const told = ['', '']; // what a phone answered when it did not take a setting
+  const told = ['', ''], fresh = [false, false]; // what a phone answered when it did not take a setting, and whether it starts again to take it
   const lit = k => { const s = H.picSet(k); return s.torch == null ? !!sett(k).torch : s.torch; };
   function cams() { if (demo) return; for (const k of [0, 1]) { const T = H.pic(k); if (!T) { PT[k] = null; continue; } if (PT[k] === T || !Object.keys(caps(k)).length) continue; PT[k] = T; picture(k).then(() => { if (root) ui(); }); } }
   async function picture(k) {
-    const T = H.pic(k), s = H.picSet(k), c = caps(k), st = sett(k); if (!T) return; const run = picture.n = (picture.n || 0) + 1, old = () => PT[k] !== T || !on, set = a => T.applyConstraints({ advanced: [a] }).then(v => { if (v && v.again) told[k] = 'again'; return true; }, e => { told[k] = String(e && e.message || e && e.name || 'refused'); return false; }), modes = c.exposureMode || []; told[k] = ''; let did = false; (picture.run || (picture.run = []))[k] = run;
+    const T = H.pic(k), s = H.picSet(k), c = caps(k), st = sett(k); if (!T) return; const run = picture.n = (picture.n || 0) + 1, old = () => PT[k] !== T || !on, set = a => T.applyConstraints({ advanced: [a] }).then(v => { if (v && v.again) fresh[k] = true; return true; }, e => { told[k] = String(e && e.message || e && e.name || 'refused'); return false; }), modes = c.exposureMode || []; told[k] = ''; let did = false; (picture.run || (picture.run = []))[k] = run;
     if (s.z1 && zoomed(k)) did = await set({ zoom: Math.max(1, +c.zoom.min || 1) }); // the phone itself may remember another zoom
     if (modes.includes('continuous') && st.exposureMode === 'manual') did = await set({ exposureMode: 'continuous' });
     if (c.exposureCompensation && (st.exposureCompensation || 0) !== (s.expo || 0)) did = await set({ exposureMode: 'continuous', exposureCompensation: s.expo || 0 }) || await set({ exposureCompensation: s.expo || 0 }) || did;
