@@ -5421,7 +5421,9 @@ function codeBusy(me,cur,start,st){try{me.destroy()}catch(e){}const T=codeBusy.t
 addEventListener('pagehide',()=>{if(CAM2W)return;for(const p of [camHost,SECS[2].host,SECS[3].host,peer,scrPeer,camSend&&camSend.peer])try{p&&p.destroy()}catch(e){}});
 /* the main device tells its camera phones every 4 s which version it runs and whether cars are being timed: they update themselves only in between */
 const camConns=()=>[camLink&&camLink.conn,...Object.values(SECS).map(K=>K.L&&K.L.conn)].filter(c=>c&&c.open);
-if(!CAM2W)setInterval(()=>{for(const c of camConns())try{c.send({camHi:{v:APP_VERSION,dark:cfg.phDark!==false,busy:!!(R&&!R.over||MT&&MT.view)}})}catch(e){}},4000);
+/* nobody looks at the pictures: the phones send only a few, or they get hot for nothing. The page round the app may use them too: then it has to say so itself (UI.nap) */
+function camNap(){const v=document.querySelector('.view.on');return !!(MT&&!MT.view&&mapWant()&&cfg.mode!=='party'&&!(R&&!R.over)&&v&&v.id==='setup'&&!setupDet&&(tdBox()?UI.nap&&UI.nap():true))}
+if(!CAM2W)setInterval(()=>{for(const c of camConns())try{c.send({camHi:{nap:camNap(),v:APP_VERSION,dark:cfg.phDark!==false,busy:!!(R&&!R.over||MT&&MT.view)}})}catch(e){}},4000);
 /* pair one phone again, with the same code: close what is left of the old connection and wait for the phone. A phone that is still on its camera screen comes back by itself */
 function pairAgain(n){const K=SECS[n],C=K?K.L&&K.L.conn:camLink&&camLink.conn;try{C&&C.open&&C.send({camReload:1})}catch(e){}
   setTimeout(()=>{if(K){secStopHost(K);startSecHost(false,n)}else{const h=camHost;try{C&&C.close()}catch(e){}camHost=null;try{h&&h.destroy()}catch(e){}startCamHost()}},500);
@@ -5459,11 +5461,11 @@ function batAll(){if(RM)return batRemote;const mine=batMine(),out=[];
   if(camLink)out.push(batClean({...camLink.bat,n:1}));else if(mine&&stream&&!camSend)out.push(batClean({...mine,n:1,me:true}));
   for(const K of Object.values(SECS))if(K.L)out.push(batClean({...K.L.bat,n:K.n}));return out.filter(Boolean)}
 function batUI(){if(CAM2W)return;const B=batAll();
-  const html=B.filter(b=>!b.me||(b.l<=20&&!b.c)||b.s).map(b=>`<span class="bat${b.l<=20&&!b.c?' low':b.s?' slow':''}" title="Camera ${b.n}: battery ${b.l}%${b.c?', charging':''}${b.s?'. The picture became slower: the phone may be hot':''}">📷${b.n} ${b.c?'⚡':'🔋'}${b.l}%${b.s?' · slow, hot?':''}</span>`).join('');
+  const html=B.filter(b=>!b.me||(b.l<=20&&!b.c)||b.s).map(b=>`<span class="bat${b.l<=20&&!b.c?' low':b.s?' slow':''}" title="Camera ${b.n}: battery ${b.l}%${b.c?', charging':''}${b.s?'. The picture became slower: too little light, or the phone is hot':''}">📷${b.n} ${b.c?'⚡':'🔋'}${b.l}%${b.s?' · slow, hot?':''}</span>`).join('');
   $$('.bats').forEach(e=>{if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}});
   if(RM)return;for(const b of B){const S=batSaid[b.n]||(batSaid[b.n]={l:101,s:false}),st=b.c?101:b.l<=10?10:b.l<=20?20:101;
     if(st<S.l){toast(`Camera ${b.n}: battery ${b.l}%. Plug it in.`,6000);if(sayOk('dev'))say(`Camera ${b.n} battery low, ${b.l} percent`,false)}S.l=b.c||b.l>25?101:Math.min(S.l,st);
-    if(b.s&&!S.s)toast(`Camera ${b.n} films slower than before. It may be hot: turn its light off or let it cool.`,7000);S.s=b.s}}
+    if(b.s&&!S.s)toast(`Camera ${b.n} films slower than before. That happens in little light, or when the phone is hot. Hot? Take it off the charger and out of its case for a while.`,7000);S.s=b.s}}
 /* laptop side */
 /* messages from a camera phone: pairing secret, reconnect proof, camera abilities and settings, answers to setting changes */
 /* a phone that vanishes (tab closed, battery, Wi-Fi) often never says goodbye: once its camera runs it reports every 3 s, so 12 s of silence means it is gone */
@@ -5503,7 +5505,7 @@ async function enterCamSend(me,c,code,auto,pfx){
     if(!ok){if($('#camsend').classList.contains('on')){keepAwake(false);show('setup')}try{c.close();me.destroy()}catch(e){}cfg.camLast='';cfg.camLastP='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
   else{const S=newKey();cfg.camKey={code,s:S};save();try{c.send({camPair:S})}catch(e){}}
   const S0=camSend={peer:me,conn:c,code,pfx,hi:0,busy:false};csTilt.start();cfg.camLast=code;cfg.camLastP=pfx;cfg.camAt=Date.now();save();show('camsend');csName();csDim.start();
-  c.on('data',m=>{if(!m||camSend!==S0)return;if(m.camReload)return void phoneReload();if(m.camEye)return void eyeAsk(S0,m.camEye);const h=m.camHi;if(h&&typeof h==='object'){S0.hi=now();S0.busy=!!h.busy;csDim.want(h.dark!==false);if(!S0.busy&&(updPending||h.v!==APP_VERSION&&now()-(S0.upd||-1e9)>60000)){S0.upd=now();updPending?safeReload():checkUpdate()}}});placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
+  c.on('data',m=>{if(!m||camSend!==S0)return;if(m.camReload)return void phoneReload();if(m.camEye)return void eyeAsk(S0,m.camEye);const h=m.camHi;if(h&&typeof h==='object'){S0.hi=now();S0.busy=!!h.busy;if(S0.nap!==(!!h.nap&&!S0.seer)){S0.nap=!!h.nap&&!S0.seer;S0.tune&&S0.tune()}csDim.want(h.dark!==false);if(!S0.busy&&(updPending||h.v!==APP_VERSION&&now()-(S0.upd||-1e9)>60000)){S0.upd=now();updPending?safeReload():checkUpdate()}}});placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
@@ -5517,7 +5519,7 @@ async function enterCamSend(me,c,code,auto,pfx){
     try{c.send(err&&!again?{camR:m.id,ok:false,err,camSet:setNow()}:{camR:m.id,ok:true,again,camSet:setNow()})}catch(e){}if(again)setTimeout(phoneReload,300)});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
-  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.seer&&S0.calm;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.nap||S0.seer&&S0.calm,rest=S0.nap||low&&S0.rest;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=rest?6e5:low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=rest?5:low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 /* which way is down for the camera (right, down and forward in its picture), felt by the phone: the main device then knows how the phone hangs.
@@ -5550,7 +5552,7 @@ function seerAsk(S,o){if(!MT)return;
   if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
   try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
-    if(!S.seer){S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm){S.calm=!!o.calm;S.tune&&S.tune()}
+    if(!S.seer){S.nap=false;S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm||S.rest!==!!o.rest){S.calm=!!o.calm;S.rest=!!o.rest;S.tune&&S.tune()}
     S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m));E.rest(video,t)}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
 /* places go over a channel of their own that never waits for a lost message: an old place is worth nothing */
 function placesChan(conn,on){const ch=conn.peerConnection.createDataChannel('places',{negotiated:true,id:78,ordered:false,maxRetransmits:0});ch.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<20000)on(ch,e.data)};return ch}
