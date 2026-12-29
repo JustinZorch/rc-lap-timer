@@ -1755,7 +1755,7 @@ function suUI(){if(!suS.length)return;if(!suS.some(x=>x[0]===suAt))suAt=(suNow()
   if(k!==suKey){suKey=k;$('#suNav').innerHTML=suS.map(([n,t,ok,note],i)=>`<button data-step="${n}" class="${ok?'ok':now&&now[0]===n?'now':''}"${n===suAt?' aria-current="step"':''}><i>${ok?'✓':i+1}</i><b>${esc(t)}</b><small>${esc(note)}</small></button>`).join('');
     const c=$('#suNav [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-c.parentNode.offsetLeft-40;for(const e of $$('#suMain>[data-su]')){e.hidden=e.dataset.su!==suAt;if(!e.hidden)(e.dataset.su==='track'?e.querySelector('.card'):e).append($('#suNext'))}}
   const i=suS.findIndex(x=>x[0]===suAt),n=suS[i+1];$('#suGo').textContent=n?'Next: '+n[1]:'Go and drive';$('#suGo').className=suS[i][2]||suS[i][4]?'next':'';$('#suTeach').hidden=!(cfg.src==='cam'&&mapWant()&&cfg.cars.length);
-  const P=phoneList(),h=P.map(([n,ok])=>`<div class="ph${ok?'':' off'}"><i></i><b>Phone ${n}</b><span>${ok?'connected':'not connected'}</span></div>`).join('')||'<div class="ph off"><i></i><b>No phones connected</b></div>';if($('#suPhones').innerHTML!==h)$('#suPhones').innerHTML=h;
+  const P=phoneList(),h=P.map(([n,ok])=>`<div class="ph${ok?'':' off'}"><i></i><b>Phone ${n}</b><span>${ok?'connected':'not connected'}</span>${n<3&&mapWant()?`<button data-phback="${n-1}" ${ok?'':'disabled'} style="margin-left:auto">Phone ${n} back in place</button>`:''}</div>`).join('')||'<div class="ph off"><i></i><b>No phones connected</b></div>';if($('#suPhones').innerHTML!==h)$('#suPhones').innerHTML=h;
   const p=mapPit();for(const e of $$('[data-prule]'))if(document.activeElement!==e)e.value=p[e.dataset.prule];suStage()}
 function suGo(k,t){suAt=k;suTab=t||'';if(k==='cars'){renderCars();if(cfg.cars[specIdx])cdMem(cfg.cars[specIdx])}$('#suChgT').hidden=true;trackUI();$('.pane.su').scrollTop=0}
 /* open a step from anywhere in the app: by its name, by a tab of the map, or the first one that isn't done */
@@ -1768,10 +1768,12 @@ function suStage(){if(!TABSOK||!MT||!$('#suStage'))return;const T=SUT[suAt],home
   $('#suStage').hidden=false;const t=T.includes(suTab)?suTab:suAt==='track'&&MT.camOk(0)&&!MT.camOk(1)?'c1':T[0];
   if(!MT.view)MT.open(t,$('#suStage'));else if(!T.includes(MT.view))MT.tab(t);else if(suTab&&suTab!==MT.view)MT.tab(suTab);if(suAt!=='cars')suTab=''}
 function suClose(){if(MT&&MT.inside)MT.close();const e=$('#suStage');if(e)e.hidden=true}
+/* hang a phone back the way it hung: the old picture over the live one */
+$('#suPhones').onclick=async e=>{const b=e.target.closest('[data-phback]');if(!b||!MT)return;suLive=true;suOpen('track','c'+b.dataset.phback);await MT.back(+b.dataset.phback);$('#suStage').scrollIntoView({block:'start'})};
 $('#suNav').onclick=e=>{const b=e.target.closest('[data-step]');if(b)suGo(b.dataset.step)};
 $('#suGo').onclick=()=>{const n=suS[suS.findIndex(x=>x[0]===suAt)+1];if(n)suGo(n[0]);else goTab('race')};
 $('#suShow').onclick=()=>{if((designs[cfg.track]?.pts.length||0)<3)return $('#openBuilder').click();suLive=true;suStage()};$('#suTeachGo').onclick=()=>{suLive=true;suTab='cars';suStage()};$('#suDraw').onclick=()=>$('#openBuilder').click();
-const CHG={track:['track','Take the cars off, then <b>Find the track</b>. Then check the lines, the pit and the grid. <b>Stays:</b> your cars, controllers and how each car drives.'],phone:['track','Press <b>Find the track</b>. <b>Stays:</b> everything else, also the lines, pit and grid.'],car:['cars','Press <b>Add a car</b> and drive it 2 laps alone. <b>Stays:</b> everything about the track.'],tyre:['cars','Open the car and pick <b>Drift</b> or <b>Rubber</b>. <b>Stays:</b> records and what was learned on the other tyres.']};
+const CHG={track:['track','Take the cars off, then <b>Find the track</b>. Then check the lines, the pit and the grid. <b>Stays:</b> your cars, controllers and how each car drives.'],phone:['phones','Press <b>Phone 1 back in place</b> or <b>Phone 2 back in place</b>, and hang it as in the old picture. Hanging somewhere else now? Then lay the track and press <b>Find the track</b> in step 2. <b>Stays:</b> everything else, also the lines, pit and grid.'],car:['cars','Press <b>Add a car</b> and drive it 2 laps alone. <b>Stays:</b> everything about the track.'],tyre:['cars','Open the car and pick <b>Drift</b> or <b>Rubber</b>. <b>Stays:</b> records and what was learned on the other tyres.']};
 $('#suChg').onclick=e=>{const b=e.target.closest('[data-chg]');if(!b)return;const [k,t]=CHG[b.dataset.chg];suGo(k,k==='track'?'c0':'');if(b.dataset.chg==='track')$('#trkMore').open=$('#suNew').open=true;$('#suChgT').innerHTML=t;$('#suChgT').hidden=false};
 /* the pit rules of the map are kept with the line of camera 1, where they always were */
 for(const e of $$('[data-prule]'))e.onchange=()=>{const v=parseFloat(e.value),L=line();if(!isFinite(v)||v<0){e.value=mapPit()[e.dataset.prule];return}if(!L.pl)L.pl={...PLDEF,on:false};L.pl[e.dataset.prule]=v;save()};
@@ -5776,7 +5778,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.93';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.94';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5867,7 +5869,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track in Settings, One phone only.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
-    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),hop:()=>UI.hop,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
+    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),used:carUsed,drawing:t=>Object.hasOwn(designs,t)?designs[t]:null,hop:()=>UI.hop,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
@@ -5876,6 +5878,11 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
 function mapPit(){return {...PLDEF,...(line().pl||{})}}
 /* the whole track with 2 phones is the normal way. One phone above the finish line: chosen in Settings, or a finish line that was already in use */
 function mapWant(){return !!MT&&(cfg.mapOn??(MT.camOk(0)&&MT.camOk(1)||!Object.values(tracks).some(l=>l.set)))}
+/* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars */
+const usedOn=new WeakMap();let usedT=0;
+function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out)return 0;if(!tdBox())return 1;const t=performance.now();
+  if(t-usedT>500){usedT=t;cfg.cars.forEach((o,i)=>{const v=tdState(i);if(v&&v.st==='on')usedOn.set(o,t)})}
+  const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)?0:1}
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&cfg.mode!=='party'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
 function mapSec(){const D=designs[R.track];R.sec=D.sec!=null;R.sec3=R.sec&&D.sec2!=null}
 function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));trackUI();readyUI();const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
