@@ -1720,9 +1720,10 @@ function tdDraw(){const d=$('#todayDlg');if(!d.open)return;if(tdAt===1&&!tdBox()
     go=inn.length?`Next: ${inn.length} car${inn.length>1?'s':''}`:'Tap a car first';dis=!inn.length}
   else if(tdAt===1){const on=inn.filter(tdOn),left=inn.filter(i=>!on.includes(i)),st=i=>tdState(i)||{},off=inn.every(i=>!tdState(i));let k=left.includes(tdPick)?tdPick:tdPair>=0&&left.includes(tdPair)?tdPair:left.find(i=>st(i).st==='waiting');if(k==null)k=left[0];
     if(tdPair>=0&&tdPair!==k)tdStop();
+    if(UI.pair&&k!=null&&tdPair!==k&&st(k).st==='asleep'){tdPair=k;try{UI.pair.start(k)}catch(e){}} // the box can't recognise a controller: tell it that the next one is for this car
     if(off){t='Controllers';h='<div class="tdnow"><b>Connect the Race Box first</b><p>Plug it into the laptop.</p><button class="next" data-tdbox>Connect</button></div>';go='Skip';go2=''}
     else if(!left.length){t='All controllers are on';go='Next'}
-    else{const c=cfg.cars[k],v=st(k);t='One controller at a time';h=`<div class="tdnow">${carThumb(c)}<b>${esc(c.name)}</b><p role="status">${esc(v.say||(v.st?'Switch the car on, then its controller.':'This car is not connected to the Race Box yet.'))}</p>${UI.pair?v.st==='off'&&tdPair!==k?`<button class="next" data-tdp="${k}">Connect this car</button>`:v.st==='asleep'?`<button data-tdp="${k}">Connect it again</button>`:'':!v.st||v.st==='out'?`<button class="next" data-tdcar="${k}">Open this car</button>`:''}</div>`;go='Skip';go2=''}
+    else{const c=cfg.cars[k],v=st(k);t='One controller at a time';h=`<div class="tdnow">${carThumb(c)}<b>${esc(c.name)}</b><p role="status">${esc(v.say||(v.st?'Switch the car on, then its controller.':'This car is not connected to the Race Box yet.'))}</p>${UI.pair?v.st==='off'&&tdPair!==k?`<button class="next" data-tdp="${k}">Connect this car</button>`:'':!v.st||v.st==='out'?`<button class="next" data-tdcar="${k}">Open this car</button>`:''}</div>`;go='Skip';go2=''}
     if(!off)h+=`<div class="tdlist">${inn.filter(i=>!left.length||i!==k).map(i=>`<button data-tdk="${i}" style="--c:${esc(cfg.cars[i].color)}"${on.includes(i)?' disabled':''}>${carThumb(cfg.cars[i])}<b>${esc(cfg.cars[i].name)}</b><span class="${on.includes(i)?'on':''}">${on.includes(i)?'✓ controller on':'comes next'}</span></button>`).join('')}</div>`}
   else{t='Ready to drive?';const N=missing();h=N.map(([x,b],i)=>`<div class="need"><span>${esc(x)}</span>${b?`<button class="next" data-tdneed="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>';go=$('#start').textContent;go2='go'}
   const key=JSON.stringify([at,t,h,go]);if(key===tdKey)return;tdKey=key;
@@ -5774,7 +5775,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.89';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.90';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
