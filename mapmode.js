@@ -659,7 +659,8 @@ const CSS = `#mapMode{position:fixed;inset:0;z-index:60;background:#0e0f13;color
 window.MapMode = H => {
   const E = [new Eye(), new Eye()], v2 = document.createElement('video'); v2.muted = v2.playsInline = v2.autoplay = true; let on = null, root = null, tr = null, G = null, lay = '', st2 = null, tab = 'drive', demo = null, sel = null, table = [], msg = '', raf = 0, teach = null, box = null, watch = 0, lagKeep = {}, drive = null, host = null, hop = null;
   if (!document.querySelector('#mtCss')) { const s = document.createElement('style'); s.id = 'mtCss'; s.textContent = CSS; document.head.append(s); }
-  const D = () => H.design(), cfg = () => { if (demo) return demo.m; const d = D(); if (!d) return null; const m = d.mt || (d.mt = {}); if (!Array.isArray(m.e)) m.e = [[], []]; return m; };
+  let temp = null; // { name, d }: a track for this session only, see place()
+  const D = () => temp ? temp.d : H.design(), cfg = () => { if (demo) return demo.m; const d = D(); if (!d) return null; const m = d.mt || (d.mt = {}); if (!Array.isArray(m.e)) m.e = [[], []]; return m; };
   const cars = () => demo ? demo.cars : H.race() ? H.race().cars : H.cars(), refOf = c => demo ? c.mk : (c.src || c).mk || null;
   const list = () => demo ? demo.cars : H.cars(), valid = r => Array.isArray(r) && r.length === 3 && r.every(Number.isFinite) ? r : null;
   /* spots that contradict each other by more than half a lane say nothing about where the cars are: such a camera is not set up */
@@ -801,7 +802,7 @@ window.MapMode = H => {
   const relearn = k => { E[k].reset(); again++; askPhones(); };
   /* a car's colour for camera k: in general, and per part of the track when it has driven its laps on this track */
   function look(c, k) { const b = valid(refOf(c)), m = demo ? c.mz : (c.src || c).mz; if (!b) return null; const r = [...b]; if (m && m.t === where() && Array.isArray(m.z) && Array.isArray(m.z[k])) r.z = m.z[k].map(valid); return r; }
-  const where = () => demo ? 'demo' : H.track();
+  const where = () => demo ? 'demo' : temp ? '~' + temp.name : H.track();
 
   /* ----- learning a car: put it on the track, tap its name, drive it 2 laps alone ----- */
   function teachStep(k) {
@@ -820,7 +821,7 @@ window.MapMode = H => {
   }
   const driveSay = () => { const c = list()[drive.i]; say(`${c.name} seen. Now drive it 2 laps alone, so the app knows it everywhere on the track. ${(Math.floor(drive.adv / ZONES * 10) / 10).toFixed(1)} of 2 laps.${drive.warn}`); };
   function driveEnd(done) {
-    const d = drive; drive = null; if (!d) return; const c = list()[d.i]; if (!c) return; if (d.adv >= 3) { c.mz = { t: where(), done: !!done, z: d.z.map(Z => Z.map(L => L.length < 4 ? null : [0, 1, 2].map(j => Math.round(median(L.map(f => f[j])) * 1000) / 1000))) }; if (!demo) H.save(); }
+    const d = drive; drive = null; if (!d) return; const c = list()[d.i]; if (!c) return; if (d.adv >= 3 && !temp) { c.mz = { t: where(), done: !!done, z: d.z.map(Z => Z.map(L => L.length < 4 ? null : [0, 1, 2].map(j => Math.round(median(L.map(f => f[j])) * 1000) / 1000))) }; if (!demo) H.save(); }
     if (done) say(`${c.name} learned all around the track.${d.warn} Take it off and put the next car down.`); ui();
   }
 
@@ -1008,7 +1009,7 @@ window.MapMode = H => {
   /* what a saved set-up really holds, in words */
   const holds = q => { const c = [0, 1].filter(k => q.e[k].length > 3).map(k => k + 1), n = q.d ? q.d.bars.length : 0; return [q.d ? `drawing${n ? ` with ${n} barrier${n > 1 ? 's' : ''}` : ''}` : 'no drawing', c.length > 1 ? 'both cameras matched' : c.length ? `only camera ${c[0]} matched` : 'cameras not matched'].join(', '); };
   const inUse = q => { const d = D(), m = cfg(); return JSON.stringify(q.e) === JSON.stringify(m.e) && (q.d ? JSON.stringify(q.d.pts) === JSON.stringify(d.pts) && JSON.stringify(q.d.bars) === JSON.stringify(d.bars || []) : q.g === JSON.stringify(d.pts)); };
-  function keepSet(auto, draw, why) { const d = D(), m = cfg(), L = H.saves(); L.unshift({ t: Date.now(), auto: !!auto, e: copy(m.e), pit: copy(m.pit || null), l: [d.sf || 0, d.sec ?? null, d.sec2 ?? null, d.dir === -1 ? -1 : 1], g: JSON.stringify(d.pts), y: why || '', x: copy({ ln: m.ln || {}, ms: m.ms || [], grid: m.grid || [], open: !!m.open }), ...(draw || !auto ? { d: copy({ pts: d.pts, bars: d.bars || [], items: d.items || [], w: d.w, h: d.h }) } : {}) }); const old = L.filter(q => q.auto).slice(2); H.saves(L.filter(q => !old.includes(q)).slice(0, 12)); }
+  function keepSet(auto, draw, why) { if (temp) return; const d = D(), m = cfg(), L = H.saves(); L.unshift({ t: Date.now(), auto: !!auto, e: copy(m.e), pit: copy(m.pit || null), l: [d.sf || 0, d.sec ?? null, d.sec2 ?? null, d.dir === -1 ? -1 : 1], g: JSON.stringify(d.pts), y: why || '', x: copy({ ln: m.ln || {}, ms: m.ms || [], grid: m.grid || [], open: !!m.open }), ...(draw || !auto ? { d: copy({ pts: d.pts, bars: d.bars || [], items: d.items || [], w: d.w, h: d.h }) } : {}) }); const old = L.filter(q => q.auto).slice(2); H.saves(L.filter(q => !old.includes(q)).slice(0, 12)); }
   function savedUI() {
     const L = H.saves(); return `<button data-keep class="go">Save this set-up</button>${L.map((q, i) => `<span class="sv"><b>${H.esc(when(q))}</b> <span class="wh">${q.n ? H.esc(q.n) : q.auto ? 'Saved by the app ' + H.esc(q.y || 'before a change') : 'Saved by you'}<small>${holds(q)}</small></span>${inUse(q) ? '<em>in use now</em>' : ''}<button data-back="${i}">Restore</button><button data-drop="${i}" aria-label="Delete">✕</button></span>`).join('') || '<span>Nothing saved for this track yet.</span>'}`;
   }
@@ -1148,7 +1149,7 @@ window.MapMode = H => {
   /* ----- in a race ----- */
   const ready = () => camOk(0) || camOk(1);
   function race(el) { // the race starts: follow the cars from now on, with both pictures and the map in the camera panel
-    if (root) close(); on = 'race'; tr = null; lay = ''; build(); st2 = null; attach(); box = document.createElement('div'); box.className = 'mtRace'; box.innerHTML = '<div><span>Camera 1</span><canvas></canvas></div><div><span>Camera 2</span><canvas></canvas></div><div class="rm"><canvas></canvas><button class="bg" title="Only the map, large">Big map</button></div>'; box.querySelector('.bg').onclick = e => { e.stopPropagation(); e.target.textContent = box.classList.toggle('big') ? 'Show cameras' : 'Big map'; }; box.insertAdjacentHTML('beforeend', '<p class="why" hidden></p>'); el.append(box); const R = H.race(), t0 = now(); let lost = 0;
+    if (root) close(); if (temp) place(null); on = 'race'; tr = null; lay = ''; build(); st2 = null; attach(); box = document.createElement('div'); box.className = 'mtRace'; box.innerHTML = '<div><span>Camera 1</span><canvas></canvas></div><div><span>Camera 2</span><canvas></canvas></div><div class="rm"><canvas></canvas><button class="bg" title="Only the map, large">Big map</button></div>'; box.querySelector('.bg').onclick = e => { e.stopPropagation(); e.target.textContent = box.classList.toggle('big') ? 'Show cameras' : 'Big map'; }; box.insertAdjacentHTML('beforeend', '<p class="why" hidden></p>'); el.append(box); const R = H.race(), t0 = now(); let lost = 0;
     const tick = () => { if (on !== 'race') return; if (H.race() !== R) return end(); raf = requestAnimationFrame(tick); if (now() - farT > 300) { farT = now(); askPhones(); } const c = box.querySelectorAll('canvas'); if ((c[0].clientWidth || c[2].clientWidth) && !document.hidden) { if (c[0].clientWidth) { drawCam(c[0], 0); drawCam(c[1], 1); } if (c[2].clientWidth) drawMap(c[2]); } if (now() - lost > 1000) { lost = now(); attach(); const p = box.querySelector('.why'), s = why(t0); p.hidden = !s; if (p.textContent !== s) p.textContent = s; } }; tick();
   }
   const turned = () => { const k = bad.indexOf(true); return k < 0 ? (apart() || { say: '' }).say : `The picture of camera ${k + 1} was turned (upright or lying) after its spots were tapped. Turn the phone back, or tap its spots again.`; };
@@ -1171,6 +1172,17 @@ window.MapMode = H => {
     if (stills.some(s => !s.c) && apart.of !== T) { apart.of = T; unshelf(); } const st = [0, 1].map(k => { const s = stills[k].c; if (!s || !E[k].c.width) return null; try { return new Ghost(s).look(E[k].c); } catch (e) { return null; } }), off = st.map(g => !!g && !g.ok), k = off[0] !== off[1] && st[0] && st[1] ? off[0] ? 1 : 2 : 0;
     return apartIs = { at: now(), cm: S.cm, phone: k, say: `The two phones put the same car ${S.cm} cm apart. ${k ? `Phone ${k}` : 'One of them'} hangs differently than when it was matched. Set up, step 2 Track: ${k ? `Phone ${k}, Phone back in place` : 'use Phone back in place'}, or press Find the track.` };
   }
+  /* the page round the app may set a track for this session: o = { name, design: { pts, width, closed, w, h, sf ... }, e: [spots of phone 1, spots of phone 2] }, spots = [[u, v, x cm, y cm], ...] from 4, or [] for a
+     phone that isn't used. Saved tracks and matchings are not touched. place(null) goes back to them */
+  function place(o) {
+    if (demo || on === 'race' || H.race()) return { ok: false, why: 'race on' }; if (finding) return { ok: false, why: 'busy' }; const num = v => typeof v === 'number' && Number.isFinite(v);
+    if (o) {
+      const d = o.design, e = [0, 1].map(k => o.e && o.e[k] || []); if (!d || !Array.isArray(d.pts) || d.pts.length < 3 || d.pts.length > 400 || !d.pts.every(p => Array.isArray(p) && num(p[0]) && num(p[1])) || !num(d.width) || !num(d.w) || !num(d.h)) return { ok: false, why: 'the drawing' };
+      if (!e.every(P => Array.isArray(P) && P.length <= MAXP && P.every(p => Array.isArray(p) && p.length === 4 && p.every(num)))) return { ok: false, why: 'the spots' }; if (!e.some(P => P.length > 3 && offOf(P) < WRONG)) return { ok: false, why: 'the spots do not fit' };
+      const c = copy(d); temp = { name: String(o.name || 'track').slice(0, 40), d: { ...c, mt: { pit: null, ...(o.design.mt ? { ln: c.mt.ln, open: !!c.mt.open } : {}), e: copy(e) } } };
+    } else { if (!temp) return { ok: true }; temp = null; }
+    teach = drive = hop = null; ghost = null; table = []; lined = apartIs = null; held[0] = held[1] = null; for (const s of stills) { s.c = null; s.taps = s.fits = null; } unshelf(); lagKeep = tr ? tr.lagsOf() : lagKeep; tr = null; lay = ''; msg = ''; if (on || root) build(); askPhones(); if (root) ui(); return { ok: true };
+  }
   /* nothing gets counted: say what is missing */
   function why(t0) {
     const C = cars(), L = C.filter(c => valid(refOf(c))), t = now(), live = k => E[k].at && t - E[k].at < 3000; if (!live(0) && !live(1)) return 'No picture from the cameras.'; const w = turned(); if (w) return w; if (lined && t - lined.at < 8000) return lined.say;
@@ -1192,7 +1204,7 @@ window.MapMode = H => {
     },
     ghost: img => new Ghost(img), still: k => stills[k] && stills[k].c ? stills[k].c.toDataURL('image/jpeg', .95) : null, offer, frame(src, t, sure) { if (!on) return false; frame(0, src, t, sure); return true; }, heardFrom, seer: () => new Seer(H.samples),
     /* per camera: does the phone look itself, how old its places are when they arrive (ms), how many a second, ms of work per picture */
-    speed: () => E.map(e => e.far ? { phone: true, late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, get lined() { return lined && { ...lined }; },
+    speed: () => E.map(e => e.far ? { phone: true, late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, place, get placed() { return temp && temp.name; }, get lined() { return lined && { ...lined }; },
     _: { homog, bend, apply, camPos, layout, Eye, Tracker, Demo, Seer, Ghost, knock, fitKnock, lineUp, heard, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
   };
 };
