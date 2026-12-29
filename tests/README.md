@@ -29,6 +29,7 @@ node run.js practice   # one test
 - **tyre**: the tyre change game: its rules on every level (lifting, choosing tyres, wheels, go light), practice with keys, and pit stops with 1 and 2 simulated controllers, including everything that must let a car go.
 - **mapdemo**: the whole-track demo: its set-up steps really set up both cameras and teach the 4 cars; then the laps of 4 pretend cars, timed only from the two camera pictures, against the real ones, and a pit stop.
 - **phones**: two camera phones come back by themselves, with the same codes, after the main device reloads and after *Refresh phones*.
+- **bestshutter**: a phone picks its own shutter from the light in the room, keeps the picture as bright, and goes back to auto when it can't.
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
 - **stills**: the app finds the track by itself in a still of two pretend phones that look at foam barriers on a wooden floor: places against the true ones, and the set-up and stills after a reload.
 - **redraw**: the drawing is up to about 15 cm wrong (`MUCH=2.2` for more): "Fix the drawing" makes it follow the real track, and the old one can be put back.
