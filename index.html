@@ -5464,7 +5464,7 @@ async function enterCamSend(me,c,code,auto,pfx){
 /* this phone looks for one car itself and sends only its place in the picture: that arrives much sooner than the picture. Places go over
    a channel of their own that never waits for a lost message. o: {color} start, {at:[u,v]} the car is here, {off} stop */
 async function eyeAsk(S,o){
-  if('map' in o)return seerAsk(S,o.map);
+  if('ghost' in o)return ghostAsk(S,o.ghost);if('map' in o)return seerAsk(S,o.map);
   if(o.off){S.eye=null;return}const tell=st=>{if(st===S.eyeSt&&now()-(S.eyeAt||0)<1000)return;S.eyeSt=st;S.eyeAt=now();try{S.conn.send({eye:st})}catch(e){}};
   if(Array.isArray(o.at)&&o.at.length===2&&o.at.every(v=>v>=0&&v<=1)){if(S.eyeF&&S.eyeF.st==='find')S.eyeF.pick(...o.at);return}
   if(!/^#[0-9a-f]{6}$/i.test(o.color))return;
@@ -5476,6 +5476,10 @@ async function eyeAsk(S,o){
   tell(F.st);
 }
 /* the same for the whole track: this phone looks for every car itself (Seer in mapmode.js). Its video only has to be good enough to watch then, which leaves the Wi-Fi and the phone calmer */
+/* the old still over this phone's own picture, so it can be hung back where it was while looking at it. A tap ends it here */
+function ghostAsk(S,j){clearInterval(S.gh);S.gh=null;$('#ghostPic')?.remove();if(!j||!MT||typeof j!=='string'||j.length>2e6||!/^data:image\/jpeg;base64,[\w+/=]+$/.test(j))return;
+  const im=new Image();im.onload=()=>{if(camSend!==S)return;const g=MT.ghost(im),b=document.createElement('div'),c=document.createElement('canvas'),t=document.createElement('p');b.id='ghostPic';b.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;touch-action:none';c.style.cssText='position:absolute;inset:0;width:100%;height:100%';t.style.cssText='position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px;background:#000c;color:#fff;text-align:center;font-size:18px';b.append(c,t);document.body.append(b);csDim.set(false);
+    b.onclick=()=>ghostAsk(S,0);S.gh=setInterval(()=>{if(camSend!==S)return ghostAsk(S,0);csDim.start(60000);const d=devicePixelRatio||1,w=c.width=Math.round(innerWidth*d),h=c.height=Math.round(innerHeight*d),k=Math.min(w/g.w,h/g.h),W=g.w*k,H=g.h*k;if(!video.videoWidth)return;const vk=Math.min(w/video.videoWidth,h/video.videoHeight),turn=Math.abs(video.videoWidth/video.videoHeight/(g.w/g.h)-1)>.04,a=turn?video.videoWidth*vk:W,e=turn?video.videoHeight*vk:H;g.paint(c.getContext('2d'),video,(w-a)/2,(h-e)/2,a,e,d);const s=g.says.replace(', then press Phone back in place again','');t.textContent=s[0].toUpperCase()+s.slice(1)},100)};im.src=j}
 function seerAsk(S,o){if(!MT)return;
   if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
@@ -5799,7 +5803,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track in Settings, One phone only.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
-    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),
+    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
