@@ -458,7 +458,9 @@ class Tracker {
     const T = this.T[c], f = T && T.f; if (!f || t - T.t >= 1200) return [x, y]; const B = T.b || (T.b = [[0, 0, t], [0, 0, t]]), b = B[k], o = T.m[1 - k], dt = clamp(t - b[2], 0, 500) / 1000; b[2] = t;
     const both = o && Math.abs(t - o.t) < 300; if (!both) { const z = Math.exp(-dt / .8); b[0] *= z; b[1] *= z; return [x - b[0], y - b[1]]; }
     const h = clamp(t - f.t, -60, 250) / 1000, ex = x - b[0] - f.x - f.vx * h, ey = y - b[1] - f.y - f.vy * h, R = q => { const r = this.blur(q ? 1 - k : k, x, y), e = q ? o.d : d; return (r[0] + r[2]) * (cut(e) ? 20 : 1) * (e && e.minor ? 9 : 1); }, r0 = R(0), r1 = R(1);
-    if (hyp(ex, ey) < 30) { const g = Math.min(.5, dt * 5) * r0 / (r0 + r1); b[0] += ex * g; b[1] += ey * g; } return [x - b[0], y - b[1]];
+    if (hyp(ex, ey) < 30) { const g = Math.min(.5, dt * 5) * r0 / (r0 + r1); b[0] += ex * g; b[1] += ey * g; }
+    /* both see the car: what the two shifts have in common is no difference between the cameras. Left alone it stays for good (a car standing in the pit was shown 5 cm further), so it glides away while the car stands (nearly) still; on a driving car that would only add wobble */
+    const z = Math.min(1, dt * 4) * clamp(1.5 - hyp(f.vx, f.vy) / 20, 0, 1), u = B[1 - k], w = r0 / (r0 + r1); for (const i of [0, 1]) { const m = (b[i] * (1 - w) + u[i] * w) * z; b[i] -= m; u[i] -= m; } return [x - b[0], y - b[1]];
   }
   /* one steady place and speed per car out of all sightings: a car can't change its speed at once, so a single sighting that is a bit off only counts partly, and least in the
      direction in which that camera sees worst */
