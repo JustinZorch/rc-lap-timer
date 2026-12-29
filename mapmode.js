@@ -380,6 +380,8 @@ class Ghost {
 const cut = d => { const p = d && d.px; if (!p) return false; const m = p[2] * .8; return p[0] < m || p[0] > 1 - m || p[1] < m * 1.6 || p[1] > 1 - m * 1.6; };
 class Tracker {
   constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.maybe = {}; this.cam = [null, null]; this.spots = [[], []]; }
+  /* what is known about how much later camera 2 comes, for each combination: the next race starts with it, or its first lap would be that much off */
+  lagsOf() { return this.how ? { ...this.known, [this.how]: this.lag } : { ...this.known }; }
   /* which kind of times come in: x = the moment the phone took the picture, on one clock for both; v = when its video arrived, so an unknown bit later. The difference between
      the cameras is learned for each combination */
   clocks(s) { if (s === this.how) return; if (this.how) this.known[this.how] = this.lag; this.how = s; this.exact = s === 'xx'; this.lag = this.known[s] || 0; this.lags = []; for (const T of this.T) if (T) { T.m = []; T.hist = [[], []]; T.raw = [[], []]; } }
@@ -593,7 +595,7 @@ const CSS = `#mapMode{position:fixed;inset:0;z-index:60;background:#0e0f13;color
 @media(orientation:portrait){#mapMode .mg{flex-basis:320px;grid-template-columns:1fr 1fr;grid-template-rows:minmax(110px,.55fr) minmax(200px,1fr)}#mapMode .mm{grid-column:1/3;grid-row:2}#mapMode.set .mg{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#mapMode.set .mm{grid-column:1;grid-row:2}.mtRace{flex-wrap:wrap}.mtRace>div{flex:1 1 40%}.mtRace .rm{flex-basis:100%}}`;
 
 window.MapMode = H => {
-  const E = [new Eye(), new Eye()], v2 = document.createElement('video'); v2.muted = v2.playsInline = v2.autoplay = true; let on = null, root = null, tr = null, G = null, lay = '', st2 = null, tab = 'drive', demo = null, sel = null, table = [], msg = '', raf = 0, teach = null, box = null, watch = 0, lagKeep = 0, drive = null, host = null;
+  const E = [new Eye(), new Eye()], v2 = document.createElement('video'); v2.muted = v2.playsInline = v2.autoplay = true; let on = null, root = null, tr = null, G = null, lay = '', st2 = null, tab = 'drive', demo = null, sel = null, table = [], msg = '', raf = 0, teach = null, box = null, watch = 0, lagKeep = {}, drive = null, host = null;
   if (!document.querySelector('#mtCss')) { const s = document.createElement('style'); s.id = 'mtCss'; s.textContent = CSS; document.head.append(s); }
   const D = () => H.design(), cfg = () => { if (demo) return demo.m; const d = D(); if (!d) return null; const m = d.mt || (d.mt = {}); if (!Array.isArray(m.e)) m.e = [[], []]; return m; };
   const cars = () => demo ? demo.cars : H.race() ? H.race().cars : H.cars(), refOf = c => demo ? c.mk : (c.src || c).mk || null;
@@ -606,7 +608,7 @@ window.MapMode = H => {
   /* the layout and each camera's spots; the learned empty track stays as long as nothing changed */
   function build() {
     const d = demo ? demo.D : D(); if (!d) return; const dir = d.dir === -1 ? -1 : 1, s = JSON.stringify([d.pts, d.sf, d.sec, d.sec2, d.width, d.closed, dir, ...(m => [m.e, m.pit, m.open, m.ln, m.ms, m.grid])((demo ? demo.m : d.mt) || {})]); if (s === lay && tr) return; lay = s;
-    G = layout(demo ? { ...d, mt: demo.m } : d, H.samples, dir); if (tr && !demo) lagKeep = tr.lag; tr = new Tracker(G, { line, pit, need, wrong }); if (!demo) tr.lag = lagKeep; E.forEach((e, k) => e.set(cfg().e[k], G)); table = [];
+    G = layout(demo ? { ...d, mt: demo.m } : d, H.samples, dir); if (tr && !demo) lagKeep = tr.lagsOf(); tr = new Tracker(G, { line, pit, need, wrong }); if (!demo) tr.known = { ...lagKeep }; E.forEach((e, k) => e.set(cfg().e[k], G)); table = [];
   }
   const hit = {}; // when each line was last crossed: it lights up on the map
   /* crossings and pit messages go to the race, or to the table of the test screen */
@@ -743,7 +745,7 @@ window.MapMode = H => {
     const B = (E[k].blobs || []).filter(b => b.f && b.q > .3 && b.q < 3 && !near(b.f) && stands(b.f) > .25); if (B.length) { const w = q => Math.min(q.q, 1.2) * stands(q.f), b = B.reduce((a, q) => w(q) > w(a) ? q : a); teach.f.push(b.f); teach.many = Math.max(teach.many, B.filter(q => q.q > .5).length); }
     if (now() - teach.t0 < 1300) return; const c = list()[teach.i], T = teach; teach = null;
     if (T.f.length < 8) say(`No new car seen. Put ${c.name} on the track, take your hands away and tap its name again.`); else if (T.many > 1) say(`I see ${T.many} new things on the track. Leave only ${c.name} there and tap its name again.`);
-    else { c.mk = [0, 1, 2].map(i => Math.round(median(T.f.map(f => f[i])) * 1000) / 1000); const tw = list().find((o, i) => i !== T.i && valid(o.mk) && hyp(...o.mk.map((v, j) => v - c.mk[j])) < .28); c.mz = null; if (!demo) H.save(); drive = { i: T.i, z: [0, 1].map(() => Array.from({ length: ZONES }, () => [])), last: -1, adv: 0, warn: tw ? ` Careful: it looks a lot like ${tw.name} from up here.` : '' }; tr = new Tracker(G, { line, pit, need, wrong }); tr.lag = lagKeep; driveSay(); } ui();
+    else { c.mk = [0, 1, 2].map(i => Math.round(median(T.f.map(f => f[i])) * 1000) / 1000); const tw = list().find((o, i) => i !== T.i && valid(o.mk) && hyp(...o.mk.map((v, j) => v - c.mk[j])) < .28); c.mz = null; if (!demo) H.save(); drive = { i: T.i, z: [0, 1].map(() => Array.from({ length: ZONES }, () => [])), last: -1, adv: 0, warn: tw ? ` Careful: it looks a lot like ${tw.name} from up here.` : '' }; tr = new Tracker(G, { line, pit, need, wrong }); tr.known = { ...lagKeep }; driveSay(); } ui();
   }
   /* light and distance change how a car looks: while it drives alone, remember its look in every part of the track, for each camera */
   function driveStep(k, dets) {
@@ -869,7 +871,7 @@ window.MapMode = H => {
     root.addEventListener('click', click); root.addEventListener('input', e => { if ('expo' in e.target.dataset) { const k = +tab[1]; H.picSet(k).expo = +e.target.value; clearTimeout(picUI.t); picUI.t = setTimeout(() => { H.save(); picture(k); }, 250); } }); const cv = root.querySelectorAll('canvas'); cv.forEach((c, i) => ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(n => c.addEventListener(n, e => point(e, c, i)))); finding = live = false; if (!demo) { build(); ui(); unshelf().then(() => { if (root && !demo) ui(); }); }
     if (demo) { enter(0); runDemo(); } else { H.start('#mapMode .hid').then(ok => { if (!ok) close(); }); on = 'view'; attach(); } loop();
   }
-  function close(again) { if (!root) return; haunt(); const was = demo; if (on === 'view') { on = null; H.stop(); release(); } if (drive) driveEnd(false); saves = adj = false; follow.b = null; root.remove(); root = null; teach = null; cancelAnimationFrame(raf); clearTimeout(watch); if (tr && !was) lagKeep = tr.lag; demo = null; tr = null; lay = ''; if (was) E.forEach(e => { e.maxW = e.keep || 1920; e.reset(); }); if (again !== true) H.closed(); }
+  function close(again) { if (!root) return; haunt(); const was = demo; if (on === 'view') { on = null; H.stop(); release(); } if (drive) driveEnd(false); saves = adj = false; follow.b = null; root.remove(); root = null; teach = null; cancelAnimationFrame(raf); clearTimeout(watch); if (tr && !was) lagKeep = tr.lagsOf(); demo = null; tr = null; lay = ''; if (was) E.forEach(e => { e.maxW = e.keep || 1920; e.reset(); }); if (again !== true) H.closed(); }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const s = b.dataset; if (ghost && !('ghost' in s)) haunt(); if ('x' in s) return close(); if (s.step) return enter({ back: demo.step1 - 1, next: demo.step1 + 1, setup: 0, race: LAST }[s.step]); if (drive && !demo && (s.tab || s.car || 'learn' in s)) driveEnd(false); if (s.tab) { saves = false; follow.b = null; tab = s.tab; sel = null; msg = ''; return ui(); } if (s.pitcar) { demo.pitStop(+s.pitcar); b.disabled = true; setTimeout(() => b.disabled = false, 4000); return; }
     if ('find' in s) return findAll(); if ('fix' in s) return fixDraw(); if ('more' in s) { more = !more; return ui(); } if ('live' in s) { live = !live; return ui(); } if ('ghost' in s) return haunt(+tab[1]); if ('stills' in s) return keepStills();
@@ -1062,7 +1064,7 @@ window.MapMode = H => {
     const T = L.map(c => tr && tr.T[C.indexOf(c)]), last = Math.max(0, ...T.map(q => q ? q.t : 0)); if (t - Math.max(last, t0) > 5000) return `${L.map(c => c.name).join(', ')} not seen on the track. ${G.free ? '' : 'Cars count only where the drawn track lies.'}`;
     const i = C.findIndex((c, j) => c.start == null && tr && tr.T[j] && tr.T[j].n > 60 && t - tr.T[j].t < 1000); return i >= 0 && t - t0 > 8000 ? `${C[i].name} is seen. Its clock starts at the finish line.` : '';
   }
-  function end() { if (on !== 'race') return; on = null; cancelAnimationFrame(raf); if (box) box.remove(); box = null; if (tr) lagKeep = tr.lag; tr = null; lay = ''; release(); }
+  function end() { if (on !== 'race') return; on = null; cancelAnimationFrame(raf); if (box) box.remove(); box = null; if (tr) lagKeep = tr.lagsOf(); tr = null; lay = ''; release(); }
   return {
     /* for the race page: the lines and the grid spots of a drawing, where they really are on the map */
     marks: d => { const g = layout(d, H.samples, d.dir === -1 ? -1 : 1); return { lines: g.lines, grid: g.grid, pit: g.pit }; }, show(el) { if (box && el && box.parentNode !== el) el.append(box); }, grid: () => G ? G.grid : [],
