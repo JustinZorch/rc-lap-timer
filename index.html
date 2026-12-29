@@ -124,9 +124,9 @@ input[type=range]{padding:0;border:0;background:none;accent-color:var(--acc)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .cars{display:grid;gap:8px}
 .carrow{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:8px 10px 8px 8px;min-height:64px;font-weight:400}
-.cthumb{flex:none;width:64px;height:48px;border-radius:8px;background:var(--c);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -5px 0 var(--c)}
+.cthumb{flex:none;width:76px;height:48px;border-radius:8px;background:light-dark(#e4e3de,#3a3d46);display:grid;place-items:center;overflow:hidden;box-shadow:inset 0 -4px 0 var(--c)}
 .cthumb img{width:100%;height:100%;object-fit:cover}
-.cthumb svg{width:34px;height:34px;color:#fff;opacity:.9;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4))}
+.cthumb svg{width:68px;height:38px;margin-top:-4px}
 .cthumb.ph{border:3px solid var(--c);box-shadow:none}
 .cinfo{flex:1;min-width:0;display:grid;gap:2px}
 .cinfo b{font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -172,9 +172,8 @@ details.card p{margin:0}
 .sn{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);font-family:Saira;font-size:16px;font-weight:700;flex:none}
 details.step summary h2{margin:0}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.demos .pbtn{grid-column:1/-1}
-.luprow .x{flex:none;width:40px;padding:0;min-height:40px}
 .list button.x{justify-content:center;text-align:center}
-.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:24px;height:24px;border-radius:50%;box-shadow:none}.luprow .cthumb svg{display:none}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}
+.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:52px;height:34px}.luprow .cthumb svg{width:48px;height:26px}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}@media(max-width:560px){.luprow b{flex:1 1 90px;min-width:90px;white-space:normal;font-size:15px;line-height:1.2}.luprow select{flex:1 1 60px;padding:0 6px}.luprow .tyreBtn{min-width:0}}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
 .demo-tag{background:#c77dff;color:#111;border-radius:6px;padding:2px 8px;font-size:.5em;vertical-align:middle;margin-left:.4em;font-family:Saira;font-weight:700}
@@ -409,7 +408,7 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 .view:not(#setup)>#conn{position:fixed;right:0;top:var(--cy,60px);width:min(460px,100vw);z-index:45;border:1px solid #33363f;border-radius:0 0 0 14px;box-shadow:0 12px 40px #000a}
 .cin{max-width:1200px;margin:auto;padding:12px 16px;display:grid;gap:12px}.crow{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.crow>span:first-child{flex:1 1 200px;font-weight:600}
 #linkCard>summary{cursor:pointer;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;min-height:44px;list-style:none}#linkCard>summary::-webkit-details-marker{display:none}#linkCard>summary small{color:var(--mute);flex:1}#linkCard[open]{display:grid;gap:10px;max-width:760px}
-@media(max-width:520px){#connBtn{padding:0 10px}.top{gap:7px;padding:10px}.top .brand{visibility:hidden;width:0}.top #trackChip{max-width:34vw}.luprow{flex-wrap:wrap}.luprow b{flex:1 0 40%}.luprow .x{order:1}.luprow select{order:2;flex:1 1 60%}.luprow .tyreBtn{order:3}.luprow+.luprow{border-top:1px solid var(--line);padding-top:8px}.view:not(#setup) #connBtn span{display:none}}
+@media(max-width:520px){#connBtn{padding:0 10px}.top{gap:7px;padding:10px}.top .brand{visibility:hidden;width:0}.top #trackChip{max-width:34vw}.view:not(#setup) #connBtn span{display:none}}
 #conn button[aria-pressed=true]{color:#121317;--mute:#4a4d55}
 /* folds and steps: the same everywhere */
 .col{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;min-width:0}.card>*{min-width:0}.vsay{overflow-x:auto;contain:inline-size}.card{min-width:0}
@@ -420,6 +419,12 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 .fold[open],.folds .cdmore[open]{display:grid;gap:10px;padding-bottom:12px}.fold>*,.folds .cdmore>*{min-width:0}.folds .cdmore .cdmore{border-top:0}
 .modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.modes button{grid-column:span 2;min-height:64px;padding:6px;font:800 19px/1.05 "Saira Condensed",Saira;display:grid;align-content:center;justify-items:center;gap:4px}.modes button:nth-child(n+4){grid-column:span 3}.modes small{font:500 13px/1.2 Saira;opacity:.8}.modes button[aria-pressed=true]:not(.pbtn){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ch{font-family:"Saira Condensed",Saira;font-weight:800;font-size:22px;line-height:1.15}
+dialog.today[open]{inset:0;transform:none;width:100%;max-width:none;height:100dvh;max-height:none;border:0;border-radius:0;padding:0;background:var(--bg);display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.today>*{padding:12px max(16px,calc((100% - 860px)/2))}.tdtop{display:flex;gap:8px;align-items:center;background:var(--panel);border-bottom:1px solid var(--line)}.tdtop ol{flex:1;display:flex;gap:6px 18px;list-style:none;margin:0;padding:0;min-width:0}.tdtop li{display:flex;gap:7px;align-items:center;color:var(--mute);font-weight:600}.tdtop li i{width:28px;height:28px;border-radius:50%;background:var(--line);display:grid;place-items:center;font:800 16px "Saira Condensed",Saira}.tdtop li.ok i{background:#15803d;color:#fff}.tdtop li[aria-current]{color:var(--ink)}.tdtop li[aria-current] i{background:#f5b800;color:#121317}.tdtop>button{flex:none;width:44px;padding:0}
+.tdmid{overflow:auto;display:grid;gap:14px;align-content:start;padding-top:18px!important}.tdmid h2{font-size:32px}.tdmid p{margin:0}.tdbot{display:flex;gap:10px;background:var(--panel);border-top:1px solid var(--line)}.tdbot button{min-height:56px;font-size:18px}.tdbot #tdGo{flex:1}.tdbot [hidden]{display:none}
+.tdcars{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.tdcar{position:relative;display:grid;justify-items:center;gap:4px;padding:12px 8px 10px;min-height:128px;background:var(--panel);border:3px solid var(--line);opacity:.62}.tdcar[aria-pressed=true]{border-color:#15803d;opacity:1}.tdcar[aria-pressed=true]::after{content:"✓";position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:50%;background:#15803d;color:#fff;display:grid;place-items:center;font-weight:800}.tdcar.new{border-style:dashed}.tdcar b{font-size:17px;overflow-wrap:anywhere}.tdcar>small{color:var(--mute);font-weight:500}.today .cthumb{width:100%;max-width:150px;height:72px;background:none;box-shadow:none}.today .cthumb.ph{width:auto}.today .cthumb svg{width:100%;height:72px;margin:0}.tdcar .plus{height:72px;display:grid;place-items:center;font-size:44px;font-weight:500}
+.tdnow{display:grid;justify-items:center;text-align:center;gap:8px;background:var(--panel);border:3px solid #f5b800;border-radius:14px;padding:18px}.tdnow .cthumb{max-width:300px;height:140px}.tdnow .cthumb svg{height:140px}.tdnow b{font:800 28px/1.1 "Saira Condensed",Saira}.tdnow p{font-size:20px;font-weight:600}.tdlist{display:grid;gap:8px}.tdlist button{display:flex;gap:12px;align-items:center;text-align:left;justify-content:flex-start;background:var(--panel)}.tdlist .cthumb{width:72px;height:36px}.tdlist .cthumb svg{height:36px}.tdlist button:disabled{opacity:1}.tdlist b{flex:1}.tdlist .on{color:light-dark(#0b7a35,#4ade80)}
+@media(max-width:560px){.tdcars{grid-template-columns:repeat(2,minmax(0,1fr))}.tdtop li:not([aria-current]) span{display:none}.today .modes button small{display:none}.today .modes button{min-height:52px}}
 .next{background:#f5b800!important;border-color:#f5b800!important;color:#121317!important;font-weight:700}
 #readyList{display:grid;gap:8px}.need{display:flex;gap:8px 10px;align-items:center;flex-wrap:wrap;background:light-dark(#fff3cc,#3a300f);border-radius:10px;padding:8px 12px}.need span{flex:1 1 150px;font-weight:600}.need button{min-height:40px}.allok{color:light-dark(#0b7a35,#4ade80);font-weight:700;margin:0}
 .stps{display:grid}.stp{display:grid;grid-template-columns:34px minmax(0,1fr);gap:0 12px;counter-increment:s}.stps{counter-reset:s}
@@ -980,6 +985,15 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 
     <div class="pane" data-tab="race">
       <div class="col">
+      <div class="card" id="lineupCard">
+        <h2>Who drives? <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
+        <button id="stCars">Choose the cars for today</button>
+        <div class="list" id="lineup"></div>
+        
+        <p class="small" style="margin:0" id="lineupHelp"></p>
+        <div data-slot="who"></div>
+        <b id="carsOk" hidden></b>
+      </div>
       <div class="card">
         <h2>What do you want to drive?</h2>
         <div class="modes" role="group" aria-label="Race type">
@@ -1004,14 +1018,6 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
           <p class="small" style="margin:0" id="pPitInfo"></p>
           <div class="sprow"><button id="spHostBtn">Let a spectator join</button><button id="spStop" hidden>Stop</button><div class="code" id="spCode" hidden></div><p class="small" id="spState" style="margin:0"></p></div>
         </div>
-      </div>
-      <div class="card" id="lineupCard">
-        <h2>Who drives? <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
-        <div class="list" id="lineup"></div>
-        <div class="row"><select id="lineupAdd" aria-label="Add a car to this race" style="flex:1"></select><button id="stCars" style="flex:none">Change cars</button></div>
-        <p class="small" style="margin:0" id="lineupHelp"></p>
-        <div data-slot="who"></div>
-        <b id="carsOk" hidden></b>
       </div>
       </div>
       <div class="col">
@@ -1627,6 +1633,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
     <div id="evCars" class="evcars"></div>
   </div>
 </dialog>
+<dialog id="todayDlg" class="today" aria-labelledby="tdT"><div class="tdtop"><ol id="tdNav"></ol><button id="tdX" aria-label="Close">✕</button></div><div class="tdmid" id="tdMid"><h2 id="tdT"></h2><div id="tdBody" style="display:grid;gap:14px"></div><div class="modes" id="tdModes" role="group" aria-label="Race type" hidden><button data-mode="free">Practice<small>drive freely</small></button><button data-mode="quali">Qualify<small>best lap</small></button><button data-mode="laps">Race<small>first to finish</small></button><button data-mode="time">Timed<small>most laps</small></button><button data-mode="party" class="pbtn"><span class="pname">Mini Mayhem</span><small>party race</small></button></div></div><div class="tdbot"><button id="tdBack">Back</button><button id="tdGo" class="next"></button></div></dialog>
 <dialog id="whoDlg"><p id="whoMsg"></p><div class="btns" id="whoBtns" style="flex-wrap:wrap"></div></dialog>
 <dialog id="dlg"><p id="dlgMsg" style="white-space:pre-line"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
 <div id="toast"></div>
@@ -1682,11 +1689,11 @@ let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAva
 let TABSOK=false; // the home pages are only filled in once the whole script has run
 let specIdx=-1;
 /* what a page on top of the app (window.__rclt.ui) can add: a line under a car, things that are still missing before a start, and what is connected */
-const UI={sub:null,link:null,gas(i,v){const e=$(`#cars [data-wire="${i}"]`);if(e)e.style.setProperty('--g',Math.min(1,Math.abs(v)||0).toFixed(2))},needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
+const UI={sub:null,link:null,pair:null,today:k=>tdOpen(k),gas(i,v){const e=$(`#cars [data-wire="${i}"]`);if(e)e.style.setProperty('--g',Math.min(1,Math.abs(v)||0).toFixed(2))},needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
   add(name,color){if(cfg.cars.length>=6)return -1;cfg.cars.push({name:String(name).slice(0,16),color,key:null});save();renderCars();openSpecs(cfg.cars.length-1);return cfg.cars.length-1}};
 /* the line above Start: only what is still missing, with the button that fixes it */
 function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out),map=cam&&cfg.mode!=='party'&&mapWant();
-  if(!inn.length)M.push(['Choose at least one car.','Cars',()=>goTab('cars')]);
+  if(!inn.length)M.push(['Choose at least one car.','Choose cars',()=>tdOpen()]);
   if(cam&&!map&&!tracks[lkey()]?.set)M.push(['The finish line is not set yet.','Set it',()=>openCam('line')]);
   if(map&&!mapRace())M.push(['The whole track is not set up yet.','Set it up',()=>suOpen()]);
   else if(map){const nk=inn.filter(c=>!MT.learned(c)).map(c=>c.name);if(nk.length)M.push([`The cameras don't know ${nk.join(', ')} yet.`,'Teach',()=>suOpen('cars','cars')])}
@@ -1696,6 +1703,44 @@ function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out)
 let needs=[],needKey='';
 function readyUI(){if(!TABSOK)return;needs=missing();const k=JSON.stringify(needs);if(k===needKey)return;needKey=k;$('#readyList').innerHTML=needs.map(([t,b],i)=>`<div class="need"><span>${esc(t)}</span>${b?`<button class="next" data-need="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>'}
 $('#readyList').addEventListener('click',e=>{const b=e.target.closest('[data-need]');if(b){const n=needs[+b.dataset.need];if(n)n[2]()}});
+/* the start screen: which cars today, their controllers one at a time (only with a Race Box), then the rest.
+   UI.pair comes from the laptop version: state(i) = {st:'on'|'asleep'|'waiting'|'off',say} or null without a box, start(i), stop(). Without it the line of the cars list (UI.link) tells who is on */
+let tdAt=0,tdPick=-1,tdPair=-1,tdKey='',tdSeen=new Set();
+const tdIn=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out),tdBox=()=>!!(UI.pair||UI.link);
+function tdState(i){if(UI.pair){let v=null;try{v=UI.pair.state(i)}catch(e){}return v&&v.st?v:null}const l=UI.link&&UI.link(i);return !l?null:l.on?{st:'on',say:''}:{st:/left out/.test(l.text||'')?'out':'asleep',say:/left out/.test(l.text||'')?'This car is left out on its own page.':'Switch the car on, then its controller.'}}
+const tdOn=i=>{const v=tdState(i);if(v&&v.st==='on')tdSeen.add(cfg.cars[i]);return !!v&&tdSeen.has(cfg.cars[i])}; // a controller that falls asleep later doesn't throw you back a step
+function tdOpen(k=0){tdAt=k;tdPick=-1;tdKey='';tdSeen.clear();const d=$('#todayDlg');if(!d.open)d.showModal();tdDraw()}
+function tdStop(){if(tdPair>=0){tdPair=-1;try{UI.pair&&UI.pair.stop()}catch(e){}}}
+function tdClose(){tdStop();$('#todayDlg').close()}
+$('#todayDlg').addEventListener('close',()=>{tdStop();readyUI()});
+/* Supras that aren't in the list yet: one tap adds one, with its size and colour filled in */
+function tdNew(){if(cfg.cars.length>=6)return [];const m=MODELS[0],has=n=>cfg.cars.some(c=>isSupra(c)&&(c.specs?.colour===n||new RegExp(n,'i').test(c.name)));return m.colors.filter(([n])=>!has(n))}
+function tdDraw(){const d=$('#todayDlg');if(!d.open)return;if(tdAt===1&&!tdBox())tdAt=2;const inn=tdIn(),S=['Cars',...(tdBox()?['Controllers']:[]),'Drive'],at=tdAt===2?S.length-1:tdAt;let t='',h='',go='',dis=false,go2='next';
+  if(tdAt===0){t='Which cars today?';h=`<div class="tdcars">${cfg.cars.map((c,i)=>`<button class="tdcar" data-tdc="${i}" aria-pressed="${!c.out}" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name||'Car '+(i+1))}</b></button>`).join('')}${tdNew().map(([n,col])=>`<button class="tdcar new" data-tdn="${n}">${carThumb({name:n+' Supra',color:col,specs:{colour:n}})}<b>${n} Supra</b><small>+ add</small></button>`).join('')}${cfg.cars.length<6?'<button class="tdcar new" data-tdo><span class="plus" aria-hidden="true">+</span><b>Another car</b></button>':''}</div>`;
+    go=inn.length?`Next: ${inn.length} car${inn.length>1?'s':''}`:'Tap a car first';dis=!inn.length}
+  else if(tdAt===1){const on=inn.filter(tdOn),left=inn.filter(i=>!on.includes(i)),st=i=>tdState(i)||{},off=inn.every(i=>!tdState(i));let k=left.includes(tdPick)?tdPick:tdPair>=0&&left.includes(tdPair)?tdPair:left.find(i=>st(i).st==='waiting');if(k==null)k=left[0];
+    if(tdPair>=0&&tdPair!==k)tdStop();
+    if(off){t='Controllers';h='<div class="tdnow"><b>Connect the Race Box first</b><p>Plug it into the laptop.</p><button class="next" data-tdbox>Connect</button></div>';go='Skip';go2=''}
+    else if(!left.length){t='All controllers are on';go='Next'}
+    else{const c=cfg.cars[k],v=st(k);t='One controller at a time';h=`<div class="tdnow">${carThumb(c)}<b>${esc(c.name)}</b><p role="status">${esc(v.say||(v.st?'Switch the car on, then its controller.':'This car is not connected to the Race Box yet.'))}</p>${UI.pair?v.st==='off'&&tdPair!==k?`<button class="next" data-tdp="${k}">Connect this car</button>`:v.st==='asleep'?`<button data-tdp="${k}">Connect it again</button>`:'':!v.st||v.st==='out'?`<button class="next" data-tdcar="${k}">Open this car</button>`:''}</div>`;go='Skip';go2=''}
+    if(!off)h+=`<div class="tdlist">${inn.filter(i=>!left.length||i!==k).map(i=>`<button data-tdk="${i}" style="--c:${esc(cfg.cars[i].color)}"${on.includes(i)?' disabled':''}>${carThumb(cfg.cars[i])}<b>${esc(cfg.cars[i].name)}</b><span class="${on.includes(i)?'on':''}">${on.includes(i)?'✓ controller on':'comes next'}</span></button>`).join('')}</div>`}
+  else{t='Ready to drive?';const N=missing();h=N.map(([x,b],i)=>`<div class="need"><span>${esc(x)}</span>${b?`<button class="next" data-tdneed="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>';go=$('#start').textContent;go2='go'}
+  const key=JSON.stringify([at,t,h,go]);if(key===tdKey)return;tdKey=key;
+  $('#tdNav').innerHTML=S.map((n,i)=>`<li class="${i<at?'ok':''}"${i===at?' aria-current="step"':''}><i>${i<at?'✓':i+1}</i><span>${n}</span></li>`).join('');$('#tdT').textContent=t;$('#tdBody').innerHTML=h;$('#tdModes').hidden=tdAt!==2;$('#tdBack').hidden=tdAt===0;const g=$('#tdGo');g.textContent=go;g.disabled=dis;g.className=go2}
+setInterval(()=>tdDraw(),300);
+$('#tdX').onclick=tdClose;$('#tdBack').onclick=()=>{tdStop();tdAt=tdAt===2&&tdBox()?1:0;tdDraw()};
+$('#tdGo').onclick=()=>{tdStop();if(tdAt<2){tdAt=tdAt===0&&tdBox()?1:2;tdPick=-1;tdDraw();$('#tdMid').scrollTop=0}else{tdClose();goTab('race',false);$('#start').click()}};
+$('#tdModes').addEventListener('click',()=>setTimeout(tdDraw));
+$('#tdBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
+  if(D.tdc!=null){const c=cfg.cars[+D.tdc];c.out=!c.out;save();renderCars()}
+  else if(D.tdn){const m=MODELS[0],[n,col]=m.colors.find(x=>x[0]===D.tdn);if(cfg.cars.length<6){cfg.cars.push({name:n+' Supra',color:col,key:null,specs:{modelId:m.id,...m.fill,colour:n}});save();renderCars()}}
+  else if('tdo' in D){tdClose();$('#addCar').click()}
+  else if('tdbox' in D){tdClose();connOpen(true)}
+  else if(D.tdcar!=null){tdClose();goTab('cars',false);openSpecs(+D.tdcar)}
+  else if(D.tdp!=null){tdStop();tdPick=tdPair=+D.tdp;try{UI.pair.start(tdPair)}catch(e){}}
+  else if(D.tdk!=null){tdStop();tdPick=+D.tdk}
+  else if(D.tdneed!=null){const n=missing()[+D.tdneed];tdClose();if(n&&n[2])n[2]()}
+  tdDraw()});
 /* steps that fold open one at a time */
 for(const id of ['#tkSteps','#cdSteps'])$(id).addEventListener('click',e=>{const b=e.target.closest('.stp>button');if(!b)return;const open=b.getAttribute('aria-expanded')==='true';$(id).dataset.by='you';for(const x of $(id).children)stepOpen(x,x===b.parentNode&&!open)});
 function stepOpen(x,v){x.children[1].setAttribute('aria-expanded',v);x.children[2].hidden=!v}
@@ -1739,22 +1784,32 @@ function trackUI(){if(!TABSOK)return;const w=cfg.src==='cam'&&mapWant(),t=cfg.tr
     for(const x of S)stepSet(x[0],x[1]?'ok':x===now?'now':'',x[2]);if($('#tkSteps').dataset.by!=='you')for(const x of S)stepOpen($(x[0]),x===(now||S[5]))}
   /* the steps of Set up: done, and what each one says */
   const pit=drawn&&D.mt&&D.mt.pit&&D.mt.pit.on&&(D.mt.pit.P||[]).length>1,grid=drawn&&D.mt&&(D.mt.grid||[]).length||0,two=P.some(p=>p[0]===2);
-  suS=w?[['phones','Phones',two&&!off.length,off$||(two?'2 connected':P.length?'phone 2 still to connect':'connect 2 phones')],['track','Track',drawn&&a&&b,!drawn?'not drawn yet':a&&b?(trackLen(D)/100).toFixed(1)+' m, both match':a||b?`phone ${a?2:1} still to match`:'match the pictures'],['lines','Lines',drawn&&a&&b,ns>1?`finish and ${ns} sectors`:'finish line'],['pit','Pit and grid',!!(pit||grid),pit||grid?[pit?'pit lane':'',grid?grid+' grid spots':''].filter(Boolean).join(', '):'optional',1],['cars','Cars',!!cars.length&&!nk.length,!cars.length?'add a car':nk.length?'phones must learn '+nk.join(', '):`${cars.length} ready`],['test','Test',a&&b&&drawn&&!!cars.length&&!nk.length,'drive a lap',1]]
+  suS=w?[['phones','Phones',two&&!off.length,off$||(two?'2 connected':P.length?'phone 2 still to connect':'connect 2 phones')],['track','Track',drawn&&a&&b,!drawn?'not drawn yet':a&&b?(trackLen(D)/100).toFixed(1)+' m, both match':a||b?`phone ${a?2:1} still to match`:'match the pictures'],['lines','Lines',drawn&&a&&b,ns>1?`finish and ${ns} sectors`:'finish line'],['pit','Pit and grid',!!(pit||grid),pit||grid?[pit?'pit lane':'',grid?grid+' grid spots':''].filter(Boolean).join(', '):'optional',1],['cars','Cars',!!cars.length&&!nk.length,!cars.length?'add a car':nk.length?`phones must learn ${nk.length>1?nk.length+' cars':nk[0]}`:`${cars.length} ready`],['test','Test',a&&b&&drawn&&!!cars.length&&!nk.length,'drive a lap',1]]
     :[['phones','Phones',!off.length,off$||(P.length?`${P.length} connected`:'this phone films')],['track','Track',drawn,drawn?(trackLen(D)/100).toFixed(1)+' m':'optional',1],['line','Finish line',!!L.set,L.set?'set':'not set yet'],['cars','Cars',!!cars.length,cars.length?`${cars.length} in the race`:'add a car']];
   suUI()}
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
-  $('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
-  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">No driver</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><button class="x" data-luout="${i}" aria-label="Take ${esc(c.name)} out of this race">✕</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
-  $('#lineupAdd').innerHTML='<option value="">+ Add a car to this race…</option>'+out.map(([c,i])=>`<option value="${i}">${esc(c.name)}</option>`).join('')+(cfg.cars.length<6?'<option value="new">New car…</option>':'');
-  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car. ✕ only takes a car out of this race.';readyUI()}
-$('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup();return}const b=e.target.closest('[data-luout]');if(!b)return;cfg.cars[+b.dataset.luout].out=true;save();renderCars()});
-$('#lineupAdd').onchange=e=>{const v=e.target.value;e.target.value='';if(v==='new'){$('#addCar').click();return}if(v!==''){cfg.cars[+v].out=false;save();renderCars()}};
+  $('#stCars').classList.toggle('next',!inn.length);$('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
+  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">Driver…</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
+  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car.';readyUI()}
+$('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
 $('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;const car=cfg.cars[+s.dataset.lu];
   if(s.value==='__new'){const n=(prompt('Driver name')||'').trim().slice(0,20);if(n){if(!cfg.drivers.includes(n))cfg.drivers.push(n);car.driver=n;renderDrivers()}save();renderCars();return}
   car.driver=s.value;save();renderCars()});
-const CAR_SVG='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 16v-3l2-5h14l2 5v3z"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg>';
-const carThumb=c=>`<span class="cthumb${c.photo?' ph':''}" style="--c:${esc(c.color)}">${c.photo?`<img src="${esc(c.photo)}" alt="">`:CAR_SVG}</span>`;
+/* our own small drawing of a Supra seen from above, nose to the right. The pink one has its flames, so it never looks like the red one */
+function supraSvg(col,wrap){const c=/^#[0-9a-f]{6}$/i.test(col||'')?col:'#cccccc',d=shade(c,-.35),l=shade(c,.45),k='#15171c',
+  body='M96 24C95 17 92 13 86 9.5C80 6.5 72 6 65 6.8C58 7.6 50 8.6 42 7.8C35 6.6 27 4 20 5.4C13 7 10.5 13 10 24C10.5 35 13 41 20 42.6C27 44 35 41.4 42 40.2C50 39.4 58 40.4 65 41.2C72 42 80 41.5 86 38.5C92 35 95 31 96 24Z';
+  return `<svg viewBox="0 0 100 48" aria-hidden="true"><path d="M20 4.2h11v4H20zM20 39.8h11v4H20zM71 4.6h11v4H71zM71 39.4h11v4H71z" fill="${k}"/><path d="${body}" fill="${c}" stroke="${k}" stroke-width="1.4"/>`
+  +(wrap?`<path d="M28 5l9 4 8-1-5 5 9 1-12 3-13-2zM28 43l9-4 8 1-5-5 9-1-12-3-13 2z" fill="#7b4fd6"/><path d="M40 14l13 2-5 2 8 2-15 1zM40 34l13-2-5-2 8-2-15-1zM70 14l12 3-6 1 5 3-11-1zM70 34l12-3-6-1 5-3-11 1z" fill="#ff9a3c"/><path d="M38 21l16 3-16 3zM72 20l13 4-13 4z" fill="${k}" opacity=".8"/><path d="M88 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8zM49 10.500l.6 1.500 1.500.6-1.500.6-.6 1.500-.6-1.500-1.500-.6 1.500-.6z" fill="#fff"/>`:'')
+  +`<path d="M67 9.500Q80 11 90 17M67 38.500Q80 37 90 31" fill="none" stroke="${d}" stroke-width="1" opacity=".75"/>${wrap?'':`<path d="M39 13.500Q47 12 55 13.200" fill="none" stroke="${l}" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>`}`
+  +`<path d="M55 10.500Q62 9.800 66 11.800Q69.500 24 66 36.200Q62 38.200 55 37.500Q58.500 24 55 10.500Z" fill="${k}"/><path d="M62 12.300Q65 24 62 27" fill="none" stroke="#7d93ad" stroke-width="1.500" stroke-linecap="round" opacity=".8"/>`
+  +`<path d="M37 12.500Q28 11.500 22 15.500Q18.500 24 22 32.500Q28 36.500 37 35.500Q35 24 37 12.500Z" fill="${k}"/><path d="M39 8.900Q46 10.600 52 9.500L50 8.600ZM39 39.100Q46 37.400 52 38.500L50 39.400Z" fill="${k}"/>`
+  +`<path d="M80 14.500l6 2.200v4.300l-6-1.600zM80 33.500l6-2.200v-4.300l-6 1.600zM73 10.500l7 .8v1.700l-7-.7zM73 37.500l7-.8v-1.700l-7 .7z" fill="${k}"/><path d="M86.500 11.500Q91.500 14 93.500 18.500L90.500 16.500ZM86.500 36.500Q91.500 34 93.500 29.500L90.500 31.500Z" fill="#fff6d8" stroke="${k}" stroke-width=".5"/>`
+  +`<path d="M58 7.500L57 2.500L61 3.500L62 7.300ZM58 40.500L57 45.500L61 44.500L62 40.700Z" fill="${k}"/><path d="M14 5L7 7Q1.500 24 7 41L14 43L15 38L11 36.500Q7 24 11 11.500L15 10Z" fill="#30343d" stroke="${k}" stroke-width="1"/><path d="M8 12Q5 24 8 36" fill="none" stroke="#7b818d" stroke-width="1"/></svg>`}
+const supraCol=c=>{const h=/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#cccccc',[r,g,b]=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));return {col:h,pink:/pink/i.test((c.specs&&c.specs.colour||'')+' '+(c.name||''))||(r>200&&b>g+20&&b>120)}};
+const isSupra=c=>/supra/i.test([c.name,c.specs&&c.specs.modelId,c.specs&&c.specs.model].join(' '));
+const carIcon=c=>{if(!isSupra(c))return carSvg(c.color);const k=supraCol(c);return supraSvg(k.col,k.pink)};
+const carThumb=c=>`<span class="cthumb${c.photo?' ph':''}" style="--c:${esc(c.color)}">${c.photo?`<img src="${esc(c.photo)}" alt="">`:carIcon(c)}</span>`;
 const isColourName=n=>/^(red|blue|yellow|green|white|orange|black|silver|purple|pink|grey|gray)( \d+)?$/i.test(n||'');
 function renderCars(){
   const cam=cfg.src==='cam';
@@ -5443,14 +5498,14 @@ async function enterCamSend(me,c,code,auto,pfx){
     if(ok===null){try{c.close();me.destroy()}catch(e){}camWait(code);return} // no answer in time (the laptop was still loading): try again
     if(!ok){if($('#camsend').classList.contains('on')){keepAwake(false);show('setup')}try{c.close();me.destroy()}catch(e){}cfg.camLast='';cfg.camLastP='';save();$('#lkJoinState').textContent='The camera did not reconnect by itself. Type the laptop code again.';toast('Type the laptop code again to send the camera',5000);return}}
   else{const S=newKey();cfg.camKey={code,s:S};save();try{c.send({camPair:S})}catch(e){}}
-  const S0=camSend={peer:me,conn:c,code,pfx,hi:0,busy:false};cfg.camLast=code;cfg.camLastP=pfx;cfg.camAt=Date.now();save();show('camsend');csName();csDim.start();
+  const S0=camSend={peer:me,conn:c,code,pfx,hi:0,busy:false};csTilt.start();cfg.camLast=code;cfg.camLastP=pfx;cfg.camAt=Date.now();save();show('camsend');csName();csDim.start();
   c.on('data',m=>{if(!m||camSend!==S0)return;if(m.camReload)return void phoneReload();if(m.camEye)return void eyeAsk(S0,m.camEye);const h=m.camHi;if(h&&typeof h==='object'){S0.hi=now();S0.busy=!!h.busy;csDim.want(h.dark!==false);if(!S0.busy&&(updPending||h.v!==APP_VERSION&&now()-(S0.upd||-1e9)>60000)){S0.upd=now();updPending?safeReload():checkUpdate()}}});placeVideo('#csBox');$('#csState').textContent='Starting the camera…';keepAwake(true);
   stopListening();
   if(!await startCam()){$('#csState').textContent='Camera could not start';return}
   const tr=stream.getVideoTracks()[0];
   const setNow=()=>({...JSON.parse(JSON.stringify(tr.getSettings())),lens:String(tr.label||'').slice(0,60)});
   const sendCaps=()=>{try{const caps=tr.getCapabilities?tr.getCapabilities():{};c.send({camCaps:JSON.parse(JSON.stringify(caps)),camSet:setNow()})}catch(e){}};
-  sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:setNow(),camBat:batMine()})}catch(e){}},3000);
+  sendCaps();camSend.capT=setInterval(()=>{if(S0.hi&&now()-S0.hi>16000){try{c.close()}catch(e){}return}try{c.open&&c.send({camSet:setNow(),camBat:batMine(),camTilt:csTilt.now()})}catch(e){}},3000);
   c.on('data',async m=>{if(!m||!m.camC)return;const z=(m.camC.advanced||[]).map(a=>+a.zoom).find(v=>v>0);let err='';
     try{await Promise.race([tr.applyConstraints(m.camC),new Promise((_,no)=>setTimeout(()=>no(new Error('the camera did not answer')),2500))])}catch(e){err=[e&&e.name!=='Error'&&e.name,e&&e.message].filter(Boolean).join(': ').slice(0,120)||'refused'}
     /* a zoom from the laptop is the phone's own setting from now on. When the running camera doesn't take it, the page starts again: a camera that starts does */
@@ -5461,18 +5516,25 @@ async function enterCamSend(me,c,code,auto,pfx){
   const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.seer&&S0.calm;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
+/* which way is down for the camera (right, down and forward in its picture), felt by the phone: the main device then knows how the phone hangs.
+   Only these three numbers are sent, averaged over about a second */
+const csTilt={g:null,at:0,on:false,start(){if(this.on)return;this.on=true;addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite)||Math.hypot(a.x,a.y,a.z)<5)return;
+    const w=((screen.orientation&&screen.orientation.angle)||0)*Math.PI/180,c=Math.cos(w),s=Math.sin(w),k=a.z<0?-1:1,v=[-(a.x*c-a.y*s)*k,(a.x*s+a.y*c)*k,a.z*k],t=now();this.g=this.g&&t-this.at<2000?this.g.map((q,i)=>q+(v[i]-q)*.05):v;this.at=t})},
+  now(){return this.g&&now()-this.at<5000?this.g.map(v=>+v.toFixed(3)):null}};
 /* this phone looks for one car itself and sends only its place in the picture: that arrives much sooner than the picture. Places go over
    a channel of their own that never waits for a lost message. o: {color} start, {at:[u,v]} the car is here, {off} stop */
 async function eyeAsk(S,o){
   if('ghost' in o)return ghostAsk(S,o.ghost);if('map' in o)return seerAsk(S,o.map);
   if(o.off){S.eye=null;return}const tell=st=>{if(st===S.eyeSt&&now()-(S.eyeAt||0)<1000)return;S.eyeSt=st;S.eyeAt=now();try{S.conn.send({eye:st})}catch(e){}};
   if(Array.isArray(o.at)&&o.at.length===2&&o.at.every(v=>v>=0&&v<=1)){if(S.eyeF&&S.eyeF.st==='find')S.eyeF.pick(...o.at);return}
+  /* the part of the picture that was chosen on the main device: only that is watched, and only places in it are sent. Its corners, 0 to 1 */
+  if('area' in o){const A=o.area;S.eyeArea=Array.isArray(A)&&A.length>2&&A.length<13&&A.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>v>=0&&v<=1))?A:null;if(S.eyeF)S.eyeF.area=S.eyeArea}
   if(!/^#[0-9a-f]{6}$/i.test(o.color))return;
   try{if(!window.RBFloor)await new Promise((res,rej)=>{const e=document.createElement('script');e.src='floor.js';e.onload=res;e.onerror=rej;document.head.append(e)});
     if(!S.eyeCh){const ch=S.eyeCh=S.conn.peerConnection.createDataChannel('eye',{negotiated:true,id:77,ordered:false,maxRetransmits:0});ch.onmessage=m=>{const a=now(),v=+m.data;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify([v,a]))}} // the other side asks the time, to match the two clocks
   }catch(e){return tell('no')}
-  const fresh=()=>{const F=S.eyeF=new RBFloor.Floor(MT._,o.color);F.real={};return F};let F=fresh();
-  S.eye=t=>{try{if(F.st==='moved')F=fresh();F.frame(video,t,now());tell(F.st);if(F.st!=='ready')return;const T=F.tr.T[0],m=T&&T.t===t&&T.m[0];if(m&&S.eyeCh.readyState==='open'&&S.eyeCh.bufferedAmount<2000)S.eyeCh.send(JSON.stringify([+t.toFixed(1),+m.d.px[0].toFixed(5),+m.d.px[1].toFixed(5),capSure?1:0]))}catch(e){S.eye=null;tell('no')}};
+  const down=F=>{const g=csTilt.now(),z=stream&&stream.getVideoTracks()[0]?.getSettings().zoom;F.tilt=g&&[...g,z>0?z:1]};const fresh=()=>{const F=S.eyeF=new RBFloor.Floor(MT._,o.color);F.real={};F.area=S.eyeArea||null;return F};let F=fresh();
+  S.eye=t=>{try{if(F.st==='moved')F=fresh();if(F.st!=='ready')down(F);F.frame(video,t,now());tell(F.st);if(F.st!=='ready')return;const T=F.tr.T[0],m=T&&T.t===t&&T.m[0];if(m&&S.eyeCh.readyState==='open'&&S.eyeCh.bufferedAmount<2000)S.eyeCh.send(JSON.stringify([+t.toFixed(1),+m.d.px[0].toFixed(5),+m.d.px[1].toFixed(5),capSure?1:0]))}catch(e){S.eye=null;tell('no')}};
   tell(F.st);
 }
 /* the same for the whole track: this phone looks for every car itself (Seer in mapmode.js). Its video only has to be good enough to watch then, which leaves the Wi-Fi and the phone calmer */
@@ -5701,7 +5763,7 @@ $('#trackChip').onclick=()=>goTab('tracks');
 $('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
 $('#stLine').onclick=()=>cfg.src==='cam'?cfg.mode!=='party'&&mapWant()?suOpen():openCam('line'):goTab('tracks');
-$('#stCars').onclick=()=>goTab('cars');
+$('#stCars').onclick=()=>tdOpen();
 $('#trkMap').onclick=()=>$('#openBuilder').click();$('#devGo').onclick=()=>setRole(cfg.devRole||'main',true);
 {const go=(id,l,m)=>$(id).onclick=()=>cfg.src==='cam'&&mapWant()&&m?suOpen(0,m):typeof l==='string'?openCam(l):l&&l();
   go('#tkPic','tune','c0');go('#suPic','tune','c0');go('#tkArea','area');go('#tkGrid','grid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
@@ -5712,7 +5774,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.86';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.88';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
