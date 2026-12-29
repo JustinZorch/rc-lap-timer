@@ -26,9 +26,11 @@ exports.line = async o => {
 
 /* seer, on both phones: k = which phone, T0 = a moment on the computer's clock. Both film the same pretend track; the cars' places follow from the clock alone. localStorage 'world' = [{s0, v} or null per car] */
 exports.phone = ([k, T0]) => {
+  /* like a real phone camera, a picture knows when it was taken (after window.__sure = true) */
+  const V = HTMLVideoElement.prototype, rv = V.requestVideoFrameCallback; V.requestVideoFrameCallback = function (f) { return rv.call(this, (n, m) => f(n, window.__sure && window.__drawn ? { width: m.width, height: m.height, mediaTime: m.mediaTime, expectedDisplayTime: m.expectedDisplayTime, captureTime: [...__drawn].reverse().find(t => t < m.presentationTime - 4) || __drawn[0] } : m)); };
   navigator.mediaDevices.enumerateDevices = async () => []; navigator.mediaDevices.getUserMedia = async () => {
     while (!window.__rclt || !__rclt.map) await new Promise(r => setTimeout(r, 50)); const M = __rclt.map._, S = window.__sim = new M.Demo(M.samples, { W: 640, lag: 0 }), L = S.G.L;
-    const draw = () => { const now = performance.now(), t = performance.timeOrigin + now - T0, w = JSON.parse(localStorage.getItem('world') || '[]'); S.cars.forEach((c, i) => { const o = w[i]; c.hide = !o; c.ph = 'race'; c.v = o ? o.v : 0; c.s = o ? ((o.s0 + o.v * t / 1000) % L + L) % L : 0; }); S.t = now; S.hist = [{ t: now, p: S.cars.map(c => ({ ...S.place(c), v: c.v })) }]; S.draw(k); }; draw(); setInterval(draw, 33); return S.cams[k].c.captureStream(30);
+    const draw = () => { const now = performance.now(), t = performance.timeOrigin + now - T0, w = JSON.parse(localStorage.getItem('world') || '[]'); S.cars.forEach((c, i) => { const o = w[i]; c.hide = !o; c.ph = 'race'; c.v = o ? o.v : 0; c.s = o ? ((o.s0 + o.v * t / 1000) % L + L) % L : 0; }); S.t = now; S.hist = [{ t: now, p: S.cars.map(c => ({ ...S.place(c), v: c.v })) }]; S.draw(k); (window.__drawn = window.__drawn || []).push(now); if (__drawn.length > 9) __drawn.shift(); }; draw(); setInterval(draw, 33); return S.cams[k].c.captureStream(30);
   };
 };
 /* seer, on the main device: how far are the app's places from the true ones, for ms milliseconds */
