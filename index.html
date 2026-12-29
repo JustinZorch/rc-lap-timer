@@ -1688,8 +1688,9 @@ let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAva
 /* ================= setup ================= */
 let TABSOK=false; // the home pages are only filled in once the whole script has run
 let specIdx=-1;
+/* hop comes from the laptop version: no(i) = '' or why not, go(i,more) = that car drives a few cm, gives {t0,t1} or {no}. Only right after a press */
 /* what a page on top of the app (window.__rclt.ui) can add: a line under a car, things that are still missing before a start, and what is connected */
-const UI={sub:null,link:null,pair:null,today:k=>tdOpen(k),gas(i,v){const e=$(`#cars [data-wire="${i}"]`);if(e)e.style.setProperty('--g',Math.min(1,Math.abs(v)||0).toFixed(2))},needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
+const UI={sub:null,link:null,pair:null,hop:null,today:k=>tdOpen(k),gas(i,v){const e=$(`#cars [data-wire="${i}"]`);if(e)e.style.setProperty('--g',Math.min(1,Math.abs(v)||0).toFixed(2))},needs:[],parts:{},part(k,v){const o=JSON.stringify(v);if(JSON.stringify(UI.parts[k])!==o){UI.parts[k]=v;connUI()}},get car(){return specIdx},open:i=>openSpecs(i),tab:t=>goTab(t),step:(k,t)=>suOpen(k,t),learn(v){const has=TABS.includes('learn');if(!!v===has)return;const t=TABS[curTab];TABS=v?['tracks','learn','race','results','more']:['tracks','race','results','more'];$('.pane[data-tab=learn]').hidden=$('[data-go=learn]').hidden=!v;goTab(TABS.includes(t)?t:'race',false)},conn:v=>connOpen(v),ready:()=>readyUI(),cars:()=>renderCars(),
   add(name,color){if(cfg.cars.length>=6)return -1;cfg.cars.push({name:String(name).slice(0,16),color,key:null});save();renderCars();openSpecs(cfg.cars.length-1);return cfg.cars.length-1}};
 /* the line above Start: only what is still missing, with the button that fixes it */
 function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out),map=cam&&cfg.mode!=='party'&&mapWant();
@@ -5774,7 +5775,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.89';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.90';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -5865,7 +5866,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>designs[c
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track in Settings, One phone only.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
-    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
+    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),hop:()=>UI.hop,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
