@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src *">
+<title>Live race map</title>
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Saira;src:url(vendor/fonts/saira-latin-7068a3.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#121317;--panel:#1d1f25;--ink:#f2f1ee;--mute:#9a9ca5;--line:#30333b;--acc:#e8202a;--gold:#f5b800;--purple:#c77dff}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Saira,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+#mode{font-weight:800;font-size:20px}
+#info{color:var(--mute);font-variant-numeric:tabular-nums}
+#live{margin-left:auto;display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;white-space:nowrap}
+#live i{width:9px;height:9px;border-radius:50%;background:var(--mute)}
+#live.on i{background:#22d36b}#live.bad i{background:var(--acc)}
+#map{position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#say{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;pointer-events:none}
+#say:empty{display:none}
+#say span{background:#121317e6;border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:18px;font-weight:600;max-width:34ch}
+#flag{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--gold);color:#121317;font-weight:800;border-radius:8px;padding:4px 14px}
+#board{overflow:auto;border-top:1px solid var(--line);background:var(--panel);max-height:46vh}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:500;font-size:12px;color:var(--mute);text-align:right;padding:8px 6px 2px}
+td{text-align:right;padding:8px 6px;border-top:1px solid var(--line);white-space:nowrap}
+tr:first-child td{border-top:0}
+th:nth-child(2),td:nth-child(2){text-align:left;width:99%;overflow:hidden;text-overflow:ellipsis;max-width:0}
+td:first-child,th:first-child{padding-left:16px}td:last-child,th:last-child{padding-right:16px}
+td:first-child{font-weight:800}
+td b{font-weight:700}
+td i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:9px;vertical-align:-1px;border:1px solid #fff4}
+td small{color:var(--mute);margin-left:7px}
+.fast{color:var(--purple);font-weight:700}
+@media (orientation:landscape) and (min-width:760px){
+  body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) minmax(360px,32vw)}
+  header{grid-column:1/3}#board{border-top:0;border-left:1px solid var(--line);max-height:none}
+}
+</style>
+</head>
+<body>
+<header><span id="mode">Live race map</span><span id="info"></span><span id="live" role="status"><i></i><span>Connecting</span></span></header>
+<div id="map"><canvas id="cv" aria-label="The track from above with every car"></canvas><div id="flag" hidden></div><div id="say" role="status"></div></div>
+<div id="board"></div>
+<script src="vendor/peerjs.min.js"></script>
+<script>
+'use strict';
+/* The live map: only receives. The code after # in the link says whose race; it stays in this browser and is not sent to the web server.
+   Everything that comes in is checked and shown as plain text. */
+(() => {
+const $ = q => document.querySelector(q), now = () => performance.now();
+const N = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi, num = (v, lo, hi) => N(v, lo, hi) ? v : null;
+const col = v => /^#[0-9a-f]{6}$/i.test(v || '') ? v : '#cccccc', text = (v, n) => String(v ?? '').slice(0, n);
+const fmt = ms => { if (ms == null) return '–'; const s = ms / 1000, m = Math.floor(s / 60); return m ? m + ':' + (s - m * 60).toFixed(2).padStart(5, '0') : s.toFixed(2); };
+const clock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const MODE = { free: 'Practice', quali: 'Qualifying', laps: 'Race', time: 'Timed race', party: 'Party race' };
+const code = location.hash.slice(1).toUpperCase();
+let peer = null, conn = null, seen = 0, stopped = '', trk = null, st = null, stAt = 0, P = {}, off = null, tries = 0;
+
+/* ---------- connection ---------- */
+function live(k, t) { $('#live').className = k; $('#live span').textContent = t; }
+function opts() { try { return Object.assign({ debug: 0 }, JSON.parse(localStorage.getItem('rclt_peer') || '{}')); } catch (e) { return { debug: 0 }; } }
+function connect() {
+  if (stopped) return;
+  tries++; off = null; try { peer && peer.destroy(); } catch (e) {} conn = null; seen = now();
+  const me = peer = new Peer(opts());
+  me.on('open', () => { if (peer !== me) return; const c = conn = me.connect('rcltw-' + code, { reliable: true });
+    c.on('open', () => { seen = now(); tries = 0; }); c.on('data', m => { if (conn === c) { seen = now(); got(m); } }); });
+  me.on('error', () => {});
+}
+setInterval(() => { if (!stopped && now() - seen > (conn && conn.open ? 5000 : Math.min(30000, 8000 + 2000 * tries))) { P = {}; connect(); } say(); }, 1000);
+/* back from another app or a locked screen: don't wait for the next try */
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !stopped && now() - seen > 3000) connect(); });
+let wl = null; const awake = async () => { try { if (!document.hidden && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
+document.addEventListener('visibilitychange', awake); awake();
+
+function got(m) {
+  if (!m || typeof m !== 'object') return;
+  if (m.bye) stopped = 'Sharing has stopped. Ask for a new link to watch again.';
+  if (m.full) stopped = 'Too many people are watching at the moment.';
+  if (stopped) { P = {}; try { peer.destroy(); } catch (e) {} say(); return; }
+  if ('trk' in m) { trk = track(m.trk); base = null; }
+  if (m.st && typeof m.st === 'object') { const was = st; st = state(m.st); stAt = now(); if (st.ph === 'end' || st.ph === 'wait' || was && was.ph === 'end' && st.ph !== 'end') P = {}; board(); }
+  if (Array.isArray(m.p) && N(m.t, 0, 1e12)) {
+    /* the sender's clock against ours. The quickest message counts; it may drift back slowly, so one lucky one doesn't count for ever */
+    const d = now() - m.t; off = off == null || Math.abs(d - off) > 5000 ? d : Math.min(d, off + .2);
+    for (const q of m.p.slice(0, 12)) if (Array.isArray(q) && N(q[0], 0, 99) && N(q[1], -1e4, 1e5) && N(q[2], -1e4, 1e5) && N(q[3], -1e3, 1e3)) {
+      if (N(q[4], 0, 1e5) && q[4] > 400) continue; // not seen just now: a guess, so it stays where it was
+      const L = P[q[0]] || (P[q[0]] = []); L.push([m.t, q[1], q[2], q[3]]); if (L.length > 30) L.shift();
+    }
+  }
+  say();
+}
+function track(T) {
+  if (!T || !Array.isArray(T.pts)) return null;
+  const xy = p => Array.isArray(p) && N(p[0], -1e4, 1e5) && N(p[1], -1e4, 1e5), pts = T.pts.slice(0, 3000).filter(p => xy(p) && N(p[2], 1, 2000)); if (pts.length < 3) return null;
+  return { pts, closed: !!T.closed, open: !!T.open, car: num(T.car, 4, 100) || 12, lines: (Array.isArray(T.lines) ? T.lines : []).slice(0, 6).filter(l => Array.isArray(l) && l.slice(1, 5).length === 4 && l.slice(1, 5).every(v => N(v, -1e4, 1e5))), pit: (Array.isArray(T.pit) ? T.pit : []).slice(0, 6).map(w => (Array.isArray(w) ? w : []).slice(0, 500).filter(xy)).filter(w => w.length > 1) };
+}
+function state(s) {
+  return { ph: ['wait', 'grid', 'run', 'pause', 'end'].includes(s.ph) ? s.ph : 'wait', mode: MODE[s.mode] || '', best: s.mode === 'free' || s.mode === 'quali', laps: num(s.laps, 0, 9999) || 0, mins: num(s.mins, 0, 9999) || 0, e: num(s.e, 0, 1e9) || 0, map: !!s.map, rain: !!s.rain, sc: !!s.sc,
+    cars: (Array.isArray(s.cars) ? s.cars : []).slice(0, 12).filter(c => c && typeof c === 'object' && N(c.i, 0, 99)).map(c => ({ i: c.i, n: text(c.n, 40), c: col(c.c), l: num(c.l, 0, 99999) || 0, last: num(c.last, 0, 1e8), best: num(c.best, 0, 1e8), gap: num(c.gap, -1e8, 1e8), down: num(c.down, 0, 9999) || 0, pen: num(c.pen, -1e7, 1e7) || 0, pit: !!c.pit, done: !!c.done })) };
+}
+
+/* ---------- words and the board ---------- */
+function say() {
+  const up = conn && conn.open && now() - seen < 3000, ok = up && st;
+  live(stopped ? 'bad' : ok ? 'on' : '', stopped ? 'Stopped' : ok ? 'Live' : st ? 'Reconnecting' : 'Connecting');
+  const t = stopped || (!st ? tries > 2 ? 'Nobody is sharing on this link right now. This page keeps trying by itself.' : 'Connecting to the race…' : !ok ? 'Connection lost. Trying again…'
+    : st.ph === 'wait' ? 'Connected. Waiting for the next race.' : st.ph === 'end' ? 'Finished. Waiting for the next race.' : st.ph === 'pause' ? 'Paused' : !st.map && st.ph === 'run' ? 'This race has no live places, only lap times.' : '');
+  const E = $('#say'); if (E.textContent !== t) { E.textContent = ''; if (t) { const s = document.createElement('span'); s.textContent = t; E.append(s); } }
+  const f = ok && st.ph === 'run' ? st.sc ? 'Safety car' : st.rain ? 'Rain' : '' : ''; $('#flag').hidden = !f; $('#flag').textContent = f;
+}
+function info() {
+  if (!st || !st.mode) return; $('#mode').textContent = st.mode; const e = st.ph === 'run' ? st.e + Math.min(3000, now() - stAt) : st.e, lead = Math.max(0, ...st.cars.map(c => c.l));
+  const t = st.ph === 'grid' ? 'At the start' : (st.laps ? `Lap ${Math.min(st.laps, lead + 1)} of ${st.laps} · ` : '') + clock(st.mins ? Math.max(0, st.mins * 60000 - e) : e) + (st.mins ? ' left' : ''); if ($('#info').textContent !== t) $('#info').textContent = t;
+}
+let drawn = '';
+function board() {
+  const k = JSON.stringify([st.cars, st.best, st.ph === 'end']); info(); if (k === drawn) return; drawn = k;
+  const B = $('#board'); B.textContent = ''; if (!st.cars.length) return;
+  const T = document.createElement('table'), row = (tag, L) => { const r = document.createElement('tr'); for (const v of L) { const c = document.createElement(tag); c.append(...[].concat(v)); r.append(c); } return r; }, el = (t, s, k) => { const e = document.createElement(t); e.textContent = s; if (k) e.className = k; return e; };
+  const h = document.createElement('thead'), b = document.createElement('tbody'), top = Math.min(...st.cars.map(c => c.best ?? 1e12)); h.append(row('th', ['', 'Car', 'Laps', 'Last', 'Best', 'Gap']));
+  st.cars.forEach((c, j) => { const d = el('i', ''); d.style.background = c.c;
+    const note = c.done ? 'finished' : c.pit ? 'in the pit' : c.pen ? (c.pen > 0 ? '+' : '−') + Math.abs(c.pen / 1000) + ' s' : '';
+    b.append(row('td', [String(j + 1), [d, el('b', c.n), ...(note ? [el('small', note)] : [])], String(c.l), fmt(c.last), el('span', fmt(c.best), c.best != null && c.best === top ? 'fast' : ''), c.down > 0 ? `+${c.down} lap${c.down > 1 ? 's' : ''}` : c.gap != null ? '+' + (Math.max(0, c.gap) / 1000).toFixed(2) : ''])); });
+  T.append(h, b); B.append(T);
+}
+setInterval(info, 250);
+
+/* ---------- the map ---------- */
+const cv = $('#cv'), x = cv.getContext('2d'); let base = null, view = null;
+function fit(W, H, d) {
+  let a = [1e9, 1e9, -1e9, -1e9]; const add = (px, py, r) => { a = [Math.min(a[0], px - r), Math.min(a[1], py - r), Math.max(a[2], px + r), Math.max(a[3], py + r)]; };
+  if (trk) { trk.pts.forEach(p => add(p[0], p[1], p[2] / 2 + 6)); trk.pit.forEach(w => w.forEach(p => add(p[0], p[1], 14))); } else for (const L of Object.values(P)) L.forEach(p => add(p[1], p[2], 40));
+  if (a[2] < a[0]) return null; const turn = (H > W) !== (a[3] - a[1] > a[2] - a[0]), w = a[2] - a[0], h = a[3] - a[1], pad = 14 * d, s = Math.min((W - 2 * pad) / (turn ? h : w), (H - 2 * pad) / (turn ? w : h)), mx = (a[0] + a[2]) / 2, my = (a[1] + a[3]) / 2;
+  return { s, turn, at: (px, py) => turn ? [W / 2 - (py - my) * s, H / 2 + (px - mx) * s] : [W / 2 + (px - mx) * s, H / 2 + (py - my) * s] }; // a long track is turned a quarter on an upright phone
+}
+function drawBase(W, H, d) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), v = view = fit(W, H, d); if (!v || !trk) return c;
+  const { pts, closed, open } = trk, n = pts.length, m = closed ? n : n - 1; g.lineCap = g.lineJoin = 'round';
+  const road = (grow, color) => { g.strokeStyle = g.fillStyle = color; for (let i = 0; i < m; i++) { const a = pts[i], b = pts[(i + 1) % n]; g.lineWidth = Math.max(1, ((a[2] + b[2]) / 2) * v.s + grow * d); g.beginPath(); g.moveTo(...v.at(a[0], a[1])); g.lineTo(...v.at(b[0], b[1])); g.stroke(); } };
+  if (!open) { for (const w of trk.pit) { g.strokeStyle = '#2a4552'; g.lineWidth = 18 * v.s; g.beginPath(); w.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...v.at(p[0], p[1]))); g.stroke(); } road(4, '#6b6f7a'); road(0, '#2b2e36'); }
+  for (const l of trk.lines) { g.lineCap = 'butt'; g.strokeStyle = l[0] === 'fin' ? '#ffffff' : '#f5b800'; g.lineWidth = (l[0] === 'fin' ? 5 : 2) * d; g.beginPath(); g.moveTo(...v.at(l[1], l[2])); g.lineTo(...v.at(l[3], l[4])); g.stroke(); if (l[0] === 'fin') { g.strokeStyle = '#121317'; g.setLineDash([4 * d, 4 * d]); g.lineWidth = 2.5 * d; g.stroke(); g.setLineDash([]); } }
+  return c;
+}
+/* shown a quarter of a second late, so there is always a next place to glide to */
+const LATE = 250;
+function place(L, t) {
+  let j = L.length - 1; while (j > 0 && L[j][0] > t) j--; const a = L[j], b = L[j + 1]; if (!b || a[0] > t || b[0] - a[0] > 1200) return { x: a[1], y: a[2], a: a[3], old: t - a[0] };
+  const k = (t - a[0]) / (b[0] - a[0]); let da = (b[3] - a[3]) % (2 * Math.PI); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; return { x: a[1] + (b[1] - a[1]) * k, y: a[2] + (b[2] - a[2]) * k, a: a[3] + da * k, old: 0 };
+}
+function frame() {
+  requestAnimationFrame(frame); if (document.hidden) return;
+  const d = Math.min(3, devicePixelRatio || 1), W = Math.round(cv.clientWidth * d), H = Math.round(cv.clientHeight * d); if (!W || !H) return;
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; base = null; } if (!base || !trk) base = drawBase(W, H, d);
+  x.clearRect(0, 0, W, H); x.drawImage(base, 0, 0); if (!view || !st || off == null) return;
+  const t = now() - off - LATE, v = view, tags = [], Lc = Math.max(20 * d, trk ? trk.car * v.s : 0), Wc = Lc * .46;
+  st.cars.slice().reverse().forEach(c => { const L = P[c.i]; if (!L || !L.length) return; const q = place(L, t), [px, py] = v.at(q.x, q.y);
+    x.save(); x.globalAlpha = q.old > 700 ? .4 : 1; x.translate(px, py); x.rotate(q.a + (v.turn ? Math.PI / 2 : 0)); x.fillStyle = c.c; x.strokeStyle = '#fff'; x.lineWidth = 1.5 * d; x.beginPath(); x.roundRect(-Lc / 2, -Wc / 2, Lc, Wc, Wc * .3); x.fill(); x.stroke(); x.fillStyle = '#121317cc'; x.fillRect(Lc * .08, -Wc * .36, Lc * .16, Wc * .72); x.restore();
+    tags.push([c, px, py, q.old > 700]); });
+  x.font = `700 ${13 * d}px Saira,sans-serif`; x.textBaseline = 'middle'; x.textAlign = 'center';
+  for (const [c, px, py, old] of tags) { const s = (st.cars.indexOf(c) + 1) + ' ' + c.n, w = x.measureText(s).width + 12 * d, h = 20 * d, tx = Math.max(w / 2 + 2 * d, Math.min(W - w / 2 - 2 * d, px)), ty = py - Lc * .5 - h * .7 < h / 2 ? py + Lc * .5 + h * .7 : py - Lc * .5 - h * .7; x.globalAlpha = old ? .5 : 1; x.fillStyle = '#121317dd'; x.beginPath(); x.roundRect(tx - w / 2, ty - h / 2, w, h, 5 * d); x.fill(); x.fillStyle = '#fff'; x.fillText(s, tx, ty + d); x.globalAlpha = 1; }
+}
+requestAnimationFrame(frame);
+window.__watch = { get st() { return st; }, get trk() { return trk; }, get P() { return P; }, at: i => P[i] && P[i].length ? place(P[i], now() - off - LATE) : null };
+addEventListener('hashchange', () => location.reload());
+if (!/^[A-Z0-9]{16}$/.test(code)) stopped = 'This link is not complete. Ask for the link again.'; else if (!window.Peer) stopped = 'This page did not load completely. Reload it.'; else connect();
+say();
+})();
+</script>
+</body>
+</html>
