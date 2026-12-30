@@ -173,7 +173,7 @@ details.card p{margin:0}
 details.step summary h2{margin:0}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.demos .pbtn{grid-column:1/-1}
 .list button.x{justify-content:center;text-align:center}
-.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:52px;height:34px}.luprow .cthumb svg{width:48px;height:26px}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}@media(max-width:560px){.luprow b{flex:1 1 90px;min-width:90px;white-space:normal;font-size:15px;line-height:1.2}.luprow select{flex:1 1 60px;padding:0 6px}.luprow .tyreBtn{min-width:0}}
+.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:52px;height:34px}.luprow .cthumb svg{width:48px;height:26px}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}@media(max-width:560px){.luprow b{flex:1 1 90px;min-width:90px;white-space:normal;font-size:15px;line-height:1.2}.luprow select{flex:1 1 84px;padding:0 4px}.luprow .tyreBtn{min-width:0}}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
 .demo-tag{background:#c77dff;color:#111;border-radius:6px;padding:2px 8px;font-size:.5em;vertical-align:middle;margin-left:.4em;font-family:Saira;font-weight:700}
@@ -443,8 +443,8 @@ input[type=checkbox].sw{appearance:none;-webkit-appearance:none;width:50px;heigh
 /* Set up: the steps, what belongs to the step, and the pictures */
 #setup .pane[hidden]{display:none}.su section[hidden],#suStage[hidden],#suOff[hidden]{display:none}.su section.card{display:grid;gap:10px}.su section>p,.su .card>p{margin:0}.sucars{display:grid;gap:14px;align-items:start}.sucars[hidden]{display:none}#suTeach{grid-column:1/-1;align-items:center}
 .sunav{display:grid;gap:2px}.sunav button{display:grid;grid-template-columns:32px minmax(0,1fr);gap:0 10px;align-items:center;text-align:left;border:0;background:none;min-height:56px;padding:6px 10px}.sunav i{grid-row:1/3;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font:800 17px "Saira Condensed",Saira;background:var(--line)}.sunav .ok i{background:#15803d;color:#fff}.sunav .now i{background:#f5b800;color:#121317}.sunav b{align-self:end;line-height:1.2}.sunav small{align-self:start;font-size:13px;line-height:1.2;color:var(--mute);font-weight:400}.sunav [aria-current=step]{background:var(--panel);box-shadow:inset 0 0 0 2px var(--ink)}
-.suchg{display:grid;gap:8px}.suchg .btns>*{flex:1 1 100px}#suNext>*{flex:0 1 auto}#suPhones .ph{display:flex;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--line)}#suPhones .ph i{width:11px;height:11px;border-radius:50%;background:#22c55e}#suPhones .ph.off i{background:#ff4d55}#suPhones .ph span{color:var(--mute)}
-@media(max-width:999px){.su>.col{display:contents}.sunav{display:flex;overflow-x:auto;flex:none;order:-2;scrollbar-width:none}.sunav button{flex:0 0 138px}.suchg{order:9}#suMain>*{width:100%;max-width:720px;margin-inline:auto}}
+.suchg{display:grid;gap:8px}.suchgt{margin:0;padding:12px 14px;border-radius:12px;background:light-dark(#fff3cc,#3a300f);line-height:1.5}.suchg .btns>*{flex:1 1 100px}#suNext>*{flex:0 1 auto}#suPhones .ph{display:flex;gap:10px;align-items:center;min-height:40px;border-top:1px solid var(--line)}#suPhones .ph i{width:11px;height:11px;border-radius:50%;background:#22c55e}#suPhones .ph.off i{background:#ff4d55}#suPhones .ph span{color:var(--mute)}
+@media(max-width:999px){.su>.col{display:contents}.sunav{display:flex;overflow-x:auto;flex:none;order:-2;scrollbar-width:none}.sunav button{flex:0 0 138px}.suchg{order:9}#suPhones .ph{flex-wrap:wrap;padding:6px 0}.su [data-su=phones]>.btns:not(#suNext)>*{flex:1 1 44%}#suMain>*{width:100%;max-width:720px;margin-inline:auto}}
 [data-slot]:empty{display:none}[data-slot]{min-width:0}
 .tabs{flex:1;min-height:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
 .tabs::-webkit-scrollbar{display:none}
@@ -457,7 +457,7 @@ input[type=checkbox].sw{appearance:none;-webkit-appearance:none;width:50px;heigh
 .status{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .st{display:grid;text-align:left;padding:8px 10px;min-height:56px;align-content:center}
 .st .k{font-size:12px;color:var(--mute);font-weight:400}
-.st b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}@media(max-width:560px){.st b{white-space:normal;line-height:1.2}}
 .st b.good{color:#14a44d}.st b.bad{color:var(--acc)}
 details.sub summary{cursor:pointer;color:var(--mute);font-size:14px;min-height:32px;display:flex;align-items:center}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -846,13 +846,13 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <nav class="sunav" id="suNav" aria-label="Set-up steps"></nav>
         <div class="card suchg"><b class="ch">Did something change?</b>
           <div class="btns" id="suChg"><button data-chg="track">The track</button><button data-chg="phone">A phone moved</button><button data-chg="car">New car</button><button data-chg="tyre">Other tyres</button></div>
-          <p class="small" id="suChgT" style="margin:0" hidden></p>
         </div>
       </div>
       <div class="col" id="suMain">
+        <p class="suchgt" id="suChgT" role="status" hidden></p>
       <section data-su="phones" class="card">
-        <h2>Hang two phones up high</h2>
-        <p>About 2 m high, each tilted so it sees half of the track. Together they must see all of it.</p>
+        <h2 id="suPhT">Hang two phones up high</h2>
+        <p id="suPhP">About 2 m high, each tilted so it sees half of the track. Together they must see all of it.</p>
         <div class="list" id="suPhones"></div>
         <div class="btns"><button class="connOpen">Connect a phone</button><button class="phonesAgain" hidden>Refresh the phones</button><button id="phDark" hidden></button><button id="suPic">Light, zoom and picture</button><button class="mapDemo quiet">See how it works</button></div>
       </section>
@@ -893,8 +893,8 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
           <div class="stp" id="tkDraw"><i></i><button type="button" aria-expanded="false"><b>Layout</b><span></span></button><div hidden><p>Draw the track at its real size, with the room around it.</p><div class="btns"><button id="openBuilder">Open the track builder</button></div></div></div>
           <div class="stp" id="tkLine"><i></i><button type="button" aria-expanded="false"><b>Finish line</b><span></span></button><div hidden><p>Drag the line across the track. The arrow points the way the cars drive.</p><div class="btns"><button id="openCam" class="next">Set up the camera</button></div></div></div>
           <div class="stp" id="tkSec"><i></i><button type="button" aria-expanded="false"><b>Sectors and pit lane</b><span></span></button><div hidden><p>Optional: split times and pit stops.</p><div id="secCard"><p class="small" id="secTrk" style="margin:0"></p>
-        <div class="btns"><button id="secGo" class="go">Connect cameras</button><button class="c2setup go" hidden>Set up camera 2</button><button class="c3setup go" hidden>Set up camera 3</button><button class="c2pit" hidden>Pit lane on camera 2</button><button class="c3pit" hidden>Pit lane on camera 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
-        <p class="small" style="margin:0">Optional pit lane: a lane under camera 2 or 3 with 1 to 3 printed boxes (or under the finish camera). Camera 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p></div><div class="btns"><button id="tkGrid">Starting grid spots</button><button id="tkBox">Party pit box</button></div></div></div>
+        <div class="btns"><button id="secGo" class="go">Connect phones</button><button class="c2setup go" hidden>Set up phone 2</button><button class="c3setup go" hidden>Set up phone 3</button><button class="c2pit" hidden>Pit lane on phone 2</button><button class="c3pit" hidden>Pit lane on phone 3</button><button class="pdOpen quiet">How pit stops work</button><button id="secMark">Mark them on the track map</button></div>
+        <p class="small" style="margin:0">Optional pit lane: a lane under phone 2 or 3 with 1 to 3 printed boxes (or under the finish line phone). Phone 2 times the pit lane, checks the pit speed and scores how well each car stops in its box. Other cars still get sector times.</p></div><div class="btns"><button id="tkGrid">Starting grid spots</button><button id="tkBox">Party pit box</button></div></div></div>
           <div class="stp" id="tkBg"><i></i><button type="button" aria-expanded="false"><b>Learn the empty track</b><span></span></button><div hidden><p>Take the cars off the track for 2 seconds. Do this again after you moved something.</p><div class="btns"><button id="tkLearn">Learn it now</button></div></div></div>
           <div class="stp" id="tkTest"><i></i><button type="button" aria-expanded="false"><b>Test drive</b><span></span></button><div hidden><p>Drive over the line. Every pass shows here, with how sure the app was.</p><div class="btns"><button id="camTabTest" class="next">Test drive</button></div></div></div>
         </div>
@@ -1062,7 +1062,7 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
               <label class="chk"><input type="checkbox" data-ev="pit.two"> Use 2 different dry tyres (not needed if it rained)</label>
               <label><span class="lbl">Breaking a pit rule (+ s at the finish)</span><input type="number" data-ev="pit.pen" min="0" max="120" inputmode="numeric"></label>
             </div>
-            <p class="small" style="margin:0">A pit stop counts when a car drives through the pit lane on camera 2, or when you say "pit red" (or "pit red softs"), or tap Events on the race screen. Rain and the safety car are checked at every camera line against each car's own best, so slow drivers are treated fairly. Pit window 0 = any lap. Raw lap times and records are never changed.</p>
+            <p class="small" style="margin:0">A pit stop counts when a car drives through the pit lane, when you say "pit red" (or "pit red softs"), or when you tap Events on the race screen. Rain and the safety car are checked at every line against each car's own best, so slow drivers are treated fairly. Pit window 0 = any lap. Raw lap times and records are never changed.</p>
             <button class="quiet" id="evReset">Back to the standard settings</button>
           </details>
         </div>
@@ -1163,7 +1163,7 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <button id="goLink">Connect a TV or laptop</button>
         <label class="chk"><input type="checkbox" id="tv"> TV layout during races</label>
         <label><span class="lbl">TV layout</span><select id="tvLay"><option value="cards">Track with driver cards below</option><option value="tower">Full track with a timing tower</option><option value="classic">Side by side</option><option value="custom">My own layout (Layout button during a race)</option></select></label>
-        <label class="chk"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
+        <label class="chk" id="landRow"><input type="checkbox" id="land"> Landscape full screen for a widescreen TV (set the finish line again in landscape)</label>
         <p class="small" style="margin:0">Show it on your TV with Smart View. Keyboard or Bluetooth remote: Space = start / pause, U = undo, E = end, T = TV layout, 1–6 = lap for that car.</p>
       </details>
       <details class="card" id="sysCard">
@@ -1171,7 +1171,7 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <p class="small" style="margin:0">Normally two phones up high follow every car round the whole track. With one phone, hang it right above the finish line: it times laps, but can't see the rest of the track.</p>
         <div class="seg" id="mapSeg" role="group" aria-label="Time the laps with"><button data-sys="map">Whole track, 2 phones</button><button data-sys="line">Finish line, 1 phone</button></div>
       </details>
-      <details class="card">
+      <details class="card" hidden>
         <summary><h2>Which device does what</h2></summary>
         <p class="small" style="margin:0">Pick what this phone, laptop or TV does: run the race, film, or show the race.</p>
         <button id="devGo">Choose</button>
@@ -1186,23 +1186,29 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <label class="chk"><input type="checkbox" id="demoEv" checked> With race events: tyres, a safety car, rain and pit stops (race demo)</label>
         <button class="pdOpen" style="width:100%">Pit lane demo: how pit stops work</button>
         <button class="tgOpen" style="width:100%">Pit stop game: try it</button>
-        <button class="mapDemo" style="width:100%">Whole-track demo: 2 cameras follow every car</button>
+        <button class="mapDemo" style="width:100%">Whole-track demo: 2 phones follow every car</button>
       </details>
       <details class="card">
         <summary><h2>Help and tips</h2></summary>
         <ol class="steps">
-          <li>Put the phone <b>above the track</b>, camera down, about 50–70 cm high.</li>
-          <li>In <b>Track</b>, set the finish line.</li>
-          <li>Press <b>Start</b>. Cars are found by their colour as they cross.</li>
+          <li><b>Set up → Phones:</b> hang two phones up high and connect them.</li>
+          <li><b>Set up → Track:</b> draw your track, then press <b>Find the track</b>.</li>
+          <li><b>Set up → Cars:</b> let the phones learn each car, 2 laps alone.</li>
+          <li><b>Drive → Choose the cars for today</b>, then <b>Start</b>.</li>
         </ol>
         <p class="small" id="firstRun" style="margin:0">Want the race on a TV or laptop? <a href="#" id="frSetup">Connect a screen</a>.</p>
-        <p><b>How it works.</b> The camera watches a strip either side of the finish line. Anything that moves there and matches a car's colour is that car. When its centre crosses the line in the arrow's direction, a lap is counted. The time is worked out between camera frames, so it's accurate to about 1/100 s.</p>
-      <p><b>Best results.</b> Bold, matte, clearly different colours (a coloured sticker on the roof works well), even light without patches of sun, and the phone on a charger.</p>
-      <p><b>A car is missed:</b> in <i>Track → Cameras → Light and picture</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
-      <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the minimum lap time. Two cars of similar colour get mixed up, so give them different stickers.</p>
-      <p><b>A wrong car was found</b> (a hand, a shoe…): choose it in Cars, then Remove.</p>
-      <p><b>White, black or silver cars</b> aren't found automatically, because shadows look like them. Teach those with <i>Teach colours</i>.</p>
-    
+        <p><b>A phone was moved:</b> <i>Set up → A phone moved</i>. Your lines, cars and grid stay.</p>
+        <p><b>A car is missed or mixed up:</b> <i>Set up → Cars</i>, choose the car, and let the phones learn it again. Names swapped between two cars? Press <b>Who is who</b> above the pictures there: one car hops a few cm by itself. It needs the Race Box.</p>
+        <p><b>Laps are missed:</b> look at the pictures in <i>Set up → Test</i>. Every car should keep its ring all the way round. A lamp above the track helps in the evening.</p>
+        <p><b>Best results:</b> even light without patches of sun, and the phones on a charger.</p>
+        <details class="fold"><summary>With one phone above the finish line</summary>
+          <p>Choose it in <i>Settings → One phone only → Finish line, 1 phone</i>. Hang the phone above the line, camera down, about 50 to 70 cm high. Then set the line in <i>Set up → Finish line</i>.</p>
+          <p><b>How it works.</b> The camera watches a strip on both sides of the finish line. When the middle of a car crosses the line in the direction of the arrow, a lap counts, accurate to about 1/100 s.</p>
+          <p><b>A car is missed:</b> in <i>Set up → Finish line → Cameras → Light and picture</i>, move <i>Colour match</i> up a little, or make the watch zone wider.</p>
+          <p><b>Extra or wrong laps:</b> move <i>Motion needed</i> or <i>Min car size</i> up, or raise the shortest lap.</p>
+          <p><b>White, black or silver cars</b> aren't found by themselves, because shadows look like them. Use <i>Set up → Cars → All cars → Teach colours</i>.</p>
+        </details>
+
       </details>
       </div>
       <div class="col">
@@ -1760,8 +1766,9 @@ function suNow(){return suS.find(x=>!x[2]&&!x[4])}
 function suUI(){if(!suS.length)return;if(!suS.some(x=>x[0]===suAt))suAt=(suNow()||suS[0])[0];const now=suNow(),k=JSON.stringify([suS,suAt]);
   if(k!==suKey){suKey=k;$('#suNav').innerHTML=suS.map(([n,t,ok,note],i)=>`<button data-step="${n}" class="${ok?'ok':now&&now[0]===n?'now':''}"${n===suAt?' aria-current="step"':''}><i>${ok?'✓':i+1}</i><b>${esc(t)}</b><small>${esc(note)}</small></button>`).join('');
     const c=$('#suNav [aria-current]');if(c)c.parentNode.scrollLeft=c.offsetLeft-c.parentNode.offsetLeft-40;for(const e of $$('#suMain>[data-su]')){e.hidden=e.dataset.su!==suAt;if(!e.hidden)(e.dataset.su==='track'?e.querySelector('.card'):e).append($('#suNext'))}}
+  const two=cfg.src!=='cam'||mapWant();$('#suPhT').textContent=two?'Hang two phones up high':'Hang one phone above the finish line';$('#suPhP').textContent=two?'About 2 m high, each tilted so it sees half of the track. Together they must see all of it.':'Camera straight down, about 50 to 70 cm high. This device can be that phone, or connect another one.';
   const i=suS.findIndex(x=>x[0]===suAt),n=suS[i+1];$('#suGo').textContent=n?'Next: '+n[1]:'Go and drive';$('#suGo').className=suS[i][2]||suS[i][4]?'next':'';$('#suTeach').hidden=!(cfg.src==='cam'&&mapWant()&&cfg.cars.length);
-  const P=phoneList(),h=P.map(([n,ok])=>`<div class="ph${ok?'':' off'}"><i></i><b>Phone ${n}</b><span>${ok?'connected':'not connected'}</span>${n<3&&mapWant()?`<button data-phback="${n-1}" ${ok?'':'disabled'} style="margin-left:auto">Phone ${n} back in place</button>`:''}</div>`).join('')||'<div class="ph off"><i></i><b>No phones connected</b></div>';if($('#suPhones').innerHTML!==h)$('#suPhones').innerHTML=h;
+  const P=phoneList(),h=P.map(([n,ok])=>`<div class="ph${ok?'':' off'}"><i></i><b>Phone ${n}</b><span>${ok?'connected':'not connected'}</span>${n<3&&mapWant()?`<button data-phback="${n-1}" ${ok?'':'disabled'} style="margin-left:auto">Phone ${n} back in place</button>`:''}</div>`).join('')||`<div class="ph${mapWant()?' off':''}"><i></i><b>${mapWant()?'No phones connected':'This device films'}</b></div>`;if(suUI.ph!==h){suUI.ph=h;$('#suPhones').innerHTML=h}
   const p=mapPit();for(const e of $$('[data-prule]'))if(document.activeElement!==e)e.value=p[e.dataset.prule];suStage()}
 function suGo(k,t){suAt=k;suTab=t||'';if(k==='cars'){renderCars();if(cfg.cars[specIdx])cdMem(cfg.cars[specIdx])}$('#suChgT').hidden=true;trackUI();$('.pane.su').scrollTop=0}
 /* open a step from anywhere in the app: by its name, by a tab of the map, or the first one that isn't done */
@@ -1778,9 +1785,11 @@ function suClose(){if(MT&&MT.inside)MT.close();const e=$('#suStage');if(e)e.hidd
 $('#suPhones').onclick=async e=>{const b=e.target.closest('[data-phback]');if(!b||!MT)return;suLive=true;suOpen('track','c'+b.dataset.phback);await MT.back(+b.dataset.phback);$('#suStage').scrollIntoView({block:'start'})};
 $('#suNav').onclick=e=>{const b=e.target.closest('[data-step]');if(b)suGo(b.dataset.step)};
 $('#suGo').onclick=()=>{const n=suS[suS.findIndex(x=>x[0]===suAt)+1];if(n)suGo(n[0]);else goTab('race')};
-$('#suShow').onclick=()=>{if((designs[cfg.track]?.pts.length||0)<3)return $('#openBuilder').click();suLive=true;suStage()};$('#suTeachGo').onclick=()=>{suLive=true;suTab='cars';suStage()};$('#suDraw').onclick=()=>$('#openBuilder').click();
-const CHG={track:['track','Take the cars off, then <b>Find the track</b>. Then check the lines, the pit and the grid. <b>Stays:</b> your cars, controllers and how each car drives.'],phone:['phones','Press <b>Phone 1 back in place</b> or <b>Phone 2 back in place</b>, and hang it as in the old picture. Hanging somewhere else now? Then lay the track and press <b>Find the track</b> in step 2. <b>Stays:</b> everything else, also the lines, pit and grid.'],car:['cars','Press <b>Add a car</b> and drive it 2 laps alone. <b>Stays:</b> everything about the track.'],tyre:['cars','Open the car and pick <b>Drift</b> or <b>Rubber</b>. <b>Stays:</b> records and what was learned on the other tyres.']};
-$('#suChg').onclick=e=>{const b=e.target.closest('[data-chg]');if(!b)return;const [k,t]=CHG[b.dataset.chg];suGo(k,k==='track'?'c0':'');if(b.dataset.chg==='track')$('#trkMore').open=$('#suNew').open=true;$('#suChgT').innerHTML=t;$('#suChgT').hidden=false};
+$('#suShow').onclick=()=>{if((designs[cfg.track]?.pts.length||0)<3)return $('#openBuilder').click();suLive=true;suStage()};$('#suTeachGo').onclick=()=>{suLive=true;suTab='cars';suStage();$('#suStage').scrollIntoView({block:'start',behavior:'smooth'})};$('#suDraw').onclick=()=>$('#openBuilder').click();
+const CHG={track:['track','Take the cars off, then <b>Find the track</b>. Then check the lines, the pit and the grid. <b>Stays:</b> your cars, controllers and how each car drives.'],phone:['phones','Hang it any way you like, as long as it sees its part of the floor, and take the cars off. The app fits the track on the floor again by itself in about half a minute and says how sure it is. It can not? Then press <b>Find the track</b> in step 2. <b>Stays:</b> everything else, also the lines, pit and grid.'],car:['cars','Press <b>Add a car</b> and drive it 2 laps alone. <b>Stays:</b> everything about the track.'],tyre:['cars','Open the car and pick <b>Drift</b> or <b>Rubber</b>. <b>Stays:</b> records and what was learned on the other tyres.']};
+$('#suChg').onclick=e=>{const b=e.target.closest('[data-chg]');if(!b)return;const [k,t]=(!mapWant()&&CHG1[b.dataset.chg])||CHG[b.dataset.chg];suGo(k,k==='track'?'c0':'');if(b.dataset.chg==='track')$('#trkMore').open=$('#suNew').open=true;$('#suChgT').innerHTML=t;$('#suChgT').hidden=false;$('#suChgT').scrollIntoView({block:'nearest'})};
+/* the same with one phone above the finish line */
+const CHG1={track:['track','Pick another track under <b>Change this track</b>, or make a new one. Then set the finish line in step 3. <b>Stays:</b> your cars and records.'],phone:['line','Set the <b>Finish line</b> again, then press <b>Learn the empty track</b> with no cars on it. <b>Stays:</b> your cars and records.'],car:['cars','Press <b>Add a car</b>. The camera learns its colour when it drives over the line. <b>Stays:</b> everything about the track.']};
 /* the pit rules of the map are kept with the line of camera 1, where they always were */
 for(const e of $$('[data-prule]'))e.onchange=()=>{const v=parseFloat(e.value),L=line();if(!isFinite(v)||v<0){e.value=mapPit()[e.dataset.prule];return}if(!L.pl)L.pl={...PLDEF,on:false};L.pl[e.dataset.prule]=v;save()};
 
@@ -1800,7 +1809,7 @@ function trackUI(){if(!TABSOK)return;const w=cfg.src==='cam'&&mapWant(),t=cfg.tr
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
   $('#stCars').classList.toggle('next',!inn.length);$('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
   $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}"><option value="">Driver…</option>${cfg.drivers.filter(Boolean).map(d=>`<option${d===c.driver?' selected':''}>${esc(d)}</option>`).join('')}<option value="__new">+ New driver…</option></select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';
-  $('#lineupHelp').textContent=cam&&cfg.autoFind?'With the camera on, a car is learned by itself when it crosses the line.':'Pick a driver for each car.';readyUI()}
+  $('#lineupHelp').textContent=cam&&cfg.autoFind&&!mapWant()?'A car the camera doesn\'t know yet is learned by itself when it crosses the line.':'Pick a driver for each car.';readyUI()}
 $('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
 $('#lineup').addEventListener('change',e=>{const s=e.target.closest('[data-lu]');if(!s)return;const car=cfg.cars[+s.dataset.lu];
@@ -1842,7 +1851,7 @@ function camStatus(){
   readyUI();trackUI();
   $('#trackChip').textContent='Track: '+cfg.track;
   for(const b of $$('[data-q]'))b.setAttribute('aria-pressed',!!cfg[b.dataset.q]);try{sayUI()}catch(e){}
-  $('#autoFindRow').hidden=$('#teachCars').hidden=$('#cdLook').hidden=!cam;
+  $('#cdLook').hidden=!cam;$('#autoFindRow').hidden=$('#teachCars').hidden=!cam||mapWant();$('#landRow').hidden=mapWant();
   $('#carsHelp').textContent=cfg.cars.length?'':'Add your first car. The camera then learns how it looks.';
   const MH={quali:'Qualifying: each car sets its fastest lap in the time given. The order of best laps becomes the starting grid for the next race.',laps:'First car to finish the number of laps wins. The others finish when they next cross the line.',time:'Most laps when time runs out wins. After the time is up, each car finishes on its next crossing.',free:'No winner, just lap times. Each car\'s clock starts on its first crossing.',party:`${pName()}: every car drives all the laps. Grab ⚡ boosts (−1 s) and ❓ mystery boxes, dodge 💧 oil (+1 s), and do the penalty calls the camera checks. Lowest total after the pluses and minuses wins. Its trophies, stars and records stay apart from your normal ones.`};
   $('#modeHelp').textContent=MH[cfg.mode];
@@ -2596,7 +2605,7 @@ function emit(c,t){emitLog.push([c,t]);if(emitLog.length>300)emitLog.splice(0,10
 /* overlay */
 let lsT=0;function lineStatus(){if(now()-lsT<300||tool!=='line'||!$('#cam').classList.contains('on'))return;lsT=now();
   const inZone=new Set(blobs.map(b=>b.c)),cars=cfg.cars.map((c,i)=>[c,i]).filter(([c])=>c.key);
-  const txt=!cars.length?'No cars learned yet: go to 2 Cars first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
+  const txt=!cars.length?'No cars learned yet: do step 2, Cars, first.':cars.map(([c,i])=>{const e=lineEv[i],ago=e?(now()-e.t)/1000:1e9;return c.name+': '+(e&&ago<6?(e.k==='ok'?'✓ crossed, counted':'✗ crossed against the arrow'):inZone.has(i)?'near the line…':'not near the line')}).join(' · ');
   const st=$('#lineStat');if(st.textContent!==txt)st.textContent=txt;st.className='msg'+(/✗/.test(txt)?' warn':/✓/.test(txt)?' ok':'')}
 function drawOv(){lineStatus();lightCheck();
   const w=ov.width,h=ov.height;if(!w)return;const d=devicePixelRatio||1;
@@ -2919,6 +2928,7 @@ async function whichCar(h,s,hex){const L=R&&!R.over?R.cars.map(c=>c.src):cfg.car
   const un=L.filter(c=>!c.key);if(un.length===1&&!near.some(([c,d])=>c!==un[0]&&d<50))return un[0];
   return whoAsk(hex,L,s>=.28&&near[0][1]<60?near[0][0]:null,room)}
 async function addFoundCar(h,s,v,hex,t,tap){
+  if(!tap&&MT&&mapRace())return null; // the phones follow the cars on the whole track: the finish line camera has nothing to ask
   if(whoBusy||(!tap&&whoNot.some(x=>hueGap(x,h)<20)))return null;
   whoBusy=true;let car;const R0=R;try{car=await whichCar(h,s,hex)}finally{whoBusy=false}
   if(R!==R0)return null;if(!car){whoNot.push(h);return null}
@@ -3071,7 +3081,7 @@ function renderStage(){const S=R&&R.stage;if(!S)return;const slots=gridNow();
     return `<div style="--c:${esc(c.color)}"><b>P${k+1}</b><i></i><span>${esc(c.driver||c.name)}${c.driver?` <small style="opacity:.6">${esc(c.name)}</small>`:''}</span><span class="s${st&&st.ok?' ok':''}">${txt}</span></div>`}).join('');
   $('#stageList').innerHTML=rows;
   const all=S.order.length>0&&S.order.some(c=>c.key||R.mt)&&S.order.every((c,k)=>{if(!c.key&&!R.mt)return true;const st=k<slots.length?S.st[k]:S.extra[k-slots.length];return st&&st.ok});
-  const m=$('#stageMsg');m.textContent=!slots.length?(R.mt?'No grid spots set: add them on the Track page, Match the pictures, Grid':'No grid spots set: add them in Camera setup → More → Starting grid spots'):slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':R.mt&&now()-(S.t0||(S.t0=now()))>12000&&S.order.some((c,k)=>MT.learned(c.src||c)&&!(k<slots.length?S.st[k]:S.extra[k-slots.length])?.seen)?'A car is not seen? Take it off the track for 5 seconds and put it back':'Waiting for cars to line up';m.classList.toggle('ok',all);
+  const m=$('#stageMsg');m.textContent=!slots.length?(R.mt?'No grid spots set: add them in Set up, step 4 Pit and grid':'No grid spots set: add them in Set up → Finish line → Cameras'):slots.length<S.order.length&&!all?`${slots.length} grid slots for ${S.order.length} cars: the rest line up behind`:all?'All cars in position':R.mt&&now()-(S.t0||(S.t0=now()))>12000&&S.order.some((c,k)=>MT.learned(c.src||c)&&!(k<slots.length?S.st[k]:S.extra[k-slots.length])?.seen)?'A car is not seen? Take it off the track for 5 seconds and put it back':'Waiting for cars to line up';m.classList.toggle('ok',all);
   $('#stageGo').classList.toggle('ready',all);$('#stageGo').textContent=all?'All set: start the lights':'Start the lights';
   if(all&&!S.all){S.all=true;beep(880,.15);if(sayOk('start'))say('All cars in position. Say start.',false,3)}else if(!all&&S.all&&S.st.some(x=>x.seen))S.all=false}
 function stageGo(){const S=R&&R.stage;if(!S)return;R.stage=null;$('#stage').hidden=true;$('#lights').hidden=false;if(R.mt)MT.show($('#raceBox'));else placeVideo('#raceBox');setTimeout(fitVideo,80);S.next()}
@@ -5217,7 +5227,7 @@ function selectTrack(t){delete $('#tkSteps').dataset.by;cfg.track=t;$('#trackNam
 function renderTrackPick(){renderTrackSel();$('#trackPick').innerHTML=allTracks().sort((a,b)=>a.localeCompare(b)).map(t=>{const S=trackSummary(t);return `<button data-tp="${esc(t)}" aria-current="${t===cfg.track}"><span><b>${esc(t)}</b><br><span class="small">${S.races} race${S.races===1?'':'s'}${S.best?` · record ${fmt(S.best.t)} ${esc(S.best.driver||S.best.name)}`:''}${S.len?` · ${(S.len/100).toFixed(2)} m lap`:''}</span></span><span class="small">${t===cfg.track?'Selected':'Pick'}</span></button>`}).join('')}
 $('#trackPick').addEventListener('click',e=>{const b=e.target.closest('[data-tp]');if(!b)return;selectTrack(b.dataset.tp);toast('Track: '+cfg.track)});
 $('#trackSel').onchange=e=>{const v=e.target.value;if(v==='__new'){const n=(prompt('New track name')||'').trim().slice(0,30);if(n)selectTrack(n);else renderTrackSel();return}selectTrack(v)};
-$('#stMin').onclick=()=>{$('#trkFold').open=true;setTimeout(()=>$('#minLap').focus(),400)};
+const trkMore=()=>{$('#trkMore').open=$('#trkFold').open=true;$('#trkFold').scrollIntoView({block:'start',behavior:'smooth'})};$('#stMin').onclick=()=>{trkMore();setTimeout(()=>$('#minLap').focus({preventScroll:true}),400)};
 function renderTrackStats(){const t=cfg.track,S=trackSummary(t),H=history.filter(h=>h.track===t);
   $('#statTitle').textContent='Stats: '+t;
   const kv=(v,k)=>`<div><b>${v}</b><span>${k}</span></div>`;
@@ -5558,11 +5568,11 @@ function batAll(){if(RM)return batRemote;const mine=batMine(),out=[];
   if(camLink)out.push(batClean({...camLink.bat,n:1}));else if(mine&&stream&&!camSend)out.push(batClean({...mine,n:1,me:true}));
   for(const K of Object.values(SECS))if(K.L)out.push(batClean({...K.L.bat,n:K.n}));return out.filter(Boolean)}
 function batUI(){if(CAM2W)return;const B=batAll();
-  const html=B.filter(b=>!b.me||(b.l<=20&&!b.c)||b.s).map(b=>`<span class="bat${b.l<=20&&!b.c?' low':b.s?' slow':''}" title="Camera ${b.n}: battery ${b.l}%${b.c?', charging':''}${b.s?'. The picture became slower: too little light, or the phone is hot':''}">📷${b.n} ${b.c?'⚡':'🔋'}${b.l}%${b.s?' · slow, hot?':''}</span>`).join('');
+  const html=B.filter(b=>!b.me||(b.l<=20&&!b.c)||b.s).map(b=>`<span class="bat${b.l<=20&&!b.c?' low':b.s?' slow':''}" title="Phone ${b.n}: battery ${b.l}%${b.c?', charging':''}${b.s?'. The picture became slower: too little light, or the phone is hot':''}">📷${b.n} ${b.c?'⚡':'🔋'}${b.l}%${b.s?' · slow, hot?':''}</span>`).join('');
   $$('.bats').forEach(e=>{if(e.dataset.h!==html){e.dataset.h=html;e.innerHTML=html}});
   if(RM)return;for(const b of B){const S=batSaid[b.n]||(batSaid[b.n]={l:101,s:false}),st=b.c?101:b.l<=10?10:b.l<=20?20:101;
-    if(st<S.l){toast(`Camera ${b.n}: battery ${b.l}%. Plug it in.`,6000);if(sayOk('dev'))say(`Camera ${b.n} battery low, ${b.l} percent`,false)}S.l=b.c||b.l>25?101:Math.min(S.l,st);
-    if(b.s&&!S.s)toast(`Camera ${b.n} films slower than before. That happens in little light, or when the phone is hot. Hot? Take it off the charger and out of its case for a while.`,7000);S.s=b.s}}
+    if(st<S.l){toast(`Phone ${b.n}: battery ${b.l}%. Plug it in.`,6000);if(sayOk('dev'))say(`Phone ${b.n} battery low, ${b.l} percent`,false)}S.l=b.c||b.l>25?101:Math.min(S.l,st);
+    if(b.s&&!S.s)toast(`Phone ${b.n} films slower than before. That happens in little light, or when the phone is hot. Hot? Take it off the charger and out of its case for a while.`,7000);S.s=b.s}}
 /* laptop side */
 /* messages from a camera phone: pairing secret, reconnect proof, camera abilities and settings, answers to setting changes */
 /* a phone that vanishes (tab closed, battery, Wi-Fi) often never says goodbye: once its camera runs it reports every 3 s, so 12 s of silence means it is gone */
@@ -5702,7 +5712,7 @@ function secUI(){for(const K of Object.values(SECS)){const L=K.link,u=K.ui,n=K.n
     $$('.c'+n+'setup').forEach(b=>b.hidden=!(L&&L.w)||!!b.closest('#linkCard')&&!!MT&&mapWant())}
   for(const n of [2,3])$$('.c'+n+'pit').forEach(b=>b.hidden=!(SECS[n].link&&SECS[n].link.w));
   const a=secUp(2),b=secUp(3),pl=SECS[2].link&&SECS[2].link.st&&SECS[2].link.st.pl;
-  $('#secTrk').textContent=(a&&b?'Cameras 2 and 3 are connected: each lap gets 3 sectors.':a?'Camera 2 is connected: each lap gets 2 sectors.':b?'Camera 3 is connected (camera 2 is not): each lap gets 2 sectors.':SECS[2].host||SECS[3].host?'Waiting for the cameras to connect.':'No extra cameras: laps are timed with one camera.')+(pl?' Pit lane on.':'')}
+  $('#secTrk').textContent=(a&&b?'Phones 2 and 3 are connected: each lap gets 3 sectors.':a?'Phone 2 is connected: each lap gets 2 sectors.':b?'Phone 3 is connected (phone 2 is not): each lap gets 2 sectors.':SECS[2].host||SECS[3].host?'Waiting for the phones to connect.':'No extra phones: laps are timed with one phone.')+(pl?' Pit lane on.':'')}
 $('#secHostBtn').onclick=()=>startSecHost(false,2);$('#sec3HostBtn').onclick=()=>startSecHost(false,3);
 $('#secMark').onclick=()=>{cfg.secEver=true;save();$('#openBuilder').click();const D=bD();if(!D.pts||D.pts.length<3){toast('Draw the track first, then use the Sector tool at the bottom');return}$('#bSecTool').hidden=false;$('#bSecTool').click()};
 $('#secJoinBtn').onclick=()=>rmConnect($('#secIn').value);$('#secIn').onkeydown=e=>{if(e.key==='Enter')rmConnect(e.target.value)};
@@ -5729,17 +5739,17 @@ async function cam2Start(K,L){const W=await cam2Worker(K);if(K.L!==L)return;
   const off=performance.timeOrigin-K.f.contentWindow.performance.timeOrigin; // its clock → this device's clock
   K.link={conn:{open:true,send:m=>{if(m&&m.secCfg)W.cfg(m.secCfg)},close(){}},off,S:[],st:null,last:'',w:W};
   K.link.go=()=>W.attach(L,{msg:m=>onSecMsg(K,m),done:()=>cam2Close(K)});if(!K.held)K.link.go();secCfg();K.link.pt=setInterval(()=>{secCfg();K.link&&(K.link.st=W.info());secUI()},1500);
-  if(R&&!R.over){const was=R.sec3;secMode();if(R.sec3!==was)R.cars.forEach(x=>{x.sp=null;x.sp2=null})}toast(`Camera ${K.n} connected`);if(sayOk('dev'))say(`Camera ${K.n} connected`,false);secUI()}
+  if(R&&!R.over){const was=R.sec3;secMode();if(R.sec3!==was)R.cars.forEach(x=>{x.sp=null;x.sp2=null})}toast(`Phone ${K.n} connected`);if(sayOk('dev'))say(`Phone ${K.n} connected`,false);secUI()}
 function cam2Stop(K){try{K.f&&K.f.contentWindow.__cam2w&&K.f.contentWindow.__cam2w.stop()}catch(e){}cam2Close(K)}
-function cam2Setup(pit,n=2){const K=SECS[n];if(!K.link||!K.link.w){toast(`Connect camera ${n} first`);return}K.f.classList.add('open');if(pit)K.link.w.setupPit();else K.link.w.setup()}
+function cam2Setup(pit,n=2){const K=SECS[n];if(!K.link||!K.link.w){toast(`Connect phone ${n} first`);return}K.f.classList.add('open');if(pit)K.link.w.setupPit();else K.link.w.setup()}
 function cam2Close(K){if(K.f)K.f.classList.remove('open');secUI()}
 /* a sector camera gone: carry on with what is left straight away, also in the middle of a session */
-function secLost(K){clearInterval(K.link.pt);if(R&&R.cars&&K.link.st&&K.link.st.pl)R.cars.forEach(c=>c.pitS=null);K.link=null;toast(`Camera ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other cameras':'one camera'}`);secUI();
+function secLost(K){clearInterval(K.link.pt);if(R&&R.cars&&K.link.st&&K.link.st.pl)R.cars.forEach(c=>c.pitS=null);K.link=null;toast(mapWant()?`Phone ${K.n} disconnected: cars are only followed where the other phone looks`:`Phone ${K.n} disconnected: timing with ${secUp(2)||secUp(3)?'the other phones':'one phone'}`,6000);secUI();
   if(R&&!R.over&&!R.mt&&(R.sec||R.sec3)){secMode();R.secSig='';R.cars.forEach(x=>{x.sp=null;x.sp2=null});renderPads()}}
 function secStopHost(K){try{K.L&&K.L.conn.close();K.host&&K.host.destroy()}catch(e){}cam2Stop(K);K.L=null;if(K.link)clearInterval(K.link.pt);K.host=null;K.link=null;$('#'+K.ui+'Code').hidden=true}
 for(const K of Object.values(SECS)){
   $('#'+K.ui+'New').onclick=()=>ask(`Make a new code? Phone ${K.n} will need the new code to connect.`,'New code').then(ok=>{if(!ok)return;secStopHost(K);cfg[K.key]=newCode();save();startSecHost(false,K.n)});
-  $('#'+K.ui+'Off').onclick=()=>ask(`Stop using camera ${K.n}?`,'Stop').then(ok=>{if(!ok)return;secStopHost(K);cfg[K.on]=false;save();secUI();if(R&&!R.over){secMode();renderPads()}})}
+  $('#'+K.ui+'Off').onclick=()=>ask(`Stop using phone ${K.n}?`,'Stop').then(ok=>{if(!ok)return;secStopHost(K);cfg[K.on]=false;save();secUI();if(R&&!R.over){secMode();renderPads()}})}
 /* each sector phone needs the track name (it keeps its own line per track), the minimum lap and the cars with their colours */
 function secCfg(){for(const K of Object.values(SECS)){const L=K.link;if(!L||!L.conn.open)continue;const src=R&&!R.over?R.cars:cfg.cars;
   const S={track:R&&!R.over?R.track:cfg.track,minLap:R&&!R.over?R.cfg.minLap:cfg.minLap,cars:src.map(c=>({name:c.name,color:c.color,key:c.key||null,sz:String((c.src||c).specs?.size||'').slice(0,20),top:topOf(c)}))},j=JSON.stringify(S);
@@ -5749,7 +5759,7 @@ function onSecMsg(K,m){const L=K.link;if(!L||!m)return;
   if(m.pit){pitMsg(m.pit,L.off||0);return} // camera 2 or 3 can hold the pit lane
   if(m.sx!=null&&L.off!=null&&!(R&&R.mt)){const t=m.t-L.off;
     if(R&&!R.over){const i=R.cars.findIndex(x=>x.name===m.sx);if(i>=0){if(K.n===3&&R.sec3)secHit3(i,t);else secHit(i,t)}}
-    else toast(`${m.sx} passed camera ${K.n}`)}}
+    else toast(`${m.sx} passed phone ${K.n}`)}}
 /* second phone side */
 async function enterSecSend(me,c,code){if(secSend)return;secSend={peer:me,conn:c,code,track:null,minLap:cfg.minLap,log:[]};cfg.secLast=code;save();
   stopListening();show('secview');placeVideo('#secBox');keepAwake(true);$('#secVState').textContent='Starting the camera…';
@@ -5862,16 +5872,16 @@ function markTab(i){curTab=i;$$('[data-go]').forEach(b=>b.dataset.go===TABS[i]?b
 $$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 let tabT;const tabSeen=()=>{const el=$('#tabs');if(tabTo&&Math.abs(el.scrollLeft-tabTo[0]*el.clientWidth)>4&&performance.now()-tabTo[1]<1500){tabT=setTimeout(tabSeen,60);return}tabTo=null;if(el.clientWidth)markTab(Math.round(el.scrollLeft/el.clientWidth))};
 $('#tabs').addEventListener('scroll',()=>{clearTimeout(tabT);tabT=setTimeout(tabSeen,60)},{passive:true});
-$('#trackChip').onclick=()=>goTab('tracks');
+$('#trackChip').onclick=()=>suOpen('track');
 $('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
-$('#stLine').onclick=()=>cfg.src==='cam'?mapWant()?suOpen():openCam('line'):goTab('tracks');
+$('#stLine').onclick=()=>cfg.src!=='cam'?trkMore():mapWant()?suOpen(mapRace()?'lines':''):openCam('line');
 $('#stCars').onclick=()=>tdOpen();
 $('#trkMap').onclick=()=>$('#openBuilder').click();$('#devGo').onclick=()=>setRole(cfg.devRole||'main',true);
 {const go=(id,l,m)=>$(id).onclick=()=>cfg.src==='cam'&&mapWant()&&m?suOpen(0,m):typeof l==='string'?openCam(l):l&&l();
   go('#tkPic','tune','c0');go('#suPic','tune','c0');go('#tkArea','area');go('#tkGrid','grid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
 $('#camTabTest').onclick=()=>openCam('test');$('#camTabSize').onclick=()=>openCam('size');
-$('#stSrc').onclick=()=>{setSrc(cfg.src==='cam'?'tap':'cam');toast(cfg.src==='cam'?'Laps counted by the camera':'Laps counted by tapping the pads')};
+$('#stSrc').onclick=()=>trkMore();
 $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()});
 
 $('#start').onclick=startRace;
@@ -5985,12 +5995,12 @@ function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out)return 0;if(!tdBo
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
 function mapSec(){const D=designs[R.track];R.sec=D.sec!=null;R.sec3=R.sec&&D.sec2!=null}
 function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));trackUI();readyUI();const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
-  const s=`${t}: `+(!D?'draw the track first.':!a&&!b?'not set up yet.':!a||!b?`only camera ${a?1:2} is set up.`:nk.length?`both cameras are set up. Still to learn: ${nk.join(', ')}.`:'ready.')+(w&&D&&b&&!SECS[2].L?' Camera 2 is not connected.':'');if(e.textContent!==s)e.textContent=s;const c=$('#camTabMsg'),n=w?s:'One phone above the finish line times every lap.';if(c.textContent!==n)c.textContent=n}
+  const s=`${t}: `+(!D?'draw the track first.':!a&&!b?'not set up yet.':!a||!b?`only phone ${a?1:2} is set up.`:nk.length?`both phones are set up. Still to learn: ${nk.join(', ')}.`:'ready.')+(w&&D&&b&&!SECS[2].L?' Phone 2 is not connected.':'');if(e.textContent!==s)e.textContent=s;const c=$('#camTabMsg'),n=w?s:'One phone above the finish line times every lap.';if(c.textContent!==n)c.textContent=n}
 /* before a whole-track race: say clearly what will not work */
 function mapCheck(cars){const nk=cars.filter(c=>!MT.learned(c)).map(c=>c.name),p=[];
-  if(MT.camOk(1)&&!SECS[2].L)p.push('Camera 2 is not connected, so only the part of the track that camera 1 sees is followed.');else if(!MT.camOk(0)||!MT.camOk(1))p.push(`Only camera ${MT.camOk(0)?1:2} is set up, so only the part of the track it sees is followed.`);
-  if(nk.length)p.push(`${nk.join(', ')} ${nk.length>1?'are':'is'} not learned from up high yet and won't be timed. Teach them on the Track page.`);
-  if(!p.length)return Promise.resolve(true);if(sayOk('start'))say('Check the cameras before the start.',true);return ask(p.join('\n\n'),'Start anyway','Cancel')}
+  if(MT.camOk(1)&&!SECS[2].L)p.push('Phone 2 is not connected, so only the part of the track that phone 1 sees is followed.');else if(!MT.camOk(0)||!MT.camOk(1))p.push(`Only phone ${MT.camOk(0)?1:2} is set up, so only the part of the track it sees is followed.`);
+  if(nk.length)p.push(`${nk.join(', ')} ${nk.length>1?'are':'is'} not known by the phones yet, so ${nk.length>1?'they get':'it gets'} no laps. Teach ${nk.length>1?'them':'it'} in Set up, step 5 Cars.`);
+  if(!p.length)return Promise.resolve(true);if(sayOk('start'))say('Check the phones before the start.',true);return ask(p.join('\n\n'),'Start anyway','Cancel')}
 /* a car's real place on the track map [x, y, angle], from the cameras or (on a paired screen) from the main device; null = not seen just now */
 function mapPos(c){if(R&&R.mt&&MT&&!RM){const p=MT.pos(c.i);return p?[p.x,p.y,p.a*180/Math.PI]:null}
   const m=c.mp;if(!m||m.length<6||now()-m[5]>700)return null;const k=Math.min(.15,(now()-m[5])/1000);return [m[0]+m[3]*k,m[1]+m[4]*k,m[2]]}
