@@ -563,6 +563,22 @@ const T={
     ok(!q.errors.length,'no page errors '+q.errors.join('; '));await x.close()},
   /* finish line and sector cameras against the true moments: a video that keeps changing size, a dark room, 6 cars at once */
   /* the app finds the track in a still by itself: two pretend phones look at round foam barriers on a wooden floor, laid along the demo's own track */
+  /* the floor is the base: phones that hang differently are fitted on it by themselves, and a changed track leaves them alone. Without any track on the floor */
+  async floor(b,U){const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
+    await q.addInitScript(()=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__foam)await new Promise(r=>setTimeout(r,50));return __foam[0].captureStream(10)};
+      localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars:[{name:'Yellow',color:'#f5d000',key:null,mk:[.5,-1,.1]}]}))});
+    await q.goto(U+'?inside');await q.waitForTimeout(800);await q.evaluate(sim.wood);const msg=()=>q.evaluate(()=>document.querySelector('#mapMode .msg')?.textContent||''),spots=()=>q.evaluate(()=>__ev('designs').Attic.mt.e.map(e=>JSON.stringify(e))),track=()=>q.evaluate(()=>{const{mt,...D}=__ev('designs').Attic;return JSON.stringify(D)});
+    const change=async(k,was,s)=>{for(let i=0;i<s*2;i++){await q.waitForTimeout(500);if((await spots())[k]!==was[k])return true}return false};
+    await q.evaluate(()=>document.querySelector('#mapSetup').onclick());await q.waitForTimeout(2500);await q.click('#mapMode [data-tab="drive"]');const s0=await spots(),t0=await track();await q.waitForTimeout(12000);ok((await spots()).join()===s0.join(),'phones that hang as before keep their spots');
+    /* the track is changed: the phones stay as they are */
+    await q.evaluate(()=>{const D=__ev('designs').Attic;D.pts=D.pts.map((p,i)=>i===2?[p[0]+12,p[1]+9,...p.slice(2)]:p);__ev('saveDesigns()')});await q.waitForTimeout(8000);const t1=await track();ok(t1!==t0&&(await spots()).join()===s0.join(),'another track shape, the same phones');
+    /* phone 2 is moved 30 cm, aimed elsewhere, and it is evening */
+    await q.evaluate(()=>__hang(1,[318,-28,188,282,162],[.8,.68,.55]));let w=await spots();ok(await change(1,w,60),'a phone that hangs differently is fitted again by itself: '+await msg());await q.waitForTimeout(700);let r=await q.evaluate(sim.foamOff,1);ok(r.n>60&&r.mid<1&&r.p95<2.5,`phone 2: ${r.mid} cm off in the middle, 95% within ${r.p95} cm`);ok((await spots())[0]===s0[0]&&await track()===t1,'the other phone and the track are left alone');ok(/Phone 2 hangs differently now.*right to about/.test(await msg()),'and it says how sure it is');
+    /* phone 1 as well, now with the button */
+    await q.evaluate(()=>__hang(0,[92,-52,215,140,140],[.9,.9,.95]));await q.click('#mapMode [data-tab="c0"]');await q.waitForTimeout(600);await q.click('#mapMode [data-find]');await q.waitForFunction(()=>/Check that|not found|no still/.test(document.querySelector('#mapMode .msg').textContent),null,{timeout:110000});r=await q.evaluate(sim.foamOff,0);ok(r.n>60&&r.mid<1&&r.p95<2.5,`Find the track without a track on the floor: ${r.mid} cm off, 95% within ${r.p95} cm. ${await msg()}`);r=await q.evaluate(sim.foamOff,1);ok(r.mid<1.2,`phone 2 still ${r.mid} cm off`);
+    /* a floor without any grain: nothing may be guessed */
+    await q.click('#mapMode [data-tab="drive"]');w=await spots();await q.evaluate(()=>__hang(1,[290,-20,170,250,170],[1,1,1],false));ok(!await change(1,w,40),'on a floor without a pattern nothing is guessed: '+await msg());
+    ok(!q.errors.length,'no page errors '+q.errors.join(' '));await x.close()},
   async stills(b,U){const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
     await q.addInitScript(()=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__foam)await new Promise(r=>setTimeout(r,50));return __foam[0].captureStream(10)};
       localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars:[{name:'Yellow',color:'#f5d000',key:null}]}))});
