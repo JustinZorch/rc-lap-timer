@@ -1344,7 +1344,7 @@ window.MapMode = H => {
   });
   /* the picture camera k shows now, as something to draw or to make a bitmap of: the video itself while its phone does the looking. Null without a picture */
   const liveOf = k => { const v = E[k].pic; return E[k].at && now() - E[k].at < 3000 && (v.videoWidth || v.width) > 16 ? v : null; };
-  const both2 = async k => { const s = mine(k) && ref[k].c, l = s && liveOf(k); if (!l || !(s.naturalWidth || s.width)) return null; try { return await Promise.all([createImageBitmap(s), createImageBitmap(l)]); } catch (e) { return null; } };
+  const both2 = async k => { const s = nearby(k) && ref[k].c, l = s && liveOf(k); if (!l || !(s.naturalWidth || s.width)) return null; try { return await Promise.all([createImageBitmap(s), createImageBitmap(l)]); } catch (e) { return null; } };
   /* the computer drives a car now (the page round the app says so): the map must not shift under it. It is lined up once the car stands still */
   const driven = () => { try { return !!(H.driven && H.driven()); } catch (e) { return false; } };
   async function lineNow() {
