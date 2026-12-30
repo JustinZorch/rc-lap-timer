@@ -407,7 +407,7 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 #conn{flex:none;max-height:72dvh;overflow:auto;background:#1d1f25;color:#f2f1ee;color-scheme:dark;border-bottom:1px solid #33363f;--panel:#262932;--ink:#f2f1ee;--bg:#121317;--mute:#b0b2ba;--line:#3a3d46}#conn[hidden]{display:none}
 .view:not(#setup)>#conn{position:fixed;right:0;top:var(--cy,60px);width:min(460px,100vw);z-index:45;border:1px solid #33363f;border-radius:0 0 0 14px;box-shadow:0 12px 40px #000a}
 .cin{max-width:1200px;margin:auto;padding:12px 16px;display:grid;gap:12px}.crow{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}.crow>span:first-child{flex:1 1 200px;font-weight:600}
-#linkCard>summary{cursor:pointer;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;min-height:44px;list-style:none}#linkCard>summary::-webkit-details-marker{display:none}#linkCard>summary small{color:var(--mute);flex:1}#linkCard[open]{display:grid;gap:10px;max-width:760px}
+#linkCard>summary,#watchCard>summary{cursor:pointer;display:flex;gap:4px 10px;align-items:center;flex-wrap:wrap;min-height:44px;list-style:none}#linkCard>summary::-webkit-details-marker,#watchCard>summary::-webkit-details-marker{display:none}#linkCard>summary small,#watchCard>summary small{color:var(--mute);flex:1}#linkCard[open],#watchCard[open]{display:grid;gap:10px;max-width:760px}
 @media(max-width:520px){#connBtn{padding:0 10px}.top{gap:7px;padding:10px}.top .brand{visibility:hidden;width:0}.top #trackChip{max-width:34vw}.view:not(#setup) #connBtn span{display:none}}
 #conn button[aria-pressed=true]{color:#121317;--mute:#4a4d55}
 /* folds and steps: the same everywhere */
@@ -415,7 +415,7 @@ textarea{font:inherit;font-size:16px;background:var(--panel);color:inherit;borde
 .fold,.folds .cdmore{border-top:1px solid var(--line);margin:0!important}.folds{gap:0!important}.folds>:first-child,.folds>[data-slot]:first-child>:first-child,.folds>[data-slot]:empty+*{border-top:0}
 .fold>summary,.folds .cdmore>summary,#carDlg .cdmore>summary,summary.f{cursor:pointer;color:var(--ink)!important;font-weight:600;font-size:16px;min-height:46px;display:flex;align-items:center;gap:8px;list-style:none}
 .fold>summary::-webkit-details-marker,.folds .cdmore>summary::-webkit-details-marker,#carDlg .cdmore>summary::-webkit-details-marker{display:none}
-.fold>summary::after,.folds .cdmore>summary::after,#linkCard>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mute)}.fold[open]>summary::after,.folds .cdmore[open]>summary::after,#linkCard[open]>summary::after{content:"–"}
+.fold>summary::after,.folds .cdmore>summary::after,#linkCard>summary::after,#watchCard>summary::after{content:"+";margin-left:auto;font-size:22px;color:var(--mute)}.fold[open]>summary::after,.folds .cdmore[open]>summary::after,#linkCard[open]>summary::after,#watchCard[open]>summary::after{content:"–"}
 .fold[open],.folds .cdmore[open]{display:grid;gap:10px;padding-bottom:12px}.fold>*,.folds .cdmore>*{min-width:0}.folds .cdmore .cdmore{border-top:0}
 .modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}.modes button{grid-column:span 2;min-height:64px;padding:6px;font:800 19px/1.05 "Saira Condensed",Saira;display:grid;align-content:center;justify-items:center;gap:4px}.modes button:nth-child(n+4){grid-column:span 3}.modes small{font:500 13px/1.2 Saira;opacity:.8}.modes button[aria-pressed=true]:not(.pbtn){background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ch{font-family:"Saira Condensed",Saira;font-weight:800;font-size:22px;line-height:1.15}
@@ -837,6 +837,13 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         </details>
         <p class="small" id="lkJoinState" style="margin:0"></p>
         <p class="small" style="margin:0;opacity:.75">Devices connect directly over your Wi-Fi. Nothing is stored online.</p>
+      </details>
+      <details id="watchCard">
+        <summary><b>Live map for someone else</b><small id="wtSum">a link to follow the race, no video</small></summary>
+        <p class="small" style="margin:0">Anyone with the link sees the track, where each car is, the order and the lap times. No camera picture, no sound and no driver names, and they can't change anything.</p>
+        <div class="btns"><button id="wtStart" class="go" style="font-size:18px;min-height:48px">Start sharing</button><button id="wtCopy" hidden>Copy the link</button><button id="wtSend" hidden>Send the link</button><button id="wtStop" class="quiet" hidden>Stop sharing</button></div>
+        <input id="wtLink" readonly hidden aria-label="Link to the live map">
+        <p class="small" id="wtState" style="margin:0" role="status"></p>
       </details>
     </div>
   </div>
@@ -4292,6 +4299,49 @@ $('#pdPrev').onclick=()=>{pd.auto=false;pdScene(pd.i-1)};$('#pdNext').onclick=()
 $('#pdAll').onclick=()=>{pd.auto=true;pdScene(0)};$('#pdClose').onclick=()=>pdClose();$$('.pdOpen').forEach(b=>b.onclick=()=>pdOpen());
 $$('.tgOpen').forEach(b=>b.onclick=()=>{if(TG)TG.open()});$('#tgOn').onchange=e=>{cfg.tg={...tgCfg(),on:e.target.checked};save()};$('#tgWheels').onchange=e=>{cfg.tg={...tgCfg(),wheels:+e.target.value};save()};$('#tgLevel').onchange=e=>{cfg.tg={...tgCfg(),level:+e.target.value};save()};tgUI();
 
+/* ===== live map for someone else: watch.html on another device follows the race through a link =====
+   One way only: whatever a viewer sends is never read. It gets the track line, places, order and times; no picture, no driver names, no track name, no furniture.
+   The code is long and random, works for 12 hours (also after a reload here) and is gone for good with Stop sharing */
+const WT_MAX=8,WT_LIFE=12*3600000,WT_BASE='https://justinzorch.github.io/rc-lap-timer/watch.html';
+let wtHost=null,wtConns=[],wtT=0,wtP=0,wtLast=null,wtTrk='';
+const wtCodeNew=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b&31]).join('');
+const wtLink=()=>WT_BASE+'#'+cfg.wtCode;
+function wtTrack(){const D0=designs[R?R.track:cfg.track];if(!D0||!Array.isArray(D0.pts)||D0.pts.length<3)return null;const D=R&&R.rev?{...D0,dir:-(D0.dir||1)}:D0,r=v=>Math.round(v*10)/10,o={pts:trackSamples(D,8).map(p=>p.map(r)),closed:D.closed!==false,lines:[],pit:[],open:!!(D.mt&&D.mt.open),car:+D.carL||0};
+  if(MT)try{const M=MT.marks(D);o.lines=M.lines.filter(l=>['fin','s1','s2'].includes(l.k)).map(l=>[l.k,...l.A.map(r),...l.B.map(r)]);if(M.pit)o.pit=M.pit.ways.map(w=>w.map(p=>[r(p[0]),r(p[1])]))}catch(e){}
+  return o}
+function wtState(){if(!R)return wtLast?{...wtLast,ph:'end'}:{ph:'wait',cars:[]};
+  const bm=bestMode(R.cfg.mode),st=standings(),a=st[0],ms=v=>v==null||!isFinite(v)?null:Math.round(v),end=c=>(c.cross.at(-1)??0)+(c.pen||0);
+  const gap=c=>{if(c===a||!a.laps.length||!c.laps.length)return null;if(bm)return ms(bestOf(c)-bestOf(a));return c.laps.length===a.laps.length?ms(end(c)-end(a)):null};
+  return {ph:R.over?'end':R.t0==null?'grid':R.paused?'pause':'run',mode:R.cfg.mode,laps:lapsMode(R.cfg.mode)?R.cfg.laps:0,mins:R.cfg.mode==='time'?R.cfg.mins:R.cfg.mode==='quali'?R.cfg.qMins:0,e:ms(elapsed()),map:!!R.mt,rain:!!(evView()||{}).rain,sc:!!(evView()||{}).sc,
+    cars:st.map(c=>({i:c.i,n:c.name,c:hexCol(c.color),l:c.laps.length,last:ms(c.laps.at(-1)),best:c.laps.length?ms(bestOf(c)):null,gap:gap(c),down:bm?0:a.laps.length-c.laps.length,pen:ms(c.pen||0),pit:!!c.pitS,done:!!c.done}))}}
+function watchSnap(){if(R)wtLast=wtState()}
+function wtPlaces(){return R&&R.mt&&!R.over&&MT?R.cars.map(c=>{const p=MT.pos(c.i);return p?[c.i,Math.round(p.x*10)/10,Math.round(p.y*10)/10,Math.round(p.a*100)/100,Math.round(p.age)]:null}).filter(Boolean):[]}
+/* a slow connection skips places instead of getting them later and later */
+function wtSend(m,skip){for(const c of wtConns)try{if(c.open&&!(skip&&c.dataChannel&&c.dataChannel.bufferedAmount>20000))c.send(m)}catch(e){}}
+function wtTick(to){if(R)watchSnap();const T=wtTrack(),k=JSON.stringify(T);if(k!==wtTrk){wtTrk=k;if(!to)wtSend({trk:T})}
+  const m={st:wtState()};if(to){try{to.send({trk:T});to.send(m)}catch(e){}}else wtSend(m)}
+async function wtStart(){if(wtHost)return;try{await loadPeer()}catch(e){$('#wtState').textContent='No internet, so nothing can be shared now.';return}if(wtHost)return;
+  if(!cfg.wtCode||!(Date.now()-(cfg.wtAt||0)<WT_LIFE)){cfg.wtCode=wtCodeNew();cfg.wtAt=Date.now()}save();
+  const me=wtHost=new Peer('rcltw-'+cfg.wtCode,PEER_OPTS());let err='';wtUI();
+  me.on('open',()=>{me.ok=true;err='';wtUI()});
+  me.on('connection',c=>{c.on('open',()=>{if(wtHost!==me||wtConns.length>=WT_MAX){try{c.send({full:1})}catch(e){}setTimeout(()=>c.close(),500);return}wtConns.push(c);wtTick(c);wtUI()});
+    c.on('close',()=>{wtConns=wtConns.filter(x=>x!==c);wtUI()});c.on('error',()=>{})});
+  me.on('error',e=>{if(wtHost!==me||e.type==='peer-unavailable')return;if(e.type==='unavailable-id'){wtUI('One moment, the link is still in use from before the reload…');me.destroy();wtHost=null;clearTimeout(wtStart.t);wtStart.t=setTimeout(()=>{if(cfg.wtCode)wtStart()},4000);return}wtUI('The link does not work right now ('+e.type+'). Check the internet, it tries again by itself.');if(me.destroyed){wtHost=null;clearTimeout(wtStart.t);wtStart.t=setTimeout(()=>{if(cfg.wtCode)wtStart()},5000)}});
+  me.on('disconnected',()=>peerBack(me));
+  clearInterval(wtT);clearInterval(wtP);
+  wtT=setInterval(()=>{if(Date.now()-(cfg.wtAt||0)>=WT_LIFE){wtStop();return}if(wtConns.length)wtTick()},500);
+  wtP=setInterval(()=>{if(!wtConns.length)return;const p=wtPlaces();if(p.length)wtSend({t:Math.round(performance.now()),p},true)},100)}
+function wtStop(){clearTimeout(wtStart.t);clearInterval(wtT);clearInterval(wtP);const h=wtHost,C=wtConns;wtHost=null;wtConns=[];delete cfg.wtCode;delete cfg.wtAt;save();for(const c of C)try{c.send({bye:1})}catch(e){}setTimeout(()=>{for(const c of C)try{c.close()}catch(e){}try{h&&h.destroy()}catch(e){}},400);wtUI()}
+function wtUI(say){const on=!!cfg.wtCode,n=wtConns.length;$('#wtStart').hidden=on;for(const k of ['wtCopy','wtStop','wtLink'])$('#'+k).hidden=!on;$('#wtSend').hidden=!on||!navigator.share;$('#wtLink').value=on?wtLink():'';
+  $('#wtSum').textContent=on?(n?n+' watching':'the link is on'):'a link to follow the race, no video';
+  $('#wtState').textContent=say||(!on?'':n?`${n} watching now.`:wtHost&&wtHost.ok?'Ready. Send the link. It works for 12 hours, also after a reload here.':'Connecting…')}
+$('#wtStart').onclick=()=>{if(RM){toast('Share from the device that runs the race');return}$('#wtState').textContent='Connecting…';wtStart()};
+$('#wtStop').onclick=()=>{wtStop();toast('Stopped. The old link no longer works.')};
+$('#wtCopy').onclick=async()=>{try{await navigator.clipboard.writeText(wtLink());toast('Link copied')}catch(e){$('#wtLink').select();toast('Press Ctrl+C to copy')}};
+$('#wtSend').onclick=()=>navigator.share({title:'Live race map',url:wtLink()}).catch(()=>{});
+$('#wtLink').onclick=e=>e.target.select();
+setTimeout(()=>{if(SECOND||CAM2W||!cfg.wtCode)return;if(Date.now()-(cfg.wtAt||0)<WT_LIFE)wtStart();else{delete cfg.wtCode;delete cfg.wtAt;save()}},1500);
+
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
 $('#spHostBtn').onclick=()=>startSpecHost();
@@ -5198,7 +5248,7 @@ $('#end').onclick=()=>ask('End the race now and see the results?','End race').th
 function raceEnd(n=0){if(!R||R.over)return;let w=false;try{w=!!(UI.box&&UI.box.home&&UI.box.home())}catch(e){}if(w&&n<250){const r=R;clearTimeout(raceEnd.t);raceEnd.t=setTimeout(()=>{if(R===r)raceEnd(n+1)},200);return}finish()}
 function finish(){
   if(RM){rmSend({cmd:'end race'});return}
-  if(!R||R.over)return;R.over=true;clearInterval(tick);stopCam();keepAwake(false);if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false}
+  if(!R||R.over)return;R.over=true;watchSnap();clearInterval(tick);stopCam();keepAwake(false);if(R.paused){R.pausedTotal+=now()-R.pausedAt;R.paused=false}
   if(R.P){partyFinish();return}
   if(R.ev)R.cars.filter(c=>c.done).forEach(evRules);
   const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
@@ -5301,7 +5351,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','camId','camPicked','camAt','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
+const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','wtCode','wtAt','camId','camPicked','camAt','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
 async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
@@ -5935,7 +5985,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.7';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.8';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();

@@ -1,6 +1,6 @@
 // Offline support. The page is fetched fresh from the network first (falls back to the cache offline),
 // just like the app's own scripts; other files come from the cache and are refreshed in the background.
-const CACHE = 'rclt-v3-96-7';
+const CACHE = 'rclt-v3-96-8';
 const CORE = ['./', './index.html', './tyregame.js', './mapmode.js', './match.js', './floor.js', './floorfit.js', './mayhem.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/peerjs.min.js', './vendor/fonts/saira-latin-7068a3.woff2', './vendor/fonts/saira-latin-ext-b46f78.woff2', './vendor/fonts/saira-cond-latin-7e4b16.woff2', './vendor/fonts/saira-cond-latin-baab28.woff2', './vendor/fonts/saira-cond-latin-ext-4f27ba.woff2', './vendor/fonts/saira-cond-latin-ext-67318a.woff2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -13,6 +13,8 @@ self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   // version check: always the network
   if (url.pathname.endsWith('/version.json')) return;
+  // the live map is a page of its own: never kept, and never in the place of the app
+  if (url.pathname.endsWith('/watch.html')) return;
   // the page itself: network first, skipping the browser's HTTP cache, so updates show straight away
   if (e.request.mode === 'navigate' || url.pathname.endsWith('/index.html')) {
     e.respondWith(fetch(e.request.url, { cache: 'no-store' }).then(r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(k => k.put('./', c)); } return r; })
