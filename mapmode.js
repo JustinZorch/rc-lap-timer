@@ -1074,7 +1074,7 @@ window.MapMode = H => {
     if (drive) for (let i = 0; i < S.length - 1; i++) { const z = G.zone(S[i][0], S[i][1]); if (drive.z[0][z].length > 3 || drive.z[1][z].length > 3) poly([S[i], S[i + 1]], 4 * d, '#22c55e'); }
     const t = clock(); if (tr) for (const [i, c2] of cars().entries()) {
       const T = tr.pos(i, t); if (!T) continue; const Q = T.trail; for (let j = 1; j < Q.length; j++) { if (Q[j][2] - Q[j - 1][2] > 400 || t - Q[j][2] > 1600) continue; x.globalAlpha = clamp(1 - (t - Q[j][2]) / 1600, 0, 1) * .6; poly([Q[j - 1], Q[j]], 2.5 * d, c2.color); } x.globalAlpha = T.age > 400 ? .45 : 1;
-      const p = P(T.x, T.y), l = Math.max(CAR_L * s, 16 * d), b = l * .45; x.save(); x.translate(...p); x.rotate(T.a); x.fillStyle = '#000'; x.fillRect(-l / 2 - d, -b / 2 - d, l + 2 * d, b + 2 * d); x.fillStyle = c2.color; x.fillRect(-l / 2, -b / 2, l, b); x.fillStyle = '#0009'; x.fillRect(l * .05, -b * .36, l * .16, b * .72); x.restore(); tag(x, c2.name, p[0], p[1] - l * .6 - 4 * d, d, c2.color); x.globalAlpha = 1;
+      const p = P(T.x, T.y), l = Math.max(CAR_L * s, 16 * d), b = l * .45; x.save(); x.translate(...p); x.rotate(T.h); x.fillStyle = '#000'; x.fillRect(-l / 2 - d, -b / 2 - d, l + 2 * d, b + 2 * d); x.fillStyle = c2.color; x.fillRect(-l / 2, -b / 2, l, b); x.fillStyle = '#0009'; x.fillRect(l * .05, -b * .36, l * .16, b * .72); x.restore(); tag(x, c2.name, p[0], p[1] - l * .6 - 4 * d, d, c2.color); x.globalAlpha = 1;
     }
   }
   /* the demo's track maker: the track grows point by point, with its real size along the edges */
