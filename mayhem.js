@@ -4,6 +4,7 @@
 
    Mayhem(H): H = { now(), rnd(), G() track (layout of mapmode.js) or null, pos(i) {x, y, age} or null, cars() [{i, done, on}],
                     slows(i) does the Race Box have this car now, live() race running and not paused, beam() projector or null,
+                    button(i) this driver has a button for what is in the ?,
                     ev(k, i, o) something happened, pen(i, ms, k) seconds for a car the box does not have }
    fx(i) is all the page round the app needs: { gas, ice, hit, hold, boost, why }, or null = nothing.
      gas  most gas in % (100 = no limit from here)     ice  0-100, slippery     hit  ms left of gas off and wheels shaking
@@ -17,7 +18,7 @@ const FORCE = [
   { base: 40, hit: 500, slow: 8, slowMs: 1500, ice: 60, iceMs: 2500, boostMs: 2500, frz: 1500 },
   { base: 15, hit: 700, slow: 5, slowMs: 2200, ice: 100, iceMs: 3500, boostMs: 3000, frz: 2000 },
   { base: 12, hit: 900, slow: 3, slowMs: 3000, ice: 100, iceMs: 4500, boostMs: 3500, frz: 2500 }];
-const REACH = 9, SAFE_MS = 4000, SHIELD_MS = 20000, LIFE = 25000, OIL_LIFE = 15000, AUTO_FIRE = 3000, HOLD_MOST = 4000, JUMP = 150, ZONE_CM = 90, ZONE_MS = 20000;
+const REACH = 9, SAFE_MS = 4000, SHIELD_MS = 20000, LIFE = 25000, OIL_LIFE = 15000, AUTO_FIRE = 3000, HOLD_MOST = 4000, JUMP = 150, ZONE_CM = 90, ZONE_MS = 20000, WAIT_MOST = 20000;
 /* what a ? can hold. s = seconds for a car the Race Box does not have, w = chance [in front, at the back] */
 const ITEM = {
   turbo:  { ico: '🚀', name: 'Turbo', w: [1, 4] },
@@ -31,7 +32,7 @@ const KIND = { box: { ico: '❓', col: '#d9c400', lab: 'Mystery box' }, boost: {
 function near(p, a, b) { const dx = b[0] - a[0], dy = b[1] - a[1], l = dx * dx + dy * dy, k = l ? clamp(((p.x - a[0]) * dx + (p.y - a[1]) * dy) / l, 0, 1) : 0; return hyp(a[0] + dx * k - p.x, a[1] + dy * k - p.y); }
 
 function Mayhem(H) {
-  const C = {}; let force = 1, many = 1, calls = 1, spots = [], oils = [], slow = null, seq = 0, nextAt = 0, callAt = 0, lit = '', placesAt = -1e9, places = [], begun = 0;
+  const C = {}; let force = 1, many = 1, calls = 1, aim = true, reach = 150, spots = [], oils = [], slow = null, seq = 0, nextAt = 0, callAt = 0, lit = '', placesAt = -1e9, places = [], begun = 0;
   const car = i => C[i] || (C[i] = { hit: 0, slow: 0, ice: 0, boost: 0, hold: 0, shield: 0, safe: 0, why: '', item: null, at: null, v: [], zone: null });
   const F = () => FORCE[force], rnd = () => H.rnd ? H.rnd() : Math.random(), racing = () => H.cars().filter(c => c.on && !c.done);
   const where = (i, t) => { const q = H.pos(i, t); return q && q.age < 500 ? [q.x, q.y] : null; };
@@ -88,12 +89,29 @@ function Mayhem(H) {
     const c = car(i), r = rank(i), L = Object.entries(ITEM).filter(([k]) => racing().length > 1 || k === 'turbo' || k === 'shield').map(([k, v]) => [k, v.w[0] + (v.w[1] - v.w[0]) * r]); let z = rnd() * L.reduce((a, q) => a + q[1], 0), k = L[0][0];
     for (const [q, w] of L) { if (w <= 0) continue; k = q; if ((z -= w) < 0) break; } c.item = { k, at: t }; say('item', i, { k });
   }
+  /* the first car in front (or, side -1, behind) of car i along the track, at most `reach` cm away. undefined = car i itself is not seen now */
+  function close(i, t, side = 1) {
+    const G = H.G(), me = where(i, t); if (!G || !me) return undefined; const f = G.frac(...me); let best = null;
+    for (const c of racing()) { if (c.i === i) continue; const p = where(c.i, t); if (!p) continue; let d = (G.frac(...p) - f) * G.dir * side; if (G.closed !== false) d = (d % 1 + 1) % 1; d *= G.L; if (d > 0 && d <= reach && (!best || d < best.cm)) best = { i: c.i, cm: d }; }
+    return best;
+  }
+  /* a car without a button, a computer car for one, picks its own moment. It needs a moment to react too, so it can miss */
+  function moment(i, c, t) {
+    const age = t - c.item.at, k = c.item.k; if (age > WAIT_MOST) return true;
+    if (k === 'shield') return age > 1000; if (k === 'storm') return age > 1500;
+    if (k === 'turbo') return age > 1000 && t > Math.max(c.hit, c.slow, c.ice, c.hold) && !c.zone;
+    const q = close(i, t, k === 'zap' ? 1 : -1); if (!q || k === 'zap' && t < car(q.i).safe) { c.lock = 0; return false; }
+    if (!c.lock) { c.lock = t + 300 + 500 * rnd(); return false; } return t >= c.lock;
+  }
   /* the driver uses what is in the box */
   function fire(i, t = H.now()) {
-    const c = car(i), Q = H.cars().find(q => q.i === i); if (!c.item || !H.live() || !Q || Q.done) return false; const k = c.item.k; c.item = null;
+    const c = car(i), Q = H.cars().find(q => q.i === i); if (!c.item || !H.live() || !Q || Q.done) return false; const k = c.item.k;
+    if (aim && k === 'zap' && close(i, t) === undefined) { say('unseen', i); return false; } // not lost when the phones don't see the car just now
+    c.item = null; c.lock = 0;
     if (k === 'turbo') boost(i, 'turbo', t);
     else if (k === 'shield') { c.shield = t + SHIELD_MS; say('shield', i); }
     else if (k === 'storm') { say('storm', i); for (const q of racing()) if (q.i !== i) bad(q.i, 'oil', i, t); }
+    else if (k === 'zap' && aim) { const q = close(i, t), safe = !!q && t < car(q.i).safe; say('zap', i, { at: q && !safe ? q.i : null, miss: !q || safe, cm: q && Math.round(q.cm) }); if (q && !safe) bad(q.i, 'hit', i, t); }
     else if (k === 'zap') { const v = ahead(i, t); say('zap', i, { at: v }); if (v != null) bad(v, 'hit', i, t); }
     else if (k === 'oilcan') { const p = where(i, t); say('oilcan', i); if (p) oils.push({ n: ++seq, k: 'oil', x: p[0], y: p[1], r: REACH, by: i, from: t, until: t + OIL_LIFE, mine: t + 2500 }); else { const v = racing().filter(q => q.i !== i); if (v.length) bad(v[Math.floor(rnd() * v.length)].i, 'oil', i, t); } }
     return true;
@@ -113,7 +131,8 @@ function Mayhem(H) {
     if (!H.live()) return; begun = begun || t; fill(t); if (slow && t > slow.until) { slow = null; say('zoneover', null); }
     if (calls && t - begun > 12000 && t > callAt) { const go = callAt; callAt = t + (calls > 1 ? 14000 : 28000) * (.7 + .6 * rnd()); if (go) { const L = racing().filter(c => t >= car(c.i).safe); if (H.G() && rnd() < .55 || !L.length) zone(t); else bad(L[Math.floor(rnd() * L.length)].i, 'freeze', null, t); } }
     for (const q of racing()) {
-      const c = car(q.i), p = where(q.i, t); if (c.item && !(H.button && H.button(q.i)) && t - c.item.at > AUTO_FIRE) fire(q.i, t);
+      const c = car(q.i), p = where(q.i, t); if (c.item && (!aim ? t - c.item.at > AUTO_FIRE : !(H.button && H.button(q.i)) && moment(q.i, c, t))) fire(q.i, t);
+      if (aim && c.item && c.item.k === 'zap') { const z = close(q.i, t), on = !!z && t >= car(z.i).safe; if (on && !c.seen && t - (c.told || -1e9) > 1500) { c.told = t; say('lock', q.i, { at: z.i }); } c.seen = on; } else c.seen = false;
       if (!p) { c.at = null; continue; } const a = c.at && t - c.at[2] < 1200 && hyp(p[0] - c.at[0], p[1] - c.at[1]) < JUMP ? c.at : p, in0 = c.zone; // a car put somewhere else by hand drives over nothing
       if (c.at && t > c.at[2] && a === c.at) { const v = hyp(p[0] - a[0], p[1] - a[1]) / (t - a[2]) * 1000; if (v > 15 && !in0) { c.v.push(v); if (c.v.length > 150) c.v.shift(); } if (in0) { in0.d += v * (t - a[2]); in0.t += t - a[2]; } }
       for (const s of spots) if (!s.gone && near(s, a, p) <= s.r) { s.gone = true; say('take', q.i, { k: s.k, x: s.x, y: s.y }); if (s.k === 'box') { if (!c.item) open(q.i, t); } else if (s.k === 'boost') boost(q.i, 'boost', t); else bad(q.i, 'oil', null, t); }
@@ -136,9 +155,9 @@ function Mayhem(H) {
   /* a pause takes everything off the cars at once; what was still running does not come back */
   function calm() { for (const i in C) Object.assign(C[i], { hit: 0, slow: 0, ice: 0, boost: 0, hold: 0, at: null, zone: null }); }
   function stop() { calm(); spots = []; oils = []; slow = null; light(); lit = ''; const B = beam(); if (B) try { B.show([]); } catch (e) {} }
-  return { tick, fx, fire, bad, boost, open, zone, calm, stop, set(o) { if (o.force != null) force = clamp(Math.round(+o.force) || 0, 0, 2); if (o.many != null) many = clamp(Math.round(+o.many) || 0, 0, 2); if (o.calls != null) calls = clamp(Math.round(+o.calls) || 0, 0, 2); },
-    item: i => { const c = C[i]; return c && c.item ? { k: c.item.k, ...ITEM[c.item.k], left: Math.max(0, AUTO_FIRE - (H.now() - c.item.at)) } : null; }, shield: i => !!C[i] && H.now() < C[i].shield, safe: i => !!C[i] && H.now() < C[i].safe,
-    scene: () => ({ spots: spots.map(s => ({ ...s })), oils: oils.map(s => ({ ...s })), slow: slow && { ...slow } }), get slow() { return slow; } };
+  return { tick, fx, fire, bad, boost, open, zone, calm, stop, set(o) { if (o.force != null) force = clamp(Math.round(+o.force) || 0, 0, 2); if (o.many != null) many = clamp(Math.round(+o.many) || 0, 0, 2); if (o.calls != null) calls = clamp(Math.round(+o.calls) || 0, 0, 2); if (o.aim != null) aim = !!o.aim; if (o.reach != null) reach = clamp(+o.reach || 150, 50, 400); },
+    item: i => { const c = C[i]; return c && c.item ? { k: c.item.k, ...ITEM[c.item.k], left: aim ? null : Math.max(0, AUTO_FIRE - (H.now() - c.item.at)), lock: !!c.seen } : null; }, shield: i => !!C[i] && H.now() < C[i].shield, safe: i => !!C[i] && H.now() < C[i].safe,
+    scene: () => ({ spots: spots.map(s => ({ ...s })), oils: oils.map(s => ({ ...s })), slow: slow && { ...slow }, aims: aim ? racing().filter(c => car(c.i).item && car(c.i).item.k === 'zap').map(c => ({ i: c.i, reach, lock: !!car(c.i).seen })) : [] }), get slow() { return slow; } };
 }
 Mayhem.ITEM = ITEM; Mayhem.KIND = KIND; Mayhem.FORCE = FORCE; Mayhem.near = near;
 if (typeof module === 'object') module.exports = Mayhem; else window.Mayhem = Mayhem;
