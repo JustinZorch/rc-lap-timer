@@ -345,6 +345,12 @@ class Eye {
     /* only what stays put is put right: a car that drives past an arch or a post can look like this for one picture, and would be learned as floor */
     if (still) for (const i of B.g) { const p = I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) bg[b + c] = d[p + c] / gain[c]; } return true;
   }
+  /* was there only bare floor round this spot when the empty track was learned, and no arch, barrier or post? */
+  plain(B) {
+    const { I, W, bg } = this; let x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const i of B.g) { const p = I[i], x = p % W, y = (p / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const L = []; for (let i = 0; i < I.length; i++) { const y = (I[i] / W) | 0; if (y < y0) continue; if (y > y1) break; const x = I[i] % W; if (x >= x0 && x <= x1) L.push(i * 3); } if (L.length < 12) return false;
+    const m = [0, 1, 2].map(c => median(L.map(b => bg[b + c]))); let odd = 0; for (const b of L) { const l = m.map((v, c) => Math.log((bg[b + c] + 4) / (v + 4))); if (stands([l[0] - l[1], l[2] - l[1], .1167 * (l[0] + l[1] + l[2])]) > .3 || Math.abs(l[0] + l[1] + l[2]) > 1.5) odd++; } return odd < L.length * .08;
+  }
   /* in a grainy picture a dark window can cut a car in two or three: loose parts within one car's length are taken together, as long as they are not more than one car */
   join(L) {
     const { I, W, H } = this, C = []; for (const g of L) { if (g.length < 5) continue; let x = 0, y = 0; for (const i of g) { x += I[i] % W; y += (I[i] / W) | 0; } x = x / g.length + .5; y = y / g.length + .5; const P = (a, b) => this.to(a / W, b / H), a = P(x - .5, y), b = P(x + .5, y), c = P(x, y - .5), e = P(x, y + .5), one = AREA / (Math.abs((b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0])) || 1); if (g.length > .04 * one) C.push({ g, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, q: g.length / one }); }
@@ -354,10 +360,10 @@ class Eye {
   absorb(blobs, d, t, out = []) {
     const keep = [], mine = B => out.filter(o => o.B === B).sort((a, b) => b.q - a.q)[0], M = blobs.map(B => [B, mine(B)]).filter(([B, o]) => o && o.q >= .5 && B.q > .5 && B.q < 1.7);
     /* the real car of this colour drives somewhere else at that moment: then this is no car, but an arch or a barrier that got a push. It becomes floor at once */
-    const drives = (B, o) => { const c = (mine(B) || {}).c; if (c == null) return; const e = M.find(([A, m]) => A !== B && m.c === c && hyp(A.x - B.x, A.y - B.y) > 25); if (!e) return; const l = o.at; if (l && t - l[2] < 1000) { const s = hyp(e[0].x - l[0], e[0].y - l[1]); if (s > 4 && s < 20 + (t - l[2]) * .5) { o.way = (o.way || 0) + s; o.many = (o.many || 0) + 1; } } o.at = [e[0].x, e[0].y, t]; };
+    const drives = (B, o) => { const c = (mine(B) || {}).c; if (c == null) return; const e = M.find(([A, m]) => A !== B && m.c === c && !out.some(q => q.B === A && q !== m && q.q > m.q * .4) && hyp(A.x - B.x, A.y - B.y) > 25); if (!e) return; const l = o.at; if (l && t - l[2] < 1000) { const s = hyp(e[0].x - l[0], e[0].y - l[1]); if (s > 4 && s < 20 + (t - l[2]) * .5) { o.way = (o.way || 0) + s; o.many = (o.many || 0) + 1; } } o.at = [e[0].x, e[0].y, t]; };
     for (const B of blobs) {
-      const o = this.ghosts.find(q => hyp(q.x - B.x, q.y - B.y) < 2.5), G = { x: B.x, y: B.y, t0: o ? o.t0 : t, hit: B.hit, at: o && o.at, way: o && o.way, many: o && o.many }; keep.push(G); if (B.hit) drives(B, G); const no = !B.hit || G.many >= 3 && G.way > 30;
-      if (t - G.t0 > (!B.hit ? 4000 : no ? 500 : 120000)) for (const i of B.g) { const p = this.I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) this.bg[b + c] += (d[p + c] / this.gain[c] - this.bg[b + c]) * (no && B.hit ? 1 : .3); }
+      const o = this.ghosts.find(q => hyp(q.x - B.x, q.y - B.y) < 2.5), G = { x: B.x, y: B.y, t0: o ? o.t0 : t, hit: B.hit, at: o && o.at, way: o && o.way, many: o && o.many }; keep.push(G); if (B.hit) drives(B, G); G.plain = o && o.plain; const seen = B.hit && G.many >= 3 && G.way > 30; if (B.hit && G.plain == null && (seen || t - G.t0 > 115000)) G.plain = this.plain(B); const no = !B.hit || seen && !G.plain;
+      if (t - G.t0 > (!B.hit ? 4000 : no ? 500 : G.plain ? 1e9 /* a car that stands on bare floor stays a car, however long it waits */ : 120000)) for (const i of B.g) { const p = this.I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) this.bg[b + c] += (d[p + c] / this.gain[c] - this.bg[b + c]) * (no && B.hit ? 1 : .3); }
     }
     this.ghosts = keep;
   }
@@ -479,7 +485,7 @@ class Ghost {
 /* only a part of the car is in the picture: its middle is then a few cm off */
 const cut = d => { const p = d && d.px; if (!p) return false; const m = p[2] * .8; return p[0] < m || p[0] > 1 - m || p[1] < m * 1.6 || p[1] > 1 - m * 1.6; };
 class Tracker {
-  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.maybe = {}; this.cam = [null, null]; this.spots = [[], []]; this.gaps = []; this.split = null; this.both = []; this.own = [[], []]; this.use = null; }
+  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.maybe = {}; this.cam = [null, null]; this.spots = [[], []]; this.gaps = []; this.split = null; this.both = []; this.own = [[], []]; this.use = null; this.odd = {}; }
   /* what is known about how much later camera 2 comes, for each combination: the next race starts with it, or its first lap would be that much off */
   lagsOf() { return this.how ? { ...this.known, [this.how]: this.lag } : { ...this.known }; }
   /* which kind of times come in: x = the moment the phone took the picture, on one clock for both; v = when its video arrived, so an unknown bit later. The difference between
@@ -496,19 +502,21 @@ class Tracker {
     if (G.length < 10 || t - G[0][0] < 600) return; const m = median(G.map(g => g[1])); if (m > 15 && G.filter(g => g[1] > 12).length >= G.length * .8) this.split = { cm: Math.round(m), t }; else if (m < 10) this.split = null;
   }
   /* the two maps were lined up: everything remembered about how they differ is old */
-  lined() { if (!this.exact) { this.lag = 0; this.lags = []; } /* a map that is off looks like a phone that is late: learned again */ this.fit.clear(); this.gaps = []; this.both = []; this.own = [[], []]; this.split = null; this.spots = [[], []]; for (const T of this.T) if (T) { T.m = []; T.b = null; T.raw = [[], []]; T.hist = [[], []]; T.last = null; } }
+  lined() { if (!this.exact) { this.lag = 0; this.lags = []; } /* a map that is off looks like a phone that is late: learned again */ this.fit.clear(); this.odd = {}; this.gaps = []; this.both = []; this.own = [[], []]; this.split = null; this.spots = [[], []]; for (const T of this.T) if (T) { T.m = []; T.b = null; T.raw = [[], []]; T.hist = [[], []]; T.last = null; } }
   /* something that looks like the car but never moves (a reflection, a toy, a bit of foam) must not win over the car that really drives. Every sighting belongs to a path: when one
      path of this colour travels and another has been still for a second somewhere else, the still one is left out, whichever camera sees it */
   moving(c, k, t, ds) {
-    for (const j of [0, 1]) this.spots[j] = this.spots[j].filter(s => t - s.t < 1500); const L = this.spots[k], of = ds.map(d => {
+    for (const j of [0, 1]) this.spots[j] = this.spots[j].filter(s => t - s.t < 1500); const odd = d => (this.odd[c] || []).some(o => hyp(o[0] - d.x, o[1] - d.y) < 3.5 && t - o[2] < 6e5), L = this.spots[k], of = ds.map(d => {
       let s = null, m = 1e9; for (const o of L) if (o.c === c && o.t < t) { const e = hyp(o.x - d.x, o.y - d.y) - (o.still ? 0 : 1e-3); if (e < (t - o.at < 1000 || o.go ? 10 + 200 * Math.min(.5, (t - o.t) / 1000) : 4) && e < m) { m = e; s = o; } }
-      const T = this.T[c], f = T && T.f, h = f ? (t - f.t) / 1000 : 9, v = f ? hyp(f.vx, f.vy) : 0, off = T && T.n > 8 && h < 3 && h > -.2 && v > 30 && hyp(d.x - f.x - f.vx * Math.min(h, .3), d.y - f.y - f.vy * Math.min(h, .3)) > 25 + v * Math.max(0, h) * 1.3; if (s && off && !s.leap && m > 15) s = null; if (!s) { L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); if (off) s.leap = [t, d.x, d.y]; } if (s.leap && (hyp(d.x - s.leap[1], d.y - s.leap[2]) > 4 || t - s.leap[0] > 4000)) s.leap = null; s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
+      const T = this.T[c], f = T && T.f, h = f ? (t - f.t) / 1000 : 9, v = f ? hyp(f.vx, f.vy) : 0, off = T && T.n > 8 && h < 3 && h > -.2 && v > 30 && hyp(d.x - f.x - f.vx * Math.min(h, .3), d.y - f.y - f.vy * Math.min(h, .3)) > 25 + v * Math.max(0, h) * 1.3; if (s && off && !s.leap && m > 15 && hyp(s.x - f.x, s.y - f.y) < 40) s = null; /* the path of the car itself doesn't go on over there */ if (!s) { L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); s.from = [d.x, d.y]; if (off) s.leap = [t, d.x, d.y]; else if (odd(d)) s.leap = [1e15, d.x, d.y]; /* it was a false one before: first it has to move */ } if (s.leap && (hyp(d.x - s.leap[1], d.y - s.leap[2]) > 4 || t - s.leap[0] > 10000 && !odd(d))) s.leap = null; s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
       if (s.P.some(p => hyp(p[1] - d.x, p[2] - d.y) > 5)) s.at = t; s.go = s.P.length > 4 && hyp(s.P[0][1] - d.x, s.P[0][2] - d.y) > 30; return s; });
-    /* a driving car can't be somewhere else at once and stand there: such a spot has to move first, or be all there is for 4 s (a car that was put down) */
-    if (of.some(s => s.leap)) { const K = ds.map((d, i) => !of[i].leap); ds = ds.filter((d, i) => K[i]); for (let i = K.length; i--;) if (!K[i]) of.splice(i, 1); if (!ds.length) return ds; }
-    const go = [...this.spots[0], ...this.spots[1]].filter(s => s.c === c && s.go && s.q >= .4 && t - s.t < 400); if (!go.length) return ds;
+    /* a driving car can't be somewhere else at once and stand there: such a spot has to move first, or be all there is for 10 s (a car that was put down) */
+    if (of.some(s => s.leap)) { const K = ds.map((d, i) => !of[i].leap); of.forEach(q => { if (q.leap && [...this.spots[0], ...this.spots[1]].some(g => g.c === c && g.go && g.t > q.leap[0] + 100 && t - g.t < 400 && hyp(g.x - q.x, g.y - q.y) > 30)) this.wrongAt(c, q, t); }); ds = ds.filter((d, i) => K[i]); for (let i = K.length; i--;) if (!K[i]) of.splice(i, 1); if (!ds.length) return ds; }
+    const go = [...this.spots[0], ...this.spots[1]].filter(s => s.c === c && s.go && s.q >= .4 && t - s.t < 400); if (!go.length) return ds; for (const q of of) if (!q.go && t - q.at > 1000 && !go.some(g => hyp(g.x - q.x, g.y - q.y) < 30)) this.wrongAt(c, q, t);
     const out = ds.filter((d, i) => t - of[i].at < 1000 || go.some(s => hyp(s.x - d.x, s.y - d.y) < 30)); if (out.length < ds.length) { const T = this.T[c], g = ds.find(d => !out.includes(d)); if (T && hyp(T.x - g.x, T.y - g.y) < 8) { T.t = -1e9; T.m = []; T.f = null; T.b = null; T.trail = []; } } return out;
   }
+  /* here something of its colour stood still while the car itself drove: remembered for ten minutes, or until the two maps are lined up again */
+  wrongAt(c, q, t) { const L = this.odd[c] = (this.odd[c] || []).filter(o => t - o[2] < 6e5 && hyp(o[0] - q.x, o[1] - q.y) > 3); L.push([q.x, q.y, t]); if (L.length > 12) L.shift(); }
   /* how sure a camera is of a place, in cm2: far away one pixel covers much more floor, and mostly in the direction it looks. [xx, xy, yy] */
   blur(k, x, y) { const p = this.cam[k]; if (!p) return [.25, 0, .25]; const dx = x - p[0], dy = y - p[1], g = Math.max(1, hyp(dx, dy)), D2 = g * g + p[2] * p[2], a = (.0014 * D2 / p[2]) ** 2, b = .0014 ** 2 * D2, ux = dx / g, uy = dy / g; return [.1 + a * ux * ux + b * uy * uy, (a - b) * ux * uy, .1 + a * uy * uy + b * ux * ux]; }
   /* a car doesn't become another car on the spot. Another colour where a followed car is (its lights, a reflection) is that car itself, unless the other one is followed there too, or both are clearly there side by side */
@@ -526,7 +534,7 @@ class Tracker {
     for (const c in by) {
       if (this.use && !this.use(+c)) continue; // its colour is still known, so it isn't taken for another car, but it isn't followed
       let T = this.T[c], ds = by[c], b;
-      ds = this.moving(+c, k, t, ds); this.apart(+c, k, t, by[c]); if (!ds.length) continue; T = this.T[c];
+      ds = this.moving(+c, k, t, ds); this.apart(+c, k, t, by[c]); if (!ds.length) { if (T) T.odd = (T.odd || 0) + 1; continue; } T = this.T[c];
       /* a red car can show some pink. Whoever is followed where its colour is only a part of another car, while its colour clearly drives somewhere else, was mixed up: start again there */
       const part = d => d.minor || dets.some(o => o.c !== d.c && o.q > d.q && hyp(o.x - d.x, o.y - d.y) < 9);
       if (T && t - T.t < 1200) {
@@ -624,7 +632,7 @@ class Tracker {
       else if (this.G.free && !inPit && b.s >= 0 && at < l.hi + 40 && at > -l.lo - 40 && this.o.wrong) this.o.wrong(c, l.k, true);
     }
     /* it was well before the line after it was counted last: only then it can count again. A car that crashed and stands on the line, a bit to and fro for two phones, counts once */
-    if (b.s < -12 && q.t - S.last > 700) S.arm = true;
+    if ((b.s < -12 || hyp(q.x - l.x, q.y - l.y) > 70) && q.t - S.last > 700) S.arm = true; // or it has been well away from it: in a hairpin a car may come only a few cm behind the line
     /* one phone takes over from the other right on the line: the first saw it just before the line, the second just past it, so neither saw it cross. That lost a lap now and then */
     if (b.d < l.hi && b.d > -l.lo && !this.pits[c]) {
       if (b.s < 0) S.pre = { t: q.t, s: b.s }; else if (S.pre && !S.pre.up) S.pre.up = { t: q.t, s: b.s };
