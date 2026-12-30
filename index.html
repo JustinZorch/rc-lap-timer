@@ -1675,7 +1675,8 @@ const rgb2hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,
 const now=()=>performance.now();
 
 const DEF_LINE={ax:.08,ay:.5,bx:.92,by:.5,dir:1,zone:.6};
-let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:3,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null,ph:1})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+let cfg=Object.assign({maxPx:0,lightsMin:.5,lightsMax:4,qMins:5,jumpPen:5,vLaps:'all',grid:null,cars:PALETTE.slice(0,4).map(([n,c])=>({name:n,color:c,key:null,ph:1})),src:'cam',track:'My track',mode:'laps',laps:10,mins:3,minLap:2,countdown:true,firstCross:false,vOn:true,vTime:true,vPos:true,vBest:true,vLeft:true,beep:true,buzz:true,voice:'',rate:1.2,tol:18,motion:36,minPx:20,det:'v2',shutter:0,dbg:true,camId:'',autoFind:true,vc:false,tv:false,land:false},store.get('cfg',{}));
+if(!cfg.lgtSet){if(cfg.lightsMax===3)cfg.lightsMax=4;cfg.lgtSet=1} // a longer range, so you can't guess the start
 delete cfg.lowLight;if(!cfg.detSet)cfg.det='v2';if(!cfg.shutSet){cfg.shutter=2;cfg.shutSet=1} // best default: a fast shutter stops the smear (auto if the phone refuses)
 let tracks=store.get('tracks',{}); // name -> line settings
 let records=store.get('records',{});let xrecs=store.get('xrecs',{}); // sector bests: track -> tyres -> car -> {s1,s2,driver,date}
@@ -3122,13 +3123,22 @@ function countdown(){if(!R||R.over)return;
   $('#intro').hidden=true;$('#lights').hidden=false;$('#introSkip').hidden=true;
   R.cd=true;const L=$$('#lights i');L.forEach(i=>i.className='');$('#cdt').textContent='';$('#cd').classList.add('on');
   if(sayOk('start'))say('Drivers ready',true);
-  for(let k=0;k<5;k++)cdTimers.push(setTimeout(()=>{L[k].className='r';beep(440,.15)},1200+k*800));
-  const lo=Math.max(.2,+cfg.lightsMin||.5),hi=Math.max(lo,+cfg.lightsMax||3);const goAt=1200+4*800+(lo+Math.random()*(hi-lo))*1000;
-  cdTimers.push(setTimeout(()=>{L.forEach(i=>i.className='g');$('#cdt').textContent='GO!';beep(1320,.5,.35);if(sayOk('start'))say('Go!',true);go();setTimeout(()=>$('#cd').classList.remove('on'),600)},goAt));
+  const lo=Math.max(.2,+cfg.lightsMin||.5),hi=Math.max(lo,+cfg.lightsMax||3);/* lights, beeps and the clock of the race all follow the same moments (T) */
+  const T0=now()+1200,T=[0,1,2,3,4].map(k=>T0+k*800),goAt=T[4]+(lo+Math.random()*(hi-lo))*1000;
+  T.forEach((t,k)=>cdAt(t,()=>{L[k].className='r'},[440,.15,.25]));
+  cdAt(goAt,()=>{L.forEach(i=>i.className='g');$('#cdt').textContent='GO!';const late=now()-goAt;go(late>50?now():goAt);if(sayOk('start'))say('Go!',true);setTimeout(()=>$('#cd').classList.remove('on'),600)},[1320,.5,.35]);
 }
-function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];$('#stage').hidden=true;if(R&&R.stage){R.stage=null;placeVideo('#raceBox')}$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
+/* show something at moment t (performance.now), on the picture frame that belongs to it, with a beep that is HEARD at t: the sound starts earlier by the delay of the speakers */
+let cdSnd=[];
+function cdAt(t,show,snd){let done=false;const run=()=>{if(done)return;done=true;show()},me=cdTimers;
+  cdTimers.push(setTimeout(()=>{const f=()=>{if(done||cdTimers!==me)return;if(now()>=t-8)run();else requestAnimationFrame(f)};requestAnimationFrame(f)},Math.max(0,t-now()-60)),setTimeout(run,Math.max(0,t-now()+40)));
+  if(snd)cdTimers.push(setTimeout(()=>beepAt(t,...snd),Math.max(0,t-now()-700)))}
+function heardAt(a,t){let c=null;try{const p=a.getOutputTimestamp&&a.getOutputTimestamp();if(p&&p.performanceTime>0&&p.contextTime>0&&Math.abs(now()-p.performanceTime)<1000)c=p.contextTime+(t-p.performanceTime)/1000}catch(e){}
+  return c??a.currentTime+(t-now())/1000-(a.outputLatency||a.baseLatency||0)}
+function beepAt(t,f,d,v){const a=audio();if(!a)return;try{const at=Math.max(a.currentTime,heardAt(a,t)),o=a.createOscillator(),g=a.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(v,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g).connect(a.destination);o.start(at);o.stop(at+d+.02);cdSnd.push(o);o.onended=()=>{cdSnd=cdSnd.filter(x=>x!==o)}}catch(e){}}
+function cancelCd(){cdTimers.forEach(clearTimeout);cdTimers=[];for(const o of cdSnd)try{o.stop()}catch(e){}cdSnd=[];$('#stage').hidden=true;if(R&&R.stage){R.stage=null;placeVideo('#raceBox')}$('#cd').classList.remove('on');R=null;stopCam();keepAwake(false);show('setup')}
 $('#cdCancel').onclick=cancelCd;
-function go(){R.cd=false;R.t0=now();lastHit=[];owed=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
+function go(t){R.cd=false;R.t0=t??now();lastHit=[];owed=[];if(R.gw)R.gw.mv=[];R.cars.forEach(c=>c.start=(R.cfg.firstCross||bestMode(R.cfg.mode))?null:0);clearInterval(tick);tick=setInterval(loop,100);loop();
   if(R.jumps&&R.jumps.length){const me=R;setTimeout(()=>{if(R!==me||R.over)return;announceJumps()},1200)}}
 /* jump starts are noted silently while the lights are on and called out once the race is under way */
 function flagJump(i){const c=R&&R.cars[i];if(!c||c.jumped)return;c.jumped=true;(R.jumps||(R.jumps=[])).push(i)}
