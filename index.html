@@ -902,6 +902,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
       <section data-su="pit" class="card" hidden><h2>Pit lane and starting grid</h2>
         <details class="fold" id="pitRules"><summary>Pit rules</summary><div class="row"><label><span class="lbl">Speed limit (km/h)</span><input type="number" data-prule="lp" min="1" max="60" step="1" inputmode="decimal"></label><label><span class="lbl">Too fast (+ s)</span><input type="number" data-prule="pen" min="0" max="60" step="1" inputmode="decimal"></label><label><span class="lbl">Shortest stop (s)</span><input type="number" data-prule="base" min="0" max="30" step="0.5" inputmode="decimal"></label></div></details>
       </section>
+      <section data-su="beam" class="card" id="beamCard" hidden></section>
       <section class="sucars" data-su="cars" hidden>
       <div class="col side">
       <div class="card">
@@ -1640,6 +1641,7 @@ body.party .vflash{border-radius:22px;border:4px solid #fff;border-left-width:4p
 
 <script src="tyregame.js"></script>
 <script src="mapmode.js"></script>
+<script src="projector.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1749,7 +1751,7 @@ function stepOpen(x,v){x.children[1].setAttribute('aria-expanded',v);x.children[
 function stepSet(x,cls,note,title){if(typeof x==='string')x=$(x);x.className='stp '+cls;const s=x.children[1].children;if(s[1].textContent!==note)s[1].textContent=note;if(title&&s[0].textContent!==title)s[0].textContent=title}
 /* Set up: one path. suS = the steps [name, title, done, note, optional], suAt = the one that is open */
 let suS=[],suAt='',suLive=false,suTab='',suKey='';
-const SUT={track:['c0','c1'],lines:['lines'],pit:['pit','grid'],cars:['cars'],test:['drive']};
+const SUT={track:['c0','c1'],lines:['lines'],pit:['pit','grid'],cars:['cars'],test:['drive'],beam:['drive']};
 function suNow(){return suS.find(x=>!x[2]&&!x[4])}
 function suUI(){if(!suS.length)return;if(!suS.some(x=>x[0]===suAt))suAt=(suNow()||suS[0])[0];const now=suNow(),k=JSON.stringify([suS,suAt]);
   if(k!==suKey){suKey=k;$('#suNav').innerHTML=suS.map(([n,t,ok,note],i)=>`<button data-step="${n}" class="${ok?'ok':now&&now[0]===n?'now':''}"${n===suAt?' aria-current="step"':''}><i>${ok?'✓':i+1}</i><b>${esc(t)}</b><small>${esc(note)}</small></button>`).join('');
@@ -1788,7 +1790,7 @@ function trackUI(){if(!TABSOK)return;const w=cfg.src==='cam'&&mapWant(),t=cfg.tr
     for(const x of S)stepSet(x[0],x[1]?'ok':x===now?'now':'',x[2]);if($('#tkSteps').dataset.by!=='you')for(const x of S)stepOpen($(x[0]),x===(now||S[5]))}
   /* the steps of Set up: done, and what each one says */
   const pit=drawn&&D.mt&&D.mt.pit&&D.mt.pit.on&&(D.mt.pit.P||[]).length>1,grid=drawn&&D.mt&&(D.mt.grid||[]).length||0,two=P.some(p=>p[0]===2);
-  suS=w?[['phones','Phones',two&&!off.length,off$||(two?'2 connected':P.length?'phone 2 still to connect':'connect 2 phones')],['track','Track',drawn&&a&&b,!drawn?'not drawn yet':a&&b?(trackLen(D)/100).toFixed(1)+' m, both match':a||b?`phone ${a?2:1} still to match`:'match the pictures'],['lines','Lines',drawn&&a&&b,ns>1?`finish and ${ns} sectors`:'finish line'],['pit','Pit and grid',!!(pit||grid),pit||grid?[pit?'pit lane':'',grid?grid+' grid spots':''].filter(Boolean).join(', '):'optional',1],['cars','Cars',!!cars.length&&!nk.length,!cars.length?'add a car':nk.length?`phones must learn ${nk.length>1?nk.length+' cars':nk[0]}`:`${cars.length} ready`],['test','Test',a&&b&&drawn&&!!cars.length&&!nk.length,'drive a lap',1]]
+  suS=w?[['phones','Phones',two&&!off.length,off$||(two?'2 connected':P.length?'phone 2 still to connect':'connect 2 phones')],['track','Track',drawn&&a&&b,!drawn?'not drawn yet':a&&b?(trackLen(D)/100).toFixed(1)+' m, both match':a||b?`phone ${a?2:1} still to match`:'match the pictures'],['lines','Lines',drawn&&a&&b,ns>1?`finish and ${ns} sectors`:'finish line'],['pit','Pit and grid',!!(pit||grid),pit||grid?[pit?'pit lane':'',grid?grid+' grid spots':''].filter(Boolean).join(', '):'optional',1],['cars','Cars',!!cars.length&&!nk.length,!cars.length?'add a car':nk.length?`phones must learn ${nk.length>1?nk.length+' cars':nk[0]}`:`${cars.length} ready`],['test','Test',a&&b&&drawn&&!!cars.length&&!nk.length,'drive a lap',1],['beam','Projector',!!(cfg.beam&&Object.hasOwn(cfg.beam,t)),cfg.beam&&Object.hasOwn(cfg.beam,t)?'lined up':'optional',1]]
     :[['phones','Phones',!off.length,off$||(P.length?`${P.length} connected`:'this phone films')],['track','Track',drawn,drawn?(trackLen(D)/100).toFixed(1)+' m':'optional',1],['line','Finish line',!!L.set,L.set?'set':'not set yet'],['cars','Cars',!!cars.length,cars.length?`${cars.length} in the race`:'add a car']];
   suUI()}
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
@@ -5548,6 +5550,7 @@ function ghostAsk(S,j){clearInterval(S.gh);S.gh=null;$('#ghostPic')?.remove();if
     b.onclick=()=>ghostAsk(S,0);S.gh=setInterval(()=>{if(camSend!==S)return ghostAsk(S,0);csDim.start(60000);const d=devicePixelRatio||1,w=c.width=Math.round(innerWidth*d),h=c.height=Math.round(innerHeight*d),k=Math.min(w/g.w,h/g.h),W=g.w*k,H=g.h*k;if(!video.videoWidth)return;const vk=Math.min(w/video.videoWidth,h/video.videoHeight),turn=Math.abs(video.videoWidth/video.videoHeight/(g.w/g.h)-1)>.04,a=turn?video.videoWidth*vk:W,e=turn?video.videoHeight*vk:H;g.paint(c.getContext('2d'),video,(w-a)/2,(h-e)/2,a,e,d);const s=g.says.replace(', then press Phone back in place again','');t.textContent=s[0].toUpperCase()+s.slice(1)},100)};im.src=j}
 function seerAsk(S,o){if(!MT)return;
   if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
+  if(o.beam){if(S.seer)S.seer.ask({beam:o.beam});return}
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
   try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
     if(!S.seer){S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm){S.calm=!!o.calm;S.tune&&S.tune()}
@@ -5896,7 +5899,10 @@ function mapCheck(cars){const nk=cars.filter(c=>!MT.learned(c)).map(c=>c.name),p
 function mapPos(c){if(R&&R.mt&&MT&&!RM){const p=MT.pos(c.i);return p?[p.x,p.y,p.a*180/Math.PI]:null}
   const m=c.mp;if(!m||m.length<6||now()-m[5]>700)return null;const k=Math.min(.15,(now()-m[5])/1000);return [m[0]+m[3]*k,m[1]+m[4]*k,m[2]]}
 function mapSend(c){const p=R&&R.mt&&MT?MT.pos(c.i):null;return p?[p.x,p.y,p.a*180/Math.PI,p.v*Math.cos(p.a),p.v*Math.sin(p.a)].map(v=>Math.round(v*10)/10):undefined}
-window.__rclt={ui:UI,tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
+/* a projector on the floor (projector.js): only the main device of a whole track with 2 phones */
+let BEAM=null;if(window.Projector&&MT)BEAM=Projector({MT,cfg:()=>cfg,save:()=>save(),design:()=>designs[R&&R.track||cfg.track]||null,track:()=>R&&R.track||cfg.track,samples:trackSamples,esc,host:$('#beamCard'),driven:()=>!!UI.drives&&UI.drives()===true,got:()=>beep(1320,.08),
+  pit(){if(!R||!R.mt)return null;const a=R.cars.map(c=>c.pitS).filter(Boolean),l=a.filter(S=>S.ph==='lock').sort((p,q)=>p.tLock+p.need-q.tLock-q.need)[0];return l?{state:'stop',left:Math.max(0,l.tLock+l.need-now())/1000}:a.some(S=>S.ph==='go')?{state:'go',left:0}:null}});
+window.__rclt={ui:UI,get beam(){return BEAM},tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 TABSOK=true;goTab('race',false);loadForm();phonesUI();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
