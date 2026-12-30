@@ -5626,7 +5626,8 @@ async function enterCamSend(me,c,code,auto,pfx){
     try{c.send(err&&!again?{camR:m.id,ok:false,err,camSet:setNow()}:{camR:m.id,ok:true,again,camSet:setNow()})}catch(e){}if(again)setTimeout(phoneReload,300)});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
-  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.nap||S0.seer&&S0.calm,rest=S0.nap||low&&S0.rest||S0.few;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=rest?6e5:low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=rest?5:low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  /* one change at a time: a second one while the first is still being set is refused by the browser, and the phone would stay on the old one */
+  let tuning=0;const tune=()=>{if(tuning){tuning=2;return}const W=[];try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.nap||S0.seer&&S0.calm,rest=S0.nap||low&&S0.rest||S0.few;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=rest?6e5:low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=rest?5:low?15:S0.seer?30:60});W.push(snd.setParameters(P).catch(()=>{}))}}catch(e){}if(!W.length)return;tuning=1;Promise.all(W).then(()=>{const again=tuning===2;tuning=0;if(again)tune()})};
   S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 /* which way is down for the camera (right, down and forward in its picture), felt by the phone: the main device then knows how the phone hangs.
