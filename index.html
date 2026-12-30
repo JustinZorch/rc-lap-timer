@@ -5049,17 +5049,21 @@ $('#tvBtn').onclick=()=>setTV(!cfg.tv,true);
 const LAYS={cards:'Track with driver cards',tower:'Full track with timing tower',classic:'Side by side',custom:'My own layout'};
 function applyLay(){const l=LAYS[cfg.tvLay]?cfg.tvLay:'cards',r=$('#race');for(const k in LAYS)r.classList.toggle('lay-'+k,k===l);r.classList.toggle('bs-cards',l==='custom'&&tvC().st==='cards');r.classList.toggle('bs-table',l==='custom'&&tvC().st!=='cards');if(l!=='custom')r.classList.remove('ed');$('#tvLay').value=l;tplUI();placePanels();setTimeout(fitVideo,60)}
 const TW0={x:.008,y:.01,w:.3};
+/* the lap times table: the width and the size of the text are set apart. f = text size as a part of the screen width; without f, or when the text wouldn't fit any more, the width decides */
+function boardFs(w,W,f){const m=w/($('#board').classList.contains('sec')?36:27);return f>0?Math.min(m,f*W):m}
+/* dragging the corner: sideways = wider or narrower, up and down = smaller or bigger text */
+function boardDrag(W){const B=$('#board'),h=B.offsetHeight||1,f=(parseFloat(B.style.fontSize)||16)/W;return dy=>f*Math.max(.2,(h+dy)/h)}
 function placeTower(){const B=$('#board');if(!B)return;if(!document.body.classList.contains('tv')||!$('#race').classList.contains('lay-tower')){B.style.removeProperty('width');B.style.removeProperty('left');B.style.removeProperty('top');B.style.removeProperty('font-size');return}
   const t={...TW0,...cfg.tvTw}, V=$('#race'), W=V.clientWidth||innerWidth, H=V.clientHeight||innerHeight, top=$('#race .bar').offsetHeight;
-  const w=Math.max(200,Math.min(W*.95,t.w*W));B.style.width=w+'px';B.style.fontSize=(w/(B.classList.contains('sec')?36:27)).toFixed(1)+'px';
+  const w=Math.max(200,Math.min(W*.95,t.w*W));B.style.width=w+'px';B.style.fontSize=boardFs(w,W,t.f).toFixed(1)+'px';
   B.style.left=Math.max(0,Math.min(W-w,t.x*W))+'px';B.style.top=(top+Math.max(0,Math.min(H-top-B.offsetHeight,t.y*H)))+'px'}
 $('#board').addEventListener('pointerdown',e=>{if(!$('#race').classList.contains('lay-tower'))return;const g=e.target.closest('.twgrip'),h=e.target.closest('.brow.hd');if(!g&&!h)return;e.preventDefault();e.stopPropagation();
-  const V=$('#race'),W=V.clientWidth,H=V.clientHeight,B=$('#board'),x0=e.clientX,y0=e.clientY,t0={...TW0,...cfg.tvTw},bw=B.offsetWidth,top=$('#race .bar').offsetHeight,bl=B.offsetLeft,bt=B.offsetTop-top;
-  const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;cfg.tvTw={...t0};if(g)cfg.tvTw.w=Math.max(.1,Math.min(.95,(bw+dx)/W));else{cfg.tvTw.x=Math.max(0,(bl+dx)/W);cfg.tvTw.y=Math.max(0,(bt+dy)/H)}placeTower()};
+  const V=$('#race'),W=V.clientWidth,H=V.clientHeight,B=$('#board'),x0=e.clientX,y0=e.clientY,t0={...TW0,...cfg.tvTw},bw=B.offsetWidth,top=$('#race .bar').offsetHeight,bl=B.offsetLeft,bt=B.offsetTop-top,fs=boardDrag(W);
+  const mv=ev=>{const dx=ev.clientX-x0,dy=ev.clientY-y0;cfg.tvTw={...t0};if(g){cfg.tvTw.w=Math.max(.1,Math.min(.95,(bw+dx)/W));cfg.tvTw.f=fs(dy)}else{cfg.tvTw.x=Math.max(0,(bl+dx)/W);cfg.tvTw.y=Math.max(0,(bt+dy)/H)}placeTower()};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save()};addEventListener('pointermove',mv);addEventListener('pointerup',up)},true);
 $('#board').addEventListener('dblclick',e=>{if($('#race').classList.contains('lay-tower')&&e.target.closest('.brow.hd')){delete cfg.tvTw;save();placeTower()}});
 addEventListener('resize',placePanels);
-function setLay(l,note){cfg.tvLay=l;save();applyLay();if(note)toast(LAYS[l]+(l==='tower'?'. Drag the table header to move it, the yellow corner to resize it, double-click the header to reset.':''))}
+function setLay(l,note){cfg.tvLay=l;save();applyLay();if(note)toast(LAYS[l]+(l==='tower'?'. Drag the table header to move it, the yellow corner sideways to make it wider, up or down for the text size, double-click the header to reset.':''))}
 $('#layBtn').onclick=()=>layEdit(!$('#race').classList.contains('ed'));
 $('#tvLay').onchange=e=>{const v=e.target.value;if(v.startsWith('tpl:'))useTpl(+v.slice(4));else setLay(v)};
 /* saved layout templates: cfg.tvTpl = [{n:name, c:layout}] — one click in the editor or the TV layout setting */
@@ -5090,7 +5094,7 @@ function placeCustom(){if($('#race').classList.contains('ed')&&!$('#pitCard').cl
     const w=q.w*W,h=q.h*H,S=(a,v)=>el.style.setProperty(a,v,'important');
     S('left',q.x*W+'px');S('top',top+q.y*H+'px');S('width',w+'px');
     if(k==='board'&&C.st!=='cards')el.style.removeProperty('height');else S('height',h+'px');
-    if(k==='board')S('font-size',(C.st!=='cards'?w/(el.classList.contains('sec')?36:27):Math.min(w/Math.max(1,R?.cars?.length||4)/24,h/4.8)).toFixed(1)+'px');
+    if(k==='board')S('font-size',(C.st!=='cards'?boardFs(w,W,q.f):Math.min(w/Math.max(1,R?.cars?.length||4)/24,h/4.8)).toFixed(1)+'px');
     if(k==='clock'){S('font-size',Math.min(h*.66,w/4.6).toFixed(1)+'px');el.style.alignItems=q.x+q.w/2<.5?'flex-start':'flex-end'}
     if(k==='feed')S('font-size',Math.max(10,h*.48).toFixed(1)+'px');
     if(k==='pop')S('font-size',Math.max(12,Math.min(h*.6,w/9)).toFixed(1)+'px');
@@ -5103,15 +5107,15 @@ function layFrames(){const o=$('#layOv'),r=$('#race');if(!r.classList.contains('
     return `<div class="lyf${k===laySel?' sel':''}" data-k="${k}" style="left:${b.l}px;top:${b.t}px;width:${b.w}px;height:${b.h}px"><b>${PNAME[k]}${cam?' (camera off)':''}</b><i data-rs></i></div>`}).join('');
   layFields()}
 function layFields(){const C=tvC(),q=C.p[laySel];$$('[data-lv]').forEach(c=>c.checked=!C.p[c.dataset.lv].off);$$('[data-ls]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ls===(C.st==='cards'?'cards':'table')));
-  $('#laySelN').textContent=PNAME[laySel];$$('[data-lf]').forEach(f=>{if(document.activeElement!==f)f.value=+(q[f.dataset.lf]*100).toFixed(1);f.disabled=f.dataset.lf==='h'&&laySel==='board'&&C.st!=='cards'})}
-function layEdit(on){if(on){if(cfg.tvLay!=='custom'){cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]?cfg.tvLay:'cards']));if(cfg.tvLay==='tower'&&cfg.tvTw){const t=cfg.tvTw;Object.assign(cfg.tvC.p.board,{x:t.x??.006,y:t.y??.01,w:t.w??.3})}cfg.tvLay='custom';save()}
+  $('#laySelN').textContent=PNAME[laySel];$$('[data-lf]').forEach(f=>{if(document.activeElement!==f)f.value=+((f.dataset.lf==='h'&&laySel==='board'&&C.st!=='cards'?$('#board').offsetHeight/($('#layOv').offsetHeight||1):q[f.dataset.lf])*100).toFixed(1)})}
+function layEdit(on){if(on){if(cfg.tvLay!=='custom'){cfg.tvC=JSON.parse(JSON.stringify(TVP[LAYS[cfg.tvLay]?cfg.tvLay:'cards']));if(cfg.tvLay==='tower'&&cfg.tvTw){const t=cfg.tvTw;Object.assign(cfg.tvC.p.board,{x:t.x??.006,y:t.y??.01,w:t.w??.3,...(t.f?{f:t.f}:{})})}cfg.tvLay='custom';save()}
     $('#race').classList.add('ed');applyLay();toast('Drag a panel to move it, the yellow dot to resize it. Tap Done when it looks right.',5000)}
   else{$('#race').classList.remove('ed');save();placePanels();renderPitCard()}}
 $('#layOv').addEventListener('pointerdown',e=>{const f=e.target.closest('.lyf');if(!f)return;e.preventDefault();const k=f.dataset.k,rs=!!e.target.closest('[data-rs]');laySel=k;
   const r=$('#race'),top=$('#race .bar').offsetHeight,W=r.clientWidth,H=r.clientHeight-top,q=tvC().p[k],q0={...q},x0=e.clientX,y0=e.clientY,snap=$('#laySnap').checked,sn=v=>snap?Math.round(v*200)/200:v;
-  const bh=f.offsetHeight/H;
+  const bh=f.offsetHeight/H,fs=k==='board'&&tvC().st!=='cards'?boardDrag(W):null;
   const mv=ev=>{const dx=(ev.clientX-x0)/W,dy=(ev.clientY-y0)/H;
-    if(rs){q.w=Math.max(.04,Math.min(1-q0.x,sn(q0.w+dx)));q.h=Math.max(.03,Math.min(1-q0.y,sn(q0.h+dy)))}
+    if(rs){q.w=Math.max(.04,Math.min(1-q0.x,sn(q0.w+dx)));if(fs)q.f=fs(ev.clientY-y0);else q.h=Math.max(.03,Math.min(1-q0.y,sn(q0.h+dy)))}
     else{q.x=Math.max(0,Math.min(1-q0.w,sn(q0.x+dx)));q.y=Math.max(0,Math.min(1-(k==='board'&&tvC().st!=='cards'?bh:q0.h),sn(q0.y+dy)))}
     placeCustom()};
   const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);save();placeCustom()};addEventListener('pointermove',mv);addEventListener('pointerup',up);placeCustom()});
@@ -5122,7 +5126,7 @@ $('#layEd').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   if(b.id==='layDone')layEdit(false)});
 $('#layEd').addEventListener('change',e=>{const t=e.target,C=tvC();
   if(t.dataset.lv){if(t.checked)delete C.p[t.dataset.lv].off;else C.p[t.dataset.lv].off=1;laySel=t.dataset.lv;save();placeCustom()}
-  if(t.dataset.lf){const q=C.p[laySel],k=t.dataset.lf;let v=Math.max(0,Math.min(100,+t.value||0))/100;if(k==='w'||k==='h')v=Math.max(.03,Math.min(1-q[k==='w'?'x':'y'],v));else v=Math.min(v,1-q[k==='x'?'w':'h']);q[k]=v;save();placeCustom()}});
+  if(t.dataset.lf){const q=C.p[laySel],k=t.dataset.lf;let v=Math.max(0,Math.min(100,+t.value||0))/100;if(k==='h'&&laySel==='board'&&C.st!=='cards'){q.f=boardDrag($('#race').clientWidth)(v*$('#layOv').offsetHeight-$('#board').offsetHeight);save();placeCustom();return}if(k==='w'||k==='h')v=Math.max(.03,Math.min(1-q[k==='w'?'x':'y'],v));else v=Math.min(v,1-q[k==='x'?'w':'h']);q[k]=v;save();placeCustom()}});
 document.addEventListener('keydown',e=>{if(!$('#race').classList.contains('ed')||e.target.closest('input,select,textarea'))return;const d={arrowleft:[-1,0],arrowright:[1,0],arrowup:[0,-1],arrowdown:[0,1]}[e.key.toLowerCase()];
   if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();layEdit(false);return}
   if(!d)return;e.preventDefault();e.stopImmediatePropagation();const q=tvC().p[laySel],st=e.shiftKey?.02:.005;q.x=Math.max(0,Math.min(1-q.w,q.x+d[0]*st));q.y=Math.max(0,Math.min(1-q.h,q.y+d[1]*st));save();placeCustom()},true);
