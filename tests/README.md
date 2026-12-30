@@ -38,7 +38,7 @@ node run.js practice   # one test
 - **takeover**: one phone takes over from the other right on the finish line: no lap lost. A car that stands on the line or is pushed back counts once.
 - **six**: 6 cars in a pack that slide through the corners: places a second per car, how far off, mix-ups, and which way each car points.
 - **lamps**: the lights of a car, steady and blinking: it stays the same car and is seen all the time.
-- **nudged**: an arch over the track gets a push. Its letters are not taken for a car any more once the real car drives on, and a driving car never jumps to a spot that stands still.
+- **nudged**: an arch over the track gets a push. Its letters are not taken for a car any more once the real car drives on, and a driving car never jumps to a spot that stands still. A car that waits ten minutes stays a car, and a line in a hairpin counts every lap.
 - **keepfloor**: opening another page or starting a race with cars on the track: the phone keeps the floor it learned; asked to learn again, or with other spots, it learns again.
 - **hole**: a car stood on the track while the empty floor was learned and then drives off: the bare floor there is never taken for a car, and the car itself is seen all the way.
 - **bigpit**: the pit and the grid start with the large map, boxes beside each other and behind each other again, a grid spot is dragged.
