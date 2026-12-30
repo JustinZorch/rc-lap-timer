@@ -1160,7 +1160,7 @@ window.MapMode = H => {
   function click(e) {
     const b = e.target.closest('button'); if (!b) return; const s = b.dataset; if (ghost && !('ghost' in s)) haunt(); if ('x' in s) return close(); if (s.step) return enter({ back: demo.step1 - 1, next: demo.step1 + 1, setup: 0, race: LAST }[s.step]); if (drive && !demo && (s.tab || s.car || 'learn' in s)) driveEnd(false); if (s.tab) { saves = false; follow.b = null; tab = s.tab; sel = null; msg = ''; return ui(); } if (s.pitcar) { demo.pitStop(+s.pitcar); b.disabled = true; setTimeout(() => b.disabled = false, 4000); return; }
     if ('find' in s) return findAll(); if ('fix' in s) return fixDraw(); if ('more' in s) { more = !more; return ui(); } if ('live' in s) { live = !live; return ui(); } if ('ghost' in s) return ghost ? haunt(+tab[1]) : back(+tab[1]); if ('stills' in s) return keepStills();
-    if ('again' in s) return H.phonesAgain(); if ('big' in s) { if (tab === 'pit' || tab === 'grid') bigPG = !bigPG; else big = !big; return ui(); }
+    if ('again' in s) return H.phonesAgain(); if ('big' in s) { if (ownBig()) bigPG = !bigPG; else big = !big; return ui(); }
     if (s.ms) { const m = cfg(), A = m.ms = Array.isArray(m.ms) ? m.ms : []; if (+s.ms < 0) { A.pop(); if (m.ln) delete m.ln['m' + A.length]; } else { /* in the middle of the longest piece without a line */ const F = G.lines.map(l => l.f).sort((a, b) => a - b); let w = 0, at = .5; F.forEach((f, i) => { const g = i + 1 < F.length ? F[i + 1] - f : F[0] + 1 - f; if (g > w) { w = g; at = (f + g / 2) % 1; } }); A.push(at); } return changed(); }
     if ('sd' in s) { /* the boxes beside each other, or behind each other on the way through */
       const p = cfg().pit, A = p.P, n = A.length, a = A[0], z = A[n - 1], [bl, bw] = boxSize(p), l = hyp(z[0] - a[0], z[1] - a[1]) || 1, ux = (z[0] - a[0]) / l, uy = (z[1] - a[1]) / l, B = A.slice(1, -1), c = [0, 1].map(j => B.reduce((q, b) => q + b[j], 0) / B.length); p.sd = p.sd ? 0 : 1;
@@ -1197,7 +1197,7 @@ window.MapMode = H => {
     return !yes.length ? 'No car is taught yet. Go to Set up, step 5 Cars, and let the phones learn a car.' : no.length ? `Drive with ${n(yes)}. Not taught yet, so not followed: ${n(no)}.` : 'Drive around. Every car should keep its ring and its place on the map.';
   }
   /* ----- saved set-ups: the matching spots of both cameras, the lines and the pit lane of this track, kept on this device only ----- */
-  let saves = false, adj = false, big = false, bigPG = true; /* the pit and the grid start with the big map */ const isBig = () => tab === 'pit' || tab === 'grid' ? bigPG : big;
+  let saves = false, adj = false, big = false, bigPG = true; /* the grid and a pit that is there start with the big map. A new pit is clicked in a camera picture or on the map, so then both are there */ const ownBig = () => tab === 'grid' || tab === 'pit' && !!(G && G.pit), isBig = () => ownBig() ? bigPG : big;
   const MOVED = 'Phone hangs a little differently? Drag one spot in the picture to its place, all the others move along. Correct 2 to 4 spots, far apart, and the rest fits.';
   const copy = v => JSON.parse(JSON.stringify(v)), when = q => new Date(q.t).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
   /* what a saved set-up really holds, in words */
