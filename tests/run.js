@@ -590,6 +590,10 @@ const T={
     /* a floor without any grain: nothing may be guessed */
     await q.click('#mapMode [data-tab="drive"]');w=await spots();await q.evaluate(()=>__hang(1,[290,-20,170,250,170],[1,1,1],false));ok(!await change(1,w,40),'on a floor without a pattern nothing is guessed: '+await msg());
     ok(!q.errors.length,'no page errors '+q.errors.join(' '));await x.close()},
+  /* 6 cars in a pack that slide through the corners: all are followed in every picture, none is taken for another, and the app knows which way each one points */
+  async six(b,U){const p=await page(b,U+'?inside',{},{src:'cam'});p.setDefaultTimeout(200000);for(const[name,o]of[['a pack that slides',{gap:24,v:170,drift:.6}],['fast',{gap:26,v:300,drift:.6}],['in the dark',{gap:24,v:170,drift:.6,dim:.35,noise:34}]]){const R=await p.evaluate(sim.six,{...o,fr:260}),m=(k,f=Math.max)=>f(...R.map(r=>r[k]));
+      ok(R.length===6&&m('perSec',Math.min)>=28&&m('cm')<2.5&&!m('swap')&&m('gone')<=1&&m('turn')<6,`${name}: at least ${m('perSec',Math.min)} places a second per car, at most ${m('cm')} cm off, mixed up ${m('swap')}%, unseen ${m('gone')}%, points at most ${m('turn')} degrees off`)}
+    ok(!p.errors.length,'no page errors '+p.errors.slice(0,2));await p.context().close()},
   async stills(b,U){const x=await b.newContext({viewport:{width:1280,height:800}}),q=await x.newPage();q.errors=[];q.on('pageerror',e=>q.errors.push(e.message));
     await q.addInitScript(()=>{navigator.mediaDevices.enumerateDevices=async()=>[];navigator.mediaDevices.getUserMedia=async()=>{while(!window.__foam)await new Promise(r=>setTimeout(r,50));return __foam[0].captureStream(10)};
       localStorage.setItem('rclt_cfg',JSON.stringify({mode:'free',src:'cam',track:'Attic',intro:false,vOn:false,cars:[{name:'Yellow',color:'#f5d000',key:null}]}))});
