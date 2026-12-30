@@ -28,6 +28,7 @@ node run.js practice   # one test
 - **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
 - **events**: race events: tyre life from laps and stops, rain and safety car on the clock, nothing added on paper with a Race Box, tyre wear left and right from the driving.
 - **tyre**: the tyre change game: its rules on every level (lifting, choosing tyres, wheels, go light), practice with keys, and pit stops with 1 and 2 simulated controllers, including everything that must let a car go.
+- **mayhem**: the party race on the whole track: pick-ups, hits, items and shields in cm, then a race with 4 pretend cars of which 3 are slowed for real and get no seconds; pause and finish free every car at once.
 - **penalty**: time penalties served in the pit box, with and without the game: the order (car up, wait, tyres), the camera's own GO that comes too soon, driving off early, long penalties, a removed lap, and what counts at the finish.
 - **mapdemo**: the whole-track demo: its set-up steps really set up both cameras and teach the 4 cars; then the laps of 4 pretend cars, timed only from the two camera pictures, against the real ones, and a pit stop.
 - **phones**: two camera phones come back by themselves, with the same codes, after the main device reloads and after *Refresh phones*.
