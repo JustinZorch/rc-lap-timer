@@ -1722,12 +1722,12 @@ $('#readyList').addEventListener('click',e=>{const b=e.target.closest('[data-nee
 let floorNow=null,floorKey='',tdAsk=null;
 const floorCars=()=>{const t=cfg.cars.filter(c=>!c.out);if(!floorNow)return t;const f=floorNow.filter(c=>t.includes(c));return f.length?f:t};
 function floorTell(){const k=cfg.cars.map((c,i)=>floorCars().includes(c)?i+c.name:'').join('|');if(k===floorKey)return;const was=floorKey;floorKey=k;if(was)cfg.floorAt=Date.now();try{window.dispatchEvent(new Event('rclt-floor'))}catch(e){}}
-function floorSet(L){floorNow=L;cfg.floorAt=Date.now();save()}
+function floorSet(L,said){floorNow=L;if(said)cfg.floorSaid=Date.now();cfg.floorAt=Date.now();save()}
 const ASKS={trim:'Before it finds its trim',learn:'Before it learns',teach:'Before the phones learn a car',race:'Before the race',along:'Before the computer drives',seen:'The phones see a car you did not choose'};
 const FLOOR={get cars(){return cfg.floorAt?floorCars():null},get at(){return cfg.floorAt||0},
   ask({why,must,only}={}){const M=(must||[]).filter(c=>cfg.cars.includes(c));if(R&&!R.over||UI.drives&&UI.drives()===true||!cfg.cars.length)return Promise.resolve(floorCars());if(tdAsk)tdEnd(null);
     return new Promise(done=>{const set=new Set([...M,...floorCars()]);tdStop();tdAsk={why,must:M,only:!!only&&M.length>0,set,done};tdKey='';const d=$('#todayDlg');if(!d.open)d.showModal();tdDraw();$('#tdGo').focus()})}};
-function tdEnd(L){const q=tdAsk;tdAsk=null;if(!q)return;if(L){let back=false;for(const c of L)if(c.out){c.out=false;back=true}floorSet(L);if(back)renderCars()}q.done(L)}
+function tdEnd(L){const q=tdAsk;tdAsk=null;if(!q)return;if(L){let back=false;for(const c of L)if(c.out){c.out=false;back=true}floorSet(L,1);if(back)renderCars()}q.done(L)}
 function tdAsks(){const q=tdAsk,n=c=>c.name||'Car '+(cfg.cars.indexOf(c)+1),and=L=>L.map(n).join(', ').replace(/, ([^,]*)$/,' and $1'),S=cfg.cars.filter(c=>q.set.has(c)),more=q.only?S.filter(c=>!q.must.includes(c)):[];
   return [`<p>${esc(ASKS[q.why]||'')}${ASKS[q.why]?'. ':''}Tap every car that stands on the floor now.</p><div class="tdcars">${cfg.cars.map((c,i)=>`<button class="tdcar" data-tdc="${i}" aria-pressed="${q.set.has(c)}" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(n(c))}</b></button>`).join('')}</div>${more.length?`<p class="tdoff"><b>Take ${esc(and(more))} off the track first.</b> Only ${esc(and(q.must))} may be there.</p>`:''}`,
     more.length?`${and(more)} ${more.length>1?'are':'is'} off, go on`:S.length===1?`Only ${n(S[0])}`:S.length?`These ${S.length} cars`:'Tap a car first',!S.length]}
@@ -1836,7 +1836,7 @@ function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=
   $('#lineup').innerHTML=cs.map(([c,i])=>c.out?`<div class="luprow off" style="--c:${esc(c.color)}">${luCar(c,i)}</div>`:`<div class="luprow" style="--c:${esc(c.color)}">${luCar(c,i)}<select data-lu="${i}" aria-label="Driver of ${esc(c.name)}">${luDrivers(c,rowOf(i))}</select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><select data-lugas="${i}" aria-label="Most gas of ${esc(c.name)}" hidden></select><small class="lusay" hidden></small></div>`).join('');
   $('#luMore').innerHTML=tdNew().map(([n])=>`<button data-tdn="${n}">+ ${n} Supra</button>`).join('')+(cfg.cars.length<6?'<button data-tdo>+ Another car</button>':'');rowsUI(true);
   readyUI()}
-$('#lineup').addEventListener('click',e=>{const on=e.target.closest('[data-luon]');if(on){const i=+on.dataset.luon,c=cfg.cars[i];c.out=!c.out;floorSet(null);save();renderCars();$(`[data-luon="${i}"]`)?.focus();return}const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
+$('#lineup').addEventListener('click',e=>{const on=e.target.closest('[data-luon]');if(on){const i=+on.dataset.luon,c=cfg.cars[i];c.out=!c.out;floorSet(null,1);save();renderCars();$(`[data-luon="${i}"]`)?.focus();return}const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
 $('#luMore').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tdAdd(b.dataset)});
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
 $('#lineup').addEventListener('change',e=>{const g=e.target.closest('[data-lugas]');if(g){try{UI.row.limit(+g.dataset.lugas,g.value)}catch(x){}g.blur();rowsUI();return}
@@ -6022,11 +6022,11 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>{const D=
 function mapPit(){return {...PLDEF,...(line().pl||{})}}
 /* the whole track with 2 phones is the normal way. One phone above the finish line: chosen in Settings, or a finish line that was already in use */
 function mapWant(){return !!MT&&(cfg.mapOn??(MT.camOk(0)&&MT.camOk(1)||!Object.values(tracks).some(l=>l.set)))}
-/* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars. Once somebody said what is on the track (cfg.floorAt), that counts and not the connection */
+/* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars. Once somebody said today what is on the track (cfg.floorSaid: a tap in the list on Drive or an answer), that counts and not the connection. Only starting a race says nothing */
 const usedOn=new WeakMap();let usedT=0;
 function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out||!floorCars().includes(c))return 0;if(!tdBox())return 1;const t=performance.now();
   if(t-usedT>500){usedT=t;cfg.cars.forEach((o,i)=>{const v=tdState(i);if(v&&v.st==='on')usedOn.set(o,t)})}
-  const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)&&!cfg.floorAt?0:1}
+  const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)&&!(Date.now()-(cfg.floorSaid||0)<432e5)?0:1}
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
 function mapSec(){const D=designs[R.track];R.sec=D.sec!=null;R.sec3=R.sec&&D.sec2!=null}
 function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));trackUI();readyUI();const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
