@@ -4594,7 +4594,7 @@ function drawTrack(svg,D,o){
     g+=o.edit?room+GRt+`<path d="M${-5*D.w} ${-5*D.h}H${6*D.w}V${6*D.h}H${-5*D.w}ZM0 0V${D.h}H${D.w}V0Z" fill="#0d0e12" fill-rule="evenodd" opacity=".6" pointer-events="none"/><rect x="0" y="0" width="${D.w}" height="${D.h}" fill="none" stroke="#7d818c" stroke-width="${(Math.max(D.w,D.h)*.004).toFixed(2)}" pointer-events="none"/><g pointer-events="none">${RUL}</g>`
       :`<clipPath id="${cid}"><rect x="0" y="0" width="${D.w}" height="${D.h}"/></clipPath><g clip-path="url(#${cid})">${room}</g>`}
   const ML=!o.edit&&D.mt&&MT&&(R?R.mt:D===designs[cfg.track]&&mapWant())?MT.marks(D):null; // whole track: every line as it really lies on the map
-  if(d&&ML&&ML.pit)g+=`<polyline points="${ML.pit.P.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#1d3a52" stroke-width="${ML.pit.hw*2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  if(d&&ML&&ML.pit)g+=(ML.pit.ways||[ML.pit.P]).map(W=>`<polyline points="${W.map(p=>p[0]+','+p[1]).join(' ')}" fill="none" stroke="#1d3a52" stroke-width="${ML.pit.hw*2}" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
   if(d){const S=trackSamples(D),f=v=>v.toFixed(1);g+=S.map((a,i)=>{const b=S[(i+1)%S.length];if(!isClosed(D)&&i===S.length-1)return '';return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="#2c2f38" stroke-width="${f((a[2]+b[2])/2)}" stroke-linecap="round"/>`}).join('')+sqCorners(D,S);g+=`<path class="ctr" d="${d}" fill="none" stroke="#5a5f6c" stroke-width="${Math.max(.6,D.width*.04)}" stroke-dasharray="${D.width*.3} ${D.width*.35}"/>`}
   else g+='<path class="ctr" d="M0 0"/>';
   g+=(D.bars||[]).map((b,i)=>{const t=b.t||3,sl=Math.max(.5,+b.sl||barSL(t)),n=Math.min(1000,Math.ceil(b.l/sl));let st='';for(let k=0;k<n;k+=2)st+=`<rect x="${(k*sl).toFixed(1)}" y="${-t/2}" width="${Math.min(sl,b.l-k*sl).toFixed(1)}" height="${t}" fill="#e8202a"/>`;
@@ -5891,7 +5891,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.1';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.2';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
