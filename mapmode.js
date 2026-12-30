@@ -592,6 +592,13 @@ class Tracker {
         if (P && P.dir === -dir) { P.by[q.k] = 0; if (!P.by[0] && !P.by[1]) S.pend = dir < 0 && S.dir > 0 && P.t - (S.near || 0) < 3000 ? { dir, t: p.t + (q.t - p.t) * u, by: [+!q.k, +!!q.k] } : null; } else { const by = P ? P.by : [0, 0]; by[q.k] = 1; S.pend = { dir, t: p.t + (q.t - p.t) * u, by }; } }
       else if (this.G.free && !inPit && b.s >= 0 && at < l.hi + 40 && at > -l.lo - 40 && this.o.wrong) this.o.wrong(c, l.k, true);
     }
+    /* it was well before the line after it was counted last: only then it can count again. A car that crashed and stands on the line, a bit to and fro for two phones, counts once */
+    if (b.s < -12 && q.t - S.last > 700) S.arm = true;
+    /* one phone takes over from the other right on the line: the first saw it just before the line, the second just past it, so neither saw it cross. That lost a lap now and then */
+    if (b.d < l.hi && b.d > -l.lo && !this.pits[c]) {
+      if (b.s < 0) S.pre = { t: q.t, s: b.s }; else if (S.pre && !S.pre.up) S.pre.up = { t: q.t, s: b.s };
+      const f = S.pre, g = f && f.up; if (!S.pend && b.s > 2.5 && b.s < 60 && g && g.t - f.t < 500 && f.s > -60) { const t = f.t + (g.t - f.t) * f.s / (f.s - g.s); S.pre = null; if (!S.last || t - S.last > 700 && S.arm) S.pend = { dir: 1, t, by: [1, 1] }; }
+    }
     if (!S.pend && b.s > 2.5 && b.s < 60 && b.d < l.hi && b.d > -l.lo) S.near = q.t;
     /* the same for a step back that only one camera saw */
     if (S.pend && S.pend.dir < 0 && q.t - S.pend.t > 100 && b.s > 8 && b.s < 60 && b.d < l.hi && b.d > -l.lo) S.pend = null;
@@ -599,7 +606,7 @@ class Tracker {
     if (S.owe && !S.pend && b.s > 8 && b.s < 60 && b.d < l.hi && b.d > -l.lo && q.t > S.owe) S.owe = 0;
     if (!S.pend || b.s * S.pend.dir < 2.5) return; const { dir, t } = S.pend; S.pend = null; if (dir === S.dir && Math.abs(t - S.last) < 700) return;
     if (dir < 0) { const o = T.m[1 - q.k]; if (o && Math.abs(q.t - o.t) < 300 && side(l, o.X ?? o.x, o.Y ?? o.y).s > 0 || t - S.last < 700 && T.vx * l.ux + T.vy * l.uy > 20) return; } // it stands or drives on past the line: only one camera puts it a bit further back
-    const lastT = S.last; S.last = t; S.dir = dir; if (dir < 0) { S.owe = t; if (this.o.wrong) this.o.wrong(c, l.k); return; } if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; return; } S.owe = 0; this.o.line(c, l.k, t);
+    const lastT = S.last; S.last = t; S.dir = dir; if (dir < 0) { S.owe = t; if (this.o.wrong) this.o.wrong(c, l.k); return; } if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; return; } S.owe = 0; if (lastT && !S.arm) return; S.arm = false; this.o.line(c, l.k, t);
   }
   /* pit lane: the same messages the pit lane under a camera of its own sends */
   pit(c, T, t, x, y, d) {
