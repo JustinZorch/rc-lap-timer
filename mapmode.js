@@ -199,8 +199,8 @@ class Eye {
      spot itself, so the floor behind a car that takes a pick-up stays right all the time. Pictures called 'live' change all the time (a countdown): nobody looks there */
   beam(o) {
     const L = (o && Array.isArray(o.L) ? o.L : []).filter(b => Array.isArray(b) && b.length === 6 && /^\w{1,8}$/.test(b[0]) && b.slice(1).every(Number.isFinite)).slice(0, 12), s = JSON.stringify(L), on = o && o.on || {}, t = now();
-    if (s !== this.lampS) { this.lampOff(); this.lampS = s; this.lampSig = ''; this.lamp = L.length ? new Map(L.map(b => [b[0], { b, I: null, S: {}, cur: '', was: '', at: -1e9, ok: true }])) : null; if (this.mute) this.mute.fill(0); this.muted = false; }
-    if (this.lamp) for (const [id, q] of this.lamp) { const c = /^\w{1,8}$/.test(on[id] || '') ? on[id] : ''; if (c === q.cur) continue; this.lampKeep(q); if (q.cur && !q.S[q.cur]) q.until = t + 500; q.was = q.S[q.cur] ? q.cur : ''; q.cur = c; q.at = this.lampAt = t; q.ok = false; q.D = q.learn = null; }
+    if (s !== this.lampS) { this.lampOff(); this.lampS = s; this.lampSig = ''; this.lamp = L.length ? new Map(L.map(b => [b[0], { b, I: null, S: {}, cur: '', seq: [['', -1e9]], at: -1e9, ok: true }])) : null; if (this.mute) this.mute.fill(0); this.muted = false; }
+    if (this.lamp) for (const [id, q] of this.lamp) { const c = /^\w{1,8}$/.test(on[id] || '') ? on[id] : ''; if (c === q.cur) continue; this.lampKeep(q); if (q.cur && !q.S[q.cur]) { q.until = t + 500; q.seq = []; } /* what was lit in the last second, in order: the camera can still be a few pictures behind */ q.seq = q.seq.filter((e, i, L) => i === L.length - 1 || L[i + 1][1] > t - 900); q.seq.push([c, t]); q.cur = c; q.at = this.lampAt = t; q.ok = false; q.learn = null; }
   }
   /* is a picture on, or was one just now? */
   lit() { if (!this.lamp) return false; if (now() - (this.lampAt || -1e9) < 500) return true; for (const q of this.lamp.values()) if (q.cur) return true; return false; }
@@ -217,7 +217,7 @@ class Eye {
   lampPix() {
     const { I, W, H } = this; this.lampSig = this.sig; this.mute = new Uint8Array(I.length); this.muted = false;
     for (const q of this.lamp.values()) {
-      const [, x, y, a, l, w] = q.b, c = Math.cos(a), s = Math.sin(a), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(e => this.toPic(x + c * l / 2 * e[0] - s * w / 2 * e[1], y + s * l / 2 * e[0] + c * w / 2 * e[1])), J = []; q.S = {}; q.hid = false; q.D = q.learn = null; q.was = ''; q.ok = !q.cur; q.at = now();
+      const [, x, y, a, l, w] = q.b, c = Math.cos(a), s = Math.sin(a), P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(e => this.toPic(x + c * l / 2 * e[0] - s * w / 2 * e[1], y + s * l / 2 * e[0] + c * w / 2 * e[1])), J = []; q.S = {}; q.hid = false; q.learn = null; q.seq = [[q.cur, -1e9]]; q.ok = !q.cur; q.at = now();
       if (P.every(p => p)) { const X = P.map(p => p[0] * W), Y = P.map(p => p[1] * H), x0 = Math.min(...X) - 2, x1 = Math.max(...X) + 2, y0 = Math.max(0, Math.floor(Math.min(...Y)) - 2), y1 = Math.min(H, Math.max(...Y) + 2); for (let i = lower(I, y0 * W); i < I.length && I[i] < y1 * W; i++) { const u = I[i] % W, v = (I[i] / W) | 0; if (u < x0 || u > x1) continue; const p = this.to((u + .5) / W, (v + .5) / H), dx = p[0] - x, dy = p[1] - y; if (Math.abs(dx * c + dy * s) <= l / 2 && Math.abs(dy * c - dx * s) <= w / 2) J.push(i); } }
       q.I = Int32Array.from(J);
     }
@@ -235,11 +235,15 @@ class Eye {
         for (let j = 0; j < N; j++) { L.z[j] /= L.n - 1; const n = j + 1; if (n < N && q.I[n] === q.I[j] + 1 && I[q.I[n]] === I[q.I[j]] + 1) { const s = .15 * (Math.abs(L.b[n * 3] - L.b[j * 3]) + Math.abs(L.b[n * 3 + 1] - L.b[j * 3 + 1]) + Math.abs(L.b[n * 3 + 2] - L.b[j * 3 + 2])); L.z[j] += s; } } // the edges of a bright picture tremble a little
         q.S[q.cur] = { b: L.b, z: L.z }; q.learn = null; q.ok = true; this.lampPut(q, L, L, 1); this.lampHide(q, false); continue;
       }
-      this.lampHide(q, false); const from = q.S[q.was] || q.S[''];
-      if (!q.D) { q.D = []; for (let j = 0; j < N; j++) { const e = j * 3, a = to.b[e] - from.b[e], b = to.b[e + 1] - from.b[e + 1], c = to.b[e + 2] - from.b[e + 2], l = a * a + b * b + c * c; if (l > 900) q.D.push([j, a / l, b / l, c / l]); } }
-      const A = []; for (let m = 0, st = Math.max(1, q.D.length / 400 | 0); m < q.D.length; m += st) { const [j, a, b, c] = q.D[m], i = I[q.I[j]], p = i * 4, e = j * 3; if (read(i)) A.push((d[p] / g[0] - from.b[e]) * a + (d[p + 1] / g[1] - from.b[e + 1]) * b + (d[p + 2] / g[2] - from.b[e + 2]) * c); }
-      if (A.length < 15) { if (!R && !q.ok) { q.ok = true; this.lampPut(q, to, to, 1); } continue; } const a = clamp(median(A), 0, 1.3); // hardly to be seen, or not read this time
-      if (Math.abs(a - 1) < .1) { if (!q.ok) { this.lampPut(q, to, to, 1); if (t - q.at > 250) q.ok = true; } } else if (!q.ok || q.cur && Math.abs(a - 1) > .2) { q.ok = false; this.lampPut(q, from, to, a); }
+      this.lampHide(q, false); const X = [], st = Math.max(1, N / 700 | 0); for (let j = (this.lampN = (this.lampN || 0) + 1) % st; j < N; j += st) if (read(I[q.I[j]])) X.push(j); if (X.length < 25) continue; // not read this time
+      /* between which two pictures is it, and how far? The pair that explains the spot best; a car on a part of it doesn't count for much */
+      const L = q.ok || q.seq.length < 2 ? [['', 0], [q.cur, q.at]] : q.seq; let best = null;
+      for (let i = L.length - 1; i > 0; i--) {
+        const A = q.S[L[i - 1][0]], B = q.S[L[i][0]]; if (!A || !B) continue; const M = []; for (const j of X) { const p = I[q.I[j]] * 4, e = j * 3, a = B.b[e] - A.b[e], b = B.b[e + 1] - A.b[e + 1], c = B.b[e + 2] - A.b[e + 2], l = a * a + b * b + c * c; if (l > 900) M.push(((d[p] / g[0] - A.b[e]) * a + (d[p + 1] / g[1] - A.b[e + 1]) * b + (d[p + 2] / g[2] - A.b[e + 2]) * c) / l); }
+        const a = M.length < 8 ? 1 : clamp(median(M), 0, 1.3); let w = 0; for (const j of X) { const p = I[q.I[j]] * 4, e = j * 3; let v = 0; for (let c = 0; c < 3; c++) v += Math.abs(d[p + c] / g[c] - A.b[e + c] - (B.b[e + c] - A.b[e + c]) * a); w += Math.min(v, 90); } w /= X.length; if (!best || w < best.w - 1) best = { A, B, a, w, end: i === L.length - 1 };
+      }
+      if (!best) best = { A: to, B: to, a: 1, end: true }; const { A, B, a, end } = best;
+      if (end && Math.abs(a - 1) < .1) { if (!q.ok) { this.lampPut(q, to, to, 1); if (t - q.at > 250) q.ok = true; } } else if (!q.ok || q.cur && Math.abs(a - 1) > .2) { q.ok = false; this.lampPut(q, A, B, a); }
     }
   }
   /* the size to look at. The video of a phone shrinks and grows with the Wi-Fi: as long as its shape stays the same the learned size is kept, otherwise the empty

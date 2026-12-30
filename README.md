@@ -71,6 +71,15 @@ Instead of a line under each camera, two phones up high (about 2 m, for example 
 - The video may change size with the Wi-Fi: the learned empty track stays. A phone that is turned (upright or lying) after its spots were tapped is reported, and its places are not used.
 - Tested in simulation only (up to 6 cars, two cameras 2 m high, also in the dark): not yet measured with real cars.
 
+## A projector on the track (optional)
+With the whole track on 2 cameras, a projector can shine pick-ups and the pit box on the real floor. It may stand at a slant and only has to cover a part of the track.
+1. Connect the projector to the main computer as a second screen. Set up > Projector > Open the projector window, move that window to the projector and click in it.
+2. Take the cars off the track and press Line it up. White dots appear one by one; both phones see where each one lands, which takes about 20 seconds. After that everything is drawn in cm on the floor. By hand also works: drag the corners on the map until the white lines lie on the edges of the track.
+3. The phones learn each picture once (about 3 seconds), so a picture is never taken for a car. Every phone needs the same app version.
+4. Try it: a picture a car drives over goes out and comes back after 3 seconds. Pick-ups can be dragged on the map.
+
+Only tried with a pretend projector so far. A real one can flicker for a camera, and in a bright room its pictures are faint.
+
 ## Pit lane on camera 1, 2 or 3 (optional)
 Any camera can hold the pit lane: camera 2 or 3 (*Track → Sectors and pit lane → Pit lane on camera 2 / 3*) or the finish camera (*Track → Set up the camera → More → Pit lane*). 1, 2 or 3 pit boxes (*Pit boxes*).
 The pit lane can also be in the finish camera's picture (*Track → Set up the camera → More → Pit lane*), for example a pit right behind the finish seen by one phone up high. Cars in the pit lane never count as finish crossings.
