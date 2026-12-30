@@ -322,7 +322,7 @@ class Eye {
       const alone = B.q < 1.7 && acc.filter(a => a.n * 2.5 >= most).length === 1;
       acc.forEach((A, c) => {
         if (A.n < Math.max(4, .1 * one) || A.n > 3 * one) return; const x = A.x / A.n, y = A.y / A.n, [fx, fy] = fix(alone && A.n === most ? [all.x / all.n, all.y / all.n] : [x, y]); B.hit = true;
-        out.push({ c, x: fx, y: fy, q: Math.min(1, A.n / one), a: .5 * Math.atan2(2 * (A.xy / A.n - x * y), A.xx / A.n - x * x - A.yy / A.n + y * y), px: [A.px / A.n / W, A.py / A.n / this.H, Math.sqrt(one) / W], minor: A.n * 2.5 < most, s: vivid(look1[c], A.f0 / A.n, A.f1 / A.n), B });
+        out.push({ c, x: fx, y: fy, q: Math.min(1, A.n / one), a: .5 * Math.atan2(2 * (A.xy / A.n - x * y), A.xx / A.n - x * x - A.yy / A.n + y * y), l: ((a, b, c) => { const m = (a + b) / 2, e = hyp((a - b) / 2, c); return Math.sqrt((m + e) / Math.max(.1, m - e)); })(A.xx / A.n - x * x, A.yy / A.n - y * y, A.xy / A.n - x * y) /* how many times longer than wide */, px: [A.px / A.n / W, A.py / A.n / this.H, Math.sqrt(one) / W], minor: A.n * 2.5 < most, s: vivid(look1[c], A.f0 / A.n, A.f1 / A.n), B });
       });
     }
     this.blobs = blobs; if (!part) this.absorb(blobs, d, t); return out;
@@ -365,7 +365,7 @@ class Seer {
     if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
     const near = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
     const r = (v, n = 1e3) => Math.round(v * n) / n, f = b => this.keep && b.f ? b.f.map(v => r(v)) : 0;
-    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
+    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100), r(d.l || 0, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
   }
   /* nothing has driven for a while, says the main device: then five looks a second are enough, or the phone gets hot. As soon as something here moves every picture counts again */
   resting(t) { for (const s of this.spots) if (!s.home) s.home = { x: s.x, y: s.y }; else if (hyp(s.x - s.home.x, s.y - s.home.y) > 3) { s.home = { x: s.x, y: s.y }; if (s.n > 2) this.moved = t; } return !!this.slow && !this.keep && this.E.n >= LEARN + 60 && t - (this.moved || -1e9) > 4000; }
@@ -408,7 +408,7 @@ class Seer {
 /* its message, checked: whatever comes in must be numbers of a sensible size */
 function heard(m, cars) {
   const N = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi, f3 = f => Array.isArray(f) && f.length === 3 && f.every(v => N(v, -9, 9)) ? f : null; if (!m || !N(m.t, 0, 1e13) || !N(m.n, 0, 1e12) || !N(m.a, .2, 5) || !Array.isArray(m.d) || m.d.length > 24) return null; const d = [];
-  for (const v of m.d) { if (!Array.isArray(v) || !Number.isInteger(v[0]) || v[0] < 0 || v[0] >= cars || !N(v[1], -2e3, 5e3) || !N(v[2], -2e3, 5e3) || !N(v[3], 0, 1) || !N(v[4], -4, 4) || ![5, 6, 7].every(i => N(v[i], 0, 1))) continue; d.push({ c: v[0], x: v[1], y: v[2], q: v[3], a: v[4], px: [v[5], v[6], v[7]], minor: !!v[8], ...(N(v[10], -9, 9) ? { s: v[10] } : {}), B: { x: v[1], y: v[2], f: f3(v[9]) } }); }
+  for (const v of m.d) { if (!Array.isArray(v) || !Number.isInteger(v[0]) || v[0] < 0 || v[0] >= cars || !N(v[1], -2e3, 5e3) || !N(v[2], -2e3, 5e3) || !N(v[3], 0, 1) || !N(v[4], -4, 4) || ![5, 6, 7].every(i => N(v[i], 0, 1))) continue; d.push({ c: v[0], x: v[1], y: v[2], q: v[3], a: v[4], px: [v[5], v[6], v[7]], minor: !!v[8], ...(N(v[10], -9, 9) ? { s: v[10] } : {}), ...(N(v[11], 0, 99) ? { l: v[11] } : {}), B: { x: v[1], y: v[2], f: f3(v[9]) } }); }
   return { t: m.t, sure: !!m.x, n: m.n, ms: +m.ms || 0, grab: Array.isArray(m.g) && m.g.length === 3 && m.g.every(v => N(v, 0, 1e5)) ? m.g : null, part: Array.isArray(m.p) && m.p.length === 3 && m.p.every(v => N(v, 0, 1e8)) ? m.p : null, look: Array.isArray(m.l) && m.l.length === 4 && m.l.every(v => N(v, 0, 1e5)) ? m.l : null, tries: Array.isArray(m.T) && m.T.length === 8 && m.T.every(v => N(v, -1, 1e5)) ? m.T : null, asp: m.a, d, b: Array.isArray(m.B) ? m.B.slice(0, 12).filter(b => Array.isArray(b) && [0, 1].every(i => N(b[i], -2e3, 5e3)) && N(b[2], 0, 1e3) && N(b[3], 0, 1e7)).map(b => ({ x: b[0], y: b[1], q: b[2], n: b[3], f: f3(b[4]) })) : [] };
 }
 
@@ -529,10 +529,19 @@ class Tracker {
     if (own && t > own.t) { const dt = (t - own.t) / 1000, g = Math.min(.5, dt * 14); T.vx += ((x - own.x) / dt - T.vx) * g; T.vy += ((y - own.y) / dt - T.vy) * g; }
     else if (prev && !own) { const dt = Math.max(.02, (t - prev.t) / 1000); if (T.n < 4 || t - prev.t > 200) { T.vx = (x - prev.x) / dt; T.vy = (y - prev.y) / dt; } }
     const v = hyp(T.vx, T.vy); if (v > 25) T.a = Math.atan2(T.vy, T.vx);
+    this.nose(T, t, d, v);
     /* the pictures of one phone can arrive later than those of the other: a car seen by both tells how much */
     const H = T.hist; H[k].push([t, x, y]); while (H[k].length && t - H[k][0][0] > 700) H[k].shift(); if (v > 50 && T.n > 5) this.late(H[1 - k], k, t, x, y);
     const P = { t, x, y, k, d, X, Y }; /* a line is timed with the places of one camera as it sees them: the gliding shift between two cameras would move the moment */ if (prev && t > prev.t && T.n > 1) for (const l of this.G.lines) this.line(c, T, l, prev, P); T.m[k] = P; if (!T.last || t >= T.last.t) T.last = P;
     this.steady(T, t, x, y, d, k); if (t >= T.t) { T.x = x; T.y = y; T.t = t; T.trail.push([T.f.x, T.f.y, t]); if (T.trail.length > 70) T.trail.shift(); } if (T.n > 1) this.pit(c, T, t, x, y, d);
+  }
+  /* which way the nose of the car points (T.h). T.a is the way it travels: a sliding car points somewhere else. The camera sees how the long side of the car lies, but not which end is the front: that
+     is where it drove to when it was found, and from then on it turns along. A car that drives backwards at speed for over half a second had its ends mixed up */
+  nose(T, t, d, v) {
+    const half = a => Math.atan2(Math.sin(2 * a), Math.cos(2 * a)) / 2, turn = a => Math.atan2(Math.sin(a), Math.cos(a)); if (T.h == null) { if (v <= 25) return; T.h = T.a; T.hv = 0; T.ht = t; T.back = 0; return; }
+    const dt = clamp(t - T.ht, 0, 400) / 1000, w = !d || d.a == null || d.minor || cut(d) ? 0 : clamp((d.q - .45) / .3, 0, 1) * (d.l == null ? 1 : clamp((d.l - 1.5) / .5, 0, 1)) /* half hidden behind another car it looks round */; const a0 = T.a0 ?? T.a; T.a0 = T.a; if (!w) { if (t - T.ht > 100 && v > 25) { T.h = turn(T.h + turn(T.a - a0)); T.hv = 0; T.ht = t - 101; } return; } /* not seen well for a moment: it turns along with the way it drives */ T.ht = Math.max(T.ht, t); T.h += T.hv * dt;
+    const e = half(d.a - T.h), far = Math.abs(e) > .5 && dt < .3; T.off = far ? (T.off || 0) + 1 : 0; if (far && T.off < 4) return; const g = dt > .3 || far ? 1 : .45 * w; T.h = turn(T.h + e * g); if (dt > .005) T.hv = clamp(T.hv + e * .12 * w / dt, -25, 25) * (dt > .3 ? 0 : 1);
+    if (v > 60 && Math.cos(T.h - T.a) < -.5) { T.back += dt; if (T.back > .5) { T.h = turn(T.h + Math.PI); T.back = 0; } } else T.back = 0;
   }
   /* the matching spots are never perfect, so the two cameras put the same car a few cm apart. Every car they both see tells how much, there on the track: this is remembered
      per place and shared between them (the camera that sees the car biggest is trusted most), so a car doesn't jump when one takes over from the other */
@@ -612,7 +621,7 @@ class Tracker {
   out(c, S, t) { delete this.pits[c]; this.o.pit(c, { k: 'out', t, lane: Math.round(t - S.tIn), vmax: Math.round(S.vmax), stop: S.tLock != null, box: Math.max(0, S.box), fit: S.fit ?? null, need: S.need, moves: S.moves }); }
   pitTick(t) { for (const c in this.pits) { const S = this.pits[c]; if (S.ph === 'lock' && t - S.tLock >= S.need) { S.ph = 'go'; this.o.pit(+c, { k: 'go', t: S.tLock + S.need }); } if (t - S.seen > (S.ph === 'lock' ? 8000 : 2000)) { delete this.pits[c]; if (S.ph !== 'maybe') this.o.pit(+c, { k: 'lost' }); } } }
   /* where a car is right now, for drawing; null when no camera has seen it for a while */
-  pos(c, t) { const T = this.T[c]; if (!T || T.n < 2 || t - T.t > 1500) return null; const f = T.f || T, dt = clamp(t - f.t, 0, 120) / 1000; return { x: f.x + f.vx * dt, y: f.y + f.vy * dt, a: T.a, v: hyp(f.vx, f.vy), age: t - T.t, k: T.last ? T.last.k : 0, m: T.m, trail: T.trail }; }
+  pos(c, t) { const T = this.T[c]; if (!T || T.n < 2 || t - T.t > 1500) return null; const f = T.f || T, dt = clamp(t - f.t, 0, 120) / 1000; return { x: f.x + f.vx * dt, y: f.y + f.vy * dt, a: T.a, h: T.h == null ? T.a : T.h + (T.hv || 0) * dt, v: hyp(f.vx, f.vy), age: t - T.t, k: T.last ? T.last.k : 0, m: T.m, trail: T.trail }; }
 }
 
 /* ---------- the demo: an invented room, two pretend phones ---------- */
