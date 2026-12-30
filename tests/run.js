@@ -389,6 +389,8 @@ const T={
     ok(r.clean===3,`3 plain passes: ${r.clean}`);ok(r.jit===3,`one camera sees it a cm back while it crosses: ${r.jit} of 3`);ok(r.back===4,`one camera puts it back over the line once, and is blind after: ${r.back} of 4`);ok(r.rev===3,`really backing up over the line and on again: ${r.rev}, still one each time round`);ok(!p.errors.length,'no page errors '+p.errors.join('; '));await p.context().close()},
   /* no control lost: every element id the app had stays (ids.json, taken before the 3.40 clean-up; 3.72 merged 3 of them into others) */
   async features(b,U){const html=fs.readFileSync(path.join(ROOT,'index.html'),'utf8'),ids=JSON.parse(fs.readFileSync(path.join(__dirname,'ids.json'),'utf8'));
+    /* the phones only update when these three say the same */
+    const v=(html.match(/APP_VERSION='([^']+)'/)||[])[1],read=f=>fs.readFileSync(path.join(ROOT,f),'utf8');let j='';try{j=JSON.parse(read('version.json')).v}catch(e){}const sw=(read('sw.js').match(/CACHE = 'rclt-v([^']+)'/)||[])[1];ok(!!v&&j===v&&sw===v.replace(/\./g,'-'),`one version everywhere: page ${v}, version.json ${j||'cannot be read'}, sw.js ${sw}`);
     const gone=ids.filter(i=>!html.includes(` id="${i}"`));ok(!gone.length,`all ${ids.length} controls still there${gone.length?': missing '+gone.join(', '):''}`)},
   /* the demos run every feature with simulated cars: race with events, pit lane and sectors, then a full weekend */
   async demo(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{});
