@@ -390,7 +390,7 @@ class Seer {
     const mine = d => !this.use || this.use[d.c], S = this.spots.filter(s => s.at); if (!this.E.blobs) return;
     for (const s of S) {
       if (!(s.k > 5) || t - s.seen > 500 || !mine(s) || D.some(d => d.c === s.c && !d.minor && hyp(d.x - s.at.x, d.y - s.at.y) < 40)) continue;
-      const r = Math.min(s.at.r, 8 + 60 * (t - s.t) / 1000), L = this.E.blobs.filter(b => !D.some(d => d.B === b && mine(d))).map(b => ({ B: b, ...(b.own || { x: b.x, y: b.y, q: b.q }) })).filter(b => b.q > .25 && b.q < 1.7 && hyp(b.x - s.at.x, b.y - s.at.y) < r); if (L.length !== 1) continue;
+      const r = Math.min(s.at.r, 8 + 60 * (t - s.t) / 1000), L = this.E.blobs.filter(b => !D.some(d => d.B === b && mine(d))).map(b => ({ B: b, ...(b.own || { x: b.x, y: b.y, q: b.q }) })).filter(b => b.q > .25 && b.q < 2.4 && hyp(b.x - s.at.x, b.y - s.at.y) < r); if (L.length !== 1) continue;
       const b = L[0]; if (S.some(o => o !== s && hyp(o.at.x - b.x, o.at.y - b.y) < 12)) continue; D.push({ c: s.c, x: b.x, y: b.y, q: Math.min(1, b.q), a: s.a, px: b.B.px, minor: true, s: 0, B: b.B, guess: true });
     }
   }
