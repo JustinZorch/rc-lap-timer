@@ -536,12 +536,12 @@ class Tracker {
     this.steady(T, t, x, y, d, k); if (t >= T.t) { T.x = x; T.y = y; T.t = t; T.trail.push([T.f.x, T.f.y, t]); if (T.trail.length > 70) T.trail.shift(); } if (T.n > 1) this.pit(c, T, t, x, y, d);
   }
   /* which way the nose of the car points (T.h). T.a is the way it travels: a sliding car points somewhere else. The camera sees how the long side of the car lies, but not which end is the front: that
-     is where it drove to when it was found, and from then on it turns along. A car that drives backwards at speed for over half a second had its ends mixed up */
+     is where it drove to when it was found, and from then on it turns along. A car that drives backwards at speed for a third of a second had its ends mixed up */
   nose(T, t, d, v) {
     const half = a => Math.atan2(Math.sin(2 * a), Math.cos(2 * a)) / 2, turn = a => Math.atan2(Math.sin(a), Math.cos(a)); if (T.h == null) { if (v <= 25) return; T.h = T.a; T.hv = 0; T.ht = t; T.back = 0; return; }
     const dt = clamp(t - T.ht, 0, 400) / 1000, w = !d || d.a == null || d.minor || cut(d) ? 0 : clamp((d.q - .45) / .3, 0, 1) * (d.l == null ? 1 : clamp((d.l - 1.5) / .5, 0, 1)) /* half hidden behind another car it looks round */; const a0 = T.a0 ?? T.a; T.a0 = T.a; if (!w) { if (t - T.ht > 100 && v > 25) { T.h = turn(T.h + turn(T.a - a0)); T.hv = 0; T.ht = t - 101; } return; } /* not seen well for a moment: it turns along with the way it drives */ T.ht = Math.max(T.ht, t); T.h += T.hv * dt;
-    const e = half(d.a - T.h), far = Math.abs(e) > .5 && dt < .3; T.off = far ? (T.off || 0) + 1 : 0; if (far && T.off < 4) return; const g = dt > .3 || far ? 1 : .45 * w; T.h = turn(T.h + e * g); if (dt > .005) T.hv = clamp(T.hv + e * .12 * w / dt, -25, 25) * (dt > .3 ? 0 : 1);
-    if (v > 60 && Math.cos(T.h - T.a) < -.5) { T.back += dt; if (T.back > .5) { T.h = turn(T.h + Math.PI); T.back = 0; } } else T.back = 0;
+    const e = half(d.a - T.h), far = Math.abs(e) > .5 && dt < .3; T.off = far ? (T.off || 0) + 1 : 0; if (far && T.off < 4) return; const g = dt > .3 || far ? 1 : .45 * w; T.h = turn(T.h + e * g); if (far && v > 60 && Math.cos(T.h - T.a) < 0) T.h = turn(T.h + Math.PI); /* starting again: the end that goes first is the front */ if (dt > .005) T.hv = clamp(T.hv + e * .12 * w / dt, -25, 25) * (dt > .3 ? 0 : 1);
+    if (v > 60 && Math.cos(T.h - T.a) < -.2) { T.back += dt; if (T.back > .3) { T.h = turn(T.h + Math.PI); T.back = 0; } } else T.back = 0;
   }
   /* the matching spots are never perfect, so the two cameras put the same car a few cm apart. Every car they both see tells how much, there on the track: this is remembered
      per place and shared between them (the camera that sees the car biggest is trusted most), so a car doesn't jump when one takes over from the other */
@@ -559,8 +559,10 @@ class Tracker {
   blend(c, k, t, x, y, d) {
     const T = this.T[c], f = T && T.f; if (!f || t - T.t >= 1200) return [x, y]; const B = T.b || (T.b = [[0, 0, t], [0, 0, t]]), b = B[k], o = T.m[1 - k], dt = clamp(t - b[2], 0, 500) / 1000; b[2] = t;
     const both = o && Math.abs(t - o.t) < 300; if (!both) { const z = Math.exp(-dt / .8); b[0] *= z; b[1] *= z; return [x - b[0], y - b[1]]; }
-    const h = clamp(t - f.t, -60, 250) / 1000, ex = x - b[0] - f.x - f.vx * h, ey = y - b[1] - f.y - f.vy * h, R = q => { const r = this.blur(q ? 1 - k : k, x, y), e = q ? o.d : d; return (r[0] + r[2]) * (cut(e) ? 20 : 1) * (e && e.minor ? 9 : 1); }, r0 = R(0), r1 = R(1);
-    if (hyp(ex, ey) < 30) { const g = Math.min(.5, dt * 5) * r0 / (r0 + r1); b[0] += ex * g; b[1] += ey * g; }
+    /* against where the other camera has it, not against the steady place: in a fast corner that one runs behind, which is no difference between the cameras */
+    const h = (t - o.t) / 1000, z1 = B[1 - k], ex = x - b[0] - (o.X - z1[0]) - f.vx * h, ey = y - b[1] - (o.Y - z1[1]) - f.vy * h, R = q => { const r = this.blur(q ? 1 - k : k, x, y), e = q ? o.d : d; return (r[0] + r[2]) * (cut(e) ? 20 : 1) * (e && e.minor ? 9 : 1); }, r0 = R(0), r1 = R(1);
+    /* the further apart in time, the less it says: the car may have turned in between */
+    if (hyp(ex, ey) < 30) { const g = Math.min(.5, dt * 5) / (1 + (750 * h * h) ** 2) / (r0 + r1), g0 = g * r0, g1 = g * r1; b[0] += ex * g0; b[1] += ey * g0; z1[0] -= ex * g1; z1[1] -= ey * g1; }
     /* both see the car: what the two shifts have in common is no difference between the cameras. Left alone it stays for good (a car standing in the pit was shown 5 cm further), so it glides away while the car stands (nearly) still; on a driving car that would only add wobble */
     const z = Math.min(1, dt * 4) * clamp(1.5 - hyp(f.vx, f.vy) / 20, 0, 1), u = B[1 - k], w = r0 / (r0 + r1); for (const i of [0, 1]) { const m = (b[i] * (1 - w) + u[i] * w) * z; b[i] -= m; u[i] -= m; } return [x - b[0], y - b[1]];
   }
@@ -590,6 +592,13 @@ class Tracker {
         if (P && P.dir === -dir) { P.by[q.k] = 0; if (!P.by[0] && !P.by[1]) S.pend = dir < 0 && S.dir > 0 && P.t - (S.near || 0) < 3000 ? { dir, t: p.t + (q.t - p.t) * u, by: [+!q.k, +!!q.k] } : null; } else { const by = P ? P.by : [0, 0]; by[q.k] = 1; S.pend = { dir, t: p.t + (q.t - p.t) * u, by }; } }
       else if (this.G.free && !inPit && b.s >= 0 && at < l.hi + 40 && at > -l.lo - 40 && this.o.wrong) this.o.wrong(c, l.k, true);
     }
+    /* it was well before the line after it was counted last: only then it can count again. A car that crashed and stands on the line, a bit to and fro for two phones, counts once */
+    if (b.s < -12 && q.t - S.last > 700) S.arm = true;
+    /* one phone takes over from the other right on the line: the first saw it just before the line, the second just past it, so neither saw it cross. That lost a lap now and then */
+    if (b.d < l.hi && b.d > -l.lo && !this.pits[c]) {
+      if (b.s < 0) S.pre = { t: q.t, s: b.s }; else if (S.pre && !S.pre.up) S.pre.up = { t: q.t, s: b.s };
+      const f = S.pre, g = f && f.up; if (!S.pend && b.s > 2.5 && b.s < 60 && g && g.t - f.t < 500 && f.s > -60) { const t = f.t + (g.t - f.t) * f.s / (f.s - g.s); S.pre = null; if (!S.last || t - S.last > 700 && S.arm) S.pend = { dir: 1, t, by: [1, 1] }; }
+    }
     if (!S.pend && b.s > 2.5 && b.s < 60 && b.d < l.hi && b.d > -l.lo) S.near = q.t;
     /* the same for a step back that only one camera saw */
     if (S.pend && S.pend.dir < 0 && q.t - S.pend.t > 100 && b.s > 8 && b.s < 60 && b.d < l.hi && b.d > -l.lo) S.pend = null;
@@ -597,7 +606,7 @@ class Tracker {
     if (S.owe && !S.pend && b.s > 8 && b.s < 60 && b.d < l.hi && b.d > -l.lo && q.t > S.owe) S.owe = 0;
     if (!S.pend || b.s * S.pend.dir < 2.5) return; const { dir, t } = S.pend; S.pend = null; if (dir === S.dir && Math.abs(t - S.last) < 700) return;
     if (dir < 0) { const o = T.m[1 - q.k]; if (o && Math.abs(q.t - o.t) < 300 && side(l, o.X ?? o.x, o.Y ?? o.y).s > 0 || t - S.last < 700 && T.vx * l.ux + T.vy * l.uy > 20) return; } // it stands or drives on past the line: only one camera puts it a bit further back
-    const lastT = S.last; S.last = t; S.dir = dir; if (dir < 0) { S.owe = t; if (this.o.wrong) this.o.wrong(c, l.k); return; } if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; return; } S.owe = 0; this.o.line(c, l.k, t);
+    const lastT = S.last; S.last = t; S.dir = dir; if (dir < 0) { S.owe = t; if (this.o.wrong) this.o.wrong(c, l.k); return; } if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; return; } S.owe = 0; if (lastT && !S.arm) return; S.arm = false; this.o.line(c, l.k, t);
   }
   /* pit lane: the same messages the pit lane under a camera of its own sends */
   pit(c, T, t, x, y, d) {
@@ -1072,6 +1081,7 @@ window.MapMode = H => {
     if (k != null) { cfg().e[k].forEach((p, i, A) => A.length > 12 && !(sel && sel.i === i) ? speck(x, P(p[2], p[3]), d) : dot(x, P(p[2], p[3]), i + 1, d, sel && sel.i === i)); if (sel && sel.map) dot(x, P(...sel.map), cfg().e[k].length + 1, d, true); return; }
     if (root && tab === 'lines') { for (const l of G.lines) { const q = P(l.x, l.y); x.beginPath(); x.arc(q[0], q[1], 9 * d, 0, 7); x.fillStyle = l.k === 'fin' ? '#fff' : l.k[0] === 'm' ? '#7dd3fc' : '#f5b800'; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 2 * d; x.stroke(); for (const e of [l.A, l.B]) { const z = P(...e), w = 6 * d; x.fillRect(z[0] - w, z[1] - w, 2 * w, 2 * w); x.strokeRect(z[0] - w, z[1] - w, 2 * w, 2 * w); } } return; }
     if (drive) for (let i = 0; i < S.length - 1; i++) { const z = G.zone(S[i][0], S[i][1]); if (drive.z[0][z].length > 3 || drive.z[1][z].length > 3) poly([S[i], S[i + 1]], 4 * d, '#22c55e'); }
+    if (on === 'race' && H.over) { x.save(); H.over(x, P, s, d, G); x.restore(); }
     const t = clock(); if (tr) for (const [i, c2] of cars().entries()) {
       const T = tr.pos(i, t); if (!T) continue; const Q = T.trail; for (let j = 1; j < Q.length; j++) { if (Q[j][2] - Q[j - 1][2] > 400 || t - Q[j][2] > 1600) continue; x.globalAlpha = clamp(1 - (t - Q[j][2]) / 1600, 0, 1) * .6; poly([Q[j - 1], Q[j]], 2.5 * d, c2.color); } x.globalAlpha = T.age > 400 ? .45 : 1;
       const p = P(T.x, T.y), l = Math.max(CAR_L * s, 16 * d), b = l * .45; x.save(); x.translate(...p); x.rotate(T.h); x.fillStyle = '#000'; x.fillRect(-l / 2 - d, -b / 2 - d, l + 2 * d, b + 2 * d); x.fillStyle = c2.color; x.fillRect(-l / 2, -b / 2, l, b); x.fillStyle = '#0009'; x.fillRect(l * .05, -b * .36, l * .16, b * .72); x.restore(); tag(x, c2.name, p[0], p[1] - l * .6 - 4 * d, d, c2.color); x.globalAlpha = 1;
