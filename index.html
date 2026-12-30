@@ -6018,11 +6018,11 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>{const D=
 function mapPit(){return {...PLDEF,...(line().pl||{})}}
 /* the whole track with 2 phones is the normal way. One phone above the finish line: chosen in Settings, or a finish line that was already in use */
 function mapWant(){return !!MT&&(cfg.mapOn??(MT.camOk(0)&&MT.camOk(1)||!Object.values(tracks).some(l=>l.set)))}
-/* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars */
+/* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars. Once somebody said what is on the track (cfg.floorAt), that counts and not the connection */
 const usedOn=new WeakMap();let usedT=0;
 function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out||!floorCars().includes(c))return 0;if(!tdBox())return 1;const t=performance.now();
   if(t-usedT>500){usedT=t;cfg.cars.forEach((o,i)=>{const v=tdState(i);if(v&&v.st==='on')usedOn.set(o,t)})}
-  const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)?0:1}
+  const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)&&!cfg.floorAt?0:1}
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
 function mapSec(){const D=designs[R.track];R.sec=D.sec!=null;R.sec3=R.sec&&D.sec2!=null}
 function mapUI(){if(!MT||R)return;const w=mapWant(),k=cfg.track+w+mapRace();if(mapUI.t!==k){mapUI.t=k;camStatus()}$$('#mapSeg [data-sys]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.sys==='map')===w));trackUI();readyUI();const t=cfg.track,D=designs[t],a=MT.camOk(0),b=MT.camOk(1),nk=cfg.cars.filter(c=>!c.out&&!MT.learned(c)).map(c=>c.name),e=$('#mapState');
