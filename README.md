@@ -93,11 +93,17 @@ A lane under camera 2 with 2 or 3 printed pit boxes (*Pit boxes* 2 / 3; printing
 - The split line may also sit just after the pit exit, where the pit lane joins the track: a car driving out of the pit then gets its split time once, even 10 cm after the exit.
 - Cars in the lane never trigger the sector line, so the other cars keep their sector times. The demo has a "With a pit lane" option, and Settings → Demo → *Pit lane demo* is a guided lesson in 8 short scenes: entry, the speed limit and speeding, a perfect stop, overshooting and reversing, a messy fit, moving in the box, leaving before GO and two cars at once.
 
+## Live map for someone else (optional)
+Somebody in another house can follow a race: the track from above with every car on it, the order, the lap times and the gaps. On the device that runs the race: Connect (at the top) → *Live map for someone else* → *Start sharing*, then send the link. It opens in any browser, nothing to install. The places need the whole track with 2 cameras; with a finish line there are only lap times.
+- No camera picture, sound, driver names, track name or room furniture is sent, only the names and colours of the cars. A viewer can't change anything: what a viewer sends is never read.
+- The link holds a long random code and works for 12 hours, also after a reload. *Stop sharing* ends it for good. At most 8 people at once.
+- `watch.html` is that page. It connects to the race device directly, so as with any video call the two devices can see each other's internet address. If a direct connection fails it goes, still encrypted, through a relay of the pairing service.
+
 ## Privacy and safety
 - No accounts, no cookies, no tracking. Fonts and all code are served from this site; the app talks to nothing else except the pairing service below.
 - The camera picture is processed on the phone and never recorded or uploaded. It only leaves the phone when you choose to: to a spectator (during a party race) or to your own laptop in "phone as the camera" mode.
 - Pairing uses the public PeerJS service only to introduce the two devices; the video and data then go directly between them, encrypted (WebRTC).
 - Spectator codes are new every time and the race phone can stop spectators at any moment. When a phone reconnects to its laptop by itself, the laptop must first prove it is the same one the code was typed on.
-- A link can fill in a pairing code but never connects by itself.
+- A link can fill in a pairing code but never connects by itself. The live map link does, but it can only receive.
 - Camera phone battery: shown on the main device and the paired screen as 📷1 🔋64%, red with a spoken warning from 20%. A web page can't read a phone's temperature; "slow, hot?" only means the picture has stayed much slower than before.
 - Voice commands use the browser's speech recognition. In Chrome this sends microphone audio to Google while listening; turn voice commands off when you don't need them.

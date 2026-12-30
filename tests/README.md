@@ -35,9 +35,11 @@ node run.js practice   # one test
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
 - **stills**: the app finds the track by itself in a still of two pretend phones that look at foam barriers on a wooden floor: places against the true ones, and the set-up and stills after a reload.
 - **floor**: no track on the floor: two phones that hang differently are fitted on the pattern of the wood by themselves, against the true places; a changed track leaves the phones alone, and on a floor without a pattern nothing is guessed.
+- **direct**: the camera's own pictures (Raw and Direct in mapmode.js) against the video on the page: same colours, the real moment of every picture, back to the video when they stop. Uses the browser's own pretend camera.
 - **takeover**: one phone takes over from the other right on the finish line: no lap lost. A car that stands on the line or is pushed back counts once.
 - **six**: 6 cars in a pack that slide through the corners: places a second per car, how far off, mix-ups, and which way each car points.
 - **lamps**: the lights of a car, steady and blinking: it stays the same car and is seen all the time.
+- **nudged**: an arch over the track gets a push. Its letters are not taken for a car any more once the real car drives on, and a driving car never jumps to a spot that stands still. A car that waits ten minutes stays a car, and a line in a hairpin counts every lap.
 - **keepfloor**: opening another page or starting a race with cars on the track: the phone keeps the floor it learned; asked to learn again, or with other spots, it learns again.
 - **hole**: a car stood on the track while the empty floor was learned and then drives off: the bare floor there is never taken for a car, and the car itself is seen all the way.
 - **bigpit**: the pit and the grid start with the large map, boxes beside each other and behind each other again, a grid spot is dragged.
@@ -48,4 +50,6 @@ node run.js practice   # one test
 - **projector**: a pretend projector shines from a slant on the pretend track: lining up with dots, the pictures learned, no false cars when pictures switch, 4 cars driving through the light, pick-ups taken, and the window closed. `AT='[x,y,height,aimed at x,y]'` and `POWER` (times brighter than the room) try other places.
 - **beamphones**: the same with two real camera phones that look for the cars themselves, and a phone with an older app. Needs the local PeerJS server.
 - **mappair**: camera 2 paired as a real second device: its picture goes to the whole-track map and back to its own line. Needs the local PeerJS server.
+- **comehome**: when everybody is done, the results wait for cars that still drive to their place; End race doesn't wait.
+- **watch**: the live map for someone else: two viewers follow a whole-track race through the link, places against the true ones, what a viewer sends is ignored, nothing private in the messages, dropping out, a reload of the race device, and Stop sharing. Starts a local PeerJS server.
 - **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.
