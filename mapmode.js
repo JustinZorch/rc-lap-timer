@@ -202,18 +202,24 @@ class Eye {
   }
   /* look at one picture. refs = colour of each car (or null), with .z = its colour in each part of the track as this camera sees it.
      Returns [{c, x, y, q (share of a whole car), a (angle), px, minor}] */
-  step(src, t, refs, keep) {
-    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (sw < 16) return []; const t0 = now(); // a phone that just connected first shows an empty 2 x 2 picture
+  step(src, t, refs, keep) { const g = this.look(src, t, refs, keep); for (;;) { const v = g.next(); if (v.done) return v.value; } }
+  /* the same in three pieces (take the pixels, compare them with the floor, find the cars), each shorter than the time between two pictures: Seer does a quick look at every picture in between */
+  *look(src, t, refs, keep) { const raw = this.rawOf(src); if (raw) raw.held = true; try { return yield* this.looks(src, t, refs, keep, raw); } finally { if (raw) raw.held = false; } }
+  /* a picture straight from the camera (Raw) gives its pixels without a canvas, once the empty track was learned */
+  rawOf(src) { const { W, H } = this; return src.into && this.n >= LEARN && this.h && this.sig === W + 'x' + H + this.gsig && this.buf && this.buf.length === W * H * 4 && this.size(src.videoWidth, src.videoHeight)[0] === W ? src : null; }
+  *looks(src, t, refs, keep, raw) {
+    const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (sw < 16) return []; let t0 = now(); // a phone that just connected first shows an empty 2 x 2 picture
 
-    this.live = null; const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } X.drawImage(src, 0, 0, W, H); const asp = this.asp; this.asp = W / H; if (!asp || Math.abs(asp / this.asp - 1) > .01) this.hang(); this.t = t;
-    if (!this.h) return []; if (this.sig !== W + 'x' + H + this.gsig) { this.prep(W, H); if (this.last === undefined) { this.quickest(src, W, H); return []; } }
-    const d = this.buf = X.getImageData(0, 0, W, H).data, { I, bg, nz } = this, N = I.length; this.rd = (this.rd || 0) + (now() - t0 - (this.rd || 0)) * .1; // the share of the time that only reading the picture takes
+    this.live = null; const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } if (!raw) X.drawImage(src.img || src, 0, 0, W, H); const asp = this.asp; this.asp = W / H; if (!asp || Math.abs(asp / this.asp - 1) > .01) this.hang(); this.t = t;
+    if (!this.h) return []; if (this.sig !== W + 'x' + H + this.gsig) { this.prep(W, H); if (this.last === undefined) { this.quickest(src.img || src, W, H); return []; } }
+    this.raw = raw; if (raw) raw.rows(this.buf, W, H, this.runs()); const d = this.buf = raw ? this.buf : X.getImageData(0, 0, W, H).data, { I, bg, nz } = this, N = I.length; this.rd = (this.rd || 0) + (now() - t0 - (this.rd || 0)) * .1; // the share of the time that only reading the picture takes
     if (N < 50) return [];
     if (this.n < LEARN) { // learn the empty track: first its colour, then how much every pixel flickers
       const n = this.n++, half = LEARN >> 1, k = 1 / (n < half ? n + 1 : n - half + 1);
       for (let i = 0, b = 0; i < N; i++, b += 3) { const p = I[i] * 4; if (n >= half) { const e0 = d[p] - bg[b], e1 = d[p + 1] - bg[b + 1], e2 = d[p + 2] - bg[b + 2]; nz[i] += (Math.abs(e0) + Math.abs(e1) + Math.abs(e2) - nz[i]) * k; this.nc[i] += (Math.abs(e0 - e1) + Math.abs(e2 - e1) - this.nc[i]) * k; } const w = n < half ? k : .05; bg[b] += (d[p] - bg[b]) * w; bg[b + 1] += (d[p + 1] - bg[b + 1]) * w; bg[b + 2] += (d[p + 2] - bg[b + 2]) * w; }
       this.cost(t0); return [];
     }
+    const sig = this.sig, rest = function* (E) { const n = now() - t0; yield; t0 = now() - n; return E.sig === sig && E.I === I; }; if (!(yield* rest(this))) return []; // the track or the spots changed in between: this look is no use any more
     /* the camera's own brightness changes: the picture as a whole against the learned floor */
     { const r = [[], [], []]; for (let i = this.n % 199; i < N; i += Math.max(199, N >> 9)) { const p = I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) r[c].push((d[p + c] + 4) / (bg[b + c] + 4)); } for (let c = 0; c < 3; c++) this.gain[c] += (clamp(median(r[c]), .3, 3) - this.gain[c]) * .3; }
     let F = []; const [g0, g1, g2] = this.gain, ph = this.n++ & 3, pace = this.pace = this.quick ? clamp((t - (this.tf ?? t)) / 33, 1, 5) * .03 : .03; this.tf = t; this.quick = false; // with quick looks in between, every whole look counts for more
@@ -230,8 +236,14 @@ class Eye {
       a0 = b0; a1 = b1; a2 = b2; b0 = c0; b1 = c1; b2 = c2;
     }
     }
+    if (!(yield* rest(this))) return [];
     F = this.within(F); this.fg = F.length / (this.area ? this.inN || 1 : N); if (this.fg > .35) { if (++this.flood > 30) this.reset(); this.cost(t0); return []; } this.flood = 0; // the phone moved or a lamp went on: learn again
     const out = this.cars(F, d, t, refs || [], keep); this.cost(t0); return out;
+  }
+  /* the pieces of every row that the watched part of the picture needs, one pixel wider all round: only those are taken out of a raw picture */
+  runs() {
+    const { I, W, H } = this; if (this.rs && this.rs.of === I) return this.rs; const m = new Uint8Array(W * H), R = []; for (const p of I) { m[p] = 1; if (p % W) m[p - 1] = 1; if (p % W < W - 1) m[p + 1] = 1; if (p >= W) m[p - W] = 1; if (p < W * H - W) m[p + W] = 1; }
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (m[y * W + x]) { let e = x + 1, z = e; while (z < W && z - e < 9) if (m[y * W + z++]) e = z; R.push(y, x, e); x = e; } const A = this.rs = Int32Array.from(R); A.of = I; return A;
   }
   /* a grainy picture: every pixel is judged together with all 8 around it, so half the difference already stands out. Grain is mostly brightness, so a change of colour counts sooner */
   grainy(d, F, ph) {
@@ -266,20 +278,26 @@ class Eye {
   /* only the pieces of the picture round the given spots [{x, y, r}] (cm): a fraction of the reading and the counting of a whole look, judged by the same rules. The floor itself is only
      learned in whole looks. Returns the same list as step(), without cars that stick out of their piece (then .cut is true), or null when a whole look is needed */
   near(src, t, refs, spots) {
-    const { W, H, I, bg, nz, buf: d } = this, sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!this.h || this.n < LEARN || !d || d.length !== W * H * 4 || this.sig !== W + 'x' + H + this.gsig || Math.abs(sw / sh / (W / H) - 1) > .02) return null;
-    const t0 = now(); let R = [];
+    /* too much to look at quickly: then without the spot that is known least well (a car that was lost), the whole look finds that one. The other cars don't wait for it */
+    let D = this.pieces(src, t, refs, spots); for (let S = spots; D === 0 && S.length > 1;) { S = [...S].sort((a, b) => a.r - b.r).slice(0, -1); D = this.pieces(src, t, refs, S); if (D) D.cut = true; } return D || null;
+  }
+  pieces(src, t, refs, spots) {
+    const { W, H, I, bg, nz } = this, sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (!this.h || this.n < LEARN || !this.buf || this.buf.length !== W * H * 4 || this.sig !== W + 'x' + H + this.gsig || Math.abs(sw / sh / (W / H) - 1) > .02) return null;
+    const t0 = now(), d = this.nb && this.nb.length === W * H * 4 ? this.nb : this.nb = new Uint8ClampedArray(W * H * 4) /* pixels of its own: a whole look may be halfway */; let R = [];
     for (const s of spots) {
       const P = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(q => this.toPic(s.x + q[0] * s.r, s.y + q[1] * s.r)); if (P.some(q => !q)) return null; const X = P.map(q => q[0] * W), Y = P.map(q => q[1] * H);
       const b = [Math.max(0, Math.floor(Math.min(...X)) - 3), Math.max(0, Math.floor(Math.min(...Y)) - 3), Math.min(W, Math.ceil(Math.max(...X)) + 3), Math.min(H, Math.ceil(Math.max(...Y)) + 3)]; if (b[2] - b[0] > 8 && b[3] - b[1] > 8) R.push(b);
     }
     for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const a = R[i], b = R[j]; if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) { R[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; R.splice(j, 1); i = -1; break; } }
-    const out = []; if (!R.length) return out; const w = Math.max(...R.map(b => b[2] - b[0])), h = R.reduce((m, b) => m + b[3] - b[1], 0); if (w * h > W * H * .4) return null;
+    const out = []; if (!R.length) return out; const w = Math.max(...R.map(b => b[2] - b[0])), h = R.reduce((m, b) => m + b[3] - b[1], 0); if (src.into ? R.reduce((m, b) => m + (b[2] - b[0]) * (b[3] - b[1]), 0) > W * H * .25 : w * h > W * H * .4) return 0;
     /* all pieces go on one small canvas, so the picture is read only once. With or without the graphics chip: the quickest of the first looks stays */
+    if (src.into) { for (const b of R) src.into(d, W, H, b); } else {
     if (!this.pk) this.pk = [false, true].map(fr => { const c = document.createElement('canvas'); c.width = c.height = 64; return { c, x: c.getContext('2d', { willReadFrequently: fr }), T: [] }; });
     const n = this.pn = (this.pn || 0) + 1, K = this.pk[this.pw ?? n & 1]; if (K.c.width < w || K.c.height < h) { K.c.width = Math.max(K.c.width, (w + 63) & ~63); K.c.height = Math.max(K.c.height, (h + 63) & ~63); }
     let y = 0; for (const b of R) { const a = b[2] - b[0], e = b[3] - b[1]; K.x.drawImage(src, b[0] * sw / W, b[1] * sh / H, a * sw / W, e * sh / H, 0, y, a, e); y += e; } const g = K.x.getImageData(0, 0, w, h).data;
     if (this.pw == null) { K.T.push(now() - t0); if (n >= 24) { const [a, b] = this.pk.map(k => median(k.T.slice(3))); this.pw = b < a ? 1 : 0; } }
-    y = 0; for (const b of R) { const a = b[2] - b[0]; for (let j = b[1]; j < b[3]; j++, y++) d.set(g.subarray(y * w * 4, (y * w + a) * 4), (j * W + b[0]) * 4); } this.pr = (this.pr || 0) + (now() - t0 - (this.pr || 0)) * .1;
+    y = 0; for (const b of R) { const a = b[2] - b[0]; for (let j = b[1]; j < b[3]; j++, y++) d.set(g.subarray(y * w * 4, (y * w + a) * 4), (j * W + b[0]) * 4); } }
+    this.pr = (this.pr || 0) + (now() - t0 - (this.pr || 0)) * .1;
     const [g0, g1, g2] = this.gain, F = [], { up, dn, nc } = this, dim = this.dim && up, from = (a, lo) => { let hi = I.length; while (lo < hi) { const m = (lo + hi) >> 1; if (I[m] < a) lo = m + 1; else hi = m; } return lo; }, last = I.length - 1;
     /* first the difference with the floor, summed over 3 pixels in a row, then (dark) over 3 rows: the same sums as in a whole look */
     const hs = this.hq && this.hq.length === I.length * 3 ? this.hq : this.hq = new Float32Array(I.length * 3), df = (m, c, v) => d[I[m] * 4 + c] - bg[m * 3 + c] * v;
@@ -338,7 +356,7 @@ class Eye {
      It gives itself away: the picture there is like the floor round it, and what was learned is not. Then the floor is put right at once */
   hole(B, d, still) {
     if (B.q > 3 || B.g.length < 12) return false; const { I, W, H, bg, gain } = this; let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const i of B.g) { const p = I[i], x = p % W, y = (p / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    const w = Math.max(3, Math.round((x1 - x0) * .4)), h = Math.max(3, Math.round((y1 - y0) * .4)), R = [[], [], []], L = [[], [], []], K = [[], [], []], sx = Math.max(1, (x1 - x0) >> 4), sy = Math.max(1, (y1 - y0) >> 4), gap = Math.max(1, Math.round(w / 4));
+    const w = Math.max(3, Math.round((x1 - x0) * .4)), h = Math.max(3, Math.round((y1 - y0) * .4)), R = [[], [], []], L = [[], [], []], K = [[], [], []], sx = Math.max(1, (x1 - x0) >> 4), sy = Math.max(1, (y1 - y0) >> 4), gap = Math.max(1, Math.round(w / 4)); if (this.raw) this.raw.into(d, W, H, [Math.max(0, x0 - w), Math.max(0, y0 - h), Math.min(W, x1 + w + 1), Math.min(H, y1 + h + 1)]); // the floor round it may lie outside the watched part
     for (let y = Math.max(0, y0 - h); y <= Math.min(H - 1, y1 + h); y += sy) for (let x = Math.max(0, x0 - w); x <= Math.min(W - 1, x1 + w); x += sx) { if (x >= x0 - gap && x <= x1 + gap && y >= y0 - gap && y <= y1 + gap) continue; const p = (y * W + x) * 4; for (let c = 0; c < 3; c++) R[c].push(d[p + c]); }
     if (R[0].length < 12) return false; for (let j = 0, s = Math.max(1, B.g.length >> 7); j < B.g.length; j += s) { const i = B.g[j], p = I[i] * 4; for (let c = 0; c < 3; c++) { L[c].push(d[p + c]); K[c].push(bg[i * 3 + c] * gain[c]); } }
     const r = R.map(median), far = Q => { const l = Q.map((q, c) => Math.log((median(q) + 4) / (r[c] + 4))); return stands([l[0] - l[1], l[2] - l[1], .1167 * (l[0] + l[1] + l[2])]); }, was = far(K); if (was < .15 || far(L) > .4 * was) return false;
@@ -373,7 +391,7 @@ class Eye {
    The main device sends what to look for: the drawing, the matching spots and how the cars look. The phone sends back only the places, with the moment each picture was
    taken. That is much sooner than a video picture arrives, every picture counts, and no video compression blurs the cars. Both sides use the same Eye. */
 class Seer {
-  constructor(samples) { this.samples = samples; this.E = new Eye(); this.E.maxW = 1280; this.E.least = 640; this.E.most = 55; this.t = this.full = -1e9; this.sig = ''; this.q = 0; this.spots = []; this.ms = 0; }
+  constructor(samples) { this.samples = samples; this.E = new Eye(); this.E.maxW = 1280; this.E.least = 640; this.E.most = 55; this.t = this.full = -1e9; this.sig = ''; this.q = 0; this.spots = []; this.ms = 0; this.gap = []; }
   ask(o) {
     const A = Array.isArray(o.area) && o.area.length > 2 && o.area.length < 13 && o.area.every(q => Array.isArray(q) && [0, 1].every(i => q[i] >= -1 && q[i] <= 2)) ? o.area.map(q => [+q[0], +q[1]]) : null;
     if (o.D) { const s = JSON.stringify([o.D, o.pts, o.dir]); if (s !== this.sig) { this.sig = s; this.E.hold = !!o.hold; this.G = layout(o.D, this.samples, o.dir < 0 ? -1 : 1); this.E.set(o.pts, this.G); this.spots = []; } }
@@ -384,19 +402,26 @@ class Seer {
      is looked at a few times a second, after the places have been sent: for cars that come into view, that were lost, or that somebody put back. t = when the picture was taken (this phone's clock), sure = the camera told so itself */
   frame(src, t, sure) {
     const e = this.E; if (!this.G || !e.h || now() - this.on > 9000) return null; const quick = !this.keep && e.n >= LEARN + 60 && this.spots.length; this.due = false;
-    const m = quick ? this.ms : e.ms; if (t - this.t < (this.resting(t) ? 190 : m < 34 ? 28 : m * 1.3)) return null; this.t = t; // every picture of a camera that takes 30 a second. Most of the time is waiting for the picture, so that is not hard work
-    if (e.h && e.n >= 20 && !this.tried) { this.tried = true; this.tryOut(src).catch(() => {}); }
-    /* it is time for a whole look: when that is quick enough its places are sent straight away, otherwise it waits until the quick look has been sent */
-    this.due = quick && t - this.full > (this.lost ? Math.max(100, e.ms * 3) : Math.max(250, e.ms * 6)); let D = null;
-    if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
-    const near = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
+    const m = quick ? this.ms : e.ms; if (t - this.t < (this.resting(t) ? 190 : m < 34 ? 28 : m * 1.3)) return null; this.gap.push(t - this.t); if (this.gap.length > 12) this.gap.shift(); this.t = t; // every picture of a camera that takes 30 a second. Most of the time is waiting for the picture, so that is not hard work
+    if (e.h && e.n >= 20 && !this.tried && !src.into) { this.tried = true; this.tryOut(src).catch(() => {}); }
+    /* it is time for a whole look: it waits until the quick look has been sent, and goes in pieces, unless it is very quick here */
+    this.due = quick && !this.job && t - this.full > (this.lost ? Math.max(100, e.ms * 3) : Math.max(250, e.ms * 6)); let D = null;
+    if (quick && !(this.due && e.ms < (Math.min(...this.gap) > 50 ? 34 : 12))) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
+    const near = this.short = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
     const r = (v, n = 1e3) => Math.round(v * n) / n, f = b => this.keep && b.f ? b.f.map(v => r(v)) : 0;
-    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100), r(d.l || 0, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
+    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], ...(this.how ? { w: this.how.tells.map(v => r(v, 10)), y: this.how.why.slice(0, 80) } : {}), p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100), r(d.l || 0, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
   }
   /* nothing has driven for a while, says the main device: then five looks a second are enough, or the phone gets hot. As soon as something here moves every picture counts again */
   resting(t) { for (const s of this.spots) if (!s.home) s.home = { x: s.x, y: s.y }; else if (hyp(s.x - s.home.x, s.y - s.home.y) > 3) { s.home = { x: s.x, y: s.y }; if (s.n > 2) this.moved = t; } return !!this.slow && !this.keep && this.E.n >= LEARN + 60 && t - (this.moved || -1e9) > 4000; }
+  /* a picture that needn't even be read: see frame() */
+  skips(t) { return this.slow && !this.keep && this.E.n >= LEARN + 60 && t - this.t < 190 && t - (this.moved || -1e9) > 4000; }
   /* the whole look between the quick ones, once their places are on their way */
-  rest(src, t) { if (this.due) this.whole(src, t); this.due = false; }
+  rest(src, t) {
+    if (this.due && !this.job) { this.job = { t, g: this.E.look(src, t, this.refs, this.keep) }; this.full = t; } this.due = false; const J = this.job; if (!J) return;
+    /* as many pieces as fit before the next picture comes: a camera that takes fewer pictures leaves more time, and a car that was lost is found sooner */
+    const t0 = now(), room = Math.min(...this.gap) - this.ms - 6, one = this.E.ms / 3; let v; do v = J.g.next(); while (!v.done && now() - t0 + one < room); if (v.done) { this.job = null; this.after(v.value, J.t); }
+  }
+  drop() { if (this.job) this.job.g.return(); this.job = null; }
   /* while the empty floor is learned: how long does this phone need for other ways of reading a small piece? Only measured, to choose the next step with. [canvas straight away, canvas after
      a short wait (only the last part blocks), VideoFrame piece, how much its pixels differ, VideoFrame whole, its width, height, turn] in ms, -1 = can't */
   async tryOut(src) {
@@ -409,7 +434,8 @@ class Seer {
     }
     this.tries = [...T.map(a => a.length ? Math.round(median(a) * 10) / 10 : -1), ...F]; this.E.wait = Math.max(0, median(T[0]) - 2);
   }
-  whole(src, t) { const D = this.E.step(src, t, this.refs, this.keep); this.full = t; for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.known(D, t); this.follow(D, t); return D; }
+  whole(src, t) { this.drop(); const D = this.E.step(src, t, this.refs, this.keep); this.full = t; return this.after(D, t); }
+  after(D, t) { for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.known(D, t); this.follow(D, t); return D; }
   /* on some parts of the floor (far away, other light) a car loses its colour for a few pictures. Something of a car's size, right where a car that was seen well a moment ago has to be now, is that car:
      it keeps its name for half a second. After that only its colour counts again, so nothing else can run off with the name */
   known(D, t) {
@@ -435,7 +461,71 @@ class Seer {
 function heard(m, cars) {
   const N = (v, lo, hi) => typeof v === 'number' && v >= lo && v <= hi, f3 = f => Array.isArray(f) && f.length === 3 && f.every(v => N(v, -9, 9)) ? f : null; if (!m || !N(m.t, 0, 1e13) || !N(m.n, 0, 1e12) || !N(m.a, .2, 5) || !Array.isArray(m.d) || m.d.length > 24) return null; const d = [];
   for (const v of m.d) { if (!Array.isArray(v) || !Number.isInteger(v[0]) || v[0] < 0 || v[0] >= cars || !N(v[1], -2e3, 5e3) || !N(v[2], -2e3, 5e3) || !N(v[3], 0, 1) || !N(v[4], -4, 4) || ![5, 6, 7].every(i => N(v[i], 0, 1))) continue; d.push({ c: v[0], x: v[1], y: v[2], q: v[3], a: v[4], px: [v[5], v[6], v[7]], minor: !!v[8], ...(N(v[10], -9, 9) ? { s: v[10] } : {}), ...(N(v[11], 0, 99) ? { l: v[11] } : {}), B: { x: v[1], y: v[2], f: f3(v[9]) } }); }
-  return { t: m.t, sure: !!m.x, n: m.n, ms: +m.ms || 0, grab: Array.isArray(m.g) && m.g.length === 3 && m.g.every(v => N(v, 0, 1e5)) ? m.g : null, part: Array.isArray(m.p) && m.p.length === 3 && m.p.every(v => N(v, 0, 1e8)) ? m.p : null, look: Array.isArray(m.l) && m.l.length === 4 && m.l.every(v => N(v, 0, 1e5)) ? m.l : null, tries: Array.isArray(m.T) && m.T.length === 8 && m.T.every(v => N(v, -1, 1e5)) ? m.T : null, asp: m.a, d, b: Array.isArray(m.B) ? m.B.slice(0, 12).filter(b => Array.isArray(b) && [0, 1].every(i => N(b[i], -2e3, 5e3)) && N(b[2], 0, 1e3) && N(b[3], 0, 1e7)).map(b => ({ x: b[0], y: b[1], q: b[2], n: b[3], f: f3(b[4]) })) : [] };
+  return { t: m.t, sure: !!m.x, n: m.n, ms: +m.ms || 0, grab: Array.isArray(m.g) && m.g.length === 3 && m.g.every(v => N(v, 0, 1e5)) ? m.g : null, part: Array.isArray(m.p) && m.p.length === 3 && m.p.every(v => N(v, 0, 1e8)) ? m.p : null, look: Array.isArray(m.l) && m.l.length === 4 && m.l.every(v => N(v, 0, 1e5)) ? m.l : null, way: Array.isArray(m.w) && m.w.length === 3 && m.w.every(v => N(v, -1, 1e4)) ? [...m.w, typeof m.y === 'string' ? m.y.replace(/[^\w .:,-]/g, '').slice(0, 80) : ''] : null, tries: Array.isArray(m.T) && m.T.length === 8 && m.T.every(v => N(v, -1, 1e5)) ? m.T : null, asp: m.a, d, b: Array.isArray(m.B) ? m.B.slice(0, 12).filter(b => Array.isArray(b) && [0, 1].every(i => N(b[i], -2e3, 5e3)) && N(b[2], 0, 1e3) && N(b[3], 0, 1e7)).map(b => ({ x: b[0], y: b[1], q: b[2], n: b[3], f: f3(b[4]) })) : [] };
+}
+
+/* ---------- the picture straight from the camera ----------
+   The video on the page hands out a picture only when it is about to be shown, and getting its pixels through a canvas means waiting for the graphics chip. The browser can also give the camera's own
+   pictures, as soon as they are there: brightness of every pixel and colour of every four. Raw is one such picture: it makes the pixels the eye asks for, the way a canvas of W x H would */
+const YUV = [[0, .299, .114], [0, .2126, .0722], [1, .299, .114], [1, .2126, .0722]].map(([full, r, b]) => { const g = 1 - r - b, k = full ? 1 : 255 / 224; return { y: full ? 1 : 255 / 219, o: full ? 0 : 16, rv: 2 * (1 - r) * k, bu: 2 * (1 - b) * k, gu: -2 * b * (1 - b) / g * k, gv: -2 * r * (1 - r) / g * k }; });
+class Raw {
+  constructor() { this.b = new Uint8Array(0); this.m = YUV[0]; this.sig = ''; }
+  static takes(f) { return (f.format === 'I420' || f.format === 'NV12') && !(f.rotation > 0) && !f.flip; }
+  async take(f) {
+    const n = f.allocationSize(); if (this.b.length !== n) this.b = new Uint8Array(n); const L = await f.copyTo(this.b), v = f.visibleRect || { width: f.codedWidth, height: f.codedHeight }; this.w = this.videoWidth = v.width; this.h = this.videoHeight = v.height;
+    this.yo = L[0].offset; this.ys = L[0].stride; this.uo = L[1].offset; this.us = L[1].stride; if (f.format === 'NV12') { this.vo = this.uo + 1; this.st = 2; } else { this.vo = L[2].offset; this.st = 1; } this.img = null; return this;
+  }
+  /* where every column and row of a W x H copy lies in the picture: the pixel before it and how far on to the next (of 256) */
+  size(W, H) { const s = [W, H, this.w, this.h, this.st].join(); if (s === this.sig) return; this.sig = s; const go = (n, m) => { const a = new Int32Array(n), f = new Int32Array(n), c = new Int32Array(n); for (let i = 0; i < n; i++) { const p = clamp((i + .5) * m / n - .5, 0, m - 1); a[i] = Math.min(m - 2, p | 0); f[i] = Math.round((p - a[i]) * 256); c[i] = Math.min((m + 1 >> 1) - 1, (p + .5) / 2 | 0); } return { a, f, c }; }; this.X = go(W, this.w); this.Y = go(H, this.h); }
+  row(d, W, y, x0, x1) {
+    const { b, X, Y, st } = this, { a, f, c } = X, m = this.m, k = m.y / 65536, o = m.o * m.y, r0 = this.yo + Y.a[y] * this.ys, r1 = r0 + this.ys, fy = Y.f[y], gy = 256 - fy, u0 = this.uo + Y.c[y] * this.us, v0 = this.vo + Y.c[y] * this.us, { rv, bu, gu, gv } = m;
+    for (let x = x0, e = (y * W + x0) * 4; x < x1; x++, e += 4) { const p = r0 + a[x], q = r1 + a[x], fx = f[x], gx = 256 - fx, l = ((b[p] * gx + b[p + 1] * fx) * gy + (b[q] * gx + b[q + 1] * fx) * fy) * k - o, j = c[x] * st, u = b[u0 + j] - 128, v = b[v0 + j] - 128; d[e] = l + rv * v; d[e + 1] = l + gu * u + gv * v; d[e + 2] = l + bu * u; d[e + 3] = 255; }
+  }
+  into(d, W, H, [x0, y0, x1, y1]) { this.size(W, H); for (let y = y0; y < y1; y++) this.row(d, W, y, x0, x1); }
+  rows(d, W, H, R) { this.size(W, H); for (let i = 0; i < R.length; i += 3) this.row(d, W, R[i], R[i + 1], R[i + 2]); }
+  /* which of the usual ways to mix colours does this camera use? The one that looks like a canvas with the same picture. Returns how much they still differ, 0 to 255 */
+  mix(f) {
+    const W = Math.round(this.w / 3), H = Math.round(this.h / 3), c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }), s = 24, d = new Uint8ClampedArray(W * H * 4); let best = null; c.width = c.height = s;
+    const P = []; for (const u of [.2, .5, .8]) for (const v of [.2, .5, .8]) { const X = Math.round(u * this.w) & ~1, Y = Math.round(v * this.h) & ~1; x.drawImage(f, X, Y, s, s, 0, 0, s, s); P.push([X, Y, x.getImageData(0, 0, s, s).data]); }
+    for (const m of YUV) { let e = 0, n = 0; for (const [X, Y, g] of P) for (let j = 0; j < s; j += 2) for (let i = 0; i < s; i += 2) { const y = this.b[this.yo + (Y + j) * this.ys + X + i], q = (Y + j >> 1) * this.us + (X + i >> 1) * this.st, u = this.b[this.uo + q] - 128, v = this.b[this.vo + q] - 128, l = (y - m.o) * m.y, z = (j * s + i) * 4, a = [l + m.rv * v, l + m.gu * u + m.gv * v, l + m.bu * u]; for (let k = 0; k < 3; k++) e += Math.abs(clamp(a[k], 0, 255) - g[z + k]); n += 3; } e /= n; if (!best || e < best.e) best = { e, m }; }
+    this.m = best.m; return best.e;
+  }
+}
+/* takes the pictures of a camera straight away, once it is sure when each one was made and that this is quicker here. Until then, and whenever something is off, the page's video goes on as before.
+   The camera's pictures carry a clock of their own: the same picture is looked up in the video, which knows the real moment (seen(t, sure) is called for each picture the video shows) */
+class Direct {
+  constructor(video, track, use) { this.v = video; this.k = track; this.use = use; this.on = false; this.why = ''; this.S = []; this.T = []; this.O = []; this.a = [[], []]; this.miss = 0; this.raws = [new Raw(), new Raw()]; this.at = -1e9; if (typeof MediaStreamTrackProcessor === 'undefined' || typeof VideoFrame === 'undefined') this.end('no'); else this.run(); }
+  end(why) { this.why = why; this.on = false; this.over = true; if (this.rd) this.rd.cancel().catch(() => {}); this.rd = null; }
+  async patch(f) { const s = 48, r = f.visibleRect, b = new Uint8Array(s * s * 4); await f.copyTo(b, { rect: { x: (r.x + (r.width - s) / 2) & ~1, y: (r.y + (r.height - s) / 2) & ~1, width: s, height: s }, format: 'RGBA' }); return b; }
+  async run() {
+    try { this.rd = new MediaStreamTrackProcessor({ track: this.k, maxBufferSize: 1 }).readable.getReader(); } catch (e) { return this.end('no'); }
+    while (!this.over) {
+      let q; try { q = await this.rd.read(); } catch (e) { return this.end('stopped'); } if (q.done) return this.end('stopped'); const f = q.value, t0 = now(), ts = f.timestamp / 1000; this.at = t0;
+      try {
+        if (this.over) return; if (!Raw.takes(f)) return this.end(`kind ${f.format} ${f.rotation || 0}`); this.T.push(ts); if (this.T.length > 12) this.T.shift();
+        if (this.off == null) { const b = await this.patch(f); this.S.push([ts, b]); if (this.S.length > 6) this.S.shift(); continue; } if (this.d == null) { const R = this.raws[0]; await R.take(f); this.d = R.mix(f); this.raws[1].m = R.m; if (this.d > 4) return this.end('colours ' + Math.round(this.d)); }
+        if (!this.on || now() - this.asked > 1500 || this.use.skip && this.use.skip(ts + this.off)) continue; // nobody asks for places, or the phone rests: then the picture isn't even copied
+        const r = await (this.raws.find(r => !r.held) || Object.assign(new Raw(), { m: this.raws[0].m })).take(f); if (!this.on || this.over) continue; r.img = f; const t = ts + this.off; this.use(r, t); this.last = t;
+      } catch (e) { return this.end('error ' + String(e && e.message || e).slice(0, 60)); } finally { try { f.close(); } catch (e) {} }
+    }
+  }
+  /* the video shows a picture made at t. True: the camera's own pictures are used, so this one was looked at already */
+  seen(t, sure) {
+    if (this.over || !sure) return false; const n = this.asked = now();
+    if (this.off == null) { this.find(t).catch(() => {}); return false; } if (this.wait && n > this.wait) { this.wait = 0; this.a = [[], []]; } if (!this.on) return false;
+    const T = this.T, w = t - this.off, i = T.findIndex(s => s > w); /* the video may show a picture this way skipped: then there is a gap where it should be, which says nothing */
+    if (T.some(s => Math.abs(s - w) < 3)) this.miss = 0; else if (i > 0 && T[i] - T[i - 1] < 45) this.miss++; else if (Math.abs(w - T[T.length - 1]) > 1000) this.miss++; if (this.miss > 8 || n - this.at > 400) { this.why = this.miss > 8 ? 'other clock' : 'no pictures'; this.on = this.sure = false; this.off = this.d = null; this.S = []; this.O = []; this.a = [[], []]; this.miss = 0; if ((this.again = (this.again || 0) + 1) > 5) this.end('clock'); return false; } return true;
+  }
+  async find(t) {
+    if (this.busy) return; this.busy = true; this.tried = (this.tried || 0) + 1; let f = null; try { f = new VideoFrame(this.v, { timestamp: 0 }); const b = await this.patch(f), same = this.S.filter(([, c]) => { for (let i = 0; i < b.length; i++) if (b[i] !== c[i]) return false; return true; }); if (same.length === 1) this.O.push(t - same[0][0]); if (this.O.length > 9) this.O.shift(); const m = median(this.O); if (this.O.length > 7 && this.O.filter(o => Math.abs(o - m) < 2).length > 6) { this.off = m; this.S = []; this.tried = 0; } else if (this.tried > 300) this.end('no match'); } finally { if (f) f.close(); this.busy = false; }
+  }
+  /* the places of the picture made at t are on their way: how long that took, 15 pictures by the video, 15 by this way, three times. The quicker one stays. Measured with nothing else going on, as each way keeps the other waiting */
+  sent(t) {
+    if (this.over || this.off == null || this.d == null || this.wait || this.sure) return; const k = this.on ? 1 : 0, a = this.a[k]; a.push(now() - t); if (a.length % 15) return; if (this.a[1].length < 45) { this.on = !this.on; this.miss = 0; return; }
+    [this.was, this.is] = this.a.map(L => median(L.filter((_, i) => i % 15 > 2))); if (this.is <= this.was) { this.sure = true; return; } this.on = false; if ((this.lost = (this.lost || 0) + 1) > 3) this.end('not quicker'); else this.wait = now() + 30000;
+  }
+  /* for the laptop: how old a picture is when its places leave the phone, by the video and by this way (ms), and how it stands: 1 = used, 0 = not (yet) */
+  get tells() { return [this.on ? 1 : 0, this.was || -1, this.is || -1]; }
 }
 
 /* ---------- a phone back in place ----------
@@ -832,7 +922,7 @@ window.MapMode = H => {
   /* places from phone k; t is already on this device's clock */
   function heardFrom(k, m, toHere) {
     if (!on || demo || !tr || !asked[k] || m.q !== asked[k].q) return; const h = heard(m, cars().length); if (!h) return; const t = toHere(h.t), e = E[k]; if (!(Math.abs(now() - t) < 3000)) return;
-    const F = e.far; if (F && t <= F.t) return; e.far = { at: now(), t, n: h.n, asp: h.asp, ms: h.ms, grab: h.grab, part: h.part, look: h.look, tries: h.tries, late: (F ? F.late : 0) + (now() - t - (F ? F.late : 0)) * (F ? .05 : 1), fps: F ? F.fps + (1000 / Math.max(5, t - F.t) - F.fps) * .05 : 30 };
+    const F = e.far; if (F && t <= F.t) return; e.far = { at: now(), t, n: h.n, asp: h.asp, ms: h.ms, grab: h.grab, part: h.part, look: h.look, tries: h.tries, way: h.way, late: (F ? F.late : 0) + (now() - t - (F ? F.late : 0)) * (F ? .05 : 1), fps: F ? F.fps + (1000 / Math.max(5, t - F.t) - F.fps) * .05 : 30 };
     e.blobs = h.b; kind[k] = h.sure ? 'x' : 'v'; const L = trail[k]; L.push([t, h.d]); if (L.length > 90) L.shift(); took(k, h.d, t);
   }
   /* ----- stills: the set-up is done on a sharp still of the empty track, taken from the laptop. It is the mean of 24 pictures of the video, so it has hardly any grain. Same shape as the video, so its spots fit ----- */
@@ -1431,13 +1521,13 @@ window.MapMode = H => {
       if (what === 'zoom1') await zoom1(k); else if (what === 'find') await findAll(); else if (what === 'stills') { await Promise.all([0, 1].filter(seenBy).map(still)); if (root) ui(); keepStills(); } else if (what === 'restore') { const i = H.saves().findIndex(q => q.d && !q.auto && (o.t ? q.t === o.t : q.n)); if (i < 0) return { ok: false, why: 'nothing saved' }; await backTo(i); }
       return { ok: true, say: msg, track: where(), cameras: [0, 1].map(j => ({ picture: seenBy(j), shows: seesHow(j), matched: camOk(j), spots: cfg().e[j].length, off: E[j].err == null ? null : Math.round(E[j].err * 10) / 10, place: E[j].pos && E[j].pos.map(Math.round), learned: !!E[j].ready })), cars: cars().map((c, i) => { const T = tr && tr.pos(i, now()); return { name: c.name, taught: !!valid(refOf(c)), at: T ? [Math.round(T.x), Math.round(T.y)] : null }; }) };
     },
-    ghost: img => new Ghost(img), still: k => stills[k] && stills[k].c ? stills[k].c.toDataURL('image/jpeg', .95) : null, offer, frame(src, t, sure) { if (!on) return false; frame(0, src, t, sure); return true; }, heardFrom, seer: () => new Seer(H.samples),
+    ghost: img => new Ghost(img), still: k => stills[k] && stills[k].c ? stills[k].c.toDataURL('image/jpeg', .95) : null, offer, frame(src, t, sure) { if (!on) return false; frame(0, src, t, sure); return true; }, heardFrom, seer: () => new Seer(H.samples), direct: (v, t, use) => new Direct(v, t, use),
     /* which way the drawn track goes where a car drives in direction a (radians); null without a track, or more than 60 cm from it */
     heading(x, y, a) { const G = E[0] && E[0].G, S = G && G.S, n = S ? S.length : 0; if (n < 9) return null; let b = null, m = 60; for (let i = 0; i < n; i++) { const d = hyp(S[i][0] - x, S[i][1] - y); if (d >= m) continue; const p = S[(i + n - 2) % n], q = S[(i + 2) % n], h = Math.atan2(q[1] - p[1], q[0] - p[0]), c = Math.cos(h - a); if (Math.abs(c) < .4) continue; m = d; b = c > 0 ? h : h + Math.PI; } return b; },
     /* per camera: does the phone look itself, how old its places are when they arrive (ms), how many a second, ms of work per picture */
     /* pairs: the last places in both pictures of one car at one moment. They go into the drive log of the laptop version, to see later why two phones disagree */
-    speed: () => E.map((e, k) => e.far ? { phone: true, ...(!k && tr && tr.both.length ? { pairs: tr.both.slice(-12).map(b => b.slice(0, 4).map(v => Math.round(v * 1e4) / 1e4)) } : {}), late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, place, get placed() { return temp && temp.name; }, get lined() { return lined && { ...lined }; },
-    _: { homog, bend, apply, camPos, layout, Eye, Tracker, Demo, Seer, Ghost, knock, fitKnock, lineUp, lineWork, heard, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
+    speed: () => E.map((e, k) => e.far ? { phone: true, ...(!k && tr && tr.both.length ? { pairs: tr.both.slice(-12).map(b => b.slice(0, 4).map(v => Math.round(v * 1e4) / 1e4)) } : {}), late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}), ...(e.far.way ? { direct: e.far.way } : {}), ...(caps(k).frameRate ? { most: caps(k).frameRate.max } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, place, get placed() { return temp && temp.name; }, get lined() { return lined && { ...lined }; },
+    _: { homog, bend, apply, camPos, layout, Eye, Tracker, Demo, Seer, Raw, Direct, Ghost, knock, fitKnock, lineUp, lineWork, heard, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
   };
 };
 if (typeof importScripts === 'function') self.onmessage = e => { let r = null; try { r = lineWork(e.data.m); } catch (x) {} self.postMessage({ id: e.data.id, r }); };

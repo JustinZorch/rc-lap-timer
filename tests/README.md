@@ -35,6 +35,7 @@ node run.js practice   # one test
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
 - **stills**: the app finds the track by itself in a still of two pretend phones that look at foam barriers on a wooden floor: places against the true ones, and the set-up and stills after a reload.
 - **floor**: no track on the floor: two phones that hang differently are fitted on the pattern of the wood by themselves, against the true places; a changed track leaves the phones alone, and on a floor without a pattern nothing is guessed.
+- **direct**: the camera's own pictures (Raw and Direct in mapmode.js) against the video on the page: same colours, the real moment of every picture, back to the video when they stop. Uses the browser's own pretend camera.
 - **takeover**: one phone takes over from the other right on the finish line: no lap lost. A car that stands on the line or is pushed back counts once.
 - **six**: 6 cars in a pack that slide through the corners: places a second per car, how far off, mix-ups, and which way each car points.
 - **lamps**: the lights of a car, steady and blinking: it stays the same car and is seen all the time.

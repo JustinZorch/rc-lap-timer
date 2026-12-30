@@ -5759,7 +5759,10 @@ function seerAsk(S,o){if(!MT)return;
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
   try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
     if(!S.seer){S.nap=false;S.seer=S.was&&now()-S.was.t<9e5?S.was.E:MT.seer();S.seer.spots=[];S.was=null;S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm||S.rest!==!!o.rest||S.few!==!!o.few){S.calm=!!o.calm;S.rest=!!o.rest;/* a race on the main device: only the places count, nobody sees the pictures */S.few=!!o.few;S.tune&&S.tune()}
-    S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m));E.rest(video,t)}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
+    const look=(src,t,sure)=>{const E=S.seer,ch=S.mapCh;if(!E)return;const m=E.frame(src,t,sure);if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m));if(m&&E.short&&S.direct)S.direct.sent(t);E.rest(src,t)};
+    /* the camera's own pictures, as soon as the phone knows that is quicker (Direct in mapmode.js) */
+    const tr=stream&&stream.getVideoTracks()[0];if(tr&&(!S.direct||S.direct.k!==tr)){if(S.direct)S.direct.end('new camera');const use=(src,t)=>{if(camSend===S&&S.seer)look(src,t,true)};use.skip=t=>!!S.seer&&S.seer.skips(t);S.direct=MT.direct(video,tr,use)}E.how=S.direct;
+    S.eye=t=>{if(S.seer!==E)return;try{if(!(S.direct&&S.direct.seen(t,capSure)))look(video,t,capSure)}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
 /* places go over a channel of their own that never waits for a lost message: an old place is worth nothing */
 function placesChan(conn,on){const ch=conn.peerConnection.createDataChannel('places',{negotiated:true,id:78,ordered:false,maxRetransmits:0});ch.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<20000)on(ch,e.data)};return ch}
 /* main device: ask phone k (0 or 1) to look for the cars. The two clocks are matched by asking the time: the quickest answers of the last half minute tell the difference to about a millisecond */
@@ -5792,7 +5795,7 @@ $('#phDark').onclick=()=>{cfg.phDark=cfg.phDark===false;save();for(const c of ca
 function camWait(code){show('camsend');csDim.start();csName();$('#csState').textContent='Waiting for the laptop. This connects by itself.';keepAwake(true);clearTimeout(cjT);cjT=setTimeout(()=>camJoin(code),1500)}
 /* asked by the laptop: start the app on this phone again, with the newest version */
 async function phoneReload(){$('#csState').textContent='Refreshing…';cfg.camAt=Date.now();save();try{const reg=await navigator.serviceWorker?.getRegistration();if(reg)await Promise.race([reg.update(),new Promise(r=>setTimeout(r,2000))]);for(const k of window.caches?await caches.keys():[])await caches.delete(k)}catch(e){}location.reload()}
-function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();if(keep)return;keepAwake(false);cfg.camLast='';cfg.camLastP='';save();show('setup')}
+function leaveCamSend(keep){const S=camSend;camSend=null;if(!S)return;clearInterval(S.capT);S.direct&&S.direct.end('left');try{S.call&&S.call.close();S.conn.close();S.peer.destroy()}catch(e){}stopCam();if(keep)return;keepAwake(false);cfg.camLast='';cfg.camLastP='';save();show('setup')}
 $('#csStop').onclick=()=>ask('Stop sending the camera to the main device?','Stop').then(ok=>{if(!ok)return;if(camSend)return leaveCamSend();clearTimeout(cjT);cjUntil=0;cfg.camLast='';cfg.camLastP='';save();keepAwake(false);show('setup')});
 let cjT=null,cjUntil=0,cjFrom=0;
 async function camJoin(code,fresh){if(!code||code!==cfg.camLast||camSend||RM||scrLink)return;if(fresh||!cjUntil){cjFrom=now();cjUntil=now()+12*3600000}if(now()>cjUntil){cjUntil=0;if($('#camsend').classList.contains('on')){keepAwake(false);show('setup')}return}
@@ -5985,7 +5988,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.8';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.9';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
