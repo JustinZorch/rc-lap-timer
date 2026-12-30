@@ -536,12 +536,12 @@ class Tracker {
     this.steady(T, t, x, y, d, k); if (t >= T.t) { T.x = x; T.y = y; T.t = t; T.trail.push([T.f.x, T.f.y, t]); if (T.trail.length > 70) T.trail.shift(); } if (T.n > 1) this.pit(c, T, t, x, y, d);
   }
   /* which way the nose of the car points (T.h). T.a is the way it travels: a sliding car points somewhere else. The camera sees how the long side of the car lies, but not which end is the front: that
-     is where it drove to when it was found, and from then on it turns along. A car that drives backwards at speed for over half a second had its ends mixed up */
+     is where it drove to when it was found, and from then on it turns along. A car that drives backwards at speed for a third of a second had its ends mixed up */
   nose(T, t, d, v) {
     const half = a => Math.atan2(Math.sin(2 * a), Math.cos(2 * a)) / 2, turn = a => Math.atan2(Math.sin(a), Math.cos(a)); if (T.h == null) { if (v <= 25) return; T.h = T.a; T.hv = 0; T.ht = t; T.back = 0; return; }
     const dt = clamp(t - T.ht, 0, 400) / 1000, w = !d || d.a == null || d.minor || cut(d) ? 0 : clamp((d.q - .45) / .3, 0, 1) * (d.l == null ? 1 : clamp((d.l - 1.5) / .5, 0, 1)) /* half hidden behind another car it looks round */; const a0 = T.a0 ?? T.a; T.a0 = T.a; if (!w) { if (t - T.ht > 100 && v > 25) { T.h = turn(T.h + turn(T.a - a0)); T.hv = 0; T.ht = t - 101; } return; } /* not seen well for a moment: it turns along with the way it drives */ T.ht = Math.max(T.ht, t); T.h += T.hv * dt;
-    const e = half(d.a - T.h), far = Math.abs(e) > .5 && dt < .3; T.off = far ? (T.off || 0) + 1 : 0; if (far && T.off < 4) return; const g = dt > .3 || far ? 1 : .45 * w; T.h = turn(T.h + e * g); if (dt > .005) T.hv = clamp(T.hv + e * .12 * w / dt, -25, 25) * (dt > .3 ? 0 : 1);
-    if (v > 60 && Math.cos(T.h - T.a) < -.5) { T.back += dt; if (T.back > .5) { T.h = turn(T.h + Math.PI); T.back = 0; } } else T.back = 0;
+    const e = half(d.a - T.h), far = Math.abs(e) > .5 && dt < .3; T.off = far ? (T.off || 0) + 1 : 0; if (far && T.off < 4) return; const g = dt > .3 || far ? 1 : .45 * w; T.h = turn(T.h + e * g); if (far && v > 60 && Math.cos(T.h - T.a) < 0) T.h = turn(T.h + Math.PI); /* starting again: the end that goes first is the front */ if (dt > .005) T.hv = clamp(T.hv + e * .12 * w / dt, -25, 25) * (dt > .3 ? 0 : 1);
+    if (v > 60 && Math.cos(T.h - T.a) < -.2) { T.back += dt; if (T.back > .3) { T.h = turn(T.h + Math.PI); T.back = 0; } } else T.back = 0;
   }
   /* the matching spots are never perfect, so the two cameras put the same car a few cm apart. Every car they both see tells how much, there on the track: this is remembered
      per place and shared between them (the camera that sees the car biggest is trusted most), so a car doesn't jump when one takes over from the other */
