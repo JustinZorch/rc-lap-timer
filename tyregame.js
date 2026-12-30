@@ -1,6 +1,6 @@
 /* Pit stop mini game: the car's own controller is the pit crew.
-   A stop goes: the car drives in, wait for the timer, pump it up with the trigger, choose tyres (steer, pull), change the
-   wheels, car down, wait for green, pull. The wheels have one big nut in the middle: steer the gun onto it and pull the
+   A stop goes: the car drives in, wait for the timer, pump it up with the trigger, wait out a penalty if there is
+   one, choose tyres (steer, pull), change the wheels, car down, wait for green, pull. The wheels have one big nut in the middle: steer the gun onto it and pull the
    trigger to undo it, the wheel comes off, steer the new wheel onto the middle, push the trigger (reverse) to put it on
    and tighten it, and let go in the green.
    Used by the pit lane (T.run) and by the practice screen (T.open). The controls come from T.feed (a car controller,
@@ -8,7 +8,7 @@
    T.holds(id) says that this car has to stand still. It always ends by itself: see alive() and MAX_MS. */
 (() => {
 'use strict';
-const FRESH_MS = 1500, MAX_MS = 55000, GO_MS = 3000, HELD_MS = 1500;
+const FRESH_MS = 1500, MAX_MS = 58000, GO_MS = 3000, HELD_MS = 1500;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), num = v => Number.isFinite(+v) ? +v : 0, now = () => performance.now();
 /* easy, normal, hard: room around the middle, how far the gun walks while it runs, how much the new wheel swings, green torque zone */
 const LEVELS = [{ tol: .2, walk: .14, swing: .08, zone: .22 }, { tol: .15, walk: .24, swing: .14, zone: .15 }, { tol: .1, walk: .3, swing: .2, zone: .09 }];
@@ -19,9 +19,10 @@ const PRESS = .2, REST = .12;      // the trigger counts as pressed, and as let 
 class Sim {
   constructor(o) {
     this.L = LEVELS[o.level] || LEVELS[1]; this.wheels = clamp(Math.round(num(o.wheels)) || 2, 1, 4); this.rnd = o.rnd || Math.random;
-    this.picks = Math.max(0, Math.round(num(o.picks))); this.pick = Math.max(0, this.picks - 1 >> 1); this.h = this.hs = this.pk = 0; this.early = 0; this.react = 0; this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.lead = 1 + this.wait; this.go('in');
+    this.picks = Math.max(0, Math.round(num(o.picks))); this.pick = Math.max(0, this.picks - 1 >> 1); this.h = this.hs = this.pk = 0; this.early = 0; this.react = 0; this.w = 0; this.t = 0; this.wait = Math.max(0, num(o.wait)); this.pen = Math.max(0, num(o.pen)); this.why = String(o.why || ''); this.ev = []; this.slips = 0; this.jams = 0; this.perfect = 0; this.g = 0; this.s = 0; this.spin = 0; this.nut = 0; this.side = this.rnd() < .5 ? -1 : 1; this.fresh(); this.lead = 1 + this.wait; this.go('in');
   }
   go(ph) { this.ph = ph; this.pt = 0; if (ph === 'undo' || ph === 'place') this.aim(); if (ph === 'in' || ph === 'jack' || ph === 'pick' || ph === 'lights') { this.armed = this.miss = this.wrong = false; this.red = .7 + this.rnd() * 1.6; } }
+  picking() { this.go(this.picks > 1 ? 'pick' : 'undo'); }
   fresh() { this.out = 0; this.tq = 0; this.jam = this.low = this.pulled = this.back = false; this.x = this.v = this.c = 0; this.z0 = .6 + this.rnd() * (.34 - this.L.zone); }
   /* the middle is always somewhere else than with the wheel straight, on the other side each time, so it never goes by itself */
   aim() { this.side = -this.side; this.c0 = this.side * (.38 + this.rnd() * .32); this.f = this.rnd() * 6.28; this.run = 0; this.miss = false; this.armed = false; this.wrong = false; this.inMid = 0; }
@@ -37,12 +38,15 @@ class Sim {
       this.armed = true; this.miss = false; this.pk = 0;
     }
     if (this.ph === 'in' || this.ph === 'set') {      // the car drives in, then the timer: 1 second, more after a crooked stop, and more for pumping too early
-      if (this.armed && g > PRESS) { this.armed = false; this.miss = true; this.early++; this.lead += EARLY; this.hit('early'); }
+      if (this.armed && g > PRESS) { this.armed = false; this.miss = true; if (++this.early <= 3) this.lead += EARLY; this.hit('early'); }
       if (this.ph === 'in') { if (this.pt >= DRIVE) { this.hit('stop'); this.go('set'); } } else if (this.pt >= this.lead) { this.hit('ready'); this.go('jack'); } return;
     }
     if (this.ph === 'jack') {      // every pull lifts as far as the trigger goes: three full pulls, or more small ones
       this.wrong = g < -PRESS; if (this.armed && g > this.pk) { if (this.pk < .5 && g >= .5) this.hit('pump'); this.h = Math.min(1, this.h + (g - this.pk) * .36); this.pk = g; }
-      this.hs += (this.h - this.hs) * Math.min(1, dt * 14); if (this.h >= 1 && this.hs > .97) { this.hs = 1; this.go(this.picks > 1 ? 'pick' : 'undo'); } return;
+      this.hs += (this.h - this.hs) * Math.min(1, dt * 14); if (this.h >= 1 && this.hs > .97) { this.hs = 1; if (this.pen > 0) this.go('pen'); else this.picking(); } return;
+    }
+    if (this.ph === 'pen') {      // a time penalty: the car is up and nobody may touch it until the time is over
+      const left = this.pen - this.pt; if (left <= 0) { this.hit('served'); this.picking(); } else if (Math.ceil(left) !== Math.ceil(left + dt)) this.hit('tick'); return;
     }
     if (this.ph === 'pick') {      // the steering points at a tyre; a little extra room around the chosen one, so it doesn't flicker
       const n = this.picks, q = (clamp(s * 1.25, -1, 1) + 1) / 2 * n; if (q < this.pick - .12 || q > this.pick + 1.12) { this.pick = clamp(Math.floor(q), 0, n - 1); this.hit('tick'); }
@@ -83,6 +87,7 @@ class Sim {
     switch (this.ph) {
       case 'in': case 'set': return this.miss ? ['Too early! Let go, you lose time', 0, 0] : this.ph === 'in' ? ['Here comes the car!', 0, 0] : this.wait > .2 && this.pt < this.wait ? ['Not straight in the box: wait longer', 0, 0] : ['Wait for the timer...', 0, 0];
       case 'jack': return this.wrong ? ['Pull it, don\'t push', 0, 1] : !this.armed ? ['Let go of the trigger', 0, 0] : this.h >= 1 ? ['Car up!', 0, null] : this.pk < .85 ? ['Lift the car: pull all the way', 0, 1] : ['Let go, then pull again', 0, 0];
+      case 'pen': return [`Penalty${this.why ? ' (' + this.why + ')' : ''}: wait`, 0, 0];
       case 'pick': return this.armed ? ['Steer to choose, pull to take it', 0, 1] : ['Let go of the trigger', 0, 0];
       case 'drop': return [this.good ? 'Perfect! Car down.' : 'Good! Car down.', 0, null];
       case 'lights': return this.miss ? ['Too early! Let go and wait again.', 0, 0] : this.armed ? ['Wait for green...', 0, 0] : ['Let go of the trigger', 0, 0];
@@ -151,8 +156,8 @@ function drawJack(c, top, g) {      // the front jack and the person who works i
   limb(16, '#c21a22', [116 - lean, -166 + lean], [(116 - lean + hx) / 2 + 6, (-166 + lean + hy) / 2 + 16], [hx, hy]); disc(c, hx, hy, 10, '#17181b');
   c.fillStyle = '#5b616b'; c.beginPath(); c.roundRect(-30, -20, 60, 13, 5); c.fill(); disc(c, -20, -6, 7, '#17181b'); disc(c, 20, -6, 7, '#17181b'); c.fillStyle = '#c9ced6'; c.beginPath(); c.roundRect(-24, top, 36, 9, 3); c.fill();
 }
-function drawTimer(c, left, part) {      // counts down to the moment the crew may pump
-  disc(c, 0, 0, 44, '#17181b'); ring(c, 36, 9, '#4a4e57'); ring(c, 36, 9, left > 0 ? '#f5b800' : GREEN, -1.57, -1.57 + TAU * (left > 0 ? part : 1));
+function drawTimer(c, left, part, col) {      // counts down to the moment the crew may pump
+  disc(c, 0, 0, 44, '#17181b'); ring(c, 36, 9, '#4a4e57'); ring(c, 36, 9, left > 0 ? col || '#f5b800' : GREEN, -1.57, -1.57 + TAU * (left > 0 ? part : 1));
   c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = "700 32px 'Saira Condensed',Saira,sans-serif"; c.fillText(left > 0 ? left.toFixed(1) : 'GO', 0, 2);
 }
 function drawLight(c, green) {
@@ -163,7 +168,7 @@ const ease = u => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); };
 function target(c, r, ok) { c.setLineDash(ok ? [] : [13, 10]); ring(c, r, ok ? 9 : 5, ok ? GREEN : '#fff'); c.setLineDash([]); }
 function render(cv, sim, P) {
   const d = Math.min(1.5, devicePixelRatio || 1), W = Math.max(1, Math.round(cv.clientWidth * d)), H = Math.max(1, Math.round(cv.clientHeight * d)); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-  const c = cv.getContext('2d', { alpha: false }), start = { in: 1, set: 1, jack: 1, pick: 1 }[sim.ph] || (sim.ph === 'undo' && !sim.w ? 1 - ease(sim.pt / .35) : 0),      // 1 = the wide picture with the whole front of the car
+  const c = cv.getContext('2d', { alpha: false }), start = { in: 1, set: 1, jack: 1, pen: 1, pick: 1 }[sim.ph] || (sim.ph === 'undo' && !sim.w ? 1 - ease(sim.pt / .35) : 0),      // 1 = the wide picture with the whole front of the car
     k = Math.min(W / 420, H / 372) * (1 - .32 * start), col = /^#[0-9a-f]{6}$/i.test(P.color) ? P.color : '#e53935', ty = TY[P.ty] || TY.M, oty = TY[P.old] || ty, t = sim.t, hw = W / 2 / k, hh = H / k;
   const body = front => drawSide(c, col, front), old = () => drawWheel(c, oty, true, .2 + roll / 118), neu = () => drawWheel(c, ty, false, 0);
   c.setTransform(k, 0, 0, k, W / 2, H / 2 + 8 * k);
@@ -175,7 +180,7 @@ function render(cv, sim, P) {
   const one = (w, dx, live) => { c.save(); c.translate(dx, 12 - 28 * lift);
     c.fillStyle = '#0005'; c.beginPath(); c.ellipse(0, 122 + 28 * lift, 250, 13, 0, 0, TAU); c.fill(); body(w % 2 === 0);
     const ph = live ? sim.ph : 'fit', X = sim.x * 118, sh = sim.spin && P.sparks ? Math.sin(t * 90) * 1.6 : 0;
-    if (ph === 'in' || ph === 'set' || ph === 'jack' || ph === 'pick') { old(); bigNut(c, 0); }
+    if (ph === 'in' || ph === 'set' || ph === 'jack' || ph === 'pen' || ph === 'pick') { old(); bigNut(c, 0); }
     else if (ph === 'undo') {
       old(); bigNut(c, sim.nut, 1 + sim.out * .25); target(c, 50, sim.mid && !sim.miss); if (sim.out > 0) ring(c, 50, 11, '#f5b800', -1.57, -1.57 + TAU * sim.out);
       const e = 1 - ease(sim.pt / .3); c.save(); c.translate(X + e * 260 + sh + (sim.miss ? 14 : 0), e * 200 + sh + (sim.miss ? 12 : 0)); drawGun(c); c.strokeStyle = '#17181b'; ring(c, 24, 9, '#c9ced6'); ring(c, 29, 2, '#17181b'); c.restore();
@@ -194,6 +199,7 @@ function render(cv, sim, P) {
   const far = hw + 380; if (sim.ph === 'next') { const e = ease(sim.pt / .6); one(sim.w - 1, -far * e, false); one(sim.w, far * (1 - e), true); } else one(end ? 0 : Math.min(sim.w, sim.wheels - 1), cam + off, true);
   if (!end && (sim.w === 0 || ph0 === 'drop' && sim.wheels === 1)) {
     const hitIt = ph0 === 'set' && P.sparks ? Math.sin(sim.pt * 40) * 5 * Math.exp(-sim.pt * 7) : 0; c.save(); c.translate(cam + 304 + hitIt, 134); drawJack(c, -50 - 28 * lift, ph0 === 'jack' ? sim.g : 0); c.restore();
+    if (ph0 === 'pen') { c.save(); c.translate(cam + 304, -150); c.scale(1.5, 1.5); drawTimer(c, Math.max(.01, sim.pen - sim.pt), clamp(1 - sim.pt / sim.pen, 0, 1), RED); c.restore(); }
     if (ph0 === 'set' || ph0 === 'jack' && !sim.h) { c.save(); c.translate(cam + 304, -168); drawTimer(c, ph0 === 'set' ? sim.lead - sim.pt : 0, clamp((sim.lead - sim.pt) / Math.max(1, sim.lead), 0, 1)); c.restore(); }
   }
   if (end) { c.save(); c.translate(130, -48); drawLight(c, ph0 !== 'lights'); c.restore(); }
@@ -235,6 +241,7 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 function values(S) {
   const pc = v => Math.round(clamp(v, 0, 9.99) * 100), at = () => { const n = Math.round(Math.abs(S.x) * 100); return [n ? `${n} ${S.x < 0 ? 'left' : 'right'}` : 'middle', S.miss ? 'bad' : S.mid ? 'ok' : '']; };
   if (S.ph === 'jack') return [['Car lifted', pc(S.h) + '%', S.h >= 1 ? 'ok' : '']];
+  if (S.ph === 'pen') return [['Penalty', Math.max(0, S.pen - S.pt).toFixed(1) + ' s', 'bad']];
   if (S.ph === 'undo') return [['Gun', ...at()], ['Nut loose', pc(S.out) + '%', '']];
   if (S.ph === 'place') return [['Wheel', ...at()]];
   if (S.ph === 'tight') return [['Tightness', pc(S.tq), S.tq > S.z0 + S.L.zone ? 'bad' : S.tq >= S.z0 ? 'ok' : ''], ['Green', `${pc(S.z0)} to ${pc(S.z0 + S.L.zone)}`, '']];
@@ -251,7 +258,7 @@ class Pane {
   draw(live) {
     const S = this.sim, [t, s, g] = S.say(); render(this.cv, S, this.P); const pk = S.ph === 'pick' && live !== false; if (this.ty.hidden === pk) this.ty.hidden = !pk;
     if (pk && this.sel !== S.pick) { this.sel = S.pick; this.cards.forEach((e, i) => e.classList.toggle('sel', i === S.pick)); this.about(S.pick); } this.dots.forEach((d, i) => d.classList.toggle('on', i < S.w)); this.clock.textContent = S.t.toFixed(1) + ' s'; const V = live === false ? '' : values(S).map(([n, v, c]) => `<span class="${c}"><small>${n}</small>${v}</span>`).join(''); if (V !== this.vals) this.val.innerHTML = this.vals = V;
-    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.free || S.ph === 'next' || S.ph === 'drop' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
+    const w = live === false ? 'Get ready' : t, txt = s < 0 ? '◀ ' + w : s > 0 ? w + ' ▶' : w; if (this.txt.textContent !== txt) this.txt.textContent = txt; const cl = 'tgt' + (S.miss || S.wrong || S.ph === 'pen' || S.ph === 'tight' && S.tq > S.z0 + S.L.zone ? ' tgbad' : S.free || S.ph === 'next' || S.ph === 'drop' || live !== false && /^(Now|Let go!)/.test(t) ? ' tgok' : ''); if (this.txt.className !== cl) this.txt.className = cl;
     this.st.firstChild.style.left = 50 + clamp(S.s, -1, 1) * 44 + '%'; this.ga.style.setProperty('--v', clamp(S.g, -.5, 1));
     this.st.lastChild.textContent = s < 0 ? '◀ Steer left' : s > 0 ? 'Steer right ▶' : 'Steering'; this.st.lastChild.textContent += ' ' + Math.round(Math.abs(clamp(S.s, -1, 1)) * 100); this.ga.lastChild.textContent = g === 1 ? 'Pull' : g === 0 ? 'Let go' : g === -1 ? 'Push' : 'Trigger'; this.ga.lastChild.textContent += ' ' + Math.round(clamp(S.g, -1, 1) * 100);
     this.st.classList.toggle('want', !!s); this.ga.classList.toggle('want', g != null);
@@ -276,6 +283,7 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
   const mute = p => { if (p.snd) { try { p.snd.o.stop(); p.snd.n.stop(); } catch (e) {} p.snd = null; } };
   const events = p => { for (const e of p.sim.ev.splice(0)) {
     if (e === 'pick') { const k = p.Y[p.sim.pick].k; p.P.ty = k; try { if (p.P.onPick) p.P.onPick(k); } catch (x) {} }
+    if (e === 'served') try { if (p.P.onServed) p.P.onServed(); } catch (x) {}
     if (e !== 'green' || prac) H.tone(e); } };      // in a race the pit lane itself plays the GO sound
   const steps = (p, dt, g, s) => { for (let n = Math.max(1, Math.round(dt / .01)), i = 0; i < n; i++) p.sim.step(dt / n, g, s); gun(p, p.sim.ph === 'done' ? 0 : p.sim.spin); events(p); };
   function loop() {
@@ -348,7 +356,7 @@ window.TyreGame = H => {   // H: audio() → AudioContext or null, tone(name), n
     /* the controller that drives this car of the race, if any */
     who(name) { return Object.keys(feeds).find(id => live(id) && feeds[id].app === name) || null; },
     run(id, o) {
-      if (!live(id) || prac) return false; finish(id, false); const p = new Pane({ name: o.name, color: o.color, ty: o.ty, old: o.ty, onPick: o.pick }, { level: H.level(), wheels: H.wheels(), wait: o.wait, tyres: o.tyres });
+      if (!live(id) || prac) return false; finish(id, false); const p = new Pane({ name: o.name, color: o.color, ty: o.ty, old: o.ty, onPick: o.pick, onServed: o.served }, { level: H.level(), wheels: H.wheels(), wait: o.wait, pen: o.pen, why: o.why, tyres: o.tyres });
       if (!box) { box = el('div', 'tg pit', '<div class="tgs"></div>'); box.setAttribute('aria-label', 'Tyre change'); document.body.append(box); }
       box.firstChild.append(p.root); runs.set(id, { id, o, p, t0: now(), held: feeds[id].held }); box.dataset.n = runs.size; kick(); return true;
     },

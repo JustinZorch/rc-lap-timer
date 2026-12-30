@@ -87,7 +87,7 @@ function fitKnock(res, q) {
 const chain = (f, asp, ...F) => fitKnock(q => { const K = knock(q, f, asp); return [.1, .5, .9].flatMap(u => [.1, .5, .9].flatMap(v => { let a = [u, v]; for (const o of F) a = o(...a); const b = K.to(u, v); return [(b[0] - a[0]) / .001, (b[1] - a[1]) / .001]; })); }, [0, 0, 0, 0]);
 /* the slow part of keeping two phones in line. It runs in a worker: on the page it held everything up for half a second or more, also a car that the computer was driving. m = { look: [[still, live] or null], or cams, both, own, D, S, dir } */
 function lineWork(m) {
-  if (m.look) return m.look.map(p => { try { const g = p && new Ghost(p[0]).look(p[1]); return g ? { ok: g.ok } : null; } catch (e) { return null; } });
+  if (m.look) return m.look.map(p => { try { const g = p && new Ghost(p[0]).look(p[1]); return g ? { ok: g.ok, n: g.a.length, dx: median(g.a.map(q => q.dx)), dy: median(g.a.map(q => q.dy)) } : null; } catch (e) { return null; } });
   const G = layout(m.D, () => m.S, m.dir), cams = m.cams.map(c => { let seen = null; if (c.still) try { seen = new Ghost(c.still).knocked(c.live, c.f); if (seen && c.was) seen = chain(c.f, c.asp, knock(c.was, c.f, c.asp).from, knock(seen, c.f, c.asp).to); } catch (e) {} return { ...c, seen }; });
   const lane = (x, y) => { let b = 1e9, w = 0; for (const q of G.S) { const d = (q[0] - x) ** 2 + (q[1] - y) ** 2; if (d < b) { b = d; w = q[2]; } } if (Math.sqrt(b) < w / 2 + 3) return true; const q = G.pit && G.pit.proj(x, y); return !!q && q.d < G.pit.hw + 3; };
   const R = lineUp(cams, m.both, m.own, lane, G); return R && { Q: R.Q, cm: R.cm, was: R.was.cm };
@@ -197,14 +197,14 @@ class Eye {
   size(sw, sh) {
     const max = this.widest(sw / sh), W = Math.min(sw, max), H = Math.round(W * sh / sw); if (!this.sig || !this.W || this.W > max) return [W, H];
     if (Math.abs(sw / sh / (this.W / this.H) - 1) > .02) return [W, H]; // the phone was turned
-    const more = W > this.W * 1.3; this.calm = more && !(this.blobs || []).length ? (this.calm || 0) + 1 : 0; return more && (this.n < LEARN || this.calm > 150) ? [W, H] : [this.W, this.H];
+    const more = W > this.W * 1.3; this.calm = more && !(this.blobs || []).length ? (this.calm || 0) + 1 : 0; return more && !(this.far && this.n >= LEARN) /* the phone looks: a bigger picture here only costs time, and it never got smaller again */ && (this.n < LEARN || this.calm > 150) ? [W, H] : [this.W, this.H];
   }
   /* look at one picture. refs = colour of each car (or null), with .z = its colour in each part of the track as this camera sees it.
      Returns [{c, x, y, q (share of a whole car), a (angle), px, minor}] */
   step(src, t, refs, keep) {
     const sw = src.videoWidth || src.width, sh = src.videoHeight || src.height; if (sw < 16) return []; const t0 = now(); // a phone that just connected first shows an empty 2 x 2 picture
 
-    const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } X.drawImage(src, 0, 0, W, H); const asp = this.asp; this.asp = W / H; if (!asp || Math.abs(asp / this.asp - 1) > .01) this.hang(); this.t = t;
+    this.live = null; const [W, H] = this.size(sw, sh), X = this.x; if (this.c.width !== W || this.c.height !== H) { this.c.width = W; this.c.height = H; } X.drawImage(src, 0, 0, W, H); const asp = this.asp; this.asp = W / H; if (!asp || Math.abs(asp / this.asp - 1) > .01) this.hang(); this.t = t;
     if (!this.h) return []; if (this.sig !== W + 'x' + H + this.gsig) { this.prep(W, H); if (this.last === undefined) { this.quickest(src, W, H); return []; } }
     const d = this.buf = X.getImageData(0, 0, W, H).data, { I, bg, nz } = this, N = I.length; this.rd = (this.rd || 0) + (now() - t0 - (this.rd || 0)) * .1; // the share of the time that only reading the picture takes
     if (N < 50) return [];
@@ -252,7 +252,11 @@ class Eye {
     const a = go(true), b = go(false), w = b.t < a.t * .8 ? b : a; this.c = w.c; this.x = w.x; this.grab = w.t; this.chip = w === b;
   }
   /* only the picture, for the screen */
-  show(src) { const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 16 || !this.W) return; if (this.c.width !== this.W) { this.c.width = this.W; this.c.height = this.H; } this.x.drawImage(src, 0, 0, this.W, this.H); const a = this.asp; this.asp = w / h; if (!a || Math.abs(a / this.asp - 1) > .01) this.hang(); }
+  /* only for watching: the picture stays where it is, and the screen draws it straight from the video. Copying every picture of two phones to memory took more than half of the page's time */
+  show(src) { const w = src.videoWidth || src.width, h = src.videoHeight || src.height; if (w < 16 || !this.W) return; this.live = src; const a = this.asp; this.asp = w / h; if (!a || Math.abs(a / this.asp - 1) > .01) this.hang(); }
+  /* what to draw on the screen, and the same as a canvas for who needs its pixels */
+  get pic() { const v = this.live; return v && (v.videoWidth ? v.readyState > 1 : v.width) ? v : this.c; }
+  shot() { const v = this.pic; if (v !== this.c && this.W) { if (this.c.width !== this.W || this.c.height !== this.H) { this.c.width = this.W; this.c.height = this.H; } this.x.drawImage(v, 0, 0, this.W, this.H); } return this.c; }
   /* too slow for this device: look at a smaller picture (only while still setting up, a change means learning the track again) */
   cost(t0) {
     this.ms += (now() - t0 - this.ms) * .1; if (this.n < LEARN + 20 || this.n >= LEARN + 60 || this.ms <= this.most || this.maxW <= this.least) return;
@@ -296,7 +300,7 @@ class Eye {
     for (const g of this.dim ? this.join([...G.values()]) : G.values()) {
       if (g.length < 5) continue; let mx = 0, my = 0; for (const i of g) { mx += I[i] % W; my += (I[i] / W) | 0; } mx = mx / g.length + .5; my = my / g.length + .5;
       const P = (x, y) => this.to(x / W, y / this.H), a = P(mx - .5, my), b = P(mx + .5, my), c = P(mx, my - .5), e = P(mx, my + .5), one = AREA / (Math.abs((b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0])) || 1); // pixels of a whole car here
-      if (g.length < .12 * one) continue; const B = { x: a[0], y: a[1], n: g.length, q: g.length / one, g, hit: false };
+      if (g.length < .12 * one) continue; const B = { x: a[0], y: a[1], n: g.length, q: g.length / one, g, hit: false, px: [mx / W, my / this.H, Math.sqrt(one) / W] };
       const fix = q => { if (!cx) return q; const k = CAR_Z / cx[2]; return [q[0] + (cx[0] - q[0]) * k, q[1] + (cx[1] - q[1]) * k]; }; [B.x, B.y] = fix(P(mx, my)); blobs.push(B);
       const zn = this.G.zone(B.x, B.y), look1 = refs.map(r => r && r.z && r.z[zn] || r); const hue = look1.map(tint), feat = keep || hue.some((h, i) => h != null && hue.some((o, j) => j > i && o != null && turn(h, o) < ALIKE)) ? [] : null, acc = Array.from({ length: nc }, () => ({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0, px: 0, py: 0, f0: 0, f1: 0 })), all = { n: 0, x: 0, y: 0 };
       for (const i of g) {
@@ -307,6 +311,7 @@ class Eye {
         if (bc < 0 && sh <= FAR) continue; const px = p % W + .5, py = ((p / W) | 0) + .5, q = P(px, py); all.n++; all.x += q[0]; all.y += q[1]; if (bc < 0) continue; const A = acc[bc]; A.n++; A.x += q[0]; A.y += q[1]; A.xx += q[0] * q[0]; A.yy += q[1] * q[1]; A.xy += q[0] * q[1]; A.px += px; A.py += py; A.f0 += f0; A.f1 += f1;
       }
       if (feat && keep) B.f = look(feat);
+      if (all.n > .25 * one) { const o = fix([all.x / all.n, all.y / all.n]); B.own = { x: o[0], y: o[1], q: all.n / one }; } // without its shadow
       /* two cars of nearly the same colour (pink and red): pixel by pixel one car can show both. A blob of one car's size is one car, also when it is drawn out by its speed (its spread tells: two cars are longer or wider), so its colour as a whole decides whose it is */
       if (feat && B.q < 3 && ((S => { for (const q of acc) for (const k in S) S[k] += q[k]; if (!S.n) return false; const mx = S.x / S.n, my = S.y / S.n, a = S.xx / S.n - mx * mx, b = S.yy / S.n - my * my, c = S.xy / S.n - mx * my, m = (a + b) / 2, d = hyp((a - b) / 2, c); return m + d < ONE[0] && m - d < ONE[1]; })({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0 }))) {
         const top = acc.reduce((m, a, i) => a.n > (m < 0 ? 0 : acc[m].n) ? i : m, -1), L = top >= 0 && hue[top] != null ? hue.map((h, i) => i).filter(i => hue[i] != null && turn(hue[i], hue[top]) < ALIKE) : [];
@@ -347,21 +352,23 @@ class Seer {
     const A = Array.isArray(o.area) && o.area.length > 2 && o.area.length < 13 && o.area.every(q => Array.isArray(q) && [0, 1].every(i => q[i] >= -1 && q[i] <= 2)) ? o.area.map(q => [+q[0], +q[1]]) : null;
     if (o.D) { const s = JSON.stringify([o.D, o.pts, o.dir]); if (s !== this.sig) { this.sig = s; this.E.hold = !!o.hold; this.G = layout(o.D, this.samples, o.dir < 0 ? -1 : 1); this.E.set(o.pts, this.G); this.spots = []; } }
     this.E.only(A);
-    if (o.again !== this.again) { if (this.again != null) this.E.reset(); this.again = o.again; } this.refs = o.refs || []; this.keep = !!o.keep; this.use = Array.isArray(o.use) ? o.use : null; this.q = o.q; this.on = now();
+    if (o.again !== this.again) { if (this.again != null) this.E.reset(); this.again = o.again; } this.refs = o.refs || []; this.keep = !!o.keep; this.slow = !!o.rest; this.use = Array.isArray(o.use) ? o.use : null; this.q = o.q; this.on = now();
   }
   /* A whole look at the track finds every car, but takes long. So once cars are found only the pieces of the picture round them are looked at, which is quick, and the whole track
      is looked at a few times a second, after the places have been sent: for cars that come into view, that were lost, or that somebody put back. t = when the picture was taken (this phone's clock), sure = the camera told so itself */
   frame(src, t, sure) {
     const e = this.E; if (!this.G || !e.h || now() - this.on > 9000) return null; const quick = !this.keep && e.n >= LEARN + 60 && this.spots.length; this.due = false;
-    const m = quick ? this.ms : e.ms; if (t - this.t < (m < 34 ? 28 : m * 1.3)) return null; this.t = t; // every picture of a camera that takes 30 a second. Most of the time is waiting for the picture, so that is not hard work
+    const m = quick ? this.ms : e.ms; if (t - this.t < (this.resting(t) ? 190 : m < 34 ? 28 : m * 1.3)) return null; this.t = t; // every picture of a camera that takes 30 a second. Most of the time is waiting for the picture, so that is not hard work
     if (e.h && e.n >= 20 && !this.tried) { this.tried = true; this.tryOut(src).catch(() => {}); }
     /* it is time for a whole look: when that is quick enough its places are sent straight away, otherwise it waits until the quick look has been sent */
     this.due = quick && t - this.full > (this.lost ? Math.max(100, e.ms * 3) : Math.max(250, e.ms * 6)); let D = null;
-    if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
+    if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
     const near = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
     const r = (v, n = 1e3) => Math.round(v * n) / n, f = b => this.keep && b.f ? b.f.map(v => r(v)) : 0;
-    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, +self.RCLT_V || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
+    return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
   }
+  /* nothing has driven for a while, says the main device: then five looks a second are enough, or the phone gets hot. As soon as something here moves every picture counts again */
+  resting(t) { for (const s of this.spots) if (!s.home) s.home = { x: s.x, y: s.y }; else if (hyp(s.x - s.home.x, s.y - s.home.y) > 3) { s.home = { x: s.x, y: s.y }; if (s.n > 2) this.moved = t; } return !!this.slow && !this.keep && this.E.n >= LEARN + 60 && t - (this.moved || -1e9) > 4000; }
   /* the whole look between the quick ones, once their places are on their way */
   rest(src, t) { if (this.due) this.whole(src, t); this.due = false; }
   /* while the empty floor is learned: how long does this phone need for other ways of reading a small piece? Only measured, to choose the next step with. [canvas straight away, canvas after
@@ -376,14 +383,24 @@ class Seer {
     }
     this.tries = [...T.map(a => a.length ? Math.round(median(a) * 10) / 10 : -1), ...F]; this.E.wait = Math.max(0, median(T[0]) - 2);
   }
-  whole(src, t) { const D = this.E.step(src, t, this.refs, this.keep); this.full = t; for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.follow(D, t); return D; }
+  whole(src, t) { const D = this.E.step(src, t, this.refs, this.keep); this.full = t; for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.known(D, t); this.follow(D, t); return D; }
+  /* on some parts of the floor (far away, other light) a car loses its colour for a few pictures. Something of a car's size, right where a car that was seen well a moment ago has to be now, is that car:
+     it keeps its name for half a second. After that only its colour counts again, so nothing else can run off with the name */
+  known(D, t) {
+    const mine = d => !this.use || this.use[d.c], S = this.spots.filter(s => s.at); if (!this.E.blobs) return;
+    for (const s of S) {
+      if (!(s.k > 5) || t - s.seen > 500 || !mine(s) || D.some(d => d.c === s.c && !d.minor && hyp(d.x - s.at.x, d.y - s.at.y) < 40)) continue;
+      const r = Math.min(s.at.r, 8 + 60 * (t - s.t) / 1000), L = this.E.blobs.filter(b => !D.some(d => d.B === b && mine(d))).map(b => ({ B: b, ...(b.own || { x: b.x, y: b.y, q: b.q }) })).filter(b => b.q > .25 && b.q < 2.4 && hyp(b.x - s.at.x, b.y - s.at.y) < r); if (L.length !== 1) continue;
+      const b = L[0]; if (S.some(o => o !== s && hyp(o.at.x - b.x, o.at.y - b.y) < 12)) continue; D.push({ c: s.c, x: b.x, y: b.y, q: Math.min(1, b.q), a: s.a, px: b.B.px, minor: true, s: 0, B: b.B, guess: true });
+    }
+  }
   /* every spot goes along with what was found close to where it should be; what belongs to no spot becomes a new one. True when a spot was not found again */
   follow(D, t) {
     const S = this.spots, had = new Set();
     for (const d of D.filter(d => !this.use || this.use[d.c]).sort((a, b) => b.q - a.q)) { // a car nobody uses gets no quick looks
       let s = null, m = 1e9; for (const o of S) if (o.at) { const e = hyp(o.at.x - d.x, o.at.y - d.y); if (e < o.at.r && e < m) { m = e; s = o; } } if (s && had.has(s)) { if (hyp(s.x - d.x, s.y - d.y) < 8) continue; s = null; }
       if (!s) { if (S.length < 10) { S.push(s = { x: d.x, y: d.y, vx: 0, vy: 0, t, n: 1 }); had.add(s); } continue; }
-      const h = (t - s.t) / 1000, k = s.n > 1 ? .5 : 1; if (h > .004) { s.vx += ((d.x - s.x) / h - s.vx) * k; s.vy += ((d.y - s.y) / h - s.vy) * k; s.t = t; s.x = d.x; s.y = d.y; s.n++; } had.add(s);
+      const h = (t - s.t) / 1000, k = s.n > 1 ? .5 : 1; if (h > .004) { s.vx += ((d.x - s.x) / h - s.vx) * k; s.vy += ((d.y - s.y) / h - s.vy) * k; s.t = t; s.x = d.x; s.y = d.y; s.n++; } if (!d.guess && !d.minor) { s.k = s.c === d.c ? s.k + 1 : 1; s.c = d.c; s.a = d.a; s.seen = t; } had.add(s);
     }
     this.spots = S.filter(s => t - s.t < 700); return this.spots.some(s => !had.has(s));
   }
@@ -416,8 +433,12 @@ class Ghost {
   }
   look(src) {
     const w = src.videoWidth || src.width, h = src.videoHeight || src.height; this.at = now(); if (w < 16) return this.is; if (Math.abs(w / h / (this.w / this.h) - 1) > .04) return this.is = { a: [], ok: false, why: 'turn' };
-    const B = [0, 1].map(i => this.edges(src, 80 << 2 * i)), a = []; for (const [u, v] of [[.5, .5], [.24, .24], [.76, .24], [.24, .76], [.76, .76]]) { const p = this.part(this.A[0], B[0], u, v, 0, 0, 13), f = p && p.q > .3 && this.part(this.A[1], B[1], u, v, p.dx * 4, p.dy * 4, 4); if (f && f.q > .3) a.push({ u, v, dx: f.dx / B[1].W, dy: f.dy / B[1].H, far: hyp(f.dx, f.dy) / Math.max(B[1].W, B[1].H) }); }
-    return this.is = { a, ok: a.length > 2 && a.every(p => p.far < .006), why: a.length > 2 ? '' : 'far' };
+    /* in another light, or with the track gone from the floor, a part alone is not sure. But parts that all say the same are */
+    const B = [0, 1].map(i => this.edges(src, 80 << 2 * i)), C = [], a = []; for (const v of [.24, .5, .76]) for (const u of [.24, .5, .76]) { const p = this.part(this.A[0], B[0], u, v, 0, 0, 13); if (p && p.q > .3) C.push({ u, v, p }); }
+    const W0 = this.A[0].W, H0 = this.A[0].H, n = Math.max(W0, H0) * .07, near = p => C.filter(o => hyp(o.p.dx - p.dx, o.p.dy - p.dy) < n).length, most = C.length > 3 && C.some(o => near(o.p) > C.length / 2); for (const { u, v, p } of C) {
+      const L = near(p); if (most && L < 2) continue; const f = this.part(this.A[1], B[1], u, v, p.dx * 4, p.dy * 4, 4); if (f && f.q > (most && L > C.length / 2 ? .2 : .3)) a.push({ u, v, dx: f.dx / B[1].W, dy: f.dy / B[1].H, far: hyp(f.dx, f.dy) / Math.max(B[1].W, B[1].H) });
+    }
+    return this.is = { a, ok: a.length > 2 && a.filter(p => p.far < .006).length >= a.length * .75 && a.every(p => p.far < .012), why: a.length > 2 ? '' : 'far' };
   }
   /* the knock between the still and now, with more parts compared; null when they don't clearly show the same */
   knocked(src, f) {
@@ -671,7 +692,7 @@ const CSS = `#mapMode{position:fixed;inset:0;z-index:60;background:#0e0f13;color
 #mapMode.in{position:static;z-index:auto;border-radius:14px;overflow:visible}#mapMode.in .mg{flex:none;height:clamp(300px,56dvh,600px)}#mapMode.in .msg{order:0}#mapMode.in .mx{order:1}#mapMode.in .mg{order:2}#mapMode.in .mt2{order:3}#mapMode.in .mx:empty,#mapMode.in .mh:empty{display:none}
 #mapMode .mh{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#mapMode .mh b{font-size:18px}#mapMode button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid #30333b;background:#1d1f25;color:inherit;font:600 14px Saira,sans-serif;cursor:pointer}#mapMode button[aria-pressed=true]{background:#f2f1ee;color:#121317}#mapMode button.go{background:#e8202a;border-color:#e8202a;color:#fff}#mapMode button:disabled{opacity:.45}
 #mapMode .sp{flex:1}#mapMode .mx label,#mapMode .mx span{font-size:14px;display:flex;align-items:center;gap:6px}#mapMode .mx input{width:120px}#mapMode .mx .sv{border:1px solid #30333b;border-radius:10px;padding:4px 4px 4px 10px}#mapMode .mx .wh{display:block}#mapMode .mx .wh small{display:block;color:#9a9ca5}#mapMode .mx em{font-style:normal;color:#22c55e;font-weight:600}#mapMode[data-big] .mc:not(.mm){display:none!important}#mapMode[data-big] .mm{grid-column:1/-1!important;grid-row:1/-1!important}#mapMode[data-big] .mg{flex-basis:60vh}.mtRace.big>div:not(.rm){display:none}.mtRace .bg{position:absolute;right:6px;top:6px;z-index:3;min-width:40px;min-height:40px;border-radius:8px;border:1px solid #30333b;background:#000a;color:#fff;font:600 14px Saira,sans-serif}#mapMode .msg{font-size:14px;margin:0;color:#c9ccd3;min-height:20px}#mapMode .mg{flex:1 0 270px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
-#mapMode .mc{position:relative;min-height:0;min-width:0;background:#17191f;border-radius:10px;overflow:hidden}#mapMode .mc canvas,.mtRace canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#mapMode .mc span,.mtRace span{position:absolute;left:8px;top:6px;font:600 12px Saira,sans-serif;background:#000a;color:#fff;border-radius:6px;padding:2px 7px;z-index:1;pointer-events:none}
+#mapMode .mc{position:relative;min-height:0;min-width:0;background:#17191f;border-radius:10px;overflow:hidden}#mapMode .mc canvas,.mtRace canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#mapMode .mc video,.mtRace>div>video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}#mapMode .mc span,.mtRace span{position:absolute;left:8px;top:6px;font:600 12px Saira,sans-serif;background:#000a;color:#fff;border-radius:6px;padding:2px 7px;z-index:1;pointer-events:none}
 #mapMode .mm{grid-column:2;grid-row:1/3}#mapMode .mt2{overflow-x:auto}#mapMode table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}#mapMode th{font-size:11px;text-align:right;color:#9a9ca5;font-weight:600;padding:2px 8px}#mapMode td{text-align:right;padding:4px 8px;border-top:1px solid #30333b;white-space:nowrap}#mapMode th:first-child,#mapMode td:first-child{text-align:left}#mapMode td i{display:inline-block;width:10px;height:16px;border-radius:3px;margin-right:7px;vertical-align:-3px}#mapMode .pu{color:#c77dff}
 #mapMode.set .mg{grid-template-columns:1fr 1fr;grid-template-rows:1fr}#mapMode.set .mm{grid-column:2;grid-row:1}#mapMode .hid,.mtHold{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.02;pointer-events:none}
 :where(.vbox){position:relative}.mtRace{position:absolute;inset:0;display:flex;gap:4px;background:#0e0f13;z-index:2}.mtRace>div{position:relative;flex:1;min-width:0;min-height:0}.mtRace>.rm{flex:2}@media(orientation:portrait){.mtRace{flex-wrap:wrap}.mtRace>div{flex:1 1 40%}.mtRace>.rm{flex:1 1 100%;min-height:50%}}.mtRace .why{position:absolute;left:6px;right:6px;bottom:6px;margin:0;padding:6px 10px;border-radius:8px;background:#000c;color:#fff;font:600 14px Saira,sans-serif;text-align:center;z-index:2}body.tv .mtRace .rm{display:none}body.tv #stageBox .mtRace .rm{display:block}#stageBox .mtRace{flex-wrap:wrap}#stageBox .mtRace>div{flex:1 1 40%}#stageBox .mtRace .rm{flex:1 1 100%;flex-grow:1.6;min-height:55%}
@@ -720,23 +741,28 @@ window.MapMode = H => {
     if ((u === 2 || at && t - at < 6e4) && T && T.f && t - T.t < 1000 && hyp(T.f.vx, T.f.vy) > 20) drove.set(o, t); return !!u || !o.out && !!at && t - at < 6e4;
   };
   const keeps = () => !!teach || !!hop || !!drive || !!demo && !demo.taught;
+  const OWN = 2000; // ms between two looks of this device itself, while the phone does the looking
   function frame(k, src, t, sure) {
     if (!tr) return; const e = E[k]; if (stills[k].want) grab(k, src); vt[k] = t; if (far(k)) { // the phone does the looking. Its video is for watching, and now and then for keeping this device's own idea of the empty floor fresh, should the phone's places stop coming
-      if (e.n < LEARN || t - (e.own || 0) > 600) { e.own = t; e.step(src, t, [], false); } else e.show(src); e.at = now(); return; }
+      if (e.n < LEARN || t - (e.own || 0) > OWN && !driven()) { e.own = t; e.quick = true; e.step(src, t, [], false); e.live = src; } else e.show(src); e.at = now(); return; }
     const d = e.step(src, t, wanted(k), keeps()); kind[k] = sure ? 'x' : 'v'; took(k, d, t);
   }
   /* sightings of camera k, found here or by the phone itself */
-  function took(k, d, t) { const e = E[k]; e.dets = d; e.at = now(); if (shape(k)) return; if (teach) teachStep(k); if (hop && hop.on) hopSee(k, d, t); if (e.ready) { tr.clocks(kind.join('')); tr.cam = E.map(q => q.pos); tr.use = using; tr.add(k, d, t); if (drive) driveStep(k, d); lineNow(); } }
+  function took(k, d, t) { const e = E[k]; e.dets = d; e.at = now(); if (shape(k)) return; if (teach) teachStep(k); if (hop && hop.on) hopSee(k, d, t); if (e.ready) { tr.clocks(kind.join('')); tr.cam = E.map(q => q.pos); tr.use = using; tr.add(k, d, t); stir(t); if (drive) driveStep(k, d); lineNow(); } }
   /* the spots only fit the picture they were tapped in: when a phone gets turned (upright or lying) its places would be nonsense */
   function shape(k) { const e = E[k], m = demo ? null : cfg(), a = e.far ? e.far.asp : e.asp; if (!m || !a || !camOk(k)) return bad[k] = false; if (!Array.isArray(m.a)) m.a = []; if (!(m.a[k] > 0)) { if (a < 1) return bad[k] = false; m.a[k] = Math.round(a * 1e4) / 1e4; } /* spots from before this was remembered: whole-track phones lie flat */ return bad[k] = Math.abs(a / m.a[k] - 1) > .04; }
 
   /* ----- phones that look themselves ----- */
   const vt = [0, 0], kind = ['v', 'v'], bad = [false, false], trail = [[], []], asked = [null, null]; let again = 0, farT = 0;
   const far = k => { const F = E[k].far; if (F && now() - F.at > 700) { E[k].far = null; trail[k] = []; } return !!E[k].far; };
+  /* nothing drove for 20 s: the phones may take it easy. Never in a race, or while something is learned, matched or compared */
+  let busyAt = now(); const REST = 20000, still0 = () => { if (on === 'race' || H.race() || keeps() || ghost || finding || stills.some(s => s.want)) busyAt = now(); return now() - busyAt > REST; };
+  still0.moves = () => !!tr && tr.T.some(T => T && T.f && now() - T.t < 1500 && hyp(T.f.vx, T.f.vy) > 12);
+  const stir = t => { if (!tr.T.some(T => T && T.f && t - T.t < 500 && hyp(T.f.vx, T.f.vy) > 12)) return; const was = now() - busyAt > REST; busyAt = now(); if (was) askPhones(); };
   function askPhones() {
     if (!H.phoneAsk || demo) return; if (!on || !G) return quiet(); const d = D(); if (!d) return;
     for (const k of [0, 1]) {
-      const link = H.phoneOn(k); if (!link || !camOk(k)) { asked[k] = null; continue; } const m = cfg(), a = { D: { pts: d.pts, sf: d.sf, sec: d.sec, sec2: d.sec2, width: d.width, closed: d.closed, w: d.w, h: d.h, mt: { open: !!m.open, pit: m.pit } }, pts: m.e[k], dir: d.dir === -1 ? -1 : 1, refs: wanted(k), use: cars().map((c, i) => using(i) ? 1 : 0), keep: keeps(), again, ...(held[k] === JSON.stringify(m.e[k]) ? { hold: 1 } : {}), calm: !stills[k].want && (on === 'race' || tab === 'drive') }, s = JSON.stringify(a), A = asked[k];
+      const link = H.phoneOn(k); if (!link || !camOk(k)) { asked[k] = null; continue; } const m = cfg(), a = { D: { pts: d.pts, sf: d.sf, sec: d.sec, sec2: d.sec2, width: d.width, closed: d.closed, w: d.w, h: d.h, mt: { open: !!m.open, pit: m.pit } }, pts: m.e[k], dir: d.dir === -1 ? -1 : 1, refs: wanted(k), use: cars().map((c, i) => using(i) ? 1 : 0), keep: keeps(), again, ...(held[k] === JSON.stringify(m.e[k]) ? { hold: 1 } : {}), calm: !stills[k].want && (on === 'race' || tab === 'drive'), rest: still0() ? 1 : 0, few: on === 'race' && !root && !(tiles && !document.hidden) && !stills[k].want && E[k].far ? 1 : 0 }, s = JSON.stringify(a), A = asked[k];
       if (A && A.link === link && A.s === s && now() - A.at < 3000) continue; const q = A && A.s === s ? A.q : (askPhones.q = (askPhones.q || 0) + 1); asked[k] = { link, s, q, at: now() }; H.phoneAsk(k, { ...a, q });
     }
   }
@@ -757,43 +783,57 @@ window.MapMode = H => {
   }
   /* the phone hangs as it did in the old still: then the spots of that still count again */
   function settle(k, g) {
-    if (demo || temp || g.of !== where() || !g.is.ok || now() - g.at > 1500) return ''; const m = cfg(), b = stills[k].e || matched(D(), k), yes = `Phone ${k + 1} is back in place. ✓`; if (b.length < 4 || JSON.stringify(b) === JSON.stringify(m.e[k])) return yes;
+    if (demo || temp || g.of !== where() || !g.is.ok || now() - g.at > 1500) return ''; const m = cfg(), b = ref[k] && ref[k].e || [], yes = `Phone ${k + 1} is back in place. ✓`; if (b.length < 4 || JSON.stringify(b) === JSON.stringify(m.e[k])) return yes;
     keepSet(true, false, `before phone ${k + 1} was put back`); m.e[k] = copy(b); if (Array.isArray(m.sh)) m.sh[k] = null; held[k] = null; H.save(); build(); askPhones(); return yes;
   }
-  function haunt(k) { const s = k == null ? null : stills[k].c; if (ghost) { const o = ghost.k, g = ghost.g; ghost = null; if (H.phoneGhost) H.phoneGhost(o, 0); relearn(o); const back = settle(o, g); if (o === k || k == null) { msg = ''; if (root) { ui(); if (back) say(back); } return; } } if (k == null || !s) return; ghost = { k, g: new Ghost(s) }; ghost.g.of = where(); live = false; sel = null; if (H.phoneGhost) { const m = Math.min(1, 960 / Math.max(s.width, s.height)), c = document.createElement('canvas'); c.width = Math.round(s.width * m); c.height = Math.round(s.height * m); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); H.phoneGhost(k, c.toDataURL('image/jpeg', .7)); } ui(); }
+  function haunt(k) { const s = k == null || !ref[k] ? null : ref[k].c; if (ghost) { const o = ghost.k, g = ghost.g; ghost = null; if (H.phoneGhost) H.phoneGhost(o, 0); relearn(o); const back = settle(o, g); if (o === k || k == null) { msg = ''; if (root) { ui(); if (back) say(back); } return; } } if (k == null || !s) return; ghost = { k, g: new Ghost(s) }; ghost.g.of = where(); live = false; sel = null; if (H.phoneGhost) { const m = Math.min(1, 960 / Math.max(s.width, s.height)), c = document.createElement('canvas'); c.width = Math.round(s.width * m); c.height = Math.round(s.height * m); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); H.phoneGhost(k, c.toDataURL('image/jpeg', .7)); } ui(); }
   /* the old still of phone k over its live picture, from wherever that still is kept. Without one: say why */
   async function back(k) {
     if (!root || demo) return; if (ghost) haunt(); if (tab !== 'c' + k) { if (drive) driveEnd(false); saves = false; follow.b = null; tab = 'c' + k; sel = null; ui(); }
-    if (!stills[k].c) { say('Looking for the old picture…'); await unshelf(); } if (!root || demo || ghost || tab !== 'c' + k) return; if (stills[k].c) return haunt(k);
+    if (!ref[k]) { say('Looking for the old picture…'); await unshelf(); } if (!root || demo || ghost || tab !== 'c' + k) return; if (ref[k]) return haunt(k);
     say(cfg().e[k].length < 4 ? `Phone ${k + 1} was never matched with this track, so there is no old picture. Lay the track and press Find the track.` : `There is no old picture of phone ${k + 1} for this track. Lay the track and press Find the track: that makes a new one.`);
   }
   const still = k => stills[k].want ? Promise.resolve(false) : new Promise(done => { stills[k].want = done; setTimeout(() => { if (stills[k].want === done) { stills[k].want = null; stills[k].sum = null; done(false); } }, 6000); });
   /* the last still of each camera stays in this browser (never sent anywhere), per track */
   const shelfDb = f => new Promise(done => { try { const q = indexedDB.open('stills', 1); q.onupgradeneeded = () => q.result.createObjectStore('s'); q.onerror = () => done(null); q.onsuccess = () => { try { const r = f(q.result.transaction('s', 'readwrite').objectStore('s')); r.onsuccess = () => done(r.result); r.onerror = () => done(null); } catch (e) { done(null); } }; } catch (e) { done(null); } });
-  const shelf = (k, c) => c.toBlob(b => b && shelfDb(s => s.put({ b, at: Date.now(), zoom: stills[k].zoom || 1 }, where() + ' ' + k)), 'image/jpeg', .93);
-  let shelfOf = ''; async function unshelf() { shelfOf = where(); await Promise.all([0, 1].map(own)); await Promise.all([0, 1].map(borrow)); }
-  async function own(k) { { const T = where(), q = await shelfDb(s => s.get(T + ' ' + k)); stills[k] = { ...stills[k], taps: null, c: null, at: 0, seen: null, e: null }; if (!q || !q.b || T !== where() || stills[k].c) return; try { const m = await createImageBitmap(q.b), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); stills[k].c = c; stills[k].at = q.at; stills[k].zoom = q.zoom || 1; } catch (e) {} } }
+  const shelf = (k, c, key = '', e = null, at = Date.now()) => { const T = where(); c.toBlob(b => b && shelfDb(s => s.put({ b, at, zoom: stills[k].zoom || 1, ...(e ? { e } : {}) }, key + T + ' ' + k)), 'image/jpeg', .93); };
+  /* the picture the spots of phone k were found or tapped in, kept apart from later stills and together with those spots: only that pair says how the phone hung.
+     ref[k] = { c, at, e } hangs as it does now. base[k] = the pair the floor is measured from: the last time the track was found or tapped, so that one fit on the next never drifts */
+  const REF = '\u0001', BASE = '\u0002', ref = [null, null], base = [null, null], keepRef = (k, own = true) => {
+    const s = stills[k], e = copy(cfg().e[k]); if (demo || temp || !s.c || e.length < 4) return; ref[k] = { c: s.c, at: s.at, e }; shelf(k, s.c, REF, e, s.at); if (own) { base[k] = ref[k]; shelf(k, s.c, BASE, e, s.at); } };
+  /* are the spots in use the ones that belong to the kept picture? Not after an older set-up was restored */
+  const mine = k => { const r = ref[k], e = r && matched(D(), k); return !!r && JSON.stringify(r.e) === JSON.stringify(e); };
+  let shelfOf = ''; async function unshelf() { if (shelfOf !== where()) ref[0] = ref[1] = base[0] = base[1] = null; shelfOf = where(); await Promise.all([0, 1].map(own)); await Promise.all([0, 1].map(borrow)); }
+  async function own(k) { { const T = where(), q = await shelfDb(s => s.get(T + ' ' + k)); stills[k] = { ...stills[k], taps: null, c: null, at: 0, seen: null }; if (!q || !q.b || T !== where() || stills[k].c) return; try { const m = await createImageBitmap(q.b), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); stills[k].c = c; stills[k].at = q.at; stills[k].zoom = q.zoom || 1; } catch (e) {} } }
   /* the spots that belong to the old still of phone k: what was matched, without what the app shifted by itself later (lineNow) */
   const matched = (d, k) => {
     const m = d && d.mt, e = m && m.e && m.e[k] || [], h = m && m.sh && m.sh[k]; if (!h || h.is !== JSON.stringify(e)) return e; if (h.e0) return h.e0;
     const a = m.a && m.a[k], p = a && camPos(homog(e), a); if (!p) return []; const K = knock(h.q, p.f, a); return e.map(q => [...K.from(q[0], q[1]).map(v => Math.round(v * 1e5) / 1e5), q[2], q[3]]);
   };
   const same = (a, b) => !!a && !!b && a.w === b.w && a.h === b.h && Array.isArray(a.pts) && Array.isArray(b.pts) && a.pts.length === b.pts.length && a.pts.every((p, i) => hyp(p[0] - b.pts[i][0], p[1] - b.pts[i][1]) < 1);
-  /* no old picture under this track's own name: one of another track in this browser, or one the page round the app keeps ('rclt-stills-want', answered through detail.give), but only of the same drawing, as with
-     a copied track. It brings its own spots, which are used once the phone hangs that way again (see haunt) */
+  /* the same floor: a copy of the track, also when some of it was changed since */
+  const floorOf = (a, b) => !!a && !!b && a.w === b.w && a.h === b.h && Array.isArray(a.pts) && Array.isArray(b.pts) && a.pts.filter(p => b.pts.some(q => hyp(p[0] - q[0], p[1] - q[1]) < 1)).length >= Math.max(3, a.pts.length / 2);
+  /* no old picture under this track's own name: one of another track on the same floor in this browser, or one the page round the app keeps ('rclt-stills-want', answered through detail.give). It always comes with
+     its own spots: those count once the phone hangs that way again (see haunt), and the floor is measured from them */
   async function borrow(k) {
-    const T = where(), put = async (b, at, zoom, e) => { const m = await createImageBitmap(b), c = document.createElement('canvas'), s = stills[k]; c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); if (T !== where() || s.c) return; s.c = c; s.at = at; s.zoom = zoom || 1; s.e = copy(e); };
-    if (demo || temp || !D() || stills[k].c) return; let best = null;
-    for (const key of await shelfDb(s => s.getAllKeys()) || []) { const n = String(key).slice(0, -2), d = H.drawing && H.drawing(n), e = matched(d, k); if (n === T || !String(key).endsWith(' ' + k) || e.length < 4 || !same(d, D())) continue; const q = await shelfDb(s => s.get(key)); if (q && q.b && (!best || q.at > best.at)) best = { ...q, e }; }
-    if (T !== where()) return; if (best) try { return await put(best.b, best.at, best.zoom, best.e); } catch (x) {}
+    const T = where(), d0 = D(), good = e => Array.isArray(e) && e.length > 3 && e.every(p => p.length === 4 && p.every(Number.isFinite)), pic = async (b, at, e, zoom, old) => { const m = await createImageBitmap(b), c = document.createElement('canvas'); c.width = m.width; c.height = m.height; c.getContext('2d').drawImage(m, 0, 0); return { c, at, e: copy(e), zoom: zoom || 1, ...(old ? { old: 1 } : {}) }; };
+    if (demo || temp || !d0) return; const take = async q => { try { const r = await pic(...q); if (T !== where()) return true; ref[k] = ref[k] || r; base[k] = base[k] || r; return true; } catch (x) { return false; } };
+    if (!ref[k]) { const q = await shelfDb(s => s.get(REF + T + ' ' + k)); if (q && q.b) try { const r = await pic(q.b, q.at, good(q.e) ? q.e : matched(d0, k), q.zoom); if (T === where()) ref[k] = ref[k] || r; } catch (x) {} }
+    if (!base[k]) { const q = await shelfDb(s => s.get(BASE + T + ' ' + k)); if (q && q.b && good(q.e)) try { const r = await pic(q.b, q.at, q.e, q.zoom); if (T === where()) base[k] = base[k] || r; } catch (x) {} else if (ref[k]) base[k] = ref[k]; }
+    if (T !== where() || ref[k] && base[k]) return; let best = null;
+    for (const key of await shelfDb(s => s.getAllKeys()) || []) { if (!String(key).startsWith(REF) || !String(key).endsWith(' ' + k)) continue; const n = String(key).slice(1, -2), d = H.drawing && H.drawing(n); if (n === T || !floorOf(d, d0)) continue; const q = await shelfDb(s => s.get(key)), e = q && (good(q.e) ? q.e : matched(d, k)); if (q && q.b && good(e) && (!best || q.at > best.at)) best = { ...q, e }; }
+    if (T !== where() || best && await take([best.b, best.at, best.e, best.zoom])) return;
     const L = await new Promise(done => { setTimeout(() => done(null), 4000); if (window.dispatchEvent(new CustomEvent('rclt-stills-want', { cancelable: true, detail: { give: done } }))) done(null); });
-    for (const q of Array.isArray(L) ? L : []) try { const e = matched(q.design, k); if (q.camera === k + 1 && q.blob && T === where() && e.length > 3 && e.every(p => p.length === 4 && p.every(Number.isFinite)) && same(q.design, D())) return await put(q.blob, +q.at || 0, q.zoom, e); } catch (x) {}
+    /* a still that was only saved says nothing about the spots of that moment: 'fit' says that they belong together. The spots in use now are fine too */
+    for (const q of Array.isArray(L) ? L : []) try { const e = matched(q.design, k), f = q.design.mt.fit; if (q.camera === k + 1 && q.blob && T === where() && good(e) && (f && f[k] || JSON.stringify(e) === JSON.stringify(matched(d0, k))) && floorOf(q.design, d0) && await take([q.blob, +q.at || 0, e, q.zoom])) return; } catch (x) {}
+    /* only a still from before this was kept apart: good enough to look at, not to measure from */ if (T === where() && !ref[k] && stills[k].c && cfg().e[k].length > 3) ref[k] = { c: stills[k].c, at: stills[k].at, e: copy(matched(d0, k)), old: 1 };
   }
   /* the page round the app (the laptop version) may keep them itself: it takes the event 'rclt-stills' with preventDefault() and says through detail.done(ok) how that went. If not, they are downloaded */
+  const fitted = () => { const d = copy(D()); if (d.mt) d.mt.fit = [0, 1].map(k => !!ref[k] && !ref[k].old && ref[k].at === stills[k].at && mine(k) ? 1 : 0); return d; };
   function keepStills() {
     const L = [0, 1].filter(k => stills[k].c).map(k => ({ camera: k + 1, at: stills[k].at, zoom: stills[k].zoom || 1, w: stills[k].c.width, h: stills[k].c.height, jpg: stills[k].c.toDataURL('image/jpeg', .95) })); if (!L.length) return;
     let told = false; const done = ok => { if (told) return; told = true; if (!ok) { loadStills(); status(); } else if (root) say('The stills and your drawing are saved in the Lap Timer folder on this device.'); };
-    say('Saving the stills…'); if (!window.dispatchEvent(new CustomEvent('rclt-stills', { cancelable: true, detail: { track: where(), at: Date.now(), design: copy(D()), stills: L, done } }))) setTimeout(() => done(false), 15000); else done(false);
+    say('Saving the stills…'); if (!window.dispatchEvent(new CustomEvent('rclt-stills', { cancelable: true, detail: { track: where(), at: Date.now(), design: fitted(), stills: L, done } }))) setTimeout(() => done(false), 15000); else done(false);
   }
   /* a drawing made elsewhere from the stills is offered under Saved, nothing changes until it is restored there */
   function offer(track, q) { if (demo || track !== where() || !q || typeof q !== 'object') return false; const L = H.saves(); if (L.some(o => o.t === q.t)) return true; H.saves([q, ...L].slice(0, 12)); if (!H.saves().some(o => o.t === q.t)) { H.saves(L); return false; } if (saves) ui(); return true; }
@@ -802,9 +842,46 @@ window.MapMode = H => {
   /* find the barriers in the still and lay the drawn track over them (match.js) */
   const pixels = c => c.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, c.width, c.height).data;
   const barsOf = d => (d.bars || []).map(b => { const a = (b.a || 0) * Math.PI / 180, l = +b.l || 0; return [b.x, b.y, b.x + Math.cos(a) * l, b.y + Math.sin(a) * l]; }).filter(b => b.every(Number.isFinite));
-  function match1(k) {
+  function match1(k, near) {
     const c = stills[k].c, d = pixels(c), bars = barsOf(D());
-    return work({ d: d.buffer, W: c.width, H: c.height, S: G.S, o: { bars, closed: G.closed, near: cfg().e[k], f: lens(k) } }, [d.buffer]);
+    return work({ d: d.buffer, W: c.width, H: c.height, S: G.S, o: { bars, closed: G.closed, near: near || cfg().e[k], f: lens(k) } }, [d.buffer]);
+  }
+  /* The floor stays, the phones hang differently every time and the track may change: so a phone is fitted on the floor itself, on the grain of the wood (floorfit.js, in a worker). Compared with the picture in which
+     the track was last found or tapped. A phone that now hangs where the other one hung is fine too: both measure the same floor */
+  let fitter = null; const fitWork = (m, give) => new Promise(done => {
+    try { if (!fitter) fitter = new Worker('floorfit.js'); } catch (e) { return done(null); } const id = fitWork.n = (fitWork.n || 0) + 1, end = v => { clearTimeout(t); done(v); }, t = setTimeout(() => { fitter.terminate(); fitter = null; end(null); }, 90000);
+    fitter.onerror = () => { fitter = null; end(null); }; fitter.onmessage = e => { if (e.data.id === id) end(e.data.r); }; fitter.postMessage({ id, m }, give); });
+  async function onFloor(k) {
+    const c = stills[k].c, d = D(), S = G.S.filter((_, i) => i % 3 === 0).map(q => [q[0], q[1]]); let best = null; if (!c) return null;
+    for (const b of [base[k], base[1 - k]]) {
+      if (!b || b.old) continue; const A = pixels(b.c), B = pixels(c), r = await fitWork({ a: { d: A, W: b.c.width, H: b.c.height }, b: { d: B, W: c.width, H: c.height }, e: b.e, S, w: d.w, h: d.h }, [A.buffer, B.buffer]); if (!r) continue;
+      /* the lens is the same as before, only its zoom may differ: a fit that needs another lens is wrong */
+      if (r.ok) { const p = camPos(homog(b.e), b.c.width / b.c.height), q = camPos(homog(r.spots), c.width / c.height); if (!q || p && Math.abs(Math.log(q.f / p.f / ((stills[k].zoom || 1) / (b.zoom || 1)) * Math.max(1, b.c.height / b.c.width) / Math.max(1, c.height / c.width))) > .3) { r.ok = false; r.why = 'odd'; } }
+      if (r.ok) return { ...r, asp: Math.round(c.width / c.height * 1e4) / 1e4 }; if (!best || (r.n || 0) > (best.n || 0)) best = r;
+    } return best;
+  }
+  const within = r => Math.max(1, Math.ceil(r.max)), lack = (k, r) => `Phone ${k + 1} hangs differently and I can't fit it on the floor by itself: ${r && r.why === 'out' ? 'the track is not in its picture. Turn it so that it sees the track' : 'I see too little of the same floor. Is it dark, or is a lot of the floor covered? Turn the phone so that more of the floor under the track is in its picture'}. Then press Find the track.`;
+  /* how far the spots in use and other ones put the same places apart, in cm */
+  const apartBy = (a, b) => { const h = homog(b); if (!h || a.length < 4) return 1e3; return median(a.map(q => { const o = apply(h, q[0], q[1]); return hyp(o[0] - q[2], o[1] - q[3]); })); };
+  /* use the spots measured from the floor. keep = the phone may keep the floor it learned */
+  function laid(k, r, why, keep) {
+    const m = cfg(); if (m.e[k].length) keepSet(true, false, why); m.e[k] = copy(r.spots); if (!Array.isArray(m.a)) m.a = []; m.a[k] = r.asp; if (Array.isArray(m.sh)) m.sh[k] = null; held[k] = keep ? JSON.stringify(m.e[k]) : null; stills[k].taps = stills[k].fits = null; keepRef(k, !base[k]);
+    if (tr && G && keep) { const d = D(); E[k].hold = true; E[k].set(m.e[k], G); lay = layKey(d, d.dir === -1 ? -1 : 1); tr.cam = E.map(q => q.pos); tr.lined(); apartIs = null; linedN = 0; } else build(); H.save(); askPhones();
+  }
+  /* now and then the live picture is laid next to the kept one. A phone that hangs differently for a while is fitted again by itself: never while something drives, is learned or matched, or once laps are being timed */
+  const mind = { at: 0, off: [0, 0], d: [null, null], ok: [false, false], next: [0, 0], say: '', sayAt: 0 };
+  const idle = () => !demo && !temp && !ghost && !finding && !live && !teach && !hop && !drive && !saves && !liner.on && !document.hidden && !!tr && !!G && !driven() && !still0.moves() && !(H.race() && (H.race().cars || []).some(c => c.laps && c.laps.length));
+  async function minding() {
+    if (now() - mind.at < 5000 || !idle()) return; mind.at = now(); const T = where(); if (shelfOf !== T || (ref.some(r => !r) && mind.of !== T)) { mind.of = T; if (shelfOf !== T) await unshelf(); else await Promise.all([0, 1].map(borrow)); if (!idle() || where() !== T) return; }
+    const K = [0, 1].filter(k => seenBy(k) && camOk(k) && !bad[k] && ref[k] && !ref[k].old && base[k] && mine(k)); if (!K.length) return; const P = await Promise.all([0, 1].map(k => K.includes(k) ? both2(k) : null)); if (!P.some(Boolean)) return; if (liner.on) return; const st = await liner({ look: P }, P.flat().filter(Boolean)); if (!st || where() !== T) return;
+    for (const k of K) { const g = st[k]; if (!g) continue; if (g.ok) { mind.off[k] = 0; mind.ok[k] = true; continue; } const o = mind.d[k], same = o && mind.off[k] && (g.n > 2 ? o.n > 2 && hyp(g.dx - o.dx, g.dy - o.dy) < .01 : o.n < 3); mind.off[k] = same ? mind.off[k] + 1 : 1; mind.d[k] = g; if (mind.off[k] < 2 || now() < mind.next[k] || !idle()) continue; await refloor(k, g); return; }
+  }
+  async function refloor(k, g) {
+    const T = where(), told = t => { mind.say = t; mind.sayAt = now(); if (root) { ui(); say(t); } }; mind.next[k] = now() + 60000; finding = true; let r = null; try { if (await still(k) && where() === T) r = await onFloor(k); } finally { finding = false; }
+    if (where() !== T || !tr || !idle()) { mind.next[k] = 0; return; } if (!r) return; const e = cfg().e[k];
+    if (!r.ok) { mind.next[k] = now() + 120000; if (g.n > 2) told(lack(k, r)); return; } mind.off[k] = 0; mind.next[k] = now() + 8000;
+    if (apartBy(r.spots, e) < 1.5) { /* it hangs the same, only the light or the things on the floor are different */ keepRef(k, false); mind.ok[k] = true; return; }
+    laid(k, r, `before phone ${k + 1} was fitted on the floor`, !mind.ok[k]); mind.ok[k] = true; lined = { at: now(), phones: [k + 1], cm: within(r), say: `Phone ${k + 1} hangs differently now. The track is fitted on the floor again by itself, right to about ${within(r)} cm. The old spots are under Saved.` }; told(lined.say);
   }
   /* the lens as a share of the picture's width: upright pictures and zoom make it longer */
   const lens = k => { const c = stills[k].c; return .68 * Math.max(1, c.height / c.width) * Math.max(1, stills[k].zoom || 1); };
@@ -812,16 +889,21 @@ window.MapMode = H => {
   const NEARLY = 8; // cm: a drawing nearer than this can't be made better from the stills (measured in simulation: it gets a cm worse), and matching follows it anyway
   /* one click: a still of every phone, then both are matched. What was there is saved first */
   async function findAll() {
-    if (finding || demo) return; const K = [0, 1].filter(seenBy); if (!K.length) return say('No picture from the phones yet.'); finding = true; live = false; const T = where(), res = []; sel = null; ui(); say('Taking a still from every phone. Keep hands and cars off the track.');
-    const got = await Promise.all(K.map(still)); for (const [i, k] of K.entries()) {
-      if (!root || T !== where()) { finding = false; return; } const nm = `Camera ${k + 1}`; if (!got[i]) { res.push(`${nm}: no still, its picture stopped.`); continue; } tab = 'c' + k; ui(); say(`${nm}: looking for the barriers. This takes a few seconds.`); const r = await match1(k); if (!root || T !== where()) { finding = false; return; }
+    if (finding || demo) return; const K = [0, 1].filter(seenBy); if (!K.length) return say('No picture from the phones yet.'); finding = true; live = false; const T = where(), res = []; let n1 = 0; sel = null; ui(); say('Taking a still from every phone. Keep hands and cars off the track.'); await Promise.all(K.map(k => base[k] ? 0 : borrow(k)));
+    const got = await Promise.all(K.map(still)), F = [], Q = [], gone1 = () => { if (root && T === where()) return false; finding = false; return true; };
+    for (const [i, k] of K.entries()) { if (gone1()) return; if (!got[i]) continue; const nm = `Camera ${k + 1}`; tab = 'c' + k; ui(); say(`${nm}: fitting the track on the floor. This takes up to ten seconds.`); F[i] = await onFloor(k); if (gone1()) return; say(`${nm}: looking for the barriers. This takes a few seconds.`); Q[i] = await match1(k, F[i] && F[i].ok ? F[i].spots : null); }
+    /* the floor says where a phone hangs. Barriers that lie there then say it more exactly, but only when every phone sees them: one phone on the barriers and one on the floor would put a car in two places */
+    const foam = K.every((k, i) => { const f = F[i], r = Q[i]; return !got[i] || !(f && f.ok) || r && r.ok && r.spots.length > 7 && r.share > .7 && apartBy(r.spots, f.spots) < 10; }); if (gone1()) return;
+    for (const [i, k] of K.entries()) {
+      const nm = `Camera ${k + 1}`, f = F[i], r = Q[i]; if (!got[i]) { res.push(`${nm}: no still, its picture stopped.`); continue; } tab = 'c' + k;
+      if (f && f.ok && !foam) { stills[k].seen = null; laid(k, f, 'before Find the track'); n1++; res.push(`${nm}: fitted on the floor, right to about ${within(f)} cm.`); continue; }
       stills[k].seen = r && r.seen; if (!r || !r.ok || r.spots.length < 8) {
         /* what was there belongs to another picture (zoomed or hung differently since): better no match than lines and places that are wrong. It stays under Saved. Spots tapped by hand stay, and so does a match on a track without these barriers: there the search says nothing about it */
         const was = cfg().e[k], gone = !!r && r.old !== null && r.old < .5 && r.share > Math.max(.55, r.old + .25) && was.length > 7; if (gone) { keepSet(true, false, 'before its old match was switched off'); cfg().e[k] = []; stills[k].taps = stills[k].fits = null; H.save(); build(); }
         res.push(`${nm}: not found, ${!r ? 'the search stopped' : r.why === 'none' ? 'no barriers seen in the picture' : r.why === 'drawing' ? 'your drawing has no track yet' : 'the barriers in the picture do not lie like the ones in your drawing'}.${gone ? ' Its earlier match belonged to another picture, so that is off now and this camera waits until it is found.' : ' Nothing was changed.'} ${r && r.why === 'none' ? 'Is there enough light?' : 'Was something moved or added on the track? Then the drawing has to change with it. You can also help it with 5 spots: tap the map, then the same place in the picture, and press Find the track again.'}`); continue; }
-      stills[k].fits = { most: r.most, is: JSON.stringify([D().pts, r.spots]) }; const m = cfg(), mine = m.e[k]; if (mine.length) keepSet(true, false, 'before Find the track'); m.e[k] = r.spots; stills[k].taps = mine.length > 3 && mine.length < 20 ? { e: copy(mine), auto: JSON.stringify([D().pts, r.spots]) } : stills[k].taps && mine.length ? { ...stills[k].taps, auto: JSON.stringify([D().pts, r.spots]) } : null; if (!Array.isArray(m.a)) m.a = []; m.a[k] = Math.round(stills[k].c.width / stills[k].c.height * 1e4) / 1e4; H.save(); build(); res.push(`${nm}: found, ${Math.round(r.share * 100)}% of the drawn barriers in view, about ${Math.max(.5, r.left).toFixed(1)} cm off${r.most > NEARLY ? `. The real track lies up to ${Math.round(r.most)} cm beside your drawing. That is followed, or press Fix the drawing to correct it` : ''}.`);
+      stills[k].fits = { most: r.most, is: JSON.stringify([D().pts, r.spots]) }; const m = cfg(), mine = m.e[k]; if (mine.length) keepSet(true, false, 'before Find the track'); m.e[k] = r.spots; stills[k].taps = mine.length > 3 && mine.length < 20 ? { e: copy(mine), auto: JSON.stringify([D().pts, r.spots]) } : stills[k].taps && mine.length ? { ...stills[k].taps, auto: JSON.stringify([D().pts, r.spots]) } : null; if (!Array.isArray(m.a)) m.a = []; m.a[k] = Math.round(stills[k].c.width / stills[k].c.height * 1e4) / 1e4; H.save(); build(); keepRef(k, true); res.push(`${nm}: found, ${Math.round(r.share * 100)}% of the drawn barriers in view, about ${Math.max(.5, r.left).toFixed(1)} cm off${r.most > NEARLY ? `. The real track lies up to ${Math.round(r.most)} cm beside your drawing. That is followed, or press Fix the drawing to correct it` : ''}.`);
     }
-    finding = false; if (!root) return; const bad1 = res.findIndex(q => /not found|no still/.test(q)); tab = 'c' + K[Math.max(0, bad1)]; ui(); say(res.join(' ') + (res.some(q => /: found/.test(q)) ? ' Check that the blue outline lies on the barriers.' : ''));
+    finding = false; if (!root) return; const bad1 = res.findIndex(q => /not found|no still/.test(q)); tab = 'c' + K[Math.max(0, bad1)]; ui(); say(res.join(' ') + (n1 || res.some(q => /: found/.test(q)) ? ` Check that the blue outline lies ${n1 ? 'where the track is' : 'on the barriers'}.` : ''));
   }
   /* the drawing differs from the real track: the stills and some matching spots give the real line, width and lengths, and the drawing itself is corrected. The old drawing goes to Saved. Only kept when a camera then really matches it */
   const fixable = () => !demo && G && G.closed && [0, 1].some(k => stills[k].c && cfg().e[k].length > 3);
@@ -835,7 +917,7 @@ window.MapMode = H => {
     const end = t => { finding = false; if (left()) return; ui(); say(t); }; if (!r || !r.S) return end('Not enough of the track was recognised, so nothing was changed. Tap 5 or more corners in each camera, spread out, and try again.');
     const was = copy({ pts: d.pts, bars: d.bars || [], items: d.items || [], w: d.w, h: d.h, l: [d.sf || 0, d.sec ?? null, d.sec2 ?? null], e: m.e, pit: m.pit || null, a: m.a || null }); keepSet(true, true, 'before Fix the drawing'); redrawn(d, m, S, r.S); for (const s of stills) s.taps = s.fits = null; H.save(); build(); let n = 0; const say2 = [];
     for (const k of K) { const c = stills[k].c; say(`Camera ${k + 1}: checking the new drawing on the still.`); const q = await match1(k); if (left()) break; stills[k].seen = q && q.seen; if (q && q.ok && q.spots.length > 7) { n++; m.e[k] = q.spots; if (!Array.isArray(m.a)) m.a = []; m.a[k] = Math.round(c.width / c.height * 1e4) / 1e4; } else say2.push(`Camera ${k + 1} is not sure yet: check its spots and press Find the track.`); }
-    if (!n) { d.pts = was.pts; d.bars = was.bars; d.items = was.items; d.w = was.w; d.h = was.h; [d.sf, d.sec, d.sec2] = was.l; m.e = was.e; if (was.pit) m.pit = was.pit; m.a = was.a; H.saves(H.saves().slice(1)); } H.save(); if (left()) { finding = false; build(); return; } build();
+    if (!n) { d.pts = was.pts; d.bars = was.bars; d.items = was.items; d.w = was.w; d.h = was.h; [d.sf, d.sec, d.sec2] = was.l; m.e = was.e; if (was.pit) m.pit = was.pit; m.a = was.a; H.saves(H.saves().slice(1)); } H.save(); if (left()) { finding = false; build(); return; } build(); /* the drawing lies a bit differently on the floor now */ if (n) for (const k of K) keepRef(k, true);
     end(n ? `Your drawing now follows the real track: ${(r.S.reduce((s, p, i) => s + hyp(p[0] - r.S[(i + 1) % r.S.length][0], p[1] - r.S[(i + 1) % r.S.length][1]), 0) / 100).toFixed(1)} m round, ${r.share > .97 ? 'all of it' : Math.round(r.share * 100) + '%'} measured by the cameras${r.share > .97 ? '' : ', the rest filled in'}.${say2.map(t => ' ' + t).join('')} Check the blue outline. Beside a barrier somewhere? Drag the spots there onto it and press Fix the drawing again. The old drawing is under Saved.` : 'The new drawing did not fit the stills well enough, so your own drawing is back. Check the spots, or tap more corners, and try again.');
   }
   /* put the real line L (sample for sample next to the old S) in the drawing. Lines, loose barriers, pit lane and matching spots go along */
@@ -926,9 +1008,14 @@ window.MapMode = H => {
     for (const [i, b] of L.boxes.entries()) { const z = Z.find(z => z.box === i); floorBox(x, e, q, d, b.x, b.y, Math.atan2(b.uy, b.ux), L.bl, L.bw, z && z.ph === 'go' ? '#22d36b' : '#7dd3fc', z && z.txt || i + 1, z && z.col); }
     for (const g of L.gates) { const a = e.toPic(...g.A), b = e.toPic(...g.B); if (!a || !b) continue; x.beginPath(); x.moveTo(...q(a)); x.lineTo(...q(b)); x.strokeStyle = GATE[g.k]; x.lineWidth = 3 * d; x.stroke(); }
   }
+  /* the video of a phone lies under the canvas and the browser shows it by itself. On the canvas only comes what is drawn over it. false = there is no such video, or something else has to be shown */
+  function under(c, v) {
+    const src = v && v.srcObject || null; let u = c.previousElementSibling; if (!u || u.tagName !== 'VIDEO') { if (!src) return false; u = document.createElement('video'); u.muted = u.playsInline = u.autoplay = true; u.disablePictureInPicture = true; c.before(u); }
+    if (u.srcObject !== src) { u.srcObject = src; if (src) u.play().catch(() => {}); } if (u.hidden === !!src) u.hidden = !src; if (src && u.paused) u.play().catch(() => {}); return !!src && u.readyState > 1;
+  }
   function drawCam(c, k, edit) {
-    const [x, w, h, d] = fitC(c), e = E[k]; if (!w) return; const gh = edit && ghost && ghost.k === k ? ghost.g : null, st = edit && !live && !gh && stills[k].c, [ox, oy, W, Hh] = picBox(st ? { asp: st.width / st.height } : e, w, h), q = p => [ox + p[0] * W, oy + p[1] * Hh]; x.font = `600 ${13 * d}px Saira, sans-serif`;
-    if (!st && (!e.at || now() - e.at > 3000)) { x.fillStyle = '#9a9ca5'; x.textAlign = 'center'; x.fillText(k ? 'Camera 2 is not connected' : 'Waiting for camera 1', w / 2, h / 2); return; } x.imageSmoothingEnabled = true; if (gh) { gh.paint(x, e.c, ox, oy, W, Hh, d); say(`Phone ${k + 1}: ${gh.says}`); return; } x.drawImage(st || e.c, ox, oy, W, Hh); if (st && finding && stills[k].seen) { x.fillStyle = '#22c55e'; for (const p of stills[k].seen) x.fillRect(...q(p), 2 * d, 2 * d); }
+    const [x, w, h, d] = fitC(c), e = E[k]; if (!w) return; const gh = edit && ghost && ghost.k === k ? ghost.g : null, st = edit && !live && !gh && stills[k].c, plain = st || gh || demo || !e.at || now() - e.at > 3000, shown = under(c, plain ? null : e.live), [ox, oy, W, Hh] = picBox(st ? { asp: st.width / st.height } : e, w, h), q = p => [ox + p[0] * W, oy + p[1] * Hh]; x.font = `600 ${13 * d}px Saira, sans-serif`;
+    if (!st && (!e.at || now() - e.at > 3000)) { x.fillStyle = '#9a9ca5'; x.textAlign = 'center'; x.fillText(k ? 'Camera 2 is not connected' : 'Waiting for camera 1', w / 2, h / 2); return; } x.imageSmoothingEnabled = true; if (gh) { gh.paint(x, e.shot(), ox, oy, W, Hh, d); say(`Phone ${k + 1}: ${gh.says}`); return; } if (!shown) x.drawImage(st || e.pic, ox, oy, W, Hh); if (st && finding && stills[k].seen) { x.fillStyle = '#22c55e'; for (const p of stills[k].seen) x.fillRect(...q(p), 2 * d, 2 * d); }
     if (e.h && G && (e.sg || edit) && (demo || camOk(k))) { /* a barrier is seen at its middle, 2.8 cm above the floor: on the floor that is a bit further from the phone */ const lift = p => { const c = e.pos; if (!c || !(c[2] > 20)) return p; const g = c[2] / (c[2] - 2.8); return [c[0] + (p[0] - c[0]) * g, c[1] + (p[1] - c[1]) * g]; };
       const path = (P, wd) => { x.beginPath(); let up = true; for (const p of P) { const z = e.toPic(p[0], p[1]); if (!z) { up = true; continue; } const m = q(z); if (up) x.moveTo(...m); else x.lineTo(...m); up = false; } x.lineWidth = wd * d; x.stroke(); }, S = G.S, n = S.length;
       if (edit) { x.strokeStyle = '#22d3ee'; const B = demo ? [] : barsOf(G.D), all = B.reduce((m, b) => m + hyp(b[2] - b[0], b[3] - b[1]), 0) > 1.2 * G.L; for (const b of B) path(Array.from({ length: 21 }, (_, i) => lift([b[0] + (b[2] - b[0]) * i / 20, b[1] + (b[3] - b[1]) * i / 20])), 2); if (!all) for (const s of [1, -1]) path([...S.keys(), 0].map(i => { const a = S[i], b = S[(i + 1) % n], l = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] - (b[1] - a[1]) / l * a[2] / 2 * s, a[1] + (b[0] - a[0]) / l * a[2] / 2 * s]; }), 1.5); }
@@ -946,7 +1033,7 @@ window.MapMode = H => {
   const tag = (x, s, px, py, d, col) => { x.font = `600 ${12 * d}px Saira, sans-serif`; x.textAlign = 'center'; const w = x.measureText(s).width + 10 * d; x.fillStyle = '#000b'; x.fillRect(px - w / 2, py - 12 * d, w, 16 * d); x.fillStyle = '#fff'; x.fillText(s, px, py); x.fillStyle = col; x.fillRect(px - w / 2, py + 4 * d, w, 2 * d); };
   const dot = (x, p, s, d, hot) => { x.beginPath(); x.arc(p[0], p[1], 11 * d, 0, 7); x.strokeStyle = '#000'; x.lineWidth = 4 * d; x.stroke(); x.strokeStyle = hot ? '#fff' : '#f5b800'; x.lineWidth = 2 * d; x.stroke(); x.beginPath(); x.arc(p[0], p[1], 2 * d, 0, 7); x.fillStyle = hot ? '#fff' : '#f5b800'; x.fill(); x.font = `700 ${12 * d}px Saira, sans-serif`; x.textAlign = 'center'; x.strokeStyle = '#000'; x.lineWidth = 3 * d; x.strokeText(s, p[0] + 17 * d, p[1] - 9 * d); x.fillText(s, p[0] + 17 * d, p[1] - 9 * d); };
   const speck = (x, p, d) => { x.beginPath(); x.arc(p[0], p[1], 3 * d, 0, 7); x.fillStyle = '#000'; x.fill(); x.beginPath(); x.arc(p[0], p[1], 2 * d, 0, 7); x.fillStyle = '#f5b800'; x.fill(); }; // many spots found by the app itself: small, so the picture stays clear
-  function loupe(x, k, w, h, d, q) { if (!sel || !sel.down || sel.on !== 'pic') return; const p = cfg().e[k][sel.i]; if (!p) return; const r = 60 * d, m = q(p), cx = m[0] < w / 2 ? w - r - 8 * d : r + 8 * d, cy = r + 8 * d, e = { c: !live && stills[k].c || E[k].c }, z = 22; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = '#000'; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.drawImage(e.c, p[0] * e.c.width - e.c.width / z, p[1] * e.c.height - e.c.width / z, e.c.width * 2 / z, e.c.width * 2 / z, cx - r, cy - r, 2 * r, 2 * r); x.strokeStyle = '#f5b800'; x.lineWidth = d; x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); x.stroke(); x.restore(); x.strokeStyle = '#fff'; x.lineWidth = 2 * d; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); }
+  function loupe(x, k, w, h, d, q) { if (!sel || !sel.down || sel.on !== 'pic') return; const p = cfg().e[k][sel.i]; if (!p) return; const r = 60 * d, m = q(p), cx = m[0] < w / 2 ? w - r - 8 * d : r + 8 * d, cy = r + 8 * d, e = { c: !live && stills[k].c || E[k].shot() }, z = 22; x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip(); x.fillStyle = '#000'; x.fillRect(cx - r, cy - r, 2 * r, 2 * r); x.drawImage(e.c, p[0] * e.c.width - e.c.width / z, p[1] * e.c.height - e.c.width / z, e.c.width * 2 / z, e.c.width * 2 / z, cx - r, cy - r, 2 * r, 2 * r); x.strokeStyle = '#f5b800'; x.lineWidth = d; x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); x.stroke(); x.restore(); x.strokeStyle = '#fff'; x.lineWidth = 2 * d; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke(); }
   function mapFit(w, h, d) { const D = G.D, xs = G.S.map(s => s[0]), ys = G.S.map(s => s[1]), x0 = Math.min(0, ...xs.map(v => v - 20)), y0 = Math.min(0, ...ys.map(v => v - 20)), x1 = Math.max(D.w, ...xs.map(v => v + 20)), y1 = Math.max(D.h, ...ys.map(v => v + 20)), s = Math.min((w - 16 * d) / (x1 - x0), (h - 16 * d) / (y1 - y0)); return [(w - s * (x1 - x0)) / 2 - x0 * s, (h - s * (y1 - y0)) / 2 - y0 * s, s]; }
   /* the pit boxes: number, and in a race the colour of the car that stands there with the time that is left */
   function pitBoxes(x, P, s, d) {
@@ -1072,7 +1159,7 @@ window.MapMode = H => {
   function backTo(i) {
     const q = H.saves()[i], d = D(), m = cfg(); if (!q) return; if (q.d && JSON.stringify(q.d.pts) !== JSON.stringify(d.pts) || JSON.stringify(m.e) !== JSON.stringify(q.e) && m.e.some(e => e.length)) keepSet(true, !!q.d, 'before Restore');
     if (q.d) { Object.assign(d, copy(q.d)); m.open = false; } if (q.x) { m.ln = copy(q.x.ln); m.ms = copy(q.x.ms); m.grid = copy(q.x.grid); if (q.d) m.open = !!q.x.open; } m.e = copy(q.e); if (q.pit) m.pit = copy(q.pit); else delete m.pit; const same = q.g === JSON.stringify(d.pts); if (same) { [d.sf, d.sec, d.sec2, d.dir] = q.l; }
-    saves = false; adj = true; follow.b = null; sel = null; tab = 'c0'; m.a = null; changed(); say((same ? 'Restored. ' : 'Restored, but the track drawing has changed since, so check every spot. ') + MOVED);
+    saves = false; adj = true; follow.b = null; sel = null; tab = 'c0'; m.a = null; changed(false); say((same ? 'Restored. ' : 'Restored, but the track drawing has changed since, so check every spot. ') + MOVED);
   }
   /* some spots were corrected: the others go along the way the picture moved. 1 spot shifts, 2 or 3 also turn and zoom, 4 or more also tilt */
   function follow(k, i) {
@@ -1092,7 +1179,7 @@ window.MapMode = H => {
     if (!root || demo || tab !== 'drive' || !tr || !E.some(e => e.ready) || now() - (wrong.t || 0) < 6000) return; const L = H.cars().map((c, i) => valid(c.mk) && using(i) ? tr.T[i] : null), t = now(), last = Math.max(0, ...L.map(T => T ? T.t : 0)), tw = turned(); if (tw) return say(tw);
     if (!H.cars().some(c => valid(c.mk))) return; if (t - last > 4000) say(G.free ? 'No taught car seen on the floor.' : 'No taught car seen on the drawn track. Is there no track on the floor yet? Then turn on Open floor.'); else if (/^No taught|against the/.test(msg)) say('Drive over the finish line in the direction of the yellow arrow. The clock starts there.');
   }
-  function changed() { H.save(); build(); ui(); }
+  function changed(pair = true) { H.save(); build(); if (pair && !demo && /^c[01]$/.test(tab) && !live && !ghost) keepRef(+tab[1]); ui(); }
   /* taps and drags in the set-up: first the map, then the picture */
   function point(e, c, i) {
     if (demo || !['c0', 'c1', 'pit', 'lines', 'grid'].includes(tab)) return; const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1), X = (e.clientX - r.left) * d, Y = (e.clientY - r.top) * d, m = cfg(), k = +tab[1], near = (A, f) => { let b = -1, bd = 24 * d; A.forEach((p, j) => { const q = f(p), z = hyp(q[0] - X, q[1] - Y); if (z < bd) { bd = z; b = j; } }); return b; }; e.preventDefault();
@@ -1129,7 +1216,9 @@ window.MapMode = H => {
     if (['pit', 'lines', 'grid'].includes(tab) || finding || i !== k || !E[k].at && !stills[k].c) return; const st = !live && stills[k].c, pa = st ? st.width / st.height : E[k].asp || 16 / 9, [ox, oy, W, Hh] = picBox({ asp: pa }, c.width, c.height), u = clamp((X - ox) / W, 0, 1), v = clamp((Y - oy) / Hh, 0, 1), A = m.e[k];
     if (e.type === 'pointerdown') { c.setPointerCapture(e.pointerId); if (sel && sel.map) { if (!Array.isArray(m.a)) m.a = []; if (!A.length || !(m.a[k] > 0)) m.a[k] = Math.round(pa * 1e4) / 1e4; A.push([u, v, ...sel.map]); sel = { i: A.length - 1, down: 1, on: 'pic' }; } else { const j = near(A, p => [ox + p[0] * W, oy + p[1] * Hh]); if (j < 0) return say('Tap the spot on the track map first.'); sel = { i: j, down: 1, on: 'pic', all: adj }; if (adj) follow.last = copy(A); } } else if (sel && sel.down && sel.on === 'pic') { if (e.type === 'pointermove') { A[sel.i][0] = u; A[sel.i][1] = v; if (sel.all) follow(k, sel.i); } else { sel = null; changed(); if (adj) say(`${E[k].err != null && E[k].err < 1.5 ? 'The spots fit well. ' : ''}Check the blue outline. Still off? Drag another spot, far from the last one.`); } }
   }
-  function loop() { raf = requestAnimationFrame(loop); if (!root) return; if (!demo && shelfOf !== where()) { /* another track was chosen meanwhile */ haunt(); for (const s of stills) { s.c = null; s.taps = s.fits = null; } unshelf().then(() => { if (root && !demo) ui(); }); } const c = root.querySelectorAll('canvas'), k = tab === 'c0' ? 0 : tab === 'c1' ? 1 : null; if (c[0].clientWidth) drawCam(c[0], 0, k === 0); if (c[1].clientWidth) drawCam(c[1], 1, k === 1); drawMap(c[2], k); if (!demo && now() - (loop.t || 0) > 1000) { if (k != null && !saves) { const p = root.querySelector('[data-pic]'), v = seesHow(k); if (!p ? v : !root.querySelector('[data-z1]') === zoomed(k) && !finding) ui(); else if (p && p.textContent !== v) p.textContent = v; } loop.t = now(); attach(); driving(); } if (!demo && now() - farT > 120) { farT = now(); askPhones(); } }
+  /* a screen of 60 or 144 Hz needn't be painted every time */
+  let drawn = 0, tiles = false; /* the pictures of the cameras are open in the race */ const rest = () => { const t = now(); if (t - drawn < (demo ? 0 : driven() ? 62 : 30)) return true; drawn = t; return false; };
+  function loop() { raf = requestAnimationFrame(loop); if (!root || rest()) return; if (!demo && shelfOf !== where()) { /* another track was chosen meanwhile */ haunt(); ref[0] = ref[1] = base[0] = base[1] = null; for (const s of stills) { s.c = null; s.taps = s.fits = null; } unshelf().then(() => { if (root && !demo) ui(); }); } const c = root.querySelectorAll('canvas'), k = tab === 'c0' ? 0 : tab === 'c1' ? 1 : null; if (c[0].clientWidth) drawCam(c[0], 0, k === 0); if (c[1].clientWidth) drawCam(c[1], 1, k === 1); drawMap(c[2], k); if (!demo && now() - (loop.t || 0) > 1000) { if (k != null && !saves) { const p = root.querySelector('[data-pic]'), v = seesHow(k); if (!p ? v : !root.querySelector('[data-z1]') === zoomed(k) && !finding) ui(); else if (p && p.textContent !== v) p.textContent = v; } loop.t = now(); attach(); driving(); minding(); } if (!demo && now() - farT > 120) { farT = now(); askPhones(); } }
 
   /* ----- the demo: first the set-up, step by step with the real set-up code, then the cars race ----- */
   const spots = k => demo.cams[k].pts.slice(0, 6), TAP = 1500;
@@ -1205,7 +1294,7 @@ window.MapMode = H => {
   const ready = () => camOk(0) || camOk(1);
   function race(el) { // the race starts: follow the cars from now on, with both pictures and the map in the camera panel
     if (root) close(); if (temp) place(null); on = 'race'; tr = null; lay = ''; build(); st2 = null; attach(); box = document.createElement('div'); box.className = 'mtRace'; box.innerHTML = '<div><span>Camera 1</span><canvas></canvas></div><div><span>Camera 2</span><canvas></canvas></div><div class="rm"><canvas></canvas><button class="bg" title="Only the map, large">Big map</button></div>'; box.querySelector('.bg').onclick = e => { e.stopPropagation(); e.target.textContent = box.classList.toggle('big') ? 'Show cameras' : 'Big map'; }; box.insertAdjacentHTML('beforeend', '<p class="why" hidden></p>'); el.append(box); const R = H.race(), t0 = now(); let lost = 0;
-    const tick = () => { if (on !== 'race') return; if (H.race() !== R) return end(); raf = requestAnimationFrame(tick); if (now() - farT > 300) { farT = now(); askPhones(); } const c = box.querySelectorAll('canvas'); if ((c[0].clientWidth || c[2].clientWidth) && !document.hidden) { if (c[0].clientWidth) { drawCam(c[0], 0); drawCam(c[1], 1); } if (c[2].clientWidth) drawMap(c[2]); } if (now() - lost > 1000) { lost = now(); attach(); const p = box.querySelector('.why'), s = why(t0); p.hidden = !s; if (p.textContent !== s) p.textContent = s; } }; tick();
+    const tick = () => { if (on !== 'race') return; if (H.race() !== R) return end(); raf = requestAnimationFrame(tick); if (rest()) return; if (now() - farT > 300) { farT = now(); askPhones(); } const c = box.querySelectorAll('canvas'); tiles = c[0].clientWidth > 0; if ((c[0].clientWidth || c[2].clientWidth) && !document.hidden) { if (c[0].clientWidth) { drawCam(c[0], 0); drawCam(c[1], 1); } if (c[2].clientWidth) drawMap(c[2]); } if (now() - lost > 1000) { lost = now(); attach(); const p = box.querySelector('.why'), s = why(t0); minding(); p.hidden = !s; if (p.textContent !== s) p.textContent = s; } }; tick();
   }
   const turned = () => { const k = bad.indexOf(true); return k < 0 ? (apart() || { say: '' }).say : `The picture of camera ${k + 1} was turned (upright or lying) after its spots were tapped. Turn the phone back, or tap its spots again.`; };
   /* the two phones put one car in two places (see Tracker.apart). The old stills tell which phone hangs differently, when they are there: { cm, phone: 1, 2 or 0 = not known, say } */
@@ -1215,12 +1304,14 @@ window.MapMode = H => {
     let w = liner.w; try { if (!w) w = liner.w = new Worker('mapmode.js'); } catch (e) { liner.on = false; return done(null); } const id = liner.n = (liner.n || 0) + 1, end = v => { clearTimeout(t); liner.on = false; done(v); }, t = setTimeout(() => { w.terminate(); liner.w = null; end(null); }, 20000); liner.on = true;
     w.onerror = () => { liner.w = null; end(null); }; w.onmessage = e => { if (e.data.id === id) end(e.data.r); }; w.postMessage({ id, m }, pics);
   });
-  const both2 = async k => { const s = stills[k].c, l = E[k].c; if (!s || !l.width || !(s.naturalWidth || s.width)) return null; try { return await Promise.all([createImageBitmap(s), createImageBitmap(l)]); } catch (e) { return null; } };
+  /* the picture camera k shows now, as something to draw or to make a bitmap of: the video itself while its phone does the looking. Null without a picture */
+  const liveOf = k => { const v = E[k].pic; return E[k].at && now() - E[k].at < 3000 && (v.videoWidth || v.width) > 16 ? v : null; };
+  const both2 = async k => { const s = mine(k) && ref[k].c, l = s && liveOf(k); if (!l || !(s.naturalWidth || s.width)) return null; try { return await Promise.all([createImageBitmap(s), createImageBitmap(l)]); } catch (e) { return null; } };
   /* the computer drives a car now (the page round the app says so): the map must not shift under it. It is lined up once the car stands still */
   const driven = () => { try { return !!(H.driven && H.driven()); } catch (e) { return false; } };
   async function lineNow() {
     const t = now(); if (t - linedAt < 3000 || liner.on || driven() || !tr || !tr.exact /* without exact times a driving car seems to be in two places too */ || demo || drive || teach || hop || finding || !camOk(0) || !camOk(1) || G.free) return; const g = tr.gaps; if (tr.both.length < 30 || g.length < 10 || median(g.map(q => q[1])) < 6 || tr.both.length < 400 && tr.both.length < linedN + 10) return; linedAt = t; linedN = tr.both.length;
-    const m = cfg(), T = where(), T0 = tr, G0 = G, was0 = JSON.stringify(m.e); if (stills.some(s => !s.c) && apart.of !== T) { apart.of = T; unshelf(); } if (!Array.isArray(m.sh)) m.sh = []; liner.on = true;
+    const m = cfg(), T = where(), T0 = tr, G0 = G, was0 = JSON.stringify(m.e); if (ref.some(r => !r) && apart.of !== T) { apart.of = T; unshelf(); } if (!Array.isArray(m.sh)) m.sh = []; liner.on = true;
     const C = [0, 1].map(k => { const e = E[k], asp = e.far ? e.far.asp : e.asp, p = camPos(homog(m.e[k]) || [1, 0, 0, 0, 1, 0, 0, 0, 1], asp), f = p ? p.f : .66 * Math.max(1, 1 / asp); return { pts: copy(m.e[k]), asp, f, was: m.sh[k] && m.sh[k].is === JSON.stringify(m.e[k]) ? m.sh[k].q : null }; }), job = { D: copy(G.D), S: copy(G.S), dir: G.dir, both: tr.both.map(b => b.slice(0, 4)), own: tr.own.map(l => l.map(p => p.slice(0, 2))) };
     const P = await Promise.all([both2(0), both2(1)]), R = await liner({ ...job, cams: C.map((c, k) => P[k] ? { ...c, still: P[k][0], live: P[k][1] } : c) }, P.flat().filter(Boolean));
     if (!R || tr !== T0 || G !== G0 || where() !== T || demo || drive || teach || hop || finding || JSON.stringify(cfg().e) !== was0) return; if (driven()) { linedN = 0; return; }
@@ -1230,8 +1321,8 @@ window.MapMode = H => {
   }
   function apart() {
     const S = tr && !demo && tr.split; if (!S) return apartIs = null; const T = where(), T0 = tr;
-    if (stills.some(s => !s.c) && apart.of !== T) { apart.of = T; unshelf(); }
-    if (!liner.on && now() - (apart.at || -1e9) > 4000) { apart.at = now(); liner.on = true; Promise.all([both2(0), both2(1)]).then(P => liner({ look: P }, P.flat().filter(Boolean))).then(st => { if (!st || tr !== T0) return; const off = st.map(g => !!g && !g.ok); apart.k = off[0] !== off[1] && st[0] && st[1] ? off[0] ? 1 : 2 : 0; apart.t = T; }); }
+    if (ref.some(r => !r) && apart.of !== T) { apart.of = T; unshelf(); }
+    if (!liner.on && !driven() && now() - (apart.at || -1e9) > 4000) { apart.at = now(); liner.on = true; Promise.all([both2(0), both2(1)]).then(P => liner({ look: P }, P.flat().filter(Boolean))).then(st => { if (!st || tr !== T0) return; const off = st.map(g => !!g && !g.ok); apart.k = off[0] !== off[1] && st[0] && st[1] ? off[0] ? 1 : 2 : 0; apart.t = T; }); }
     const k = apart.t === T ? apart.k : 0; return apartIs = { cm: S.cm, phone: k, say: `The two phones put the same car ${S.cm} cm apart. ${k ? `Phone ${k}` : 'One of them'} hangs differently than when it was matched. Set up, step 1 Phones: press ${k ? `Phone ${k} back in place` : 'Phone 1 back in place, then Phone 2 back in place'}.` };
   }
   /* the page round the app may set a track for this session: o = { name, design: { pts, width, closed, w, h, sf ... }, e: [spots of phone 1, spots of phone 2] }, spots = [[u, v, x cm, y cm], ...] from 4, or [] for a
@@ -1243,11 +1334,11 @@ window.MapMode = H => {
       if (!e.every(P => Array.isArray(P) && P.length <= MAXP && P.every(p => Array.isArray(p) && p.length === 4 && p.every(num)))) return { ok: false, why: 'the spots' }; if (!e.some(P => P.length > 3 && offOf(P) < WRONG)) return { ok: false, why: 'the spots do not fit' };
       const c = copy(d); temp = { name: String(o.name || 'track').slice(0, 40), d: { ...c, mt: { pit: null, ...(o.design.mt ? { ln: c.mt.ln, open: !!c.mt.open } : {}), e: copy(e) } } };
     } else { if (!temp) return { ok: true }; temp = null; }
-    teach = drive = hop = null; ghost = null; table = []; lined = apartIs = null; held[0] = held[1] = null; for (const s of stills) { s.c = null; s.taps = s.fits = null; } unshelf(); lagKeep = tr ? tr.lagsOf() : lagKeep; tr = null; lay = ''; msg = ''; if (on || root) build(); askPhones(); if (root) ui(); return { ok: true };
+    teach = drive = hop = null; ghost = null; table = []; lined = apartIs = null; held[0] = held[1] = null; ref[0] = ref[1] = base[0] = base[1] = null; for (const s of stills) { s.c = null; s.taps = s.fits = null; } unshelf(); lagKeep = tr ? tr.lagsOf() : lagKeep; tr = null; lay = ''; msg = ''; if (on || root) build(); askPhones(); if (root) ui(); return { ok: true };
   }
   /* nothing gets counted: say what is missing */
   function why(t0) {
-    const C = cars(), L = C.filter((c, i) => valid(refOf(c)) && using(i)), t = now(), live = k => E[k].at && t - E[k].at < 3000; if (!live(0) && !live(1)) return 'No picture from the cameras.'; const w = turned(); if (w) return w; if (lined && t - lined.at < 8000) return lined.say;
+    const C = cars(), L = C.filter((c, i) => valid(refOf(c)) && using(i)), t = now(), live = k => E[k].at && t - E[k].at < 3000; if (!live(0) && !live(1)) return 'No picture from the cameras.'; const w = turned(); if (w) return w; if (lined && t - lined.at < 8000) return lined.say; if (mind.say && t - mind.sayAt < 15000) return mind.say;
     if (!L.length) return 'No car is taught yet: Camera, Set up the whole track, Cars.'; if (![0, 1].some(k => live(k) && E[k].ready)) return 'Learning the empty track. Keep still.';
     const T = L.map(c => tr && tr.T[C.indexOf(c)]), last = Math.max(0, ...T.map(q => q ? q.t : 0)); if (t - Math.max(last, t0) > 5000) return `${L.map(c => c.name).join(', ')} not seen on the track. ${G.free ? '' : 'Cars count only where the drawn track lies.'}`;
     const i = C.findIndex((c, j) => c.start == null && tr && tr.T[j] && tr.T[j].n > 60 && t - tr.T[j].t < 1000); return i >= 0 && t - t0 > 8000 ? `${C[i].name} is seen. Its clock starts at the finish line.` : '';
@@ -1256,7 +1347,7 @@ window.MapMode = H => {
   return {
     /* for the race page: the lines and the grid spots of a drawing, where they really are on the map */
     marks: d => { const g = layout(d, H.samples, d.dir === -1 ? -1 : 1); return { lines: g.lines, grid: g.grid, pit: g.pit }; }, show(el) { if (box && el && box.parentNode !== el) el.append(box); }, grid: () => G ? G.grid : [],
-    get on() { return !!on; }, get view() { return root ? demo ? 'demo' : tab : null; }, ready, camOk, learned: c => !!valid(c.mk), race, end, open, close, get inside() { return !!(root && host); }, back, tab(t) { if (!root || demo || t === tab) return; haunt(); if (drive) driveEnd(false); saves = false; follow.b = null; tab = t; sel = null; msg = ''; ui(); },
+    get on() { return !!on; }, get view() { return root ? demo ? 'demo' : tab : null; }, ready, camOk, learned: c => !!valid(c.mk), race, end, open, close, get inside() { return !!(root && host); }, back, awake() { busyAt = now(); if (on && tr) askPhones(); }, tab(t) { if (!root || demo || t === tab) return; haunt(); if (drive) driveEnd(false); saves = false; follow.b = null; tab = t; sel = null; msg = ''; ui(); },
     /* set-up asked for by the page round the app (the laptop version), so nobody has to click it. Only these words, nothing here drives a car */
     async ask(o) {
       const what = o && o.do, k = o && o.camera === 2 ? 1 : 0; if (!['zoom1', 'find', 'stills', 'restore', 'state'].includes(what) || demo) return { ok: false, why: 'unknown' }; if (!D()) return { ok: false, why: 'no drawing' };
@@ -1265,8 +1356,11 @@ window.MapMode = H => {
       return { ok: true, say: msg, track: where(), cameras: [0, 1].map(j => ({ picture: seenBy(j), shows: seesHow(j), matched: camOk(j), spots: cfg().e[j].length, off: E[j].err == null ? null : Math.round(E[j].err * 10) / 10, place: E[j].pos && E[j].pos.map(Math.round), learned: !!E[j].ready })), cars: cars().map((c, i) => { const T = tr && tr.pos(i, now()); return { name: c.name, taught: !!valid(refOf(c)), at: T ? [Math.round(T.x), Math.round(T.y)] : null }; }) };
     },
     ghost: img => new Ghost(img), still: k => stills[k] && stills[k].c ? stills[k].c.toDataURL('image/jpeg', .95) : null, offer, frame(src, t, sure) { if (!on) return false; frame(0, src, t, sure); return true; }, heardFrom, seer: () => new Seer(H.samples),
+    /* which way the drawn track goes where a car drives in direction a (radians); null without a track, or more than 60 cm from it */
+    heading(x, y, a) { const G = E[0] && E[0].G, S = G && G.S, n = S ? S.length : 0; if (n < 9) return null; let b = null, m = 60; for (let i = 0; i < n; i++) { const d = hyp(S[i][0] - x, S[i][1] - y); if (d >= m) continue; const p = S[(i + n - 2) % n], q = S[(i + 2) % n], h = Math.atan2(q[1] - p[1], q[0] - p[0]), c = Math.cos(h - a); if (Math.abs(c) < .4) continue; m = d; b = c > 0 ? h : h + Math.PI; } return b; },
     /* per camera: does the phone look itself, how old its places are when they arrive (ms), how many a second, ms of work per picture */
-    speed: () => E.map(e => e.far ? { phone: true, late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, place, get placed() { return temp && temp.name; }, get lined() { return lined && { ...lined }; },
+    /* pairs: the last places in both pictures of one car at one moment. They go into the drive log of the laptop version, to see later why two phones disagree */
+    speed: () => E.map((e, k) => e.far ? { phone: true, ...(!k && tr && tr.both.length ? { pairs: tr.both.slice(-12).map(b => b.slice(0, 4).map(v => Math.round(v * 1e4) / 1e4)) } : {}), late: Math.round(e.far.late), fps: Math.round(e.far.fps), ms: Math.round(e.far.ms), ...(e.far.grab ? { grab: Math.round(e.far.grab[0]), chip: !!e.far.grab[1], wide: e.far.grab[2] } : {}), ...(e.far.part ? { read: Math.round(e.far.part[0]), dots: e.far.part[1], app: e.far.part[2] } : {}), ...(e.far.look ? { whole: Math.round(e.far.look[0]), near: Math.round(e.far.look[1]), cut: Math.round(e.far.look[2]), way: e.far.look[3] } : {}), ...(e.far.tries ? { tries: e.far.tries } : {}) } : { phone: false, ms: Math.round(e.ms) }), pos: i => on === 'race' && tr ? tr.pos(i, now()) : null, seen: () => E.map(e => !!e.at && now() - e.at < 3000), apart: () => { const a = apart(); return a && { cm: a.cm, phone: a.phone, say: a.say }; }, /* how many cm the two phones differ about the cars they both saw last; null when that isn't known (yet) */ agree: () => tr && tr.gaps.length > 9 ? { cm: Math.round(median(tr.gaps.map(g => g[1]))), age: Math.round(now() - tr.gaps[tr.gaps.length - 1][0]) } : null, place, get placed() { return temp && temp.name; }, get lined() { return lined && { ...lined }; },
     _: { homog, bend, apply, camPos, layout, Eye, Tracker, Demo, Seer, Ghost, knock, fitKnock, lineUp, lineWork, heard, samples: H.samples, get E() { return E; }, get tr() { return tr; }, get demo() { return demo; }, get table() { return table; } }
   };
 };
