@@ -300,7 +300,7 @@ class Eye {
     for (const g of this.dim ? this.join([...G.values()]) : G.values()) {
       if (g.length < 5) continue; let mx = 0, my = 0; for (const i of g) { mx += I[i] % W; my += (I[i] / W) | 0; } mx = mx / g.length + .5; my = my / g.length + .5;
       const P = (x, y) => this.to(x / W, y / this.H), a = P(mx - .5, my), b = P(mx + .5, my), c = P(mx, my - .5), e = P(mx, my + .5), one = AREA / (Math.abs((b[0] - a[0]) * (e[1] - c[1]) - (b[1] - a[1]) * (e[0] - c[0])) || 1); // pixels of a whole car here
-      if (g.length < .12 * one) continue; const B = { x: a[0], y: a[1], n: g.length, q: g.length / one, g, hit: false };
+      if (g.length < .12 * one) continue; const B = { x: a[0], y: a[1], n: g.length, q: g.length / one, g, hit: false, px: [mx / W, my / this.H, Math.sqrt(one) / W] };
       const fix = q => { if (!cx) return q; const k = CAR_Z / cx[2]; return [q[0] + (cx[0] - q[0]) * k, q[1] + (cx[1] - q[1]) * k]; }; [B.x, B.y] = fix(P(mx, my)); blobs.push(B);
       const zn = this.G.zone(B.x, B.y), look1 = refs.map(r => r && r.z && r.z[zn] || r); const hue = look1.map(tint), feat = keep || hue.some((h, i) => h != null && hue.some((o, j) => j > i && o != null && turn(h, o) < ALIKE)) ? [] : null, acc = Array.from({ length: nc }, () => ({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0, px: 0, py: 0, f0: 0, f1: 0 })), all = { n: 0, x: 0, y: 0 };
       for (const i of g) {
@@ -311,6 +311,7 @@ class Eye {
         if (bc < 0 && sh <= FAR) continue; const px = p % W + .5, py = ((p / W) | 0) + .5, q = P(px, py); all.n++; all.x += q[0]; all.y += q[1]; if (bc < 0) continue; const A = acc[bc]; A.n++; A.x += q[0]; A.y += q[1]; A.xx += q[0] * q[0]; A.yy += q[1] * q[1]; A.xy += q[0] * q[1]; A.px += px; A.py += py; A.f0 += f0; A.f1 += f1;
       }
       if (feat && keep) B.f = look(feat);
+      if (all.n > .25 * one) { const o = fix([all.x / all.n, all.y / all.n]); B.own = { x: o[0], y: o[1], q: all.n / one }; } // without its shadow
       /* two cars of nearly the same colour (pink and red): pixel by pixel one car can show both. A blob of one car's size is one car, also when it is drawn out by its speed (its spread tells: two cars are longer or wider), so its colour as a whole decides whose it is */
       if (feat && B.q < 3 && ((S => { for (const q of acc) for (const k in S) S[k] += q[k]; if (!S.n) return false; const mx = S.x / S.n, my = S.y / S.n, a = S.xx / S.n - mx * mx, b = S.yy / S.n - my * my, c = S.xy / S.n - mx * my, m = (a + b) / 2, d = hyp((a - b) / 2, c); return m + d < ONE[0] && m - d < ONE[1]; })({ n: 0, x: 0, y: 0, xx: 0, yy: 0, xy: 0 }))) {
         const top = acc.reduce((m, a, i) => a.n > (m < 0 ? 0 : acc[m].n) ? i : m, -1), L = top >= 0 && hue[top] != null ? hue.map((h, i) => i).filter(i => hue[i] != null && turn(hue[i], hue[top]) < ALIKE) : [];
@@ -361,7 +362,7 @@ class Seer {
     if (e.h && e.n >= 20 && !this.tried) { this.tried = true; this.tryOut(src).catch(() => {}); }
     /* it is time for a whole look: when that is quick enough its places are sent straight away, otherwise it waits until the quick look has been sent */
     this.due = quick && t - this.full > (this.lost ? Math.max(100, e.ms * 3) : Math.max(250, e.ms * 6)); let D = null;
-    if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
+    if (quick && !(this.due && e.ms < 34)) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
     const near = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
     const r = (v, n = 1e3) => Math.round(v * n) / n, f = b => this.keep && b.f ? b.f.map(v => r(v)) : 0;
     return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
@@ -382,14 +383,24 @@ class Seer {
     }
     this.tries = [...T.map(a => a.length ? Math.round(median(a) * 10) / 10 : -1), ...F]; this.E.wait = Math.max(0, median(T[0]) - 2);
   }
-  whole(src, t) { const D = this.E.step(src, t, this.refs, this.keep); this.full = t; for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.follow(D, t); return D; }
+  whole(src, t) { const D = this.E.step(src, t, this.refs, this.keep); this.full = t; for (const s of this.spots) { const h = Math.min((t - s.t) / 1000, .25); s.at = { x: s.x + s.vx * h, y: s.y + s.vy * h, r: 15 + 150 * h }; } this.known(D, t); this.follow(D, t); return D; }
+  /* on some parts of the floor (far away, other light) a car loses its colour for a few pictures. Something of a car's size, right where a car that was seen well a moment ago has to be now, is that car:
+     it keeps its name for half a second. After that only its colour counts again, so nothing else can run off with the name */
+  known(D, t) {
+    const mine = d => !this.use || this.use[d.c], S = this.spots.filter(s => s.at); if (!this.E.blobs) return;
+    for (const s of S) {
+      if (!(s.k > 5) || t - s.seen > 500 || !mine(s) || D.some(d => d.c === s.c && !d.minor && hyp(d.x - s.at.x, d.y - s.at.y) < 40)) continue;
+      const r = Math.min(s.at.r, 8 + 60 * (t - s.t) / 1000), L = this.E.blobs.filter(b => !D.some(d => d.B === b && mine(d))).map(b => ({ B: b, ...(b.own || { x: b.x, y: b.y, q: b.q }) })).filter(b => b.q > .25 && b.q < 1.7 && hyp(b.x - s.at.x, b.y - s.at.y) < r); if (L.length !== 1) continue;
+      const b = L[0]; if (S.some(o => o !== s && hyp(o.at.x - b.x, o.at.y - b.y) < 12)) continue; D.push({ c: s.c, x: b.x, y: b.y, q: Math.min(1, b.q), a: s.a, px: b.B.px, minor: true, s: 0, B: b.B, guess: true });
+    }
+  }
   /* every spot goes along with what was found close to where it should be; what belongs to no spot becomes a new one. True when a spot was not found again */
   follow(D, t) {
     const S = this.spots, had = new Set();
     for (const d of D.filter(d => !this.use || this.use[d.c]).sort((a, b) => b.q - a.q)) { // a car nobody uses gets no quick looks
       let s = null, m = 1e9; for (const o of S) if (o.at) { const e = hyp(o.at.x - d.x, o.at.y - d.y); if (e < o.at.r && e < m) { m = e; s = o; } } if (s && had.has(s)) { if (hyp(s.x - d.x, s.y - d.y) < 8) continue; s = null; }
       if (!s) { if (S.length < 10) { S.push(s = { x: d.x, y: d.y, vx: 0, vy: 0, t, n: 1 }); had.add(s); } continue; }
-      const h = (t - s.t) / 1000, k = s.n > 1 ? .5 : 1; if (h > .004) { s.vx += ((d.x - s.x) / h - s.vx) * k; s.vy += ((d.y - s.y) / h - s.vy) * k; s.t = t; s.x = d.x; s.y = d.y; s.n++; } had.add(s);
+      const h = (t - s.t) / 1000, k = s.n > 1 ? .5 : 1; if (h > .004) { s.vx += ((d.x - s.x) / h - s.vx) * k; s.vy += ((d.y - s.y) / h - s.vy) * k; s.t = t; s.x = d.x; s.y = d.y; s.n++; } if (!d.guess && !d.minor) { s.k = s.c === d.c ? s.k + 1 : 1; s.c = d.c; s.a = d.a; s.seen = t; } had.add(s);
     }
     this.spots = S.filter(s => t - s.t < 700); return this.spots.some(s => !had.has(s));
   }
