@@ -38,6 +38,7 @@ node run.js practice   # one test
 - **takeover**: one phone takes over from the other right on the finish line: no lap lost. A car that stands on the line or is pushed back counts once.
 - **six**: 6 cars in a pack that slide through the corners: places a second per car, how far off, mix-ups, and which way each car points.
 - **lamps**: the lights of a car, steady and blinking: it stays the same car and is seen all the time.
+- **pitpair**: a pit with two boxes beside each other: a car in each box, both at once, and cars that drive past wide.
 - **redraw**: the drawing is up to about 15 cm wrong (`MUCH=2.2` for more): "Fix the drawing" makes it follow the real track, and the old one can be put back.
 - **linecam**: crossings under a line camera against the true moments: a video that keeps changing size, 6 cars in a small video, and a dark room.
 - **seer**: whole track with two real camera phones that look for the cars themselves: places against the true ones, one phone going silent while both videos shrink, and a turned phone. Needs the local PeerJS server.
