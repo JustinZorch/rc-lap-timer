@@ -3091,7 +3091,7 @@ function go(){R.cd=false;R.t0=now();lastHit=[];owed=[];if(R.gw)R.gw.mv=[];R.cars
 /* jump starts are noted silently while the lights are on and called out once the race is under way */
 function flagJump(i){const c=R&&R.cars[i];if(!c||c.jumped)return;c.jumped=true;(R.jumps||(R.jumps=[])).push(i)}
 function announceJumps(){const pen=+R.cfg.jumpPen||0,J=R.jumps.map(i=>R.cars[i]).filter(Boolean);R.jumps=[];if(!J.length||!pen)return;
-  J.forEach(c=>{c.pen=(c.pen||0)+pen*1000;if(c.fx)c.fx.push({k:'pen',ms:pen*1000,label:`Jump start +${pen} s`});pushFeed(c.color,`${c.driver||c.name} · jump start · +${pen} s penalty`)});
+  J.forEach(c=>{c.pen=(c.pen||0)+pen*1000;(c.fx||(c.fx=[])).push({k:'pen',ms:pen*1000,label:`Jump start +${pen} s`});pushFeed(c.color,`${c.driver||c.name} · jump start · +${pen} s penalty`)});
   crowd('jump');const names=J.map(c=>c.driver||c.name);
   if(sayOk('jump'))say(`Jump start! ${names.length>1?names.slice(0,-1).join(', ')+' and '+names.at(-1):names[0]} moved before the lights went out. ${pen} second penalty${names.length>1?' each':''}.`,false,3);
   showPop(J[0],null,'Jump start +'+pen+'s','r');renderPads();updateBar()}
@@ -3189,7 +3189,7 @@ function lap(i,absT,via){
   c.laps.push(lt);c.cross.push(t);
   const sp=c.sp,okS=sp!=null&&sp>prev&&sp<t,sp2=c.sp2,ok2=!!R.sec3&&sp2!=null&&sp2>prev&&sp2<t&&(!okS||sp2>sp);c.sp=null;c.sp2=null;
   (c.s1||(c.s1=[])).push(okS?sp-prev:null);(c.s2||(c.s2=[])).push(okS?(R.sec3?(ok2?sp2-sp:null):t-sp):null);(c.s3||(c.s3=[])).push(ok2?t-sp2:null);
-  const rec={i,kind:'lap',prevBest,wasFinishing:R.finishing,sp,sp2};
+  const rec={i,kind:'lap',srv:c.pSrv||0,prevBest,wasFinishing:R.finishing,sp,sp2};
   R.undo.push(rec);if(R.ev)evLap(c,t,prev,okS?sp:null,rec,ok2?sp2:null);
   let fastest=false;if(!R.best||lt<R.best.t){R.best={i,t:lt,lap:c.laps.length};fastest=true}
   if(R.P){partyLap(i,c,lt,t,rec,before,fastest);return}
@@ -3267,7 +3267,8 @@ function undo(){
   if(!R||R.over)return;const u=R.undo.pop();if(!u){toast('Nothing to undo');return}
   const c=R.cars[u.i];
   if(u.kind==='start'){c.start=null;c.sp=null}
-  else{c.laps.pop();c.cross.pop();if(c.s1){c.s1.pop();c.s2.pop()}if(c.s3)c.s3.pop();c.sp=u.sp??null;c.sp2=u.sp2??null;if(u.ev)Object.assign(c,u.ev);
+  else{c.laps.pop();c.cross.pop();if(c.s1){c.s1.pop();c.s2.pop()}if(c.s3)c.s3.pop();c.sp=u.sp??null;c.sp2=u.sp2??null;if(u.ev){Object.assign(c,u.ev);c.pen-=(c.pSrv||0)-u.srv} // a penalty served since then stays served
+    
     if(u.xr){const X=xrecs[R.track]||{},XC=X[u.xr.cl];if(XC){if(u.xr.old)XC[u.xr.name]=u.xr.old;else delete XC[u.xr.name];store.set('xrecs',xrecs)}}R.best=u.prevBest;c.tr=false;if(u.fin){c.done=false;R.order.pop()}if(u.setFinishing)R.finishing=u.wasFinishing;
     if(u.tr){const [RS,RSN]=recStore(u.tr.cl);const tr=RS[R.track];if(tr){if(u.tr.old)tr[u.tr.name]=u.tr.old;else delete tr[u.tr.name];store.set(RSN,RS)}}
     if(u.sr){const SR=srecs[R.track]||{};if(u.sr.old)SR[u.sr.k]=u.sr.old;else delete SR[u.sr.k];store.set('srecs',srecs)}}
@@ -4011,17 +4012,18 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
   if(k==='in'){S=c.pitS={ph:'lane',tIn:T(m.t),box:-1,fit:null,need:0,moves:0,lim:pitLim(c,N(m.lp)),v:null};R.pitI=c.i;pushFeed(c.color,`${who} · into the pits`);if(sayOk('pit'))say(`${who} into the pits`,false,1);renderPads()}
   if(!S)return;S.at=now();
   if(S.tg&&tgMsg(c,S,k))return;
+  if(!S.tg&&penMsg(c,S,k,N(m.v)))return;
   if(k==='live'){S.box=N(m.box);S.fit=N(m.fit);R.pitI=c.i}
   else if(k==='spd'){S.lim=pitLim(c,N(m.lp));S.v=Math.round(N(m.v)*.36)/10;S.vAt=now();R.pitI=c.i;
     if(S.lim>0&&S.v>S.lim&&!S.warned){S.warned=1;pitSnd('pmove');if(sayOk('pit'))say(`${who}, too fast in the pit lane! Limit ${S.lim} kilometres an hour.`,true,3)}}
   else if(k==='lock'){Object.assign(S,{ph:'lock',box:N(m.box),fit:N(m.fit),tLock:T(m.t),need:N(m.need),base:N(m.base),off:N(m.off),ang:N(m.ang),over:N(m.over),ticks:0,img:isPhoto(m.img)?m.img:null});R.pitI=c.i;pitSnd('pclunk');
-    tgStart(c,S);clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
+    penStart(c,S);tgStart(c,S);penHold(c,S);clearInterval(pitT);pitT=setInterval(pitTick,30);pushFeed(c.color,`${who} · box ${S.box+1} · fit ${S.fit}%`)}
   else if(k==='move'){S.need=N(m.need);S.moves=N(m.moves);if(m.fit!=null)S.fit=N(m.fit);pitSnd('pmove');pushFeed(c.color,`${who} moved in the box +0.5 s`)}
   else if(k==='early'){if(S.ph!=='lock')return;S.ph='early';const ms=Math.round(N(m.owe)+2000);S.early=ms;pitPen(c,ms,`Left the box early +${(ms/1000).toFixed(1)} s`);if(sayOk('pit'))say(`${who} left the box too early! ${sayAdj(ms)}.`,false,3);crowd('buzz')}
   else if(k==='go'){if(S.ph==='lock'){S.ph='go';pitSnd('pgo')}}
   else if(k==='lost'){c.pitS=null;renderPads()}
   else if(k==='out'){const kmhv=N(m.vmax)*.036,lim=pitLim(c,N(m.lp)),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
-    const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:S.tgMs?S.need:N(m.need)):null,fit:m.stop?N(m.fit):null,need:S.tgMs?S.need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
+    const r={lap:c.laps.length,lane,stop:m.stop?(S.early||S.open?null:S.tgMs?S.need:N(m.need)+(S.penOk?S.pen:0)):null,...(S.penOk?{pen:S.pen}:{}),fit:m.stop?N(m.fit):null,need:S.tgMs?S.need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
     (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;if(R.ev&&(!R.mt||r.stop!=null||r.lane>4000))evPit(c,'lane'); // whole track: just cutting through the lane is no tyre change
     if(spd&&pen>0)pitPen(c,pen*1000,`Pit lane speeding ${r.kmh} km/h +${pen} s`);else if(spd)pushFeed(c.color,`${who} · over the pit speed limit: ${r.kmh} km/h (warning)`);
     const best=R.pitBest;if(r.stop!=null&&(!best||lane<best.lane)){R.pitBest={i:c.i,lane};if(best){crowd('ding');pushFeed(c.color,`${who} · fastest pit stop ${fmt(lane)}`)}}
@@ -4031,7 +4033,7 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
 /* a car is only 'in the pit lane' while camera 2 keeps telling us so: silent for 15 s (camera gone, car lost) clears it, so a Race Box pit limit can never stick */
 /* the tyre change game (tyregame.js): with the car's own controller connected, the stop lasts until its light is green.
    A crooked stop makes the crew start later. Without the controller, or if the game breaks off, the normal countdown counts. */
-const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo',green:'pgo',pump:'pmove',pick:'pclunk',down:'pclunk',early:'buzz',stop:'pclunk',ready:'pass'}[k]||'ptick')},
+const TG=window.TyreGame?TyreGame({audio:()=>audio(),noise:a=>noiseBuf(a),quiet:()=>phoneQuiet(),tone:k=>{if(!phoneQuiet())playCrowd({slip:'pmove',jam:'buzz',off:'pclunk',clunk:'pclunk',good:'pass',perfect:'fast',go:'pgo',green:'pgo',pump:'pmove',pick:'pclunk',down:'pclunk',early:'buzz',stop:'pclunk',ready:'pass',served:'pass'}[k]||'ptick')},
   level:()=>tgCfg().level,wheels:()=>tgCfg().wheels,tyres:()=>tgTyres(),set:(k,v)=>{cfg.tg={...tgCfg(),[k]:v};save();tgUI()},best:()=>{const b=store.get('tyre3',{});return b&&typeof b==='object'?b:{}},saveBest:b=>store.set('tyre3',b)}):null;
 function tgCfg(){const g=cfg.tg&&typeof cfg.tg==='object'?cfg.tg:{};return {on:g.on!==false,wheels:[1,2,4].includes(g.wheels)?g.wheels:2,level:[0,1,2].includes(g.level)?g.level:1}}
 function tgUI(){const g=tgCfg();$('#tgOn').checked=g.on;$('#tgWheels').value=g.wheels;$('#tgLevel').value=g.level}
@@ -4048,27 +4050,46 @@ function tgTyres(c){const E=c?R.ev:null,T=c&&c.ty;if(c&&!(E&&T))return [];const 
       if(wet&&C.rain.slick>100)con.unshift(E.rain?'Slow in this rain':'Rain is coming');if(two&&T.used.includes(k))con.push('You still need a different tyre')}
     return {k,name:TYL[k],pro,con}})}
 function tgStart(c,S){if(!TG||!tgCfg().on||RM||R.demo)return;const id=TG.who(c.name);if(!id)return;const race=R;
-  const ok=TG.run(id,{name:c.driver||c.name,color:c.color,ty:c.ty?.k,tyres:tgTyres(c),pick:k=>{if(R===race&&c.pitS===S&&evTyre(c,k))pushFeed(c.color,`${evWho(c)} · takes ${TYN[k]}`)},wait:Math.max(0,S.need-S.base)/1000,alive:()=>R===race&&!R.over&&c.pitS===S&&S.ph==='lock',
-    done:r=>{S.tg=null;S.at=now();if(c.pitS!==S||R!==race)return;if(r.ok){S.need=Math.max(S.need,Math.round(now()-S.tLock));S.tgMs=r.ms;pushFeed(c.color,`${c.driver||c.name} · pit crew done in ${(r.ms/1000).toFixed(1)} s${r.slips+r.jams+r.early?'':' · no mistakes'}`)}if(S.lost){c.pitS=null;renderPads()}}});
+  const ok=TG.run(id,{name:c.driver||c.name,color:c.color,ty:c.ty?.k,tyres:tgTyres(c),pick:k=>{if(R===race&&c.pitS===S&&evTyre(c,k))pushFeed(c.color,`${evWho(c)} · takes ${TYN[k]}`)},wait:Math.max(0,S.need-S.base)/1000,pen:S.pen/1000,why:S.why,served:()=>{if(R===race&&c.pitS===S)penServe(c,S)},alive:()=>R===race&&!R.over&&c.pitS===S&&S.ph==='lock',
+    done:r=>{S.tg=null;S.at=now();if(c.pitS!==S||R!==race)return;if(r.ok){S.need=Math.max(S.need,Math.round(now()-S.tLock));S.tgMs=r.ms;pushFeed(c.color,`${c.driver||c.name} · pit crew done in ${(r.ms/1000).toFixed(1)} s${r.slips+r.jams+r.early?'':' · no mistakes'}`)}if(S.lost&&!penOpen(S)){c.pitS=null;renderPads()}}});
   if(ok)S.tg=id}
 /* what the camera says during the game: true = nothing more to do for this message */
 function tgMsg(c,S,k){if(k==='go')return true;if(k==='lost'){S.lost=1;return true}
   if(k==='early'||k==='out'){const id=S.tg;S.tg=null;if(k==='out'){S.ph='early';S.early=2000;pitPen(c,2000,'Left before the green light +2.0 s')}TG.stop(id)}return false}
 function pitStale(){if(!R||RM||R.over)return;let ch=false;for(const c of R.cars){const S=c.pitS;if(S&&now()-(S.at||0)>15000){c.pitS=null;ch=true}}if(ch)renderPads()}
+/* time penalties are served in the pit box: the car is lifted, waits, and only then gets its tyres. What is served comes off the car's total;
+   what is still open at the finish counts there, like before. S.pen = what this stop serves, S.penAt = when that wait began (without the game) */
+const penOwed=c=>Math.max(0,Math.min((c.fx||[]).reduce((a,f)=>a+(f.k==='pen'?f.ms-(f.sv||0):0),0),(c.pen||0)-(c.tyT||0)));
+const penOpen=S=>S.pen>0&&!S.penOk;
+function penStart(c,S){S.pen=0;S.penOk=false;if(c.done)return;S.pen=Math.round(Math.min(penOwed(c),20000));const F=(c.fx||[]).filter(f=>f.k==='pen'&&f.ms>(f.sv||0));S.why=F.length===1?String(F[0].label).replace(/ \+[\d.]+ ?s$/,''):''}
+/* without the game: the wait starts now. The Race Box holds a car for 15 s at most, so a longer penalty is cut and the rest waits for the next stop */
+function penHold(c,S){if(S.tg||!penOpen(S))return;const left=S.tLock+S.need-now();S.penAt=now();S.pen=Math.round(Math.min(S.pen,Math.max(0,14000-Math.max(0,left))));if(S.pen<=0)return;
+  pushFeed(c.color,`${c.driver||c.name} · serves ${sayPen(S.pen)} s penalty`);if(sayOk('pit'))say(`${c.driver||c.name} serves a ${sayPen(S.pen)} second penalty.`,false,2)}
+const sayPen=ms=>String(Math.round(ms/100)/10);
+function penServe(c,S){if(!penOpen(S))return;S.penOk=true;let ms=S.pen;for(const f of c.fx||[]){if(f.k!=='pen'||ms<=0)continue;const q=Math.min(ms,f.ms-(f.sv||0));f.sv=(f.sv||0)+q;ms-=q}
+  c.pen=(c.pen||0)-S.pen;c.pSrv=(c.pSrv||0)+S.pen;const rest=penOwed(c);pushFeed(c.color,`${c.driver||c.name} · ${sayPen(S.pen)} s penalty served${rest?`, ${sayPen(rest)} s left`:''}`);renderPads();updateBar()}
+/* what the camera says while a penalty runs without the game: it does not know about the penalty, so its GO comes too soon and it may think the car is gone. true = nothing more to do */
+function penMsg(c,S,k,v){if(S.ph!=='lock'||!penOpen(S))return false;if(k==='go')return true;if(k==='lost'){S.lost=1;return true}
+  if(k==='spd'){S.mv=v>20?(S.mv||0)+1:0;if(S.mv<2)return true}else if(k!=='out')return false;
+  S.ph='early';S.open=S.pen;pushFeed(c.color,`${c.driver||c.name} · left before the penalty was served, ${sayPen(S.pen)} s stays`);if(sayOk('pit'))say(`${c.driver||c.name} left too soon. The penalty is not served.`,false,3);crowd('buzz');return false}
+/* when the light turns green, and what is left of the penalty or of the stop */
+const pitGo=S=>S.penAt!=null&&S.pen>0?S.penAt+S.pen+Math.max(0,S.tLock+S.need-S.penAt):S.tLock+S.need;
+const pitLeft=S=>S.ph!=='lock'?0:Math.max(0,S.tg?now()-S.tLock:penOpen(S)&&S.penAt!=null?S.penAt+S.pen-now():pitGo(S)-now());
 function pitPen(c,ms,label){c.pen=(c.pen||0)+ms;(c.fx||(c.fx=[])).push({k:'pen',ms,label});pushFeed(c.color,`${c.driver||c.name} · ${label}`);renderPads();updateBar()}
 function pitTick(){if(!R||R.over){clearInterval(pitT);return}let any=false;
-  for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;if(S.tg){S.at=now();continue}const rem=S.tLock+S.need-now();
-    if(rem<=0){S.ph='go';pitSnd('pgo');continue}const s=Math.ceil(rem/1000);if(S.tk!==s){if(S.tk!=null)pitSnd('ptick');S.tk=s}}
+  for(const c of R.cars){const S=c.pitS;if(!S||S.ph!=='lock')continue;any=true;if(S.tg){S.at=now();continue}if(penOpen(S)){if(S.penAt==null)penHold(c,S);S.at=now();if(S.pen>0&&now()>=S.penAt+S.pen){penServe(c,S);pitSnd('pclunk');S.tk=null}}
+    const rem=pitLeft(S);
+    if(rem<=0){S.ph='go';pitSnd('pgo');if(S.lost){c.pitS=null;renderPads()}continue}const s=Math.ceil(rem/1000);if(S.tk!==s){if(S.tk!=null)pitSnd('ptick');S.tk=s}}
   renderPitCard();if(!any)clearInterval(pitT)}
 /* the card: on the main screen and on a paired TV (it gets pitView() in the state) */
 function pitView(){if(!R)return null;const c=R.cars[R.pitI];if(!c)return null;const S=c.pitS,L=R.pitLast&&R.pitLast.i===c.i&&!S?R.pitLast.r:null;
   if(!S&&!(L&&now()-L.at<9000))return null;
-  return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,tg:S&&S.ph==='lock'&&S.tg?1:0,rem:S&&S.ph==='lock'?Math.max(0,S.tg?now()-S.tLock:S.tLock+S.need-now()):0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
+  return {name:c.driver||c.name,color:c.color,ph:S?S.ph:'done',box:S?S.box:L.box,fit:S?S.fit:L.fit,tg:S&&S.ph==='lock'&&S.tg?1:0,rem:S?pitLeft(S):0,pen:S&&S.ph==='lock'&&penOpen(S)?S.pen:0,open:S?S.open||0:0,need:S?S.need:L.need,base:S?S.base||2000:L.base,moves:S?S.moves:L.moves,early:S?S.early||0:L.early,
     res:L?{lane:L.lane,stop:L.stop,kmh:L.kmh,lim:L.lim,spd:L.spd}:null,img:S?S.img:L.img,lim:S?S.lim||0:L.lim,v:S&&S.v!=null&&now()-S.vAt<1500&&S.ph!=='lock'?S.v:null}}
 /* who is in which pit box right now, for the maps: number of the box, colour, what to write there. A finished stop stays a few seconds */
 function pitSpots(){if(!R)return [];const one=(ph,box,col,left,stop,early)=>({ph,box,col,txt:ph==='lock'?(left/1000).toFixed(1):ph==='go'?'GO':ph==='early'?'EARLY':ph==='done'?(stop==null?'':(stop/1000).toFixed(1)+' s'):'PIT'}),L=[];
   if(RM){const V=R.pitV;if(V&&now()-V.at<1500)L.push(one(V.ph,V.box,hexCol(V.color),Math.max(0,V.rem-(now()-V.at)*(V.tg?-1:1)),V.res?V.res.stop:null));return L}
-  for(const c of R.cars){const S=c.pitS;if(S)L.push(one(S.ph,S.box,c.color,S.tLock==null?0:Math.max(0,S.tg?now()-S.tLock:S.tLock+S.need-now())))}
+  for(const c of R.cars){const S=c.pitS;if(S)L.push(one(S.ph,S.box,c.color,S.tLock==null?0:pitLeft(S)))}
   const E=R.pitLast;if(E&&now()-E.r.at<4000&&E.r.stop!=null&&!L.some(z=>z.box===E.r.box))L.push(one('done',E.r.box,R.cars[E.i]?.color||'#fff',0,E.r.stop));return L}
 /* pit stops of this session under the car's times. Practice says so when there is a pit lane to practise in */
 function pitLine(c){const P=(c.pits||[]).filter(p=>p.stop!=null),t=v=>(v/1000).toFixed(1)+' s';
@@ -4079,9 +4100,9 @@ function renderPitCard(V){const E=$('#pitCard');if(!E)return;if(V===undefined)V=
   const f=V.fit,fc=f==null?'':f>=95?'g':f>=75?'y':'r',rem=V.ph==='lock'?Math.max(0,V.rem-(RM?now()-V.at:0)*(V.tg?-1:1)):0;
   const big=V.ph==='lock'?(rem/1000).toFixed(1):V.ph==='go'?'GO':V.ph==='early'?'EARLY':V.ph==='lane'?'PIT':'';
   const over=V.v!=null&&V.lim>0&&V.v>V.lim,spdTxt=V.v!=null?`${V.v.toFixed(1)} km/h${V.lim?' · limit '+V.lim:''}`:V.lim?`Limit ${V.lim} km/h`:'';
-  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane')+(spdTxt?' · '+spdTxt:''):V.ph==='go'&&spdTxt?'Go! '+spdTxt:V.tg?`Box ${V.box+1} · changing the wheels`:V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
+  const msg=V.ph==='lane'?(V.box>=0&&f!=null?`Lining up in box ${V.box+1}`:'In the pit lane')+(spdTxt?' · '+spdTxt:''):V.ph==='go'&&spdTxt?'Go! '+spdTxt:V.pen?`Box ${V.box+1} · ${sayPen(V.pen)} s penalty${V.tg?' to serve':' first, then the stop'}`:V.tg?`Box ${V.box+1} · changing the wheels`:V.open?`Penalty not served, +${sayPen(V.open)} s stays`:V.ph==='lock'?`Box ${V.box+1} · stop ${(V.need/1000).toFixed(1)} s${V.need>V.base?` (+${((V.need-V.base)/1000).toFixed(1)})`:''}${V.moves?` · moved ${V.moves}×`:''}`:V.ph==='go'?'Go go go!':V.ph==='early'?`Left too early +${(V.early/1000).toFixed(1)} s`:
     V.res?`Pit lane ${fmt(V.res.lane)}${V.res.stop!=null?` · stop ${(V.res.stop/1000).toFixed(1)} s`:''}${V.res.lim?` · ${V.res.kmh} km/h${V.res.spd?' ⚠ over '+V.res.lim:' ✓'}`:''}`:'';
-  const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.ph}">${big}</b></div></div></div><small class="${over?'pover':''}">${esc(msg)}</small>`;
+  const html=`<div class="pch"><b>${esc(V.name)}</b><span>PIT${V.box>=0?' · BOX '+(V.box+1):''}</span></div><div class="pcm">${V.img?`<img src="${esc(V.img)}" alt="">`:''}<div><div class="pcf ${fc}"><i style="width:${f==null?0:Math.max(2,f)}%"></i></div><div class="pcr"><span class="num">${f==null?'FIT –':'FIT '+f+'%'}</span><b class="num ${V.pen&&!V.tg?'early':V.ph}">${big}</b></div></div></div><small class="${over?'pover':''}">${esc(msg)}</small>`;
   if(E._h!==html){E._h=html;E.innerHTML=html}E.style.setProperty('--c',V.color);E.classList.add('on')}
 
 /* ================= pit lane demo: a guided, animated lesson (same rules as camera 2, simulated cars, nothing saved) ================= */
@@ -5078,7 +5099,7 @@ function finish(){
   if(R.ev)R.cars.filter(c=>c.done).forEach(evRules);
   const st=bestMode(R.cfg.mode)||R.cars.some(c=>c.pen)?standings():[...R.order.map(i=>R.cars[i]),...standings().filter(c=>!c.done)];
   R.final=st.map(c=>c.i);
-  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,...(c.ty?{ty:{st:c.ty.st.map(x=>x.k+x.lap),stops:c.ty.stops,cnt:c.ty.cnt,l:(c.tyL||[]).map(x=>x?x.k+x.d:'')},tyT:Math.round(c.tyT||0),evP:c.evP||0}:{}),react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(c.pits&&c.pits.length?{pits:c.pits.map(p=>({lap:p.lap,lane:p.lane,stop:p.stop,fit:p.fit,kmh:p.kmh,spd:p.spd?1:0}))}:{}),...(R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v)),...(R.sec3?{s3:(c.s3||[]).map(v=>v==null?null:Math.round(v))}:{})}:{})})),sec:R.sec3?3:R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?1:0,...(R.ev?{ev:{sc:R.ev.nSc,rain:R.ev.wet?1:0}}:{}),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
+  const H={date:R.date,track:R.track,mode:R.cfg.mode,laps:R.cfg.laps,mins:R.cfg.mins,demo:!!R.demo,qMins:R.cfg.qMins,grid:R.cfg.mode==='quali'?st.filter(c=>c.laps.length).map(c=>c.name).concat(st.filter(c=>!c.laps.length).map(c=>c.name)):null,cars:R.cars.map(c=>({name:c.name,driver:c.driver||'',pen:c.pen||0,...(c.ty?{ty:{st:c.ty.st.map(x=>x.k+x.lap),stops:c.ty.stops,cnt:c.ty.cnt,l:(c.tyL||[]).map(x=>x?x.k+x.d:'')},tyT:Math.round(c.tyT||0),evP:c.evP||0}:{}),react:c.react??null,color:c.color,laps:c.laps.map(Math.round),specs:c.src?.specs||null,...(c.pits&&c.pits.length?{pits:c.pits.map(p=>({lap:p.lap,lane:p.lane,stop:p.stop,fit:p.fit,...(p.pen?{pen:Math.round(p.pen)}:{}),kmh:p.kmh,spd:p.spd?1:0}))}:{}),...(R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?{s1:(c.s1||[]).map(v=>v==null?null:Math.round(v)),s2:(c.s2||[]).map(v=>v==null?null:Math.round(v)),...(R.sec3?{s3:(c.s3||[]).map(v=>v==null?null:Math.round(v))}:{})}:{})})),sec:R.sec3?3:R.sec||R.cars.some(c=>(c.s1||[]).some(v=>v!=null))?1:0,...(R.ev?{ev:{sc:R.ev.nSc,rain:R.ev.wet?1:0}}:{}),final:R.final,best:R.best,len:designs[R.track]?Math.round(trackLen(designs[R.track])):0};
   if(!R.demo){history.unshift(H);history=history.slice(0,300);store.set('hist',history)}
   showResults(H);lkSend({results:H});
   if(R.demo&&R.weekend){const nxt=R.cfg.mode==='free'?'quali':R.cfg.mode==='quali'?'laps':null;if(R.cfg.mode==='quali')demoGrid=H.grid;
@@ -5099,7 +5120,7 @@ function showResults(h){
   $('#rTitle').textContent=(h.demo?'Demo: ':'')+(h.mode==='free'?'Practice results':h.mode==='quali'?(w?(w.driver||w.name)+' on pole':'Qualifying'):(w?(w.driver||w.name)+' wins':'Results'));$('#gridRace').hidden=!(h.mode==='quali'&&h.grid&&!RM);
   $('#rSub').textContent=new Date(h.date).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})+(h.track?' · '+h.track:'')+' · '+(h.mode==='quali'?'Qualifying '+(h.qMins||'')+' min':h.mode==='laps'?h.laps+' laps':h.mode==='time'?h.mins+' minute race':'Practice')+(best?` · Fastest lap ${cs[best.i].name} ${fmt(best.t)}`:'');
   const mnv=a=>{const v=(a||[]).filter(x=>x!=null);return v.length?Math.min(...v):null},SK=h.sec===3?['s1','s2','s3']:['s1','s2'],SB={s1:mnv(cs.flatMap(c=>c.s1||[])),s2:mnv(cs.flatMap(c=>c.s2||[])),s3:mnv(cs.flatMap(c=>c.s3||[]))};
-  const pitRes=c=>{const P=Array.isArray(c.pits)?c.pits:[];if(!P.length)return '';const b=Math.min(...P.map(p=>num(p&&p.lane,1e9))),f=P.map(p=>p&&p.fit).filter(v=>v!=null).map(v=>num(v));return ` · ${P.length} pit stop${P.length>1?'s':''} (best lane ${fmt(b)}${f.length?`, best fit ${Math.max(...f)}%`:''})`};
+  const pitRes=c=>{const P=Array.isArray(c.pits)?c.pits:[];if(!P.length)return '';const sv=P.reduce((a,p)=>a+Math.max(0,num(p&&p.pen)),0),b=Math.min(...P.map(p=>num(p&&p.lane,1e9))),f=P.map(p=>p&&p.fit).filter(v=>v!=null).map(v=>num(v));return ` · ${P.length} pit stop${P.length>1?'s':''} (best lane ${fmt(b)}${f.length?`, best fit ${Math.max(...f)}%`:''})${sv?` · ${sayPen(sv)} s penalty served`:''}`};
   const tyCell=(c,k)=>{const x=String(((c.ty||{}).l||[])[k]||''),K=x[0],d=Math.round(num(x.slice(1)));if(!TYN[K])return '';return `<br><small><b class="tyc t${K}" style="font-size:16px;margin:0 .2em 0 0">${K}</b>${d?`<span style="color:${d>0?'#ff7b7b':'#3ee07f'}">${d>0?'+':'−'}${(Math.abs(d)/1000).toFixed(2)}</span>`:''}</small>`};
   const secRes=c=>{if(!h.sec)return '';const B=SK.map(k=>mnv(c[k]));return B.some(v=>v==null)?'':B.map((v,j)=>` · S${j+1} ${fmt(v)}`).join('')+` · ideal lap ${fmt(B.reduce((a,b)=>a+b,0))}`};
   const secCell=(c,k)=>{if(!h.sec)return '';const V=SK.map(x=>(c[x]||[])[k]);if(V.every(v=>v==null))return c.laps[k]!=null?'<br><small class="small">no sectors</small>':'';const q=(v,key)=>`<span style="color:${v<=SB[key]?'#c77dff':v<=mnv(c[key])?'#22d36b':'#ffd21f'}">${fmt(v)}</span>`;return `<br><small>${V.map((v,j)=>v==null?'–':q(v,SK[j])).join(' · ')}</small>`};
@@ -5755,7 +5776,7 @@ function onPhoneMsg(m){
     r.cars=r.cars.filter(c=>c&&typeof c==='object').map((c,i)=>Object.assign(c,{i,mini:/^[pgy.-]{1,16}$/.test(c.mini)?c.mini:'',color:hexCol(c.color),name:String(c.name||''),driver:String(c.driver||''),laps:(Array.isArray(c.laps)?c.laps:[]).map(x=>num(x)),cross:(Array.isArray(c.cross)?c.cross:[]).map(x=>num(x)),...Object.fromEntries(['s1','s2','s3'].map(k=>[k,(Array.isArray(c[k])?c[k]:[]).map(x=>x==null?null:num(x))])),sp:c.sp==null?null:num(c.sp),sp2:c.sp2==null?null:num(c.sp2),mp:Array.isArray(c.mp)&&c.mp.length===5?[...c.mp.map(x=>num(x)),now()]:null},evSanCar(c)));
     const t0=now()-r.e;
     const pv=r.pit&&typeof r.pit==='object'?r.pit:null;
-    R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),tg:pv.tg?1:0,need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),
+    R={pitV:pv?{name:String(pv.name||'').slice(0,40),color:hexCol(pv.color),ph:['lane','lock','go','early','done'].includes(pv.ph)?pv.ph:'done',box:Math.round(num(pv.box,-1)),fit:pv.fit==null?null:Math.round(num(pv.fit)),rem:num(pv.rem),tg:pv.tg?1:0,need:num(pv.need),base:num(pv.base,2000),moves:num(pv.moves),early:num(pv.early),pen:num(pv.pen),open:num(pv.open),
       res:pv.res&&typeof pv.res==='object'?{lane:num(pv.res.lane),stop:pv.res.stop==null?null:num(pv.res.stop),kmh:num(pv.res.kmh),lim:num(pv.res.lim),spd:!!pv.res.spd}:null,img:isPhoto(pv.img)?pv.img:null,lim:num(pv.lim),v:pv.v==null?null:num(pv.v),at:now()}:null,mt:!!r.mt,mapW:R&&R.track===r.track&&r.started?R.mapW:undefined,rev:!!r.rev,cfg:r.cfg,track:r.track,design:r.design,sec:!!r.sec,sec3:!!r.sec3,evV:evSanV(r.ev),cam:false,pace:r.pace||undefined,grid:r.grid||undefined,cars:r.cars,t0:r.started?t0:null,paused:r.paused,pausedAt:now(),pausedTotal:0,over:false,finishing:r.finishing,best:r.best,feed:r.feed,undo:[],order:[]};
     const n=r.cars.reduce((a,c)=>a+c.laps.length,0);
     if(!$('#race').classList.contains('on')){show('race');rmLapCount=n;mapKey=''}
@@ -5809,7 +5830,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.97';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
