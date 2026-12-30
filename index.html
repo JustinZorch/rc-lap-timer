@@ -4851,7 +4851,7 @@ function labHex(L,a,b){let y=(L+16)/116,x=a/500+y,z=y-b/200;const f=t=>t**3>.008
   const g=v=>{v=v>.0031308?1.055*v**(1/2.4)-.055:12.92*v;return Math.round(Math.min(1,Math.max(0,v))*255)};return rgb2hex(g(x*3.2406-y*1.5372-z*.4986),g(-x*.9689+y*1.8758+z*.0415),g(x*.0557-y*.204+z*1.057))}
 const FPC=[...Array(12)].map((_,b)=>{const h=(b*30+15)*Math.PI/180;return labHex(55,62*Math.cos(h),62*Math.sin(h))}).concat(['#1b1b1b','#8a8a8a','#f4f4f4']);
 function cdMem(c){const el=$('#cdMem');if(!el)return;if(cfg.src!=='cam'||!c){el.hidden=true;return}el.hidden=false;const k=c.key;
-  if(mapWant()){const ok=MT.learned(c);el.innerHTML=`<p class="small" style="margin:0">${ok?'The cameras up high know this car. Only do this again when it is not followed well.':'Put only this car on the track, press the button and tap its name. Then drive it 2 laps.'}</p><div class="btns"><button class="${ok?'':'go'}" id="cdMapTeach">${ok?'Learn again':'Learn with the cameras'}</button></div>`;$('#cdMapTeach').onclick=()=>{suOpen('cars','cars')};return}
+  if(mapWant()){const ok=MT.learned(c);el.innerHTML=`<p class="small" style="margin:0">${ok?'The cameras up high know this car. Only do this again when it is not followed well.':'Put only this car on the track, press the button and tap its name. Then drive it 2 laps.'}</p><div class="btns"><button class="${ok?'':'go'}" id="cdMapTeach">${ok?'Learn again':'Learn with the cameras'}</button></div>`;$('#cdMapTeach').onclick=()=>{suOpen('cars','cars');setTimeout(()=>$('#suStage').scrollIntoView({block:'start'}),400)};return}
   if(!k){el.innerHTML='<p class="small" style="margin:0">Nothing yet. Press <b>Learn with the camera</b> and drive this car over the finish line 3 times.</p><div class="btns"><button class="go" id="cdLearn">Learn with the camera</button></div>';return}
   const S=cfg.lights||[],act=cfg.lightAct??0,two=S.length>=2,pic=(src,lab)=>`<figure>${src?`<img src="${esc(src)}" alt="${esc(lab)}">`:'<span class="nos">No picture yet: drive it over the line</span>'}${esc(lab)}</figure>`;
   const snaps=two?[0,1].map(i=>{const P=i===act?k:(k.prof||[])[i];return pic(P&&P.snap,(lightName(i)||'Light '+(i+1))+(P&&(P.fp||P.cm)?'':' (not learned yet)'))}).join(''):pic(k.snap,'Last sure pass');
@@ -5778,7 +5778,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.95';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.95.1';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
