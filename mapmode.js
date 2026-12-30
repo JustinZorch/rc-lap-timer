@@ -331,18 +331,19 @@ class Eye {
         out.push({ c, x: fx, y: fy, q: Math.min(1, A.n / one), a: .5 * Math.atan2(2 * (A.xy / A.n - x * y), A.xx / A.n - x * x - A.yy / A.n + y * y), l: ((a, b, c) => { const m = (a + b) / 2, e = hyp((a - b) / 2, c); return Math.sqrt((m + e) / Math.max(.1, m - e)); })(A.xx / A.n - x * x, A.yy / A.n - y * y, A.xy / A.n - x * y) /* how many times longer than wide */, px: [A.px / A.n / W, A.py / A.n / this.H, Math.sqrt(one) / W], minor: A.n * 2.5 < most, s: vivid(look1[c], A.f0 / A.n, A.f1 / A.n), B });
       });
     }
-    if (!part) { const H0 = blobs.filter(B => this.hole(B, d)); if (H0.length) { blobs.splice(0, blobs.length, ...blobs.filter(B => !H0.includes(B))); out.splice(0, out.length, ...out.filter(o => !H0.includes(o.B))); } }
-    this.blobs = blobs; if (!part) this.absorb(blobs, d, t); return out;
+    if (!part) { const O0 = this.holes || [], H0 = blobs.filter(B => { const o = O0.find(q => hyp(q.x - B.x, q.y - B.y) < 1.5); if (!this.hole(B, d, o && t - o.t0 > 350)) return false; B.t0 = o ? o.t0 : t; return true; }); this.holes = H0.map(B => ({ x: B.x, y: B.y, t0: B.t0 })); if (H0.length) { blobs.splice(0, blobs.length, ...blobs.filter(B => !H0.includes(B))); out.splice(0, out.length, ...out.filter(o => !H0.includes(o.B))); } }
+    this.blobs = blobs; if (!part) this.absorb(blobs, d, t, out); return out;
   }
   /* a car that stood still while the floor was learned leaves a spot behind when it drives off: the bare floor there differs from what was learned, and the floor under a yellow car then looks pink.
      It gives itself away: the picture there is like the floor round it, and what was learned is not. Then the floor is put right at once */
-  hole(B, d) {
+  hole(B, d, still) {
     if (B.q > 3 || B.g.length < 12) return false; const { I, W, H, bg, gain } = this; let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const i of B.g) { const p = I[i], x = p % W, y = (p / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const w = Math.max(3, Math.round((x1 - x0) * .4)), h = Math.max(3, Math.round((y1 - y0) * .4)), R = [[], [], []], L = [[], [], []], K = [[], [], []], sx = Math.max(1, (x1 - x0) >> 4), sy = Math.max(1, (y1 - y0) >> 4), gap = Math.max(1, Math.round(w / 4));
     for (let y = Math.max(0, y0 - h); y <= Math.min(H - 1, y1 + h); y += sy) for (let x = Math.max(0, x0 - w); x <= Math.min(W - 1, x1 + w); x += sx) { if (x >= x0 - gap && x <= x1 + gap && y >= y0 - gap && y <= y1 + gap) continue; const p = (y * W + x) * 4; for (let c = 0; c < 3; c++) R[c].push(d[p + c]); }
     if (R[0].length < 12) return false; for (let j = 0, s = Math.max(1, B.g.length >> 7); j < B.g.length; j += s) { const i = B.g[j], p = I[i] * 4; for (let c = 0; c < 3; c++) { L[c].push(d[p + c]); K[c].push(bg[i * 3 + c] * gain[c]); } }
     const r = R.map(median), far = Q => { const l = Q.map((q, c) => Math.log((median(q) + 4) / (r[c] + 4))); return stands([l[0] - l[1], l[2] - l[1], .1167 * (l[0] + l[1] + l[2])]); }, was = far(K); if (was < .15 || far(L) > .4 * was) return false;
-    for (const i of B.g) { const p = I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) bg[b + c] = d[p + c] / gain[c]; } return true;
+    /* only what stays put is put right: a car that drives past an arch or a post can look like this for one picture, and would be learned as floor */
+    if (still) for (const i of B.g) { const p = I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) bg[b + c] = d[p + c] / gain[c]; } return true;
   }
   /* in a grainy picture a dark window can cut a car in two or three: loose parts within one car's length are taken together, as long as they are not more than one car */
   join(L) {
@@ -350,11 +351,13 @@ class Eye {
     C.sort((a, b) => b.q - a.q); const out = []; for (const c of C) { const o = out.find(o => o.q + c.q < 1.1 && hyp(o.x - c.x, o.y - c.y) < 8); if (o) { o.g = o.g.concat(c.g); o.x += (c.x - o.x) * c.q / (o.q + c.q); o.y += (c.y - o.y) * c.q / (o.q + c.q); o.q += c.q; } else out.push(c); } return out.map(o => o.g);
   }
   /* something that lies still and is no car (a spot where a car stood while the empty track was learned, a shadow, a toy) becomes floor after 4 s; a car that never moves after 2 minutes */
-  absorb(blobs, d, t) {
-    const keep = [];
+  absorb(blobs, d, t, out = []) {
+    const keep = [], mine = B => out.filter(o => o.B === B).sort((a, b) => b.q - a.q)[0], M = blobs.map(B => [B, mine(B)]).filter(([B, o]) => o && o.q >= .5 && B.q > .5 && B.q < 1.7);
+    /* the real car of this colour drives somewhere else at that moment: then this is no car, but an arch or a barrier that got a push. It becomes floor at once */
+    const drives = (B, o) => { const c = (mine(B) || {}).c; if (c == null) return; const e = M.find(([A, m]) => A !== B && m.c === c && hyp(A.x - B.x, A.y - B.y) > 25); if (!e) return; const l = o.at; if (l && t - l[2] < 1000) { const s = hyp(e[0].x - l[0], e[0].y - l[1]); if (s > 4 && s < 20 + (t - l[2]) * .5) { o.way = (o.way || 0) + s; o.many = (o.many || 0) + 1; } } o.at = [e[0].x, e[0].y, t]; };
     for (const B of blobs) {
-      const o = this.ghosts.find(q => hyp(q.x - B.x, q.y - B.y) < 2.5), G = { x: B.x, y: B.y, t0: o ? o.t0 : t, hit: B.hit }; keep.push(G);
-      if (t - G.t0 > (B.hit ? 120000 : 4000)) for (const i of B.g) { const p = this.I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) this.bg[b + c] += (d[p + c] / this.gain[c] - this.bg[b + c]) * .3; }
+      const o = this.ghosts.find(q => hyp(q.x - B.x, q.y - B.y) < 2.5), G = { x: B.x, y: B.y, t0: o ? o.t0 : t, hit: B.hit, at: o && o.at, way: o && o.way, many: o && o.many }; keep.push(G); if (B.hit) drives(B, G); const no = !B.hit || G.many >= 3 && G.way > 30;
+      if (t - G.t0 > (!B.hit ? 4000 : no ? 500 : 120000)) for (const i of B.g) { const p = this.I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) this.bg[b + c] += (d[p + c] / this.gain[c] - this.bg[b + c]) * (no && B.hit ? 1 : .3); }
     }
     this.ghosts = keep;
   }
@@ -499,8 +502,10 @@ class Tracker {
   moving(c, k, t, ds) {
     for (const j of [0, 1]) this.spots[j] = this.spots[j].filter(s => t - s.t < 1500); const L = this.spots[k], of = ds.map(d => {
       let s = null, m = 1e9; for (const o of L) if (o.c === c && o.t < t) { const e = hyp(o.x - d.x, o.y - d.y) - (o.still ? 0 : 1e-3); if (e < (t - o.at < 1000 || o.go ? 10 + 200 * Math.min(.5, (t - o.t) / 1000) : 4) && e < m) { m = e; s = o; } }
-      if (!s) L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
+      const T = this.T[c], f = T && T.f, h = f ? (t - f.t) / 1000 : 9, v = f ? hyp(f.vx, f.vy) : 0, off = T && T.n > 8 && h < 3 && h > -.2 && v > 30 && hyp(d.x - f.x - f.vx * Math.min(h, .3), d.y - f.y - f.vy * Math.min(h, .3)) > 25 + v * Math.max(0, h) * 1.3; if (s && off && !s.leap && m > 15) s = null; if (!s) { L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); if (off) s.leap = [t, d.x, d.y]; } if (s.leap && (hyp(d.x - s.leap[1], d.y - s.leap[2]) > 4 || t - s.leap[0] > 4000)) s.leap = null; s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
       if (s.P.some(p => hyp(p[1] - d.x, p[2] - d.y) > 5)) s.at = t; s.go = s.P.length > 4 && hyp(s.P[0][1] - d.x, s.P[0][2] - d.y) > 30; return s; });
+    /* a driving car can't be somewhere else at once and stand there: such a spot has to move first, or be all there is for 4 s (a car that was put down) */
+    if (of.some(s => s.leap)) { const K = ds.map((d, i) => !of[i].leap); ds = ds.filter((d, i) => K[i]); for (let i = K.length; i--;) if (!K[i]) of.splice(i, 1); if (!ds.length) return ds; }
     const go = [...this.spots[0], ...this.spots[1]].filter(s => s.c === c && s.go && s.q >= .4 && t - s.t < 400); if (!go.length) return ds;
     const out = ds.filter((d, i) => t - of[i].at < 1000 || go.some(s => hyp(s.x - d.x, s.y - d.y) < 30)); if (out.length < ds.length) { const T = this.T[c], g = ds.find(d => !out.includes(d)); if (T && hyp(T.x - g.x, T.y - g.y) < 8) { T.t = -1e9; T.m = []; T.f = null; T.b = null; T.trail = []; } } return out;
   }
