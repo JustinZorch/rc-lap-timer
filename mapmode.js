@@ -406,7 +406,7 @@ class Seer {
     if (e.h && e.n >= 20 && !this.tried && !src.into) { this.tried = true; this.tryOut(src).catch(() => {}); }
     /* it is time for a whole look: it waits until the quick look has been sent, and goes in pieces, unless it is very quick here */
     this.due = quick && !this.job && t - this.full > (this.lost ? Math.max(100, e.ms * 3) : Math.max(250, e.ms * 6)); let D = null;
-    if (quick && !(this.due && e.ms < (Math.min(...this.gap) > 50 ? 34 : 12))) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
+    if (quick && !(this.due && e.ms < (!src.into || Math.min(...this.gap) > 50 ? 34 : 12))) { const t0 = now(), L = this.spots.map(s => { const h = (t - s.t) / 1000, g = Math.min(h, .25); return s.at = { x: s.x + s.vx * g, y: s.y + s.vy * g, r: Math.min(60, s.n > 3 ? 10 + 130 * h : 14 + 420 * h) }; }); D = e.near(src, t, this.refs, L); if (D) { this.known(D, t); this.ms += (now() - t0 - this.ms) * .1; this.lost = this.follow(D, t) || !!D.cut; if (this.lost && t - this.full > Math.max(100, e.ms * 3)) this.due = true; } }
     const near = this.short = !!D; if (!D) { D = this.whole(src, t); this.due = false; }
     const r = (v, n = 1e3) => Math.round(v * n) / n, f = b => this.keep && b.f ? b.f.map(v => r(v)) : 0;
     return { q: this.q, t: r(t, 10), x: sure ? 1 : 0, n: e.n, ms: r(near ? this.ms : e.ms, 10), a: r(e.asp, 1e4), g: [r(e.grab || 0, 10), e.chip ? 1 : 0, e.W || 0], ...(this.how ? { w: this.how.tells.map(v => r(v, 10)), y: this.how.why.slice(0, 80) } : {}), p: [r(e.rd || 0, 10), e.I ? e.I.length : 0, parseFloat(self.RCLT_V) || 0], l: [r(e.ms, 10), r(this.ms, 10), r(e.pr || 0, 10), e.pw ?? 2], ...(this.tries ? { T: this.tries } : {}), b: e.blobs ? e.blobs.length : 0, d: D.slice(0, 24).map(d => [d.c, r(d.x, 100), r(d.y, 100), r(d.q), r(d.a), r(d.px[0], 1e5), r(d.px[1], 1e5), r(d.px[2], 1e5), d.minor ? 1 : 0, f(d.B), r(d.s, 100), r(d.l || 0, 100)]), B: this.keep ? (e.blobs || []).slice(0, 12).map(b => [r(b.x, 100), r(b.y, 100), r(b.q), b.n, f(b)]) : 0 };
@@ -417,6 +417,7 @@ class Seer {
   skips(t) { return this.slow && !this.keep && this.E.n >= LEARN + 60 && t - this.t < 190 && t - (this.moved || -1e9) > 4000; }
   /* the whole look between the quick ones, once their places are on their way */
   rest(src, t) {
+    if (!src.into) { if (this.due) this.whole(src, t); this.due = false; return; } // through a canvas every look waits for the graphics chip: then it goes in one piece, and a quick one takes the place of the look round the cars
     if (this.due && !this.job) { this.job = { t, g: this.E.look(src, t, this.refs, this.keep) }; this.full = t; } this.due = false; const J = this.job; if (!J) return;
     /* as many pieces as fit before the next picture comes: a camera that takes fewer pictures leaves more time, and a car that was lost is found sooner */
     const t0 = now(), room = Math.min(...this.gap) - this.ms - 6, one = this.E.ms / 3; let v; do v = J.g.next(); while (!v.done && now() - t0 + one < room); if (v.done) { this.job = null; this.after(v.value, J.t); }
@@ -735,7 +736,11 @@ class Tracker {
     if (S.owe && !S.pend && b.s > 8 && b.s < 60 && b.d < l.hi && b.d > -l.lo && q.t > S.owe) S.owe = 0;
     if (!S.pend || b.s * S.pend.dir < 2.5) return; const { dir, t } = S.pend; S.pend = null; if (dir === S.dir && Math.abs(t - S.last) < 700) return;
     if (dir < 0) { const o = T.m[1 - q.k]; if (o && Math.abs(q.t - o.t) < 300 && side(l, o.X ?? o.x, o.Y ?? o.y).s > 0 || t - S.last < 700 && T.vx * l.ux + T.vy * l.uy > 20) return; } // it stands or drives on past the line: only one camera puts it a bit further back
-    const lastT = S.last; S.last = t; S.dir = dir; if (dir < 0) { S.owe = t; if (this.o.wrong) this.o.wrong(c, l.k); return; } if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; return; } S.owe = 0; if (lastT && !S.arm) return; S.arm = false; this.o.line(c, l.k, t);
+    const lastT = S.last; S.last = t; S.dir = dir; const Q = T.seq || (T.seq = []); // the lines it counted at, newest last
+    /* back over the line it counted at last: it still has to return, and that return is no new lap. Back over another line is how a tight bend looks when its line cuts the lane before the bend too: the crossing that follows is the real one */
+    if (dir < 0) { const own = !Q.length || Q[Q.length - 1] === l.k; T.back = (T.back || 0) + 1; if (own) { Q.pop(); S.owe = t; } if ((own || T.back > 1) && this.o.wrong) this.o.wrong(c, l.k); return; } T.back = 0; if (S.owe && t - S.owe < 20000 && lastT) { S.owe = 0; Q.push(l.k); return; } S.owe = 0; if (lastT && !S.arm) return; S.arm = false; Q.push(l.k); if (Q.length > 6) Q.shift();
+    /* it got here, so it drove on after it went back over another line: through a tight bend, or past the end of a line beside its lane, nobody sees it return there. That swallowed the next real one */
+    for (const k in T.L) if (k !== l.k && T.L[k].owe && T.L[k].owe < t) T.L[k].owe = 0; this.o.line(c, l.k, t);
   }
   /* pit lane: the same messages the pit lane under a camera of its own sends */
   pit(c, T, t, x, y, d) {
