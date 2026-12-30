@@ -331,7 +331,18 @@ class Eye {
         out.push({ c, x: fx, y: fy, q: Math.min(1, A.n / one), a: .5 * Math.atan2(2 * (A.xy / A.n - x * y), A.xx / A.n - x * x - A.yy / A.n + y * y), l: ((a, b, c) => { const m = (a + b) / 2, e = hyp((a - b) / 2, c); return Math.sqrt((m + e) / Math.max(.1, m - e)); })(A.xx / A.n - x * x, A.yy / A.n - y * y, A.xy / A.n - x * y) /* how many times longer than wide */, px: [A.px / A.n / W, A.py / A.n / this.H, Math.sqrt(one) / W], minor: A.n * 2.5 < most, s: vivid(look1[c], A.f0 / A.n, A.f1 / A.n), B });
       });
     }
+    if (!part) { const H0 = blobs.filter(B => this.hole(B, d)); if (H0.length) { blobs.splice(0, blobs.length, ...blobs.filter(B => !H0.includes(B))); out.splice(0, out.length, ...out.filter(o => !H0.includes(o.B))); } }
     this.blobs = blobs; if (!part) this.absorb(blobs, d, t); return out;
+  }
+  /* a car that stood still while the floor was learned leaves a spot behind when it drives off: the bare floor there differs from what was learned, and the floor under a yellow car then looks pink.
+     It gives itself away: the picture there is like the floor round it, and what was learned is not. Then the floor is put right at once */
+  hole(B, d) {
+    if (B.q > 3 || B.g.length < 12) return false; const { I, W, H, bg, gain } = this; let x0 = W, x1 = 0, y0 = H, y1 = 0; for (const i of B.g) { const p = I[i], x = p % W, y = (p / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const w = Math.max(3, Math.round((x1 - x0) * .4)), h = Math.max(3, Math.round((y1 - y0) * .4)), R = [[], [], []], L = [[], [], []], K = [[], [], []], sx = Math.max(1, (x1 - x0) >> 4), sy = Math.max(1, (y1 - y0) >> 4), gap = Math.max(1, Math.round(w / 4));
+    for (let y = Math.max(0, y0 - h); y <= Math.min(H - 1, y1 + h); y += sy) for (let x = Math.max(0, x0 - w); x <= Math.min(W - 1, x1 + w); x += sx) { if (x >= x0 - gap && x <= x1 + gap && y >= y0 - gap && y <= y1 + gap) continue; const p = (y * W + x) * 4; for (let c = 0; c < 3; c++) R[c].push(d[p + c]); }
+    if (R[0].length < 12) return false; for (let j = 0, s = Math.max(1, B.g.length >> 7); j < B.g.length; j += s) { const i = B.g[j], p = I[i] * 4; for (let c = 0; c < 3; c++) { L[c].push(d[p + c]); K[c].push(bg[i * 3 + c] * gain[c]); } }
+    const r = R.map(median), far = Q => { const l = Q.map((q, c) => Math.log((median(q) + 4) / (r[c] + 4))); return stands([l[0] - l[1], l[2] - l[1], .1167 * (l[0] + l[1] + l[2])]); }, was = far(K); if (was < .15 || far(L) > .4 * was) return false;
+    for (const i of B.g) { const p = I[i] * 4, b = i * 3; for (let c = 0; c < 3; c++) bg[b + c] = d[p + c] / gain[c]; } return true;
   }
   /* in a grainy picture a dark window can cut a car in two or three: loose parts within one car's length are taken together, as long as they are not more than one car */
   join(L) {
