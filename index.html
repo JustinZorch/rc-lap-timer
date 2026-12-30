@@ -5422,7 +5422,7 @@ addEventListener('pagehide',()=>{if(CAM2W)return;for(const p of [camHost,SECS[2]
 /* the main device tells its camera phones every 4 s which version it runs and whether cars are being timed: they update themselves only in between */
 const camConns=()=>[camLink&&camLink.conn,...Object.values(SECS).map(K=>K.L&&K.L.conn)].filter(c=>c&&c.open);
 /* nobody looks at the pictures: the phones send only a few, or they get hot for nothing. The page round the app may use them too: then it has to say so itself (UI.nap) */
-function camNap(){const v=document.querySelector('.view.on');return !!(MT&&!MT.view&&mapWant()&&cfg.mode!=='party'&&!(R&&!R.over)&&v&&v.id==='setup'&&!setupDet&&(tdBox()?UI.nap&&UI.nap():true))}
+function camNap(){const v=document.querySelector('.view.on');return !!(MT&&!MT.view&&mapWant()&&cfg.mode!=='party'&&!(R&&!R.over)&&v&&/^(setup|race|results)$/.test(v.id)&&!setupDet&&(tdBox()?UI.nap&&UI.nap():true))}
 if(!CAM2W)setInterval(()=>{for(const c of camConns())try{c.send({camHi:{nap:camNap(),v:APP_VERSION,dark:cfg.phDark!==false,busy:!!(R&&!R.over||MT&&MT.view)}})}catch(e){}},4000);
 /* pair one phone again, with the same code: close what is left of the old connection and wait for the phone. A phone that is still on its camera screen comes back by itself */
 function pairAgain(n){const K=SECS[n],C=K?K.L&&K.L.conn:camLink&&camLink.conn;try{C&&C.open&&C.send({camReload:1})}catch(e){}
@@ -5519,7 +5519,7 @@ async function enterCamSend(me,c,code,auto,pfx){
     try{c.send(err&&!again?{camR:m.id,ok:false,err,camSet:setNow()}:{camR:m.id,ok:true,again,camSet:setNow()})}catch(e){}if(again)setTimeout(phoneReload,300)});
   const call=me.call(pfx+code,stream);camSend.call=call;
   /* best picture over Wi-Fi: high bitrate, keep the frame rate */
-  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.nap||S0.seer&&S0.calm,rest=S0.nap||low&&S0.rest;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=rest?6e5:low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=rest?5:low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
+  const tune=()=>{try{const pc=call.peerConnection;if(!pc)return;for(const snd of pc.getSenders()){if(!snd.track||snd.track.kind!=='video')continue;const P=snd.getParameters();const low=S0.nap||S0.seer&&S0.calm,rest=S0.nap||low&&S0.rest||S0.few;P.degradationPreference=low?'maintain-resolution':'maintain-framerate';(P.encodings||(P.encodings=[{}])).forEach(e=>{e.maxBitrate=rest?6e5:low?1.5e6:S0.seer?4e6:12e6;e.maxFramerate=rest?5:low?15:S0.seer?30:60});snd.setParameters(P).catch(()=>{})}}catch(e){}};
   S0.tune=tune;setTimeout(tune,800);setTimeout(tune,3000);
   c.on('close',()=>{if(camSend&&camSend.conn===c){leaveCamSend(true);camWait(code)}})}
 /* which way is down for the camera (right, down and forward in its picture), felt by the phone: the main device then knows how the phone hangs.
@@ -5549,10 +5549,10 @@ function ghostAsk(S,j){clearInterval(S.gh);S.gh=null;$('#ghostPic')?.remove();if
   const im=new Image();im.onload=()=>{if(camSend!==S)return;const g=MT.ghost(im),b=document.createElement('div'),c=document.createElement('canvas'),t=document.createElement('p');b.id='ghostPic';b.style.cssText='position:fixed;inset:0;z-index:99999;background:#000;touch-action:none';c.style.cssText='position:absolute;inset:0;width:100%;height:100%';t.style.cssText='position:absolute;left:0;right:0;bottom:0;margin:0;padding:14px;background:#000c;color:#fff;text-align:center;font-size:18px';b.append(c,t);document.body.append(b);csDim.set(false);
     b.onclick=()=>ghostAsk(S,0);S.gh=setInterval(()=>{if(camSend!==S)return ghostAsk(S,0);csDim.start(60000);const d=devicePixelRatio||1,w=c.width=Math.round(innerWidth*d),h=c.height=Math.round(innerHeight*d),k=Math.min(w/g.w,h/g.h),W=g.w*k,H=g.h*k;if(!video.videoWidth)return;const vk=Math.min(w/video.videoWidth,h/video.videoHeight),turn=Math.abs(video.videoWidth/video.videoHeight/(g.w/g.h)-1)>.04,a=turn?video.videoWidth*vk:W,e=turn?video.videoHeight*vk:H;g.paint(c.getContext('2d'),video,(w-a)/2,(h-e)/2,a,e,d);const s=g.says.replace(', then press Phone back in place again','');t.textContent=s[0].toUpperCase()+s.slice(1)},100)};im.src=j}
 function seerAsk(S,o){if(!MT)return;
-  if(!o){if(S.seer){S.seer=null;S.eye=null;S.tune&&S.tune()}return}
+  if(!o){if(S.seer){S.seer=null;S.few=S.rest=S.calm=false;S.eye=null;S.tune&&S.tune()}return}
   if(!o.D||!Array.isArray(o.D.pts)||!Array.isArray(o.pts))return;
   try{if(!S.mapCh)S.mapCh=placesChan(S.conn,(ch,m)=>{const a=now(),v=+m;if(Number.isFinite(v)&&ch.readyState==='open')ch.send(JSON.stringify({p:v,o:a}))});
-    if(!S.seer){S.nap=false;S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm||S.rest!==!!o.rest){S.calm=!!o.calm;S.rest=!!o.rest;S.tune&&S.tune()}
+    if(!S.seer){S.nap=false;S.seer=MT.seer();S.tune&&S.tune()}const E=S.seer;E.ask(o);if(S.calm!==!!o.calm||S.rest!==!!o.rest||S.few!==!!o.few){S.calm=!!o.calm;S.rest=!!o.rest;/* a race on the main device: only the places count, nobody sees the pictures */S.few=!!o.few;S.tune&&S.tune()}
     S.eye=t=>{if(S.seer!==E)return;try{const m=E.frame(video,t,capSure),ch=S.mapCh;if(m&&ch.readyState==='open'&&ch.bufferedAmount<6000)ch.send(JSON.stringify(m));E.rest(video,t)}catch(e){S.eye=null}}}catch(e){S.seer=S.eye=null}}
 /* places go over a channel of their own that never waits for a lost message: an old place is worth nothing */
 function placesChan(conn,on){const ch=conn.peerConnection.createDataChannel('places',{negotiated:true,id:78,ordered:false,maxRetransmits:0});ch.onmessage=e=>{if(typeof e.data==='string'&&e.data.length<20000)on(ch,e.data)};return ch}
