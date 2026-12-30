@@ -27,6 +27,7 @@ node run.js practice   # one test
 - **features**: every control id the app had before the 3.40 clean-up still exists (`ids.json`).
 - **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
 - **tyre**: the tyre change game: its rules on every level (lifting, choosing tyres, wheels, go light), practice with keys, and pit stops with 1 and 2 simulated controllers, including everything that must let a car go.
+- **mayhem**: the party race on the whole track: pick-ups, hits, items and shields in cm, then a race with 4 pretend cars of which 3 are slowed for real and get no seconds; pause and finish free every car at once.
 - **mapdemo**: the whole-track demo: its set-up steps really set up both cameras and teach the 4 cars; then the laps of 4 pretend cars, timed only from the two camera pictures, against the real ones, and a pit stop.
 - **phones**: two camera phones come back by themselves, with the same codes, after the main device reloads and after *Refresh phones*.
 - **maprace**: whole track for real: set-up by tapping matching spots, the light button, saving and restoring the set-up, dragging the lines, learning 4 cars, a session with laps, 3 sectors and a pit stop from two pretend phones (camera 2's picture comes 100 ms late), and camera 2 dropping out.
