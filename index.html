@@ -173,7 +173,7 @@ details.card p{margin:0}
 details.step summary h2{margin:0}
 .demos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.demos .pbtn{grid-column:1/-1}
 .list button.x{justify-content:center;text-align:center}
-.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:52px;height:34px}.luprow .cthumb svg{width:48px;height:26px}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}@media(max-width:560px){.luprow b{flex:1 1 90px;min-width:90px;white-space:normal;font-size:15px;line-height:1.2}.luprow select{flex:1 1 84px;padding:0 4px}.luprow .tyreBtn{min-width:0}}.luprow{flex-wrap:wrap}.lusay{flex:1 0 100%;color:var(--mute);line-height:1.3}.luprow select[data-lugas]{flex:0 0 116px}@media(min-width:561px){.gasrow select[data-lugas][hidden]{display:block!important;visibility:hidden}}@media(max-width:560px){.gasrow .luprow b{flex:1 1 calc(100% - 70px)}.luprow select[data-lugas]{flex:0 0 104px}.gasrow .luprow+.luprow{border-top:1px solid var(--line);padding-top:8px}}
+.luprow{display:flex;gap:8px;align-items:center}.tyreBtn{flex:none;min-width:5.2em;min-height:38px;padding:0 10px;font-weight:700}.tyreBtn.drift{background:#8e44ff;border-color:#8e44ff;color:#fff}.luprow .cthumb{width:52px;height:34px}.luprow .cthumb svg{width:48px;height:26px}.luprow i{width:14px;height:34px;border-radius:4px;background:var(--c);flex:none}.luprow b{flex:1;min-width:3.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.luprow select{width:auto;flex:0 1 180px;min-width:0}@media(max-width:560px){.luprow b{flex:1 1 90px;min-width:90px;white-space:normal;font-size:15px;line-height:1.2}.luprow select{flex:1 1 84px;padding:0 4px}.luprow .tyreBtn{min-width:0}}.luprow{flex-wrap:wrap}.lucar{flex:1 1 180px;min-width:0;display:flex;align-items:center;gap:8px;text-align:left;justify-content:flex-start;background:none;border:0;padding:2px 0;min-height:46px;color:inherit}.luprow .lucar i{flex:none;width:26px;height:26px;border-radius:50%;background:none;border:2px solid var(--mute);display:grid;place-items:center;color:#fff;font:800 16px Saira}.luprow .lucar[aria-pressed=true] i{background:#15803d;border-color:#15803d}.lucar[aria-pressed=true] i::after{content:"✓"}.luprow.off .cthumb,.luprow.off b{opacity:.5}#luMore button{flex:0 0 auto;border-style:dashed}#luMore:empty{display:none}.tdoff{background:light-dark(#fff3cc,#3a300f);border-radius:12px;padding:12px 14px}.lusay{flex:1 0 100%;color:var(--mute);line-height:1.3}.luprow select[data-lugas]{flex:0 0 116px}@media(min-width:561px){.gasrow select[data-lugas][hidden]{display:block!important;visibility:hidden}}@media(max-width:560px){.luprow .lucar{flex:1 1 100%}.luprow .lucar b{white-space:normal}.luprow select[data-lugas]{flex:0 0 104px}.gasrow .luprow+.luprow{border-top:1px solid var(--line);padding-top:8px}}
 .drow{display:flex;gap:8px;align-items:center}.drow .x{flex:none;width:44px;padding:0}
 #raceBox.camoff{height:1px!important;opacity:0;overflow:hidden}
 .demo-tag{background:#c77dff;color:#111;border-radius:6px;padding:2px 8px;font-size:.5em;vertical-align:middle;margin-left:.4em;font-family:Saira;font-weight:700}
@@ -988,11 +988,11 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
     <div class="pane" data-tab="race">
       <div class="col">
       <div class="card" id="lineupCard">
-        <h2>Who drives? <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
-        <button id="stCars">Choose the cars for today</button>
-        <div class="list" id="lineup"></div>
-        
+        <h2>Cars on the track <span class="small" id="lineupN" style="font-family:Saira;font-weight:400"></span></h2>
         <p class="small" style="margin:0" id="lineupHelp"></p>
+        <div class="list" id="lineup"></div>
+        <div class="btns" id="luMore"></div>
+        <button id="stCars" class="next" hidden>Connect the controllers</button>
         <div data-slot="who"></div>
         <b id="carsOk" hidden></b>
       </div>
@@ -1194,7 +1194,7 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
           <li><b>Set up → Phones:</b> hang two phones up high and connect them.</li>
           <li><b>Set up → Track:</b> draw your track, then press <b>Find the track</b>.</li>
           <li><b>Set up → Cars:</b> let the phones learn each car, 2 laps alone.</li>
-          <li><b>Drive → Choose the cars for today</b>, then <b>Start</b>.</li>
+          <li><b>Drive:</b> tap the cars that are on the track, then <b>Start</b>.</li>
         </ol>
         <p class="small" id="firstRun" style="margin:0">Want the race on a TV or laptop? <a href="#" id="frSetup">Connect a screen</a>.</p>
         <p><b>A phone was moved:</b> <i>Set up → A phone moved</i>. Your lines, cars and grid stay.</p>
@@ -1693,7 +1693,7 @@ const lkey=()=>(secSend?(secSend.track||cfg.track)+' (cam '+(CAMN||'2')+')':cfg.
 const line=()=>{const L=tracks[lkey()]||(tracks[lkey()]={...DEF_LINE});if(!L.z2){L.z2=1;if(L.zone<.6)L.zone=.6}return L};
 /* a spectator is only a viewer. In the same browser as the main app it shares the saved settings, so it must not write them */
 let SPJ=null;
-function save(){if(SPJ)return;store.set('cfg',cfg);store.set('tracks',tracks)}
+function save(){if(SPJ)return;store.set('cfg',cfg);store.set('tracks',tracks);floorTell()}
 /* the app open twice in one browser: only the first window pairs, hosts codes and listens for voice by itself */
 let SECOND=false;try{navigator.locks&&navigator.locks.request('rclt-main',{ifAvailable:true},l=>{if(!l){SECOND=true;return}return new Promise(()=>{})})}catch(e){}
 
@@ -1706,7 +1706,7 @@ const UI={slows:null,fires:null,sub:null,row:null,rows:()=>rowsUI(),link:null,pa
   add(name,color){if(cfg.cars.length>=6)return -1;cfg.cars.push({name:String(name).slice(0,16),color,key:null});save();renderCars();openSpecs(cfg.cars.length-1);return cfg.cars.length-1}};
 /* the line above Start: only what is still missing, with the button that fixes it */
 function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out),map=cam&&mapWant();
-  if(!inn.length)M.push(['Choose at least one car.','Choose cars',()=>tdOpen()]);
+  if(!inn.length)M.push(['No car is on the track. Tap one in the list.','Show the cars',()=>{goTab('race',false);$('#lineupCard').scrollIntoView({block:'start',behavior:'smooth'})}]);
   if(cam&&!map&&!tracks[lkey()]?.set)M.push(['The finish line is not set yet.','Set it',()=>openCam('line')]);
   if(map&&!mapRace())M.push(['The whole track is not set up yet.','Set it up',()=>suOpen()]);
   else if(map){const nk=inn.filter(c=>!MT.learned(c)).map(c=>c.name);if(nk.length)M.push([`The cameras don't know ${nk.join(', ')} yet.`,'Teach',()=>suOpen('cars','cars')])}
@@ -1714,23 +1714,38 @@ function missing(){const M=[],cam=cfg.src==='cam',inn=cfg.cars.filter(c=>!c.out)
   for(const f of UI.needs)try{M.push(...f(inn))}catch(e){}
   return M}
 let needs=[],needKey='';
-function readyUI(){if(!TABSOK)return;needs=missing();const k=JSON.stringify(needs);if(k===needKey)return;needKey=k;$('#readyList').innerHTML=needs.map(([t,b],i)=>`<div class="need"><span>${esc(t)}</span>${b?`<button class="next" data-need="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>'}
+function readyUI(){if(!TABSOK)return;const no=!tdBox()||tdIn().every(i=>{const v=tdState(i);return !v||v.st==='on'});if($('#stCars').hidden!==no)$('#stCars').hidden=no;needs=missing();const k=JSON.stringify(needs);if(k===needKey)return;needKey=k;$('#readyList').innerHTML=needs.map(([t,b],i)=>`<div class="need"><span>${esc(t)}</span>${b?`<button class="next" data-need="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>'}
 $('#readyList').addEventListener('click',e=>{const b=e.target.closest('[data-need]');if(b){const n=needs[+b.dataset.need];if(n)n[2]()}});
+/* what is on the track. c.out = not taking part today: one tap on Drive, nothing else changes it. floorNow = the answer to the question "what is on the track now?",
+   asked before a car is trimmed or taught; it never takes a car out for today (the box would give its controller to another car). It ends when the page changes, a car is tapped on Drive or a race starts.
+   window.__rclt.floor for the laptop version: cars (null until there was an answer), at, ask({why,must,only}) > the cars, or null when it was closed. Event rclt-floor */
+let floorNow=null,floorKey='',tdAsk=null;
+const floorCars=()=>{const t=cfg.cars.filter(c=>!c.out);if(!floorNow)return t;const f=floorNow.filter(c=>t.includes(c));return f.length?f:t};
+function floorTell(){const k=cfg.cars.map((c,i)=>floorCars().includes(c)?i+c.name:'').join('|');if(k===floorKey)return;const was=floorKey;floorKey=k;if(was)cfg.floorAt=Date.now();try{window.dispatchEvent(new Event('rclt-floor'))}catch(e){}}
+function floorSet(L){floorNow=L;cfg.floorAt=Date.now();save()}
+const ASKS={trim:'Before it finds its trim',learn:'Before it learns',teach:'Before the phones learn a car',race:'Before the race',along:'Before the computer drives',seen:'The phones see a car you did not choose'};
+const FLOOR={get cars(){return cfg.floorAt?floorCars():null},get at(){return cfg.floorAt||0},
+  ask({why,must,only}={}){const M=(must||[]).filter(c=>cfg.cars.includes(c));if(R&&!R.over||UI.drives&&UI.drives()===true||!cfg.cars.length)return Promise.resolve(floorCars());if(tdAsk)tdEnd(null);
+    return new Promise(done=>{const set=new Set([...M,...floorCars()]);tdStop();tdAsk={why,must:M,only:!!only&&M.length>0,set,done};tdKey='';const d=$('#todayDlg');if(!d.open)d.showModal();tdDraw();$('#tdGo').focus()})}};
+function tdEnd(L){const q=tdAsk;tdAsk=null;if(!q)return;if(L){let back=false;for(const c of L)if(c.out){c.out=false;back=true}floorSet(L);if(back)renderCars()}q.done(L)}
+function tdAsks(){const q=tdAsk,n=c=>c.name||'Car '+(cfg.cars.indexOf(c)+1),and=L=>L.map(n).join(', ').replace(/, ([^,]*)$/,' and $1'),S=cfg.cars.filter(c=>q.set.has(c)),more=q.only?S.filter(c=>!q.must.includes(c)):[];
+  return [`<p>${esc(ASKS[q.why]||'')}${ASKS[q.why]?'. ':''}Tap every car that stands on the floor now.</p><div class="tdcars">${cfg.cars.map((c,i)=>`<button class="tdcar" data-tdc="${i}" aria-pressed="${q.set.has(c)}" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(n(c))}</b></button>`).join('')}</div>${more.length?`<p class="tdoff"><b>Take ${esc(and(more))} off the track first.</b> Only ${esc(and(q.must))} may be there.</p>`:''}`,
+    more.length?`${and(more)} ${more.length>1?'are':'is'} off, go on`:S.length===1?`Only ${n(S[0])}`:S.length?`These ${S.length} cars`:'Tap a car first',!S.length]}
 /* the start screen: which cars today, their controllers one at a time (only with a Race Box), then the rest.
    UI.pair comes from the laptop version: state(i) = {st:'on'|'asleep'|'waiting'|'off',say} or null without a box, start(i), stop(). Without it the line of the cars list (UI.link) tells who is on */
 let tdAt=0,tdPick=-1,tdPair=-1,tdKey='',tdSeen=new Set();
 const tdIn=()=>cfg.cars.map((c,i)=>i).filter(i=>!cfg.cars[i].out),tdBox=()=>!!(UI.pair||UI.link);
 function tdState(i){if(UI.pair){let v=null;try{v=UI.pair.state(i)}catch(e){}return v&&v.st?v:null}const l=UI.link&&UI.link(i);return !l?null:l.on?{st:'on',say:''}:{st:/left out/.test(l.text||'')?'out':'asleep',say:/left out/.test(l.text||'')?'This car is left out on its own page.':'Switch the car on, then its controller.'}}
 const tdOn=i=>{const v=tdState(i);if(v&&v.st==='on')tdSeen.add(cfg.cars[i]);return !!v&&tdSeen.has(cfg.cars[i])}; // a controller that falls asleep later doesn't throw you back a step
-function tdOpen(k=0){tdAt=k;tdPick=-1;tdKey='';tdSeen.clear();const d=$('#todayDlg');if(!d.open)d.showModal();tdDraw()}
+function tdOpen(k=1){tdAt=k||1;tdPick=-1;tdKey='';tdSeen.clear();const d=$('#todayDlg');if(!d.open)d.showModal();tdDraw()}
 function tdStop(){if(tdPair>=0){tdPair=-1;try{UI.pair&&UI.pair.stop()}catch(e){}}}
 function tdClose(){tdStop();$('#todayDlg').close()}
-$('#todayDlg').addEventListener('close',()=>{tdStop();readyUI()});
+$('#todayDlg').addEventListener('close',()=>{tdStop();if(!$('#todayDlg').open)tdEnd(null);readyUI()});
+function tdAdd(D){if(D.tdn){const m=MODELS[0],[n,col]=m.colors.find(x=>x[0]===D.tdn);if(cfg.cars.length<6){cfg.cars.push({name:n+' Supra',color:col,key:null,specs:{modelId:m.id,...m.fill,colour:n}});floorSet(null);save();renderCars()}}else $('#addCar').click()}
 /* Supras that aren't in the list yet: one tap adds one, with its size and colour filled in */
 function tdNew(){if(cfg.cars.length>=6)return [];const m=MODELS[0],has=n=>cfg.cars.some(c=>isSupra(c)&&(c.specs?.colour===n||new RegExp(n,'i').test(c.name)));return m.colors.filter(([n])=>!has(n))}
-function tdDraw(){const d=$('#todayDlg');if(!d.open)return;if(tdAt===1&&!tdBox())tdAt=2;const inn=tdIn(),S=['Cars',...(tdBox()?['Controllers']:[]),'Drive'],at=tdAt===2?S.length-1:tdAt;let t='',h='',go='',dis=false,go2='next';
-  if(tdAt===0){t='Which cars today?';h=`<div class="tdcars">${cfg.cars.map((c,i)=>`<button class="tdcar" data-tdc="${i}" aria-pressed="${!c.out}" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name||'Car '+(i+1))}</b></button>`).join('')}${tdNew().map(([n,col])=>`<button class="tdcar new" data-tdn="${n}">${carThumb({name:n+' Supra',color:col,specs:{colour:n}})}<b>${n} Supra</b><small>+ add</small></button>`).join('')}${cfg.cars.length<6?'<button class="tdcar new" data-tdo><span class="plus" aria-hidden="true">+</span><b>Another car</b></button>':''}</div>`;
-    go=inn.length?`Next: ${inn.length} car${inn.length>1?'s':''}`:'Tap a car first';dis=!inn.length}
+function tdDraw(){const d=$('#todayDlg');if(!d.open)return;if(tdAt===1&&!tdBox())tdAt=2;const inn=tdIn(),S=tdAsk?[]:[...(tdBox()?['Controllers']:[]),'Drive'],at=tdAt===2?S.length-1:0;let t='',h='',go='',dis=false,go2='next';
+  if(tdAsk){t='What is on the track now?';[h,go,dis]=tdAsks()}
   else if(tdAt===1){const on=inn.filter(tdOn),left=inn.filter(i=>!on.includes(i)),st=i=>tdState(i)||{},off=inn.every(i=>!tdState(i));let k=left.includes(tdPick)?tdPick:tdPair>=0&&left.includes(tdPair)?tdPair:left.find(i=>st(i).st==='waiting');if(k==null)k=left[0];
     if(tdPair>=0&&tdPair!==k)tdStop();
     if(UI.pair&&k!=null&&tdPair!==k&&st(k).st==='asleep'){tdPair=k;try{UI.pair.start(k)}catch(e){}} // the box can't recognise a controller: tell it that the next one is for this car
@@ -1740,15 +1755,13 @@ function tdDraw(){const d=$('#todayDlg');if(!d.open)return;if(tdAt===1&&!tdBox()
     if(!off)h+=`<div class="tdlist">${inn.filter(i=>!left.length||i!==k).map(i=>`<button data-tdk="${i}" style="--c:${esc(cfg.cars[i].color)}"${on.includes(i)?' disabled':''}>${carThumb(cfg.cars[i])}<b>${esc(cfg.cars[i].name)}</b><span class="${on.includes(i)?'on':''}">${on.includes(i)?'✓ controller on':'comes next'}</span></button>`).join('')}</div>`}
   else{t='Ready to drive?';const N=missing();h=N.map(([x,b],i)=>`<div class="need"><span>${esc(x)}</span>${b?`<button class="next" data-tdneed="${i}">${esc(b)}</button>`:''}</div>`).join('')||'<p class="allok">✓ Everything is ready</p>';go=$('#start').textContent;go2='go'}
   const key=JSON.stringify([at,t,h,go]);if(key===tdKey)return;tdKey=key;
-  $('#tdNav').innerHTML=S.map((n,i)=>`<li class="${i<at?'ok':''}"${i===at?' aria-current="step"':''}><i>${i<at?'✓':i+1}</i><span>${n}</span></li>`).join('');$('#tdT').textContent=t;$('#tdBody').innerHTML=h;$('#tdModes').hidden=tdAt!==2;$('#tdBack').hidden=tdAt===0;const g=$('#tdGo');g.textContent=go;g.disabled=dis;g.className=go2}
+  $('#tdNav').innerHTML=S.map((n,i)=>`<li class="${i<at?'ok':''}"${i===at?' aria-current="step"':''}><i>${i<at?'✓':i+1}</i><span>${n}</span></li>`).join('');$('#tdT').textContent=t;$('#tdBody').innerHTML=h;$('#tdModes').hidden=!!tdAsk||tdAt!==2;$('#tdBack').hidden=!!tdAsk||at===0;const g=$('#tdGo');g.textContent=go;g.disabled=dis;g.className=go2}
 setInterval(()=>tdDraw(),300);
-$('#tdX').onclick=tdClose;$('#tdBack').onclick=()=>{tdStop();tdAt=tdAt===2&&tdBox()?1:0;tdDraw()};
-$('#tdGo').onclick=()=>{tdStop();if(tdAt<2){tdAt=tdAt===0&&tdBox()?1:2;tdPick=-1;tdDraw();$('#tdMid').scrollTop=0}else{tdClose();goTab('race',false);$('#start').click()}};
+$('#tdX').onclick=tdClose;$('#tdBack').onclick=()=>{tdStop();tdAt=1;tdDraw()};
+$('#tdGo').onclick=()=>{tdStop();if(tdAsk){const q=tdAsk,L=cfg.cars.filter(c=>q.only?q.must.includes(c):q.set.has(c));tdEnd(L);tdClose()}else if(tdAt<2){tdAt=2;tdPick=-1;tdDraw();$('#tdMid').scrollTop=0}else{tdClose();goTab('race',false);$('#start').click()}};
 $('#tdModes').addEventListener('click',()=>setTimeout(tdDraw));
 $('#tdBody').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
-  if(D.tdc!=null){const c=cfg.cars[+D.tdc];c.out=!c.out;save();renderCars()}
-  else if(D.tdn){const m=MODELS[0],[n,col]=m.colors.find(x=>x[0]===D.tdn);if(cfg.cars.length<6){cfg.cars.push({name:n+' Supra',color:col,key:null,specs:{modelId:m.id,...m.fill,colour:n}});save();renderCars()}}
-  else if('tdo' in D){tdClose();$('#addCar').click()}
+  if(D.tdc!=null){const c=cfg.cars[+D.tdc],q=tdAsk;if(!q||q.must.includes(c))return;q.set.has(c)?q.set.delete(c):q.set.add(c)}
   else if('tdbox' in D){tdClose();connOpen(true)}
   else if(D.tdcar!=null){tdClose();goTab('cars',false);openSpecs(+D.tdcar)}
   else if(D.tdp!=null){tdStop();tdPick=tdPair=+D.tdp;try{UI.pair.start(tdPair)}catch(e){}}
@@ -1815,12 +1828,16 @@ function rowsUI(all){const at=document.activeElement;for(const r of $$('#lineup 
     if(r.luG!==q&&at!==g){r.luG=q;g.innerHTML=(v&&v.gas||[]).map(([a,t])=>`<option value="${esc(a)}">${esc(t)}</option>`).join('')}
     g.hidden=!(v&&v.gas&&v.gas.length);if(at!==g&&v&&v.lim!=null&&g.value!==String(v.lim))g.value=String(v.lim);const t=v&&v.say||'';if(y.textContent!==t)y.textContent=t;y.hidden=!t}
   const any=!!$('#lineup [data-lugas]:not([hidden])');$('#lineup').classList.toggle('gasrow',any);lineupHelp(any)}
-function lineupHelp(gas){const h=cfg.src==='cam'&&cfg.autoFind&&!mapWant()?'A car the camera doesn\'t know yet is learned by itself when it crosses the line.':'Pick a driver for each car.'+(gas?' The gas limit counts during a race or practice.':'');if($('#lineupHelp').textContent!==h)$('#lineupHelp').textContent=h}
+function lineupHelp(gas){const h='Tap a car to put it on the track or take it off.'+(cfg.src==='cam'&&cfg.autoFind&&!mapWant()?' A car the camera doesn\'t know yet is learned by itself when it crosses the line.':'')+(gas?' The gas limit counts during a race or practice.':'');if($('#lineupHelp').textContent!==h)$('#lineupHelp').textContent=h;}
+/* the picture and the name are one big switch: on the track today, or not */
+function luCar(c,i){const q=cfg.src==='cam'&&!mapWant()&&!c.out&&!c.key&&!cfg.autoFind;return `<button class="lucar" data-luon="${i}" aria-pressed="${!c.out}"><i aria-hidden="true"></i>${carThumb(c)}<b>${esc(c.name||'Car '+(i+1))}${q?' <span class="small" title="Colour not learned yet">?</span>':''}</b></button>`}
 function renderLineup(){const cs=cfg.cars.map((c,i)=>[c,i]),inn=cs.filter(([c])=>!c.out),out=cs.filter(([c])=>c.out),cam=cfg.src==='cam';
-  $('#stCars').classList.toggle('next',!inn.length);$('#lineupN').textContent=inn.length?`${inn.length} car${inn.length>1?'s':''}`:'';
-  $('#lineup').innerHTML=inn.length?inn.map(([c,i])=>`<div class="luprow" style="--c:${esc(c.color)}">${carThumb(c)}<b>${esc(c.name)}${cam&&!c.key&&!cfg.autoFind?' <span class="small" title="Colour not learned yet">?</span>':''}</b><select data-lu="${i}" aria-label="Driver of ${esc(c.name)}">${luDrivers(c,rowOf(i))}</select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><select data-lugas="${i}" aria-label="Most gas of ${esc(c.name)}" hidden></select><small class="lusay" hidden></small></div>`).join(''):'<p class="small" style="margin:0">No cars in this race yet.</p>';rowsUI(true);
+  $('#lineupN').textContent=cs.length?`${inn.length} of ${cs.length}`:'';
+  $('#lineup').innerHTML=cs.map(([c,i])=>c.out?`<div class="luprow off" style="--c:${esc(c.color)}">${luCar(c,i)}</div>`:`<div class="luprow" style="--c:${esc(c.color)}">${luCar(c,i)}<select data-lu="${i}" aria-label="Driver of ${esc(c.name)}">${luDrivers(c,rowOf(i))}</select><button class="tyreBtn${tyreCls(c)==='drift'?' drift':''}" data-lutyre="${i}" aria-label="Tyres of ${esc(c.name)}">${tyreCls(c)==='drift'?'Drift':'Rubber'}</button><select data-lugas="${i}" aria-label="Most gas of ${esc(c.name)}" hidden></select><small class="lusay" hidden></small></div>`).join('');
+  $('#luMore').innerHTML=tdNew().map(([n])=>`<button data-tdn="${n}">+ ${n} Supra</button>`).join('')+(cfg.cars.length<6?'<button data-tdo>+ Another car</button>':'');rowsUI(true);
   readyUI()}
-$('#lineup').addEventListener('click',e=>{const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
+$('#lineup').addEventListener('click',e=>{const on=e.target.closest('[data-luon]');if(on){const i=+on.dataset.luon,c=cfg.cars[i];c.out=!c.out;floorSet(null);save();renderCars();$(`[data-luon="${i}"]`)?.focus();return}const tb=e.target.closest('[data-lutyre]');if(tb){const c=cfg.cars[+tb.dataset.lutyre];(c.specs||(c.specs={})).tyres=tyreCls(c)==='drift'?'Race (grip)':'Drift';save();renderLineup()}});
+$('#luMore').addEventListener('click',e=>{const b=e.target.closest('button');if(b)tdAdd(b.dataset)});
 $('#minLap').addEventListener('change',e=>{const v=parseFloat(e.target.value);if(!(v>=0))return;cfg.minLap=v;(tmeta[cfg.track]||(tmeta[cfg.track]={})).minLap=v;store.set('tmeta',tmeta);save();renderTrackSel()});
 $('#lineup').addEventListener('change',e=>{const g=e.target.closest('[data-lugas]');if(g){try{UI.row.limit(+g.dataset.lugas,g.value)}catch(x){}g.blur();rowsUI();return}
   const s=e.target.closest('[data-lu]');if(!s)return;const i=+s.dataset.lu,car=cfg.cars[i],v=rowOf(i),to=s.value;
@@ -3026,7 +3043,7 @@ async function startRace(){if(SPJ)return;if($('#helpDlg').open)$('#helpDlg').clo
   await goLandscape();
   if(!useCam&&!raceCars.length){toast('Add a car first');return}
   R={cfg:JSON.parse(JSON.stringify(cfg)),track:cfg.track,cam:useCam,cars:raceCars.map((c,i)=>({i,src:c,tyre:tyreCls(c),name:c.name.trim()||'Car '+(i+1),driver:c.driver||'',icon:c.specs?.icon||'',color:c.color,key:c.key,laps:[],cross:[],done:false,start:null})),t0:null,paused:false,pausedTotal:0,pausedAt:0,over:false,finishing:false,undo:[],best:null,order:[],date:Date.now(),trSaid:{}};
-  R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
+  floorSet(null);R.pace={};R.cars.forEach(c=>R.pace[c.i]=paceFor(R.track,c.name,c.driver));
   if(cfg.mode==='party'){R.P=partyInit(R.track);R.cars.forEach(c=>c.fx=[]);R.cfg.pSpots=cfg.pSpots??1;R.cfg.pPen=cfg.pPen??1;R.cfg.pRev=cfg.pRev||0;R.rev=R.cfg.pRev===1}
   if(cfg.grid&&(cfg.mode==='laps'||cfg.mode==='time'))R.grid=[...cfg.grid];
   R.mt=useCam&&mapRace();
@@ -5882,7 +5899,7 @@ for(const ev of ['pointerdown','keydown'])addEventListener(ev,armBack,true);
 
 function goTab(t,smooth=true){if(t==='cars'){suGo('cars');t='tracks'}const i=TABS.indexOf(t);if(i<0)return;tabTo=[i,performance.now()];const el=$('#tabs');el.scrollTo({left:i*el.clientWidth,behavior:smooth&&Math.abs(i*el.clientWidth-el.scrollLeft)<el.clientWidth*1.5?'smooth':'instant'});markTab(i)}
 let curTab=1,tabTo=null; // the page it is gliding to: the pages in between don't count
-function markTab(i){curTab=i;$$('[data-go]').forEach(b=>b.dataset.go===TABS[i]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));suStage()}
+function markTab(i){if(i!==curTab&&floorNow&&!(UI.drives&&UI.drives()===true)){floorNow=null;floorTell()}curTab=i;$$('[data-go]').forEach(b=>b.dataset.go===TABS[i]?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));suStage()}
 $$('[data-go]').forEach(b=>b.onclick=()=>goTab(b.dataset.go));
 let tabT;const tabSeen=()=>{const el=$('#tabs');if(tabTo&&Math.abs(el.scrollLeft-tabTo[0]*el.clientWidth)>4&&performance.now()-tabTo[1]<1500){tabT=setTimeout(tabSeen,60);return}tabTo=null;if(el.clientWidth)markTab(Math.round(el.scrollLeft/el.clientWidth))};
 $('#tabs').addEventListener('scroll',()=>{clearTimeout(tabT);tabT=setTimeout(tabSeen,60)},{passive:true});
@@ -5890,7 +5907,7 @@ $('#trackChip').onclick=()=>suOpen('track');
 $('#frSetup').onclick=e=>{e.preventDefault();setRole(cfg.devRole||'main',true)};
 $('#goLink').onclick=()=>setRole(cfg.devRole==='screen'?'screen':'main',true);
 $('#stLine').onclick=()=>cfg.src!=='cam'?trkMore():mapWant()?suOpen(mapRace()?'lines':''):openCam('line');
-$('#stCars').onclick=()=>tdOpen();
+$('#stCars').onclick=()=>tdOpen(1);
 $('#trkMap').onclick=()=>$('#openBuilder').click();$('#devGo').onclick=()=>setRole(cfg.devRole||'main',true);
 {const go=(id,l,m)=>$(id).onclick=()=>cfg.src==='cam'&&mapWant()&&m?suOpen(0,m):typeof l==='string'?openCam(l):l&&l();
   go('#tkPic','tune','c0');go('#suPic','tune','c0');go('#tkArea','area');go('#tkGrid','grid','grid');go('#tkBox','pit');go('#tkLearn',async()=>{await openCam('line');if(stream)$('[data-more=recal]').click()},'drive')}
@@ -5992,7 +6009,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>{const D=
     hold(on){const K=SECS[2];if(!!K.held===on)return;K.held=on;if(!K.link)return;if(on)K.link.w.stop();else if(K.L&&K.L.stream&&K.link.go)K.link.go()}, // the hidden line camera rests while the map uses its picture
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track in Settings, One phone only.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
-    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),used:carUsed,drawing:t=>Object.hasOwn(designs,t)?designs[t]:null,hop:()=>UI.hop,driven:()=>!!UI.drives&&UI.drives()===true,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
+    phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),used:carUsed,floorAsk:o=>FLOOR.ask(o),drawing:t=>Object.hasOwn(designs,t)?designs[t]:null,hop:()=>UI.hop,driven:()=>!!UI.drives&&UI.drives()===true,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
     phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
@@ -6003,7 +6020,7 @@ function mapPit(){return {...PLDEF,...(line().pl||{})}}
 function mapWant(){return !!MT&&(cfg.mapOn??(MT.camOk(0)&&MT.camOk(1)||!Object.values(tracks).some(l=>l.set)))}
 /* the cameras only look for cars in use: chosen for today and, with a Race Box, connected (a minute longer when a controller falls asleep, in a race until it is over). As long as nothing is connected: all chosen cars */
 const usedOn=new WeakMap();let usedT=0;
-function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out)return 0;if(!tdBox())return 1;const t=performance.now();
+function carUsed(c){if(!cfg.cars.includes(c))return 1;if(c.out||!floorCars().includes(c))return 0;if(!tdBox())return 1;const t=performance.now();
   if(t-usedT>500){usedT=t;cfg.cars.forEach((o,i)=>{const v=tdState(i);if(v&&v.st==='on')usedOn.set(o,t)})}
   const on=o=>!o.out&&usedOn.has(o)&&(R&&!R.over||t-usedOn.get(o)<60000);return on(c)?2:cfg.cars.some(on)?0:1}
 function mapRace(){return !!(mapWant()&&cfg.src==='cam'&&designs[cfg.track]&&designs[cfg.track].pts.length>2&&MT.ready())}
@@ -6019,7 +6036,7 @@ function mapCheck(cars){const nk=cars.filter(c=>!MT.learned(c)).map(c=>c.name),p
 function mapPos(c){if(R&&R.mt&&MT&&!RM){const p=MT.pos(c.i);return p?[p.x,p.y,p.a*180/Math.PI]:null}
   const m=c.mp;if(!m||m.length<6||now()-m[5]>700)return null;const k=Math.min(.15,(now()-m[5])/1000);return [m[0]+m[3]*k,m[1]+m[4]*k,m[2]]}
 function mapSend(c){const p=R&&R.mt&&MT?MT.pos(c.i):null;return p?[p.x,p.y,p.a*180/Math.PI,p.v*Math.cos(p.a),p.v*Math.sin(p.a)].map(v=>Math.round(v*10)/10):undefined}
-window.__rclt={get mayhem(){return mhApi()},ui:UI,tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
+window.__rclt={get mayhem(){return mhApi()},floor:FLOOR,ui:UI,tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 TABSOK=true;goTab('race',false);loadForm();phonesUI();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
   window.__cam2w={attach(L,H){camLink=L;L.proxy=mkProxy(L);secSend={peer:null,conn:{open:true,send:m=>H.msg(m),close(){}},code:'',track:null,minLap:cfg.minLap,log:[],done:H.done};
