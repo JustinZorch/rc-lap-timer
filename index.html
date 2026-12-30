@@ -3515,10 +3515,10 @@ function evLeader(n,t){const E=R.ev,C=E.C;
 /* rain on its way: so many laps, told in seconds */
 function evRainSoon(laps){const E=R.ev,ms=laps*evAvg();E.fc={end:elapsed()+ms,s:evSec(ms)};if(sayOk('ev'))say(`Weather update: rain in about ${E.fc.s} seconds!`,false,3);pushFeed('#4aa8ff',`Rain in about ${E.fc.s} s`);evBan();renderPads()}
 /* tyre wear from how a car really drives, when the phones follow it round the whole track. Turning at speed wears the tyres on the outside: speed x speed x the angle turned.
-   A left turn (the angle goes down, y points down the drawing) loads the right side. Kept per lap in ty.jl and ty.jr; evWear() makes wear of it at the end of the lap */
+   A left turn (the angle goes down, y points down the drawing) loads the right side. Looked at every 25 cm, and the angle comes from the drawn track, so shaking places and weaving don't count as turning. Kept per lap in ty.jl and ty.jr; evWear() makes wear of it at the end of the lap */
 function evTurn(){if(!R.mt||typeof mapPos!=='function')return;const t=now();for(const c of R.cars){if(c.done||!c.ty)continue;const p=mapPos(c),q=c.tw;if(!p){c.tw=null;continue}
-  if(!q||t-q.t>600){c.tw={x:p[0],y:p[1],t,a:null};continue}const dx=p[0]-q.x,dy=p[1]-q.y,d=Math.hypot(dx,dy);if(d<8)continue;const a=Math.atan2(dy,dx),v=d/(t-q.t)*10; // m/s
-  if(q.a!=null&&v<6&&!c.pitS){const u=Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)),w=v*v*Math.min(1.2,Math.abs(u));if(v>.2)u<0?c.ty.jr=(c.ty.jr||0)+w:c.ty.jl=(c.ty.jl||0)+w}c.tw={x:p[0],y:p[1],t,a}}}
+  if(!q||t-q.s>600||t-q.t>2500){c.tw={x:p[0],y:p[1],t,s:t,a:null};continue}q.s=t;const dx=p[0]-q.x,dy=p[1]-q.y,d=Math.hypot(dx,dy);if(d<25)continue;const m=Math.atan2(dy,dx),h=MT.heading?MT.heading(p[0],p[1],m):null,a=h==null?m:h,v=d/(t-q.t)*10; // m/s
+  if(q.a!=null&&v<6&&!c.pitS){const u=Math.atan2(Math.sin(a-q.a),Math.cos(a-q.a)),w=v*v*Math.max(0,Math.min(2,Math.abs(u))-.06);if(v>.2)u<0?c.ty.jr=(c.ty.jr||0)+w:c.ty.jl=(c.ty.jl||0)+w}c.tw={x:p[0],y:p[1],t,s:t,a}}}
 /* one lap of wear. A normal lap takes 1 / life off the side that works hardest, a wild one up to 1.6 times as much, a calm one down to .6 (normal = the middle of the last ten laps of all cars, so slow laps on worn tyres count in full); the other side wears less. Without the phones both sides wear the same */
 function evWear(c){const E=R.ev,T=c.ty,life=T.k==='W'?0:E.C.ty[T.k].life,l=T.jl||0,r=T.jr||0,j=Math.max(l,r);T.jl=T.jr=0;if(!life)return;let f=1,sl=1,sr=1;
   if(j>0){const W=E.work||(E.work=[]);const m=[...W].sort((a,b)=>a-b)[W.length>>1];W.push(j);if(W.length>10)W.shift();if(m)f=Math.min(1.6,Math.max(.6,j/m));sl=l/j;sr=r/j}
@@ -4022,7 +4022,7 @@ function pitMsg(m,off){if(!m||typeof m!=='object')return;const k=String(m.k||'')
   else if(k==='lost'){c.pitS=null;renderPads()}
   else if(k==='out'){const kmhv=N(m.vmax)*.036,lim=pitLim(c,N(m.lp)),pen=N(m.pen),spd=lim>0&&kmhv>lim,lane=N(m.lane);
     const r={lap:c.laps.length,lane,stop:m.stop?(S.early?null:S.tgMs?S.need:N(m.need)):null,fit:m.stop?N(m.fit):null,need:S.tgMs?S.need:N(m.need),base:S.base||2000,moves:N(m.moves),kmh:Math.round(kmhv*10)/10,lim,spd,early:S.early||0,box:N(m.box),img:S.img||null,at:now()};
-    (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;if(R.ev)evPit(c,'lane');
+    (c.pits||(c.pits=[])).push(r);c.pitS=null;R.pitLast={i:c.i,r};R.pitI=c.i;if(R.ev&&(!R.mt||r.stop!=null||r.lane>4000))evPit(c,'lane'); // whole track: just cutting through the lane is no tyre change
     if(spd&&pen>0)pitPen(c,pen*1000,`Pit lane speeding ${r.kmh} km/h +${pen} s`);else if(spd)pushFeed(c.color,`${who} · over the pit speed limit: ${r.kmh} km/h (warning)`);
     const best=R.pitBest;if(r.stop!=null&&(!best||lane<best.lane)){R.pitBest={i:c.i,lane};if(best){crowd('ding');pushFeed(c.color,`${who} · fastest pit stop ${fmt(lane)}`)}}
     if(sayOk('pit'))say(spd?`${who}, pit lane speeding! ${r.kmh} kilometres an hour, the limit is ${lim}.${pen>0?` Plus ${pen} seconds.`:''}`:r.stop!=null?`${who} out of the pits. ${r.fit>=95?'Perfect stop!':`Fit ${r.fit} percent.`}`:r.early?`${who} out of the pits.`:`${who} drove through the pits.`,false,spd?3:1);
