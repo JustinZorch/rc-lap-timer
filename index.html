@@ -2924,6 +2924,7 @@ async function whichCar(h,s,hex){const L=R&&!R.over?R.cars.map(c=>c.src):cfg.car
   const un=L.filter(c=>!c.key);if(un.length===1&&!near.some(([c,d])=>c!==un[0]&&d<50))return un[0];
   return whoAsk(hex,L,s>=.28&&near[0][1]<60?near[0][0]:null,room)}
 async function addFoundCar(h,s,v,hex,t,tap){
+  if(!tap&&MT&&mapRace())return null; // the phones follow the cars on the whole track: the finish line camera has nothing to ask
   if(whoBusy||(!tap&&whoNot.some(x=>hueGap(x,h)<20)))return null;
   whoBusy=true;let car;const R0=R;try{car=await whichCar(h,s,hex)}finally{whoBusy=false}
   if(R!==R0)return null;if(!car){whoNot.push(h);return null}
