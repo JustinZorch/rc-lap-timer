@@ -642,6 +642,20 @@ const T={
     let done=false;for(let i=0;i<400&&!done;i++){await q.waitForTimeout(250);done=await q.evaluate(()=>!__rclt.R)}const res=await q.evaluate(()=>{const h=__ev('phist')[0];return h&&{pen:h.cars.map(c=>c.pen),laps:h.cars.map(c=>c.laps.length),tot:h.cars.map(c=>c.total===c.raw)}});
     ok(done&&res&&res.laps.every(n=>n===5)&&res.pen.slice(0,3).every(v=>!v)&&res.tot.slice(0,3).every(Boolean),'the race ends, first over the line wins: '+JSON.stringify(res));ok(await q.evaluate(()=>__rclt.mayhem===null),'and nothing is left on the cars');
     ok(!q.errors.length,'no page errors '+q.errors.join('; '));await q.context().close()},
+  async floorcm(b,U){/* the real floor in cm over the map and the camera pictures */
+    const q=await attic(b,U,{matched:true,inside:true}),cm=[1.25,0,-10,0,1.25,-20,0,0];await q.evaluate(()=>document.querySelector('#mapSetup').onclick());await q.waitForTimeout(1500);await q.click('#mapMode [data-tab="lines"]');
+    const teal=()=>q.evaluate(()=>[...document.querySelectorAll('#mapMode canvas')].map(c=>{if(!c.clientWidth||!c.width)return 0;const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i+1]>d[i]+25&&d[i+2]>d[i]+20&&Math.abs(d[i+1]-d[i+2])<60)n++;return n})),off=await teal();
+    const F=()=>q.evaluate(()=>{const K=__rclt.map._.floor(),D=__ev('designs').Attic;return{real:K.real,a:K.to(100,100),b:K.to(180,100),c:K.to(100,140),w:D.w,L:K.L.filter(l=>l.x&&(l.v===0||l.v===100)).map(l=>l.a[0])}});
+    let r=await F();ok(!r.real&&Math.abs(r.b[0]-r.a[0]-80)<.01,'without a measured floor the cm of the drawing are used');
+    await q.click('#mapMode [data-cm]');await q.waitForTimeout(700);const on=await teal();ok(on[2]>off[2]+1500,`the lines are on the map (${off[2]} > ${on[2]})`);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-drawing.png'});
+    /* measured: 80 cm on this drawing is 100 cm on the floor */
+    ok(await q.evaluate(cm=>{const D=__ev('designs').Attic;__rclt.map.offer('Attic',{t:5,g:'[]',e:[[],[]],x:{cm}});return !D.mt.cm},cm),'the size of another drawing is not taken over');
+    ok(await q.evaluate(cm=>{const D=__ev('designs').Attic,e=JSON.stringify(D.mt.e);__rclt.map.offer('Attic',{t:6,g:JSON.stringify(D.pts),e:[[],[]],x:{cm}});return !!D.mt.cm&&JSON.stringify(D.mt.e)===e},cm),'the size of this drawing is, and the phones stay as they are');
+    r=await F();ok(r.real&&Math.abs(r.b[0]-r.a[0]-100)<.01&&Math.abs(r.c[1]-r.a[1]-50)<.01&&Math.abs(r.L[1]-r.L[0]-80)<.01,'80 cm on the drawing reads as 100 cm on the floor');
+    await q.waitForTimeout(500);if(process.env.SHOT)await q.screenshot({path:process.env.SHOT+'-real.png'});
+    ok(await q.evaluate(()=>{const D=__ev('designs').Attic;D.mt.cm=[1,2,'x'];const a=__rclt.map._.floor().real;D.mt.cm=[1,0,0,0,1,0,-.02,0];const b=__rclt.map._.floor().real;return !a&&!b}),'numbers that make no sense are not used');
+    await q.click('#mapMode [data-cm]');await q.waitForTimeout(500);const z=await teal();ok(z[2]<off[2]+400,'and off again');ok(await q.evaluate(()=>localStorage.mt_cm)==='0','the choice is remembered');
+    ok(!q.errors.length,'no page errors '+q.errors.join('; '));await q.context().close()},
   async mapdemo(b,U){const p=await page(b,U,{viewport:{width:1280,height:800}},{});
     await p.evaluate(()=>document.querySelectorAll('.mapDemo')[1].onclick());
     /* the set-up steps, played to the end */
