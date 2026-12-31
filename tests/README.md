@@ -53,5 +53,5 @@ node run.js practice   # one test
 - **comehome**: when everybody is done, the results wait for cars that still drive to their place; End race doesn't wait.
 - **watch**: the live map for someone else: two viewers follow a whole-track race through the link, places against the true ones, what a viewer sends is ignored, nothing private in the messages, dropping out, a reload of the race device, and Stop sharing. Starts a local PeerJS server.
 - **trackonly**: the track-only picture: the room is never in it, nothing comes out before somebody looked, black for an arm on the track, a pushed phone or a missing picture, and covering a spot.
-- **guests**: people with a personal link see the track-only picture, straight or only through a relay, send in a file and get data back. Needs `turnserver` (coturn).
+- **guests**: people with a personal link see the track-only picture, straight or only through a relay, send in a file and get data back. Needs `turnserver` (coturn). A guest can also get the track of now as a zip and sees all versions of a driver with their lap times.
 - **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.

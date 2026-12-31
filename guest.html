@@ -27,7 +27,7 @@ main{max-width:760px;margin:0 auto;padding:18px 16px;display:grid;gap:18px}
 p{margin:4px 0}.small{color:var(--mute);font-size:14px}.bad{color:#ff7a80}
 button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border-radius:10px;border:0;background:var(--gold);color:#121317;cursor:pointer}button:disabled{opacity:.5}button.q{background:var(--line);color:var(--ink)}
 button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.file{border-top:1px solid var(--line);padding:12px 0}.file ul{margin:6px 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}th{font-weight:600;font-size:14px;color:var(--mute);text-align:right;padding:4px 8px}td{border-top:1px solid var(--line);text-align:right;padding:8px;vertical-align:top}th:first-child,td:first-child{text-align:left;padding-left:0}td small{display:block;color:var(--mute);font-size:13px}td b{font-size:18px;font-weight:600}td .top{color:#22d36b}.file{border-top:1px solid var(--line);padding:12px 0}.file ul{margin:6px 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
 </style>
 </head>
 <body>
@@ -35,8 +35,9 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <div id="pic"><canvas id="cv" width="960" height="540" aria-label="The track from above, live"></canvas><div id="say" role="status"></div></div>
 <div id="now"></div>
 <main>
+<section id="kit" hidden><h2>Get the track</h2><p class="small">One zip with the track that is on the floor now, the cars and the simulator. Give it to your AI, or open "Open me.html" in it.</p><p><button id="getkit">Download the track</button></p><p id="kitsay" class="small" role="status"></p></section>
 <section id="send" hidden><h2>Send your driver</h2><p class="small">One JavaScript file of at most 4 MB, made with the kit. It first drives in the simulator. Then the owner of the cars decides if it may drive on the real track.</p><p><button id="pick">Choose a file</button><input id="file" type="file" accept=".js,.txt" hidden></p><p id="sent" role="status"></p></section>
-<section id="mine" hidden><h2>Your files</h2><div id="files"></div></section>
+<section id="mine" hidden><h2>Your versions</h2><p class="small">Best lap in seconds on this track. Big is the real track, small is the simulator. Green is your fastest.</p><div class="scroll"><table><thead><tr><th>Version</th><th>Yellow</th><th>Red</th><th>Pink</th></tr></thead><tbody id="vers"></tbody></table></div><div id="files"></div></section>
 </main>
 <script src="vendor/peerjs.min.js"></script>
 <script src="guests.js"></script>
@@ -63,7 +64,7 @@ function text2(m) {
   if (m.v && /^(avc1\.[0-9A-F]{6}|vp8|vp09\.[0-9.]{8})$/i.test(m.v.codec) && N(m.v.w, 2, 2000) && N(m.v.h, 2, 2000)) setup({ codec: m.v.codec, w: m.v.w, h: m.v.h });
   if (m.s && typeof m.s === 'object') { S = m.s; draw(); }
   if (m.r) { $('#pick').disabled = false; note(m.r.ok ? m.r.again ? 'That file is there already.' : 'Your file has arrived.' : text(m.r.why, 160) || 'That did not work.', !m.r.ok); }
-  if (m.x && N(m.x.size, 1, 3e8)) down = { size: m.x.size, got: 0, A: [] };
+  if (m.x && N(m.x.size, 1, 3e8)) down = { size: m.x.size, kit: m.x.kit === 1, got: 0, A: [] }; if (m.x && m.x.no) kitNote('The track is not ready yet. Try again in a moment.');
   say();
 }
 /* ---------- the picture ---------- */
@@ -73,20 +74,25 @@ function setup(v) {
   const D = dec = new VideoDecoder({ output: f => { if (dec === D && S && S.pic === 'on') { x.drawImage(f, 0, 0, cv.width, cv.height); picAt = now(); } f.close(); }, error: () => { if (dec === D) { dec = null; setTimeout(() => { if (!dec && info) setup(info); }, 1000); } } }); try { D.configure({ codec: v.codec, codedWidth: v.w, codedHeight: v.h, optimizeForLatency: true }); } catch (e) { dec = null; }
 }
 function bin(b) {
-  if (b[0] & 4) { if (!down) return; down.A.push(b.slice(1)); down.got += b.length - 1; note(`Getting your data, ${Math.min(100, Math.round(down.got / down.size * 100))}%`); if (b[0] & 2) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(down.A, { type: 'application/octet-stream' })); a.download = 'real-drives.jsonl'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); down = null; note('Your data is in your downloads.'); } return; }
+  if (b[0] & 4) { if (!down) return; down.A.push(b.slice(1)); down.got += b.length - 1; const tell = down.kit ? kitNote : note; tell(`Getting ${down.kit ? 'the track' : 'your data'}, ${Math.min(100, Math.round(down.got / down.size * 100))}%`); if (b[0] & 2) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(down.A, { type: 'application/octet-stream' })); a.download = down.kit ? `track-kit-${kitId || 'now'}.zip` : 'real-drives.jsonl'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); if (down.kit) { had = kitId; try { localStorage.setItem('rcltg_kit', had); } catch (e) {} track(); } else note('Your data is in your downloads.'); down = null; } return; }
   if (!(b[0] & 1) || b.length < 14) return; const d = new DataView(b.buffer, b.byteOffset), seq = d.getUint32(1); if (seq !== partSeq) { partSeq = seq; parts = []; } parts.push(b.subarray(13)); if (parts.length > 400) { parts = []; return; } if (!(b[0] & 2) || !dec) return;
   const isKey = !!(b[0] & 8); if (wantKey && !isKey) return; if (dec.decodeQueueSize > 30) { wantKey = true; return; } wantKey = false; const n = parts.reduce((a, p) => a + p.length, 0), all = new Uint8Array(n); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } parts = [];
   try { dec.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: d.getFloat64(5), data: all })); } catch (e) { wantKey = true; }
 }
 /* ---------- words ---------- */
+let kitId = '', had = ''; try { had = localStorage.getItem('rcltg_kit') || ''; } catch (e) {}
+function kitNote(t) { $('#kitsay').textContent = t; }
+function track() { const t = S.track, id = t && /^[A-Z0-9]{4,12}$/.test(t.id) ? t.id : ''; $('#kit').hidden = !t; if (!t || down) return; if (id !== kitId) kitId = id; $('#getkit').disabled = !id; kitNote(!id ? text(t.no, 160) || 'The track is not ready yet.' : `Track ${id}${N(t.cm, 50, 1e5) ? ', one lap is about ' + (t.cm * .0112).toFixed(1) + ' metres' : ''}. ${had === id ? 'You have this one.' : had ? 'The track changed since your last download.' : ''}`); }
 function note(t, bad) { $('#sent').textContent = t; $('#sent').className = bad ? 'bad' : ''; }
 const sec = ms => (ms / 1000).toFixed(2) + ' s', NAMES = { yellow: 'Yellow', red: 'Red', pink: 'Pink' };
 function draw() {
-  $('#send').hidden = !S.hub; const w = S.now; $('#now').textContent = !w || typeof w !== 'object' ? '' : `${w.yours ? 'Your driver' : text(w.name, 40)} drives ${text(w.car, 30)}, lap ${N(w.lap, 0, 9999) ? w.lap : 1}${N(w.last, 1, 1e7) ? ', last lap ' + sec(w.last) : ''}${N(w.best, 1, 1e7) ? ', best ' + sec(w.best) : ''}`;
+  $('#send').hidden = !S.hub; track(); const w = S.now; $('#now').textContent = !w || typeof w !== 'object' ? '' : `${w.yours ? 'Your driver' : text(w.name, 40)} drives ${text(w.car, 30)}, lap ${N(w.lap, 0, 9999) ? w.lap : 1}${N(w.last, 1, 1e7) ? ', last lap ' + sec(w.last) : ''}${N(w.best, 1, 1e7) ? ', best ' + sec(w.best) : ''}`;
   const F = (Array.isArray(S.files) ? S.files : []).slice(0, 40).filter(f => f && typeof f === 'object'), k = JSON.stringify(F); $('#mine').hidden = !F.length; if (k === filesKey) return; filesKey = k;
-  $('#files').replaceChildren(...F.map(f => { const e = document.createElement('div'); e.className = 'file'; const p = (t, c) => { const q = document.createElement('p'); q.textContent = t; if (c) q.className = c; e.append(q); }; p(text(f.name, 40)); e.firstChild.style.fontWeight = 700;
-    p({ wait: 'Waits for the check in the simulator.', check: 'Drives in the simulator now.', good: 'Passed the simulator. It waits for the OK of the owner.', bad: 'Did not pass the simulator.', ok: 'May drive on the real track.', no: 'The owner does not let this file drive.' }[f.state] || '', 'small');
-    const u = document.createElement('ul'); for (const r of (Array.isArray(f.check) ? f.check : []).slice(0, 6)) if (r && NAMES[r.car]) { const l = document.createElement('li'); l.textContent = `${NAMES[r.car]}, ${N(r.gas, 0, 100) ? r.gas : '?'}% gas: ${N(r.laps, 0, 999) ? r.laps : 0} of ${N(r.want, 0, 999) ? r.want : '?'} laps${N(r.best, 1, 1e7) ? ', best ' + sec(r.best) : ''}, ${N(r.foam, 0, 9999) ? r.foam : 0} foam touches, ${N(r.ms, 0, 99999) ? r.ms : '?'} ms per answer${r.err ? '. Error: ' + text(r.err, 200) : ''}`; u.append(l); } e.append(u);
+  const R = F.map((f, i) => { const g = (f.here === false ? [] : Array.isArray(f.check) ? f.check : []).filter(r => r && NAMES[r.car] && r.gas === 15 && N(r.best, 1, 1e7) && r.laps >= r.want), A = (Array.isArray(f.real) ? f.real : []).slice(0, 3).filter(r => r && NAMES[r.car] && N(r.best, 1, 1e7)); return { n: N(f.no, 1, 9999) ? f.no : i + 1, name: text(f.name, 24), sim: Object.fromEntries(g.map(r => [r.car, r.best])), real: Object.fromEntries(A.map(r => [r.car, r])) }; }), low = (k, c) => Math.min(...R.map(r => k === 'sim' ? r.sim[c] || 1e9 : r.real[c] ? r.real[c].best : 1e9));
+  $('#vers').replaceChildren(...R.slice().reverse().map(r => { const t = document.createElement('tr'), put = (e, tag, v, top) => { const m = document.createElement(tag); m.textContent = v; if (top) m.className = 'top'; e.append(m); return m; }; put(put(t, 'td', `Version ${r.n}`), 'small', r.name); for (const c in NAMES) { const e = put(t, 'td', ''), q = r.real[c], s = r.sim[c], z = v => (v / 1000).toFixed(2); put(e, 'b', q ? z(q.best) : '–', q && q.best === low('real', c)); if (q) put(e, 'small', `${N(q.laps, 1, 9999) ? q.laps : '?'} laps, average ${N(q.avg, 1, 1e7) ? z(q.avg) : '?'}, ${N(q.gas, 0, 100) ? q.gas : '?'}% gas`); put(e, 'small', s ? 'simulator ' + z(s) : '', s && s === low('sim', c)); } return t; }));
+  $('#files').replaceChildren(...F.slice().reverse().map(f => { const e = document.createElement('div'); e.className = 'file'; const p = (t, c) => { const q = document.createElement('p'); q.textContent = t; if (c) q.className = c; e.append(q); }; p(`${N(f.no, 1, 9999) ? 'Version ' + f.no + ', ' : ''}${text(f.name, 40)}`); e.firstChild.style.fontWeight = 700;
+    p(f.here === false && ['good', 'bad', 'ok'].includes(f.state) ? 'The track changed. It first has to drive in the simulator again.' : { wait: 'Waits for the check in the simulator.', check: 'Drives in the simulator now.', good: 'Passed the simulator. It waits for the OK of the owner.', bad: 'Did not pass the simulator.', ok: 'May drive on the real track.', no: 'The owner does not let this file drive.' }[f.state] || '', 'small');
+    const u = document.createElement('ul'); if (f.here !== false && (f === F[F.length - 1] || f.state === 'bad')) for (const r of (Array.isArray(f.check) ? f.check : []).slice(0, 6)) if (r && NAMES[r.car]) { const l = document.createElement('li'); l.textContent = `${NAMES[r.car]}, ${N(r.gas, 0, 100) ? r.gas : '?'}% gas: ${N(r.laps, 0, 999) ? r.laps : 0} of ${N(r.want, 0, 999) ? r.want : '?'} laps${N(r.best, 1, 1e7) ? ', best ' + sec(r.best) : ''}, ${N(r.foam, 0, 9999) ? r.foam : 0} foam touches, ${N(r.ms, 0, 99999) ? r.ms : '?'} ms per answer${r.err ? '. Error: ' + text(r.err, 200) : ''}`; u.append(l); } e.append(u);
     if (N(f.drives, 1, 999)) { const b = document.createElement('button'); b.className = 'q'; b.textContent = `Get the data (${f.drives} ${f.drives === 1 ? 'drive' : 'drives'}, ${N(f.laps, 0, 9999) ? f.laps : 0} laps)`; b.onclick = () => { if (conn && conn.open) { conn.dataChannel.send(JSON.stringify({ get: String(f.id) })); note('Getting your data…'); } }; e.append(b); } return e; }));
 }
 function say() {
@@ -96,6 +102,7 @@ function say() {
 }
 setInterval(() => { if (!stopped && now() - seen > (conn && conn.open ? 6000 : Math.min(30000, 12000 + 2000 * tries))) connect(); say(); }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !stopped && now() - seen > 4000) connect(); });
+$('#getkit').onclick = () => { if (!ok || !conn || !conn.open) { kitNote('There is no connection now. Try again in a moment.'); return; } conn.dataChannel.send(JSON.stringify({ kit: 1 })); kitNote('Getting the track…'); };
 $('#pick').onclick = () => $('#file').click();
 $('#file').onchange = async () => { const f = $('#file').files[0]; $('#file').value = ''; if (!f) return; if (!ok || !conn || !conn.open) { note('There is no connection now. Try again in a moment.', true); return; } if (f.size > 4e6 || !f.size) { note('That file is empty or too big. 4 MB is the most.', true); return; }
   const b = new Uint8Array(await f.arrayBuffer()), c = conn, send = m => c.dataChannel.send(JSON.stringify(m)); $('#pick').disabled = true; try { send({ f: { name: f.name.slice(0, 60), size: b.length } }); const step = 9000; for (let i = 0; i < b.length; i += step) { while (c.dataChannel.bufferedAmount > 200000) await new Promise(r => setTimeout(r, 30)); send({ d: btoa(String.fromCharCode(...b.subarray(i, i + step))) }); note(`Sending, ${Math.round(Math.min(1, (i + step) / b.length) * 100)}%`); } send({ e: 1 }); note('One moment…'); } catch (e) { note('Sending did not work. Try again.', true); } setTimeout(() => { $('#pick').disabled = false; }, 8000); };
