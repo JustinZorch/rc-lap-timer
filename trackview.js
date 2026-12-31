@@ -80,7 +80,7 @@ class TrackView {
   start() { if (this.on) return true; const g = this.g = this.g || this.c.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!g) { this.why = 'This browser cannot make the picture.'; return false; } if (!this.p1) this.prog(); this.on = true; this.key = ''; this.again(); this.run(); return true; }
   stop() { this.on = false; clearTimeout(this.t); this.state = 'wait'; this.black(); this.ring = []; }
   /* learn the empty track again. Somebody has to look at the picture once more */
-  again() { this.state = 'learn'; this.alarm = -1e9; this.checked = -1e9; this.guard && this.guard.fresh(); this.ring = []; this.pend = null; this.black(); }
+  again() { this.state = 'learn'; this.told = false; this.alarm = -1e9; this.checked = -1e9; this.guard && this.guard.fresh(); this.ring = []; this.pend = null; this.black(); }
   /* a person on this device looked at the picture: only the track is in it */
   agree() { if (this.state !== 'check') return false; this.state = 'on'; this.since = now(); return true; }
   black() { this.dark = true; this.outX.fillStyle = '#000'; this.outX.fillRect(0, 0, this.out.width, this.out.height); }

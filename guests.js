@@ -1,6 +1,7 @@
 /* Guests: people with a personal link watch the track-only picture, send in a driver and get its data back (guest.html is their side).
    What goes out: the canvas TO.out and nothing else of the cameras, encoded once for everybody. What comes in: short text messages, all of them checked here.
-   Always through a relay: this device then never gives its own internet address to a guest. No relay = no sharing.
+   Straight to the guest, who can then find the internet address of this home: links are for people you trust. Where H.ice() gives relays, everything
+   goes through those and the address stays hidden; a relay that should be there but doesn't answer = no sharing, never the direct way in silence.
    A link holds the name of the meeting point and a key of 130 bits. The key itself is never sent: both sides prove that they know it, over the
    fingerprints of this very connection, so somebody in between (also the meeting server) can't sit in the middle.
    H: ice() = the relays or null, peer() = options for PeerJS, canvas() = the picture or null, hub() = where drivers go or null, now() = who drives, saved = the kept list, save(), look() */
@@ -26,14 +27,14 @@ class Host {
   remove(id) { const s = this.S; if (!s) return; s.list = s.list.filter(p => p.id !== id); this.H.save(s); this.drop(id); if (!s.list.length) this.stop(); this.H.look(); }
   drop(id) { for (const c of [...this.L]) if (c.g.id === id) { this.tell(c, { bye: 1 }); this.end(c); } }
   async start() {
-    if (this.peer || this.going || !this.S || !this.S.list.length) return; if (!this.alive()) { this.stop(); return; } this.going = true; this.say = 'Connecting…'; this.H.look(); let ice = null; try { ice = await this.H.ice(); } catch (e) {}
-    this.going = false; if (!this.S || this.peer) return; if (!Array.isArray(ice) || !ice.length) { this.say = 'The relay is not set up on this device. Without it nothing is shared, because guests could then find your home internet address.'; this.H.look(); return; }
+    if (this.peer || this.going || !this.S || !this.S.list.length) return; if (!this.alive()) { this.stop(); return; } this.going = true; this.say = 'Connecting…'; this.H.look(); let ice = null, bad = false; try { ice = await this.H.ice(); } catch (e) { bad = true; }
+    this.going = false; if (!this.S || this.peer) return; if (bad || ice && !(Array.isArray(ice) && ice.length)) { this.say = 'No connection for guests right now. It tries again by itself.'; clearTimeout(this.t); this.t = setTimeout(() => this.start(), 15000); this.H.look(); return; } this.relay = !!ice;
     if (typeof VideoEncoder === 'undefined') { this.say = 'This browser cannot send the picture. Use Edge or Chrome.'; this.H.look(); return; }
-    const me = this.peer = new Peer('rcltg-' + this.S.host, { ...this.H.peer(), config: { iceServers: ice, iceTransportPolicy: 'relay' } }), again = ms => { clearTimeout(this.t); this.t = setTimeout(() => this.start(), ms); };
+    const me = this.peer = new Peer('rcltg-' + this.S.host, { ...this.H.peer(), ...(ice ? { config: { iceServers: ice, iceTransportPolicy: 'relay' } } : {}) }), again = ms => { clearTimeout(this.t); this.t = setTimeout(() => this.start(), ms); };
     me.on('open', () => { this.say = ''; this.H.look(); }); me.on('call', c => { try { c.close(); } catch (e) {} }); me.on('connection', c => this.came(c)); me.on('disconnected', () => { if (this.peer === me && !me.destroyed) setTimeout(() => { try { if (this.peer === me && me.disconnected) me.reconnect(); } catch (e) {} }, 3000); });
     me.on('error', e => { if (this.peer !== me || e.type === 'peer-unavailable' || e.type === 'webrtc') return; this.say = 'No connection for guests right now. It tries again by itself.'; this.H.look(); if (e.type === 'unavailable-id' || me.destroyed) { try { me.destroy(); } catch (x) {} this.peer = null; again(4000); } });
     clearInterval(this.i); this.i = setInterval(() => this.beat(), 1000); clearInterval(this.v); this.v = setInterval(() => this.frame(), 1000 / FPS);
-    /* a relay key lives for some hours: a fresh one before it ends */ clearTimeout(this.r); this.r = setTimeout(() => { this.halt(); this.start(); }, 5 * 3600000);
+    /* a relay key lives for some hours: a fresh one before it ends */ clearTimeout(this.r); if (ice) this.r = setTimeout(() => { this.halt(); this.start(); }, 5 * 3600000);
   }
   halt() { clearTimeout(this.t); clearTimeout(this.r); clearInterval(this.i); clearInterval(this.v); const p = this.peer; this.peer = null; for (const c of [...this.L]) this.end(c); for (const c of this.wait) try { c.close(); } catch (e) {} this.wait.clear(); if (this.enc) { try { this.enc.close(); } catch (e) {} this.enc = null; } if (p) try { p.destroy(); } catch (e) {} }
   /* everybody out, and no link works any more */
@@ -48,7 +49,7 @@ class Host {
     c.on('data', async d => {
       if (c.dead) return; if (typeof d !== 'string' || d.length > PART + 200) return this.off(c); let m; try { m = JSON.parse(d); } catch (e) { return this.off(c); } if (!m || typeof m !== 'object') return this.off(c); if (c.g) return this.got(c, m); if (busy) return; busy = true;
       const pc = c.peerConnection, p = this.people().find(q => q.id === m.id), fh = print(pc.localDescription && pc.localDescription.sdp), fg = print(pc.remoteDescription && pc.remoteDescription.sdp), no = why => { this.tell(c, { no: why }); setTimeout(out, 300); };
-      if (/ typ (host|srflx|prflx)/.test(pc.localDescription.sdp)) return no('relay'); if (!p || !p.key || !this.alive() || typeof m.n !== 'string' || m.n.length > 60 || !fh || !fg || !same(m.p, await proof(p.key, 'guest', n, m.n, fh, fg))) return no('link');
+      if (this.relay && / typ (host|srflx|prflx)/.test(pc.localDescription.sdp)) return no('relay'); if (!p || !p.key || !this.alive() || typeof m.n !== 'string' || m.n.length > 60 || !fh || !fg || !same(m.p, await proof(p.key, 'guest', n, m.n, fh, fg))) return no('link');
       if (c.dead || !c.open) return; this.drop(p.id); if (this.L.length >= WATCH) return no('full'); clearTimeout(tm); this.wait.delete(c); c.g = { id: p.id, name: p.name }; c.need = true; c.many = 0; this.tell(c, { ok: 1, p: await proof(p.key, 'host', n, m.n, fh, fg), name: p.name }); this.L.push(c); this.keyAt = 0; if (this.info) this.tell(c, { v: this.info }); this.beat(); this.H.look();
     });
   }
