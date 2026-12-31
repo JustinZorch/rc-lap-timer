@@ -853,7 +853,7 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <p class="small" style="margin:0">See what other people would see: the track from above, about a second late.</p>
         <div class="btns"><button id="toOpen" class="go">Show the picture</button></div>
         <p style="margin:12px 0 0"><b>Who may watch</b></p>
-        <p class="small" style="margin:0">Everybody gets a link of their own, for 12 hours. They only see this picture, never the phones themselves. They can also send in a driver, which does nothing before your OK.</p>
+        <p class="small" style="margin:0">Everybody gets a link of their own, for 12 hours. They only see this picture, never the phones themselves. They can also send in a driver, which does nothing before your OK. Only for people you trust: the connection is direct, so they could find your home internet address.</p>
         <div id="gsList" style="display:grid;gap:8px"></div>
         <div class="btns"><input id="gsName" maxlength="30" placeholder="Name" aria-label="Name of the person" style="flex:1 1 140px"><button id="gsAdd">Make a link</button></div>
         <div class="btns"><button id="gsStop" class="quiet" hidden>Stop sharing</button></div>
@@ -4367,7 +4367,7 @@ setTimeout(()=>{if(SECOND||CAM2W||!cfg.wtCode)return;if(Date.now()-(cfg.wtAt||0)
 /* ===== track-only picture (trackview.js): both phones' videos laid flat, joined and cut to the track. TO.out is the canvas that is safe for others, and the only one that guests.js gets ===== */
 let gs=null,TO=null,toT=0,toCover=false;const toOn=()=>!!TO&&TO.on;
 async function toOpen(){if(!MT||!window.TrackView)return;if(!(MT.camOk(0)&&MT.camOk(1))){toast('Match both phones with the track first: Camera, Whole track');return}if(!MT.on)await MT.open();connOpen(false);
-  if(!TO){TO=new TrackView({views:()=>MT.views(),cars:()=>MT.spots(),plan:()=>MT.plan()});$('#toHold').append(TO.c)}
+  if(!TO){TO=new TrackView({views:()=>MT.views(),cars:()=>MT.spots(),plan:()=>MT.plan()});TO.onAlarm=w=>{if(UI.alarm)UI.alarm(w)};UI.big=()=>toOn()&&TO.told?TO.why:'';$('#toHold').append(TO.c)}
   if(!TO.on&&!TO.start()){toast(TO.why);return}$('#toV').hidden=false;toCover=false;clearInterval(toT);toT=setInterval(toUI,250);toUI();gsUI();$('#toX').focus()}
 /* the picture goes on behind the other screens as long as somebody may watch */
 function toClose(){const go=gs&&gs.peer&&toOn()&&TO.state==='on'&&MT&&MT.on;if(!go){clearInterval(toT);if(TO)TO.stop()}const was=!$('#toV').hidden;$('#toV').hidden=true;if(was)$('#connBtn').focus();gsUI()}
@@ -4378,7 +4378,7 @@ $('#toOpen').onclick=toOpen;$('#toX').onclick=toClose;$('#toYes').onclick=()=>{T
   $('#toHold').addEventListener('pointerdown',e=>{if(!toCover||!TO||e.target!==TO.c)return;a=at(e);e.target.setPointerCapture(e.pointerId);draw(a)});$('#toHold').addEventListener('pointermove',e=>{if(a)draw(at(e))});
   $('#toHold').addEventListener('pointercancel',()=>{a=null;box.hidden=true});$('#toHold').addEventListener('pointerup',e=>{if(!a)return;const b=at(e),r=v=>Math.round(v*10)/10,B=[r(TO.x0+Math.min(a[0],b[0])*TO.w),r(TO.y0+Math.min(a[1],b[1])*TO.h),r(Math.abs(a[0]-b[0])*TO.w),r(Math.abs(a[1]-b[1])*TO.h)];a=null;box.hidden=true;if(B[2]>2&&B[3]>2)MT.hide([...MT.plan().hide,B]);toCover=false;toUI()})}
 addEventListener('keydown',e=>{if(e.key==='Escape'&&toOn()&&!$('#toV').hidden){e.stopImmediatePropagation();toClose()}},true);
-/* ===== guests (guests.js): people with a personal link see TO.out and send in drivers. The relay comes from the private part on the laptop (UI.relay); without it nothing is shared ===== */
+/* ===== guests (guests.js): people with a personal link see TO.out and send in drivers. Straight to the guest, or through a relay where UI.relay gives one ===== */
 function gsMake(){return gs||=new Guests.Host({base:'https://justinzorch.github.io/rc-lap-timer/guest.html',ice:async()=>{await loadPeer();return UI.relay?UI.relay():null},peer:PEER_OPTS,canvas:()=>toOn()&&TO.state==='on'?TO.out:null,dark:()=>TO.dark,hub:()=>UI.guest||null,now:()=>UI.guest&&UI.guest.now?UI.guest.now():null,saved:()=>cfg.gs||null,save:s=>{if(s)cfg.gs=s;else delete cfg.gs;save()},look:()=>gsUI()})}
 let gsKey='';function gsUI(){const P=gs?gs.people():[],on=!!(gs&&gs.alive()&&P.length),n=gs?gs.L.length:0,pic=toOn()&&TO.state==='on',ok=!!(gs&&gs.peer&&!gs.say);
   $('#gsPill').hidden=!on||!gs.peer||!$('#toV').hidden;$('#gsPill span').textContent=`${n?n===1?gs.L[0].g.name+' is watching':n+' people are watching':'Links are on, nobody is watching'}${pic?'':', no picture'}`;$('#gsStop').hidden=!on;
@@ -6038,7 +6038,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.13';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.14';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||gs&&gs.L.length||toOn()||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
