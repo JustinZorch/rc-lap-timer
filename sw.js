@@ -1,6 +1,6 @@
 // Offline support. The page is fetched fresh from the network first (falls back to the cache offline),
 // just like the app's own scripts; other files come from the cache and are refreshed in the background.
-const CACHE = 'rclt-v3-96-14';
+const CACHE = 'rclt-v3-96-15';
 const CORE = ['./', './index.html', './tyregame.js', './mapmode.js', './trackview.js', './guests.js', './match.js', './floor.js', './floorfit.js', './mayhem.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './vendor/peerjs.min.js', './vendor/fonts/saira-latin-7068a3.woff2', './vendor/fonts/saira-latin-ext-b46f78.woff2', './vendor/fonts/saira-cond-latin-7e4b16.woff2', './vendor/fonts/saira-cond-latin-baab28.woff2', './vendor/fonts/saira-cond-latin-ext-4f27ba.woff2', './vendor/fonts/saira-cond-latin-ext-67318a.woff2'];
 CORE.push('./projector.js'); // on a line of its own: the lines above change with every version
 self.addEventListener('install', e => {
