@@ -918,7 +918,7 @@ window.MapMode = H => {
   function askPhones() {
     if (!H.phoneAsk || demo) return; if (!on || !G) return quiet(); const d = D(); if (!d) return;
     for (const k of [0, 1]) {
-      const link = H.phoneOn(k); if (!link || !camOk(k)) { asked[k] = null; continue; } const m = cfg(), a = { D: { pts: d.pts, sf: d.sf, sec: d.sec, sec2: d.sec2, width: d.width, closed: d.closed, w: d.w, h: d.h, mt: { open: !!m.open, wide: bare(), pit: m.pit } }, pts: m.e[k], dir: d.dir === -1 ? -1 : 1, refs: wanted(k), use: cars().map((c, i) => using(i) ? 1 : 0), keep: keeps(), again, ...(held[k] === JSON.stringify(m.e[k]) ? { hold: 1 } : {}), calm: !stills[k].want && (on === 'race' || tab === 'drive'), rest: still0() ? 1 : 0, few: on === 'race' && !root && !(tiles && !document.hidden) && !stills[k].want && E[k].far ? 1 : 0 }, s = JSON.stringify(a), A = asked[k];
+      const link = H.phoneOn(k); if (!link || !camOk(k)) { asked[k] = null; continue; } const m = cfg(), a = { D: { pts: d.pts, sf: d.sf, sec: d.sec, sec2: d.sec2, width: d.width, closed: d.closed, w: d.w, h: d.h, mt: { open: !!m.open, wide: bare(), pit: m.pit } }, pts: m.e[k], dir: d.dir === -1 ? -1 : 1, refs: wanted(k), use: cars().map((c, i) => using(i) ? 1 : 0), keep: keeps(), again, ...(held[k] === JSON.stringify(m.e[k]) ? { hold: 1 } : {}), calm: !stills[k].want && (on === 'race' || tab === 'drive'), rest: still0() ? 1 : 0, few: !(H.show && H.show()) && on === 'race' && !root && !(tiles && !document.hidden) && !stills[k].want && E[k].far ? 1 : 0 }, s = JSON.stringify(a), A = asked[k];
       if (A && A.link === link && A.s === s && now() - A.at < 3000) continue; const q = A && A.s === s ? A.q : (askPhones.q = (askPhones.q || 0) + 1); asked[k] = { link, s, q, at: now() }; H.phoneAsk(k, { ...a, q });
     }
   }
@@ -1518,6 +1518,11 @@ window.MapMode = H => {
   return {
     /* for the race page: the lines and the grid spots of a drawing, where they really are on the map */
     marks: d => { const g = layout(d, H.samples, d.dir === -1 ? -1 : 1); return { lines: g.lines, grid: g.grid, pit: g.pit }; }, show(el) { if (box && el && box.parentNode !== el) el.append(box); }, grid: () => G ? G.grid : [],
+    /* for the track-only picture (trackview.js): what both phones show now and where the floor is in it, the known cars, and the floor plan. Nothing in here changes anything */
+    views: () => E.map((e, k) => ({ ok: !!on && !demo && !!e.h && camOk(k) && !bad[k], pic: e.pic, at: e.at || -1e9, key: [e.gsig, e.asp > 1 ? 1 : 0], toPic: (x, y) => e.toPic(x, y) })),
+    spots: () => !tr || demo ? [] : cars().map((c, i) => tr.pos(i, now())).filter(p => p && p.age < 700).map(p => ({ x: p.x, y: p.y })),
+    plan: () => { const d = demo ? null : D(); if (!d || !G) return null; const bars = barsOf(d); return { key: JSON.stringify([where(), bars, d.pts, d.sf || 0, G.pit && G.pit.P]), bars, S: G.S, closed: G.closed, pit: G.pit, hide: cfg().hide || [] }; },
+    hide(L) { const m = cfg(); m.hide = (L || []).filter(b => Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)).slice(0, 20); H.save(); },
     get on() { return !!on; }, get view() { return root ? demo ? 'demo' : tab : null; }, ready, camOk, learned: c => !!valid(c.mk), race, end, open, close, get inside() { return !!(root && host); }, back, awake() { busyAt = now(); if (on && tr) askPhones(); }, tab(t) { if (!root || demo || t === tab) return; haunt(); if (drive) driveEnd(false); saves = false; follow.b = null; tab = t; sel = null; msg = ''; ui(); },
     /* set-up asked for by the page round the app (the laptop version), so nobody has to click it. Only these words, nothing here drives a car */
     async ask(o) {
