@@ -12,6 +12,8 @@
 .cdmem{margin-top:10px;border-top:1px solid #0001;padding-top:8px}.cdmem h3{margin:0 0 6px;font-size:16px}.cdmem .snaps{display:flex;gap:8px;flex-wrap:wrap}.cdmem figure{margin:0;text-align:center;font-size:12px}.cdmem figure img,.cdmem figure .nos{width:96px;height:96px;border-radius:8px;display:block;object-fit:cover;background:#222}.cdmem figure .nos{display:grid;place-items:center;color:#bbb;font-size:11px;padding:6px;box-sizing:border-box}.cdmem .mix{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:4px 0;border:1px solid #0002}.cdmem .facts{font-size:12px;opacity:.8;margin:4px 0}.cdmem .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cdmem .btns button{flex:1 1 30%}
 .recipes{display:grid;gap:8px;margin:4px 0}.recipes button{text-align:left;display:block;padding:10px 12px;min-height:0}.recipes button b{display:block;font-size:16px}.recipes button small{display:block;font-weight:400;opacity:.8;margin-top:2px;line-height:1.3}.recipes em{font-style:normal;font-size:11px;background:#14a44d;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}.recipes button[aria-pressed=true]{outline:3px solid #f5b800;outline-offset:-1px;background:#fff6d6}
 .roles.two{grid-template-columns:1fr 1fr}
+#toV button{color:#f2f1ee;background:#2a2d35;border:1px solid #454955}#toV button.go{background:var(--acc,#e8202a);color:#fff}#toV button[aria-pressed=true]{background:#f2f1ee;color:#121317}
+#toV{position:fixed;inset:0;z-index:70;background:#0b0c10;color:#f2f1ee;display:grid;grid-template-rows:auto minmax(0,1fr) auto}#toV[hidden]{display:none}.toBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px}#toSay{flex:1 1 220px}#toPic{position:relative;min-height:0;overflow:hidden}#toHold{position:absolute;inset:0;display:grid;place-items:center}#toHold canvas{max-width:100%;max-height:100%;min-width:0;min-height:0}#toV.cover #toHold canvas{cursor:crosshair;touch-action:none}#toDrag{position:absolute;border:2px solid #fff;background:#000a;pointer-events:none}
 #rsBox{position:fixed;inset:0;z-index:80;background:#0b0c10;display:flex;flex-direction:column}#rsBox[hidden]{display:none}
 .rsbar{display:flex;gap:12px;align-items:center;padding:8px 12px;border-bottom:1px solid #ffffff22}.rsbar{color:#fff}.rsbar .small{flex:1;color:#b9bbc3}
 #rsStage{flex:1;position:relative;overflow:hidden}#rsWrap{position:absolute;inset:0}#rsFrame{border:0;display:block;background:#0b0c10}
@@ -845,6 +847,11 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
         <input id="wtLink" readonly hidden aria-label="Link to the live map">
         <p class="small" id="wtState" style="margin:0" role="status"></p>
       </details>
+      <details id="toCard">
+        <summary><b>Track-only picture</b><small>both phones joined, the room cut away</small></summary>
+        <p class="small" style="margin:0">See what other people would see: the track from above, about a second late. Nothing is sent to anyone.</p>
+        <div class="btns"><button id="toOpen" class="go">Show the picture</button></div>
+      </details>
     </div>
   </div>
   <div class="tabs" id="tabs">
@@ -1654,10 +1661,14 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
 <dialog id="todayDlg" class="today" aria-labelledby="tdT"><div class="tdtop"><span style="flex:1"></span><button id="tdX" aria-label="Close">✕</button></div><div class="tdmid" id="tdMid"><h2 id="tdT"></h2><div id="tdBody" style="display:grid;gap:14px"></div></div><div class="tdbot"><button id="tdGo" class="next"></button></div></dialog>
 <dialog id="whoDlg"><p id="whoMsg"></p><div class="btns" id="whoBtns" style="flex-wrap:wrap"></div></dialog>
 <dialog id="dlg"><p id="dlgMsg" style="white-space:pre-line"></p><div class="btns"><button id="dlgNo">Cancel</button><button id="dlgYes" class="go" style="font-size:18px;min-height:44px">OK</button></div></dialog>
+<div id="toV" role="dialog" aria-label="Track-only picture" hidden><div class="toBar"><b>Track-only picture</b><span id="toSay" role="status"></span><button id="toX" aria-label="Close">Close</button></div>
+<div id="toPic"><div id="toHold"></div><i id="toDrag" hidden></i></div>
+<div class="toBar"><button id="toYes" class="go" hidden>Only the track is visible</button><button id="toHide" aria-pressed="false">Cover a spot</button><button id="toClear" hidden>Remove covers</button><button id="toAgain">Learn the empty track again</button></div></div>
 <div id="toast"></div>
 
 <script src="tyregame.js"></script>
 <script src="mapmode.js"></script>
+<script src="trackview.js"></script>
 <script src="mayhem.js"></script>
 <script src="projector.js"></script>
 <script>
@@ -4344,6 +4355,20 @@ $('#wtSend').onclick=()=>navigator.share({title:'Live race map',url:wtLink()}).c
 $('#wtLink').onclick=e=>e.target.select();
 setTimeout(()=>{if(SECOND||CAM2W||!cfg.wtCode)return;if(Date.now()-(cfg.wtAt||0)<WT_LIFE)wtStart();else{delete cfg.wtCode;delete cfg.wtAt;save()}},1500);
 
+/* ===== track-only picture (trackview.js): both phones' videos laid flat, joined and cut to the track. Only shown on this device, nothing is sent. TO.out is the canvas that is safe for others ===== */
+let TO=null,toT=0,toCover=false;const toOn=()=>!!TO&&TO.on;
+async function toOpen(){if(!MT||!window.TrackView)return;if(!(MT.camOk(0)&&MT.camOk(1))){toast('Match both phones with the track first: Camera, Whole track');return}if(!MT.on)await MT.open();connOpen(false);
+  if(!TO){TO=new TrackView({views:()=>MT.views(),cars:()=>MT.spots(),plan:()=>MT.plan()});$('#toHold').append(TO.c)}
+  if(!TO.start()){toast(TO.why);return}$('#toV').hidden=false;toCover=false;clearInterval(toT);toT=setInterval(toUI,250);toUI();$('#toX').focus()}
+function toClose(){clearInterval(toT);if(TO)TO.stop();$('#toV').hidden=true;$('#connBtn').focus()}
+function toUI(){const s=TO.state,P=MT&&MT.plan(),n=P?P.hide.length:0;if(!MT||!MT.on){toClose();return}$('#toV').classList.toggle('cover',toCover);$('#toHide').setAttribute('aria-pressed',toCover);$('#toClear').hidden=!n;$('#toYes').hidden=s!=='check'||toCover;
+  $('#toSay').textContent=toCover?'Drag a box over anything other people should not see.':s==='check'?'Look closely: is only the track visible? If not, cover the spot.':s==='on'?(TO.dark?(TO.why?'Black now. '+TO.why:'Black for a moment, it starts again by itself.'):'This is what other people would see.'):TO.why}
+$('#toOpen').onclick=toOpen;$('#toX').onclick=toClose;$('#toYes').onclick=()=>{TO.agree();toUI()};$('#toAgain').onclick=()=>{TO.again();toUI()};$('#toHide').onclick=()=>{toCover=!toCover;if(toCover&&TO.state==='on')TO.again();toUI()};$('#toClear').onclick=()=>{MT.hide([]);toUI()};
+{let a=null;const at=e=>{const r=TO.c.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]},box=$('#toDrag'),draw=b=>{const r=TO.c.getBoundingClientRect(),o=$('#toPic').getBoundingClientRect();box.hidden=false;box.style.cssText=`left:${r.left-o.left+Math.min(a[0],b[0])*r.width}px;top:${r.top-o.top+Math.min(a[1],b[1])*r.height}px;width:${Math.abs(a[0]-b[0])*r.width}px;height:${Math.abs(a[1]-b[1])*r.height}px`};
+  $('#toHold').addEventListener('pointerdown',e=>{if(!toCover||!TO||e.target!==TO.c)return;a=at(e);e.target.setPointerCapture(e.pointerId);draw(a)});$('#toHold').addEventListener('pointermove',e=>{if(a)draw(at(e))});
+  $('#toHold').addEventListener('pointercancel',()=>{a=null;box.hidden=true});$('#toHold').addEventListener('pointerup',e=>{if(!a)return;const b=at(e),r=v=>Math.round(v*10)/10,B=[r(TO.x0+Math.min(a[0],b[0])*TO.w),r(TO.y0+Math.min(a[1],b[1])*TO.h),r(Math.abs(a[0]-b[0])*TO.w),r(Math.abs(a[1]-b[1])*TO.h)];a=null;box.hidden=true;if(B[2]>2&&B[3]>2)MT.hide([...MT.plan().hide,B]);toCover=false;toUI()})}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&toOn()){e.stopImmediatePropagation();toClose()}},true);
+
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
 $('#spHostBtn').onclick=()=>startSpecHost();
@@ -5991,7 +6016,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.9';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.11';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -6083,7 +6108,7 @@ if(window.MapMode&&!CAM2W){MT=MapMode({samples:trackSamples,design:()=>{const D=
     async start(el){readForm();audio();placeVideo(el);keepAwake(true);return startCam()},stop(){stopCam();placeVideo('#camBox');keepAwake(false)},closed(){mapUI();renderCars();if(cfg.mapOn===false&&MT.camOk(0)&&MT.camOk(1))toast('Races and Practice still use the finish line. Choose Whole track in Settings, One phone only.',7000)},
     saves(L){const S=store.get('mapsaves',{});if(L){S[cfg.track]=L;store.set('mapsaves',S)}return cleanSaves(S[cfg.track])},ask,
     phoneOn:k=>placesLink(k),phoneAsk:(k,o)=>placesAsk(k,o),used:carUsed,floorAsk:o=>FLOOR.ask(o),drawing:t=>Object.hasOwn(designs,t)?designs[t]:null,hop:()=>UI.hop,driven:()=>!!UI.drives&&UI.drives()===true,phoneGhost:(k,j)=>{const L=placesLink(k);if(L)try{L.conn.send({camEye:{ghost:j||0}})}catch(e){}},
-    phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
+    show:()=>toOn(),phones:()=>phonesOn(),phonesAgain:()=>phonesAgain(),
     noTrack(){toast('Draw your track first: the cars are followed on that map',5000);$('#openBuilder').click()}});
   $$('#mapSeg [data-sys]').forEach(b=>b.onclick=()=>{cfg.mapOn=b.dataset.sys==='map';save();mapUI()});
   $('#mapSetup').onclick=()=>MT.open();$$('.mapDemo').forEach(b=>b.onclick=()=>MT.open('demo'));mapUI();setInterval(mapUI,2000)}

@@ -52,4 +52,5 @@ node run.js practice   # one test
 - **mappair**: camera 2 paired as a real second device: its picture goes to the whole-track map and back to its own line. Needs the local PeerJS server.
 - **comehome**: when everybody is done, the results wait for cars that still drive to their place; End race doesn't wait.
 - **watch**: the live map for someone else: two viewers follow a whole-track race through the link, places against the true ones, what a viewer sends is ignored, nothing private in the messages, dropping out, a reload of the race device, and Stop sharing. Starts a local PeerJS server.
+- **trackonly**: the track-only picture: the room is never in it, nothing comes out before somebody looked, black for an arm on the track, a pushed phone or a missing picture, and covering a spot.
 - **remote**: phone = main, laptop = screen; the laptop opens the phone camera setup and moves the finish line. Starts a local PeerJS server on 127.0.0.1:9000.
