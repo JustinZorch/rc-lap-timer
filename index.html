@@ -1688,7 +1688,9 @@ const whoCar=(driver,name)=>driver?`${driver} in the ${name}${/^(red|blue|yellow
 const PALETTE=[['Red','#e8202a'],['Blue','#1e6bff'],['Yellow','#f5b800'],['Green','#14a44d'],['White','#f2f1ee'],['Orange','#ff7a00']];
 /* camera 2 runs in a hidden copy of the app inside the main device (an iframe), with its own settings so the two never overwrite each other */
 const CAMN=(location.hash.match(/[#&]cam([23])w\b/)||[])[1]||'', CAM2W=!!CAMN&&window.parent!==window, SP=CAM2W?'rclt'+CAMN+'_':'rclt_';
-const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(SP+k,JSON.stringify(v))}catch(e){}}};
+const store={get(k,d){try{const v=localStorage.getItem(SP+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(SP+k,JSON.stringify(v));return true}catch(e){this.full();return false}},
+  /* the browser gives one page about 5 million characters. Without a word a race or a new car would only be gone after the next start */
+  full(){const n=Date.now();if(n-(this.told||0)<60000)return;this.told=n;setTimeout(()=>{try{toast('Not saved: this browser is full. First Settings > Export, then clear old races in Results > Past races',12000)}catch(e){}},0)}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* data from files and paired devices is checked before use: numbers must be numbers, colours must be #hex, photos must be pictures */
 const num=(v,d=0)=>{v=+v;return Number.isFinite(v)?v:d}, hexCol=(v,d='#888888')=>typeof v==='string'&&/^#[0-9a-f]{3,8}$/i.test(v)?v:d;
@@ -6038,7 +6040,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.17';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.18';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||gs&&gs.L.length||toOn()||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
