@@ -37,7 +37,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <main>
 <section id="kit" hidden><h2>Get the track</h2><p class="small">One zip with the track that is on the floor now, the cars and the simulator. Give it to your AI, or open "Open me.html" in it.</p><p><button id="getkit">Download the track</button></p><p id="kitsay" class="small" role="status"></p></section>
 <section id="send" hidden><h2>Send your driver</h2><p class="small">One JavaScript file of at most 4 MB, made with the kit. It first drives in the simulator. Then the owner of the cars decides if it may drive on the real track.</p><p><button id="pick">Choose a file</button><input id="file" type="file" accept=".js,.txt" hidden></p><p id="sent" role="status"></p></section>
-<section id="mine" hidden><h2>Your versions</h2><p class="small">Best lap in seconds on this track. Big is the real track, small is the simulator. Green is your fastest.</p><div class="scroll"><table><thead><tr><th>Version</th><th>Yellow</th><th>Red</th><th>Pink</th></tr></thead><tbody id="vers"></tbody></table></div><div id="files"></div></section>
+<section id="mine" hidden><h2>Your versions</h2><p class="small">Best lap in seconds on this track. Big is the real track, small is the simulator with 15% gas. Green is your fastest.</p><div class="scroll"><table><thead><tr><th>Version</th><th>Yellow</th><th>Red</th><th>Pink</th></tr></thead><tbody id="vers"></tbody></table></div><div id="files"></div></section>
 </main>
 <script src="vendor/peerjs.min.js"></script>
 <script src="guests.js"></script>
