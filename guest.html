@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src *; form-action 'none'; base-uri 'none'">
+<title>Your driver on the track</title>
+<link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Saira;src:url(vendor/fonts/saira-latin-7068a3.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#121317;--panel:#1d1f25;--ink:#f2f1ee;--mute:#9a9ca5;--line:#30333b;--acc:#e8202a;--gold:#f5b800}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Saira,system-ui,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+[hidden]{display:none!important}
+header{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:20px;margin:0}h2{font-size:18px;margin:0 0 6px}
+#live{margin-left:auto;display:flex;align-items:center;gap:7px;font-weight:600;font-size:14px;white-space:nowrap}
+#live i{width:9px;height:9px;border-radius:50%;background:var(--mute)}#live.on i{background:#22d36b}#live.bad i{background:var(--acc)}
+#pic{position:relative;background:#000;aspect-ratio:16/9;max-height:72vh;width:100%}
+canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#say{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px}#say:empty{display:none}
+#say span{background:#121317e6;border:1px solid var(--line);border-radius:12px;padding:12px 18px;font-size:18px;font-weight:600;max-width:34ch}
+#now{padding:10px 16px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}#now:empty{display:none}
+main{max-width:760px;margin:0 auto;padding:18px 16px;display:grid;gap:18px}
+p{margin:4px 0}.small{color:var(--mute);font-size:14px}.bad{color:#ff7a80}
+button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border-radius:10px;border:0;background:var(--gold);color:#121317;cursor:pointer}button:disabled{opacity:.5}button.q{background:var(--line);color:var(--ink)}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.file{border-top:1px solid var(--line);padding:12px 0}.file ul{margin:6px 0;padding:0;list-style:none;font-size:14px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><h1>Your driver on the track</h1><span id="live" role="status"><i></i><span>Connecting</span></span></header>
+<div id="pic"><canvas id="cv" width="960" height="540" aria-label="The track from above, live"></canvas><div id="say" role="status"></div></div>
+<div id="now"></div>
+<main>
+<section id="send" hidden><h2>Send your driver</h2><p class="small">One JavaScript file of at most 4 MB, made with the kit. It first drives in the simulator. Then the owner of the cars decides if it may drive on the real track.</p><p><button id="pick">Choose a file</button><input id="file" type="file" accept=".js,.txt" hidden></p><p id="sent" role="status"></p></section>
+<section id="mine" hidden><h2>Your files</h2><div id="files"></div></section>
+</main>
+<script src="vendor/peerjs.min.js"></script>
+<script src="guests.js"></script>
+<script>
+'use strict';
+/* The page of a guest. The part of the link after # stays in this browser. Everything that comes in is checked and shown as plain text. */
+(() => {
+const $ = q => document.querySelector(q), now = () => performance.now(), { proof, print, text, PART } = Guests, [host = '', id = '', key = ''] = location.hash.slice(1).split('.'), good = /^[A-Z2-9]{26}$/.test(host) && /^[A-Z2-9]{8}$/.test(id) && /^[A-Z2-9]{26}$/.test(key), N = (v, a, b) => typeof v === 'number' && v >= a && v <= b;
+let peer = null, conn = null, ok = false, seen = 0, tries = 0, stopped = good ? '' : 'This link is not complete. Ask for a new one.', S = null, dec = null, info = null, parts = [], partSeq = -1, wantKey = true, picAt = 0, down = null, filesKey = '';
+const cv = $('#cv'), x = cv.getContext('2d', { alpha: false });
+function live(k, t) { $('#live').className = k; $('#live span').textContent = t; }
+function opts() { try { return Object.assign({ debug: 0 }, JSON.parse(localStorage.getItem('rclt_peer') || '{}')); } catch (e) { return { debug: 0 }; } }
+function connect() {
+  if (stopped) return; tries++; ok = false; try { peer && peer.destroy(); } catch (e) {} conn = null; seen = now(); down = null; wantKey = true; const me = peer = new Peer(opts()), n = Array.from(crypto.getRandomValues(new Uint8Array(20)), b => b.toString(16).padStart(2, '0')).join('');
+  me.on('error', () => {}); me.on('open', () => { if (peer !== me) return; const c = conn = me.connect('rcltg-' + host, { reliable: true, serialization: 'raw' }); let hn = '';
+    c.on('data', async d => { if (conn !== c || stopped) return; seen = now(); if (typeof d !== 'string') { if (ok && d instanceof ArrayBuffer) bin(new Uint8Array(d)); return; } let m; try { m = JSON.parse(d); } catch (e) { return; } if (!m || typeof m !== 'object') return; const pc = c.peerConnection, fg = print(pc.localDescription && pc.localDescription.sdp), fh = print(pc.remoteDescription && pc.remoteDescription.sdp);
+      if (m.hello && !hn && typeof m.n === 'string') { hn = m.n.slice(0, 60); c.dataChannel.send(JSON.stringify({ id, n, p: await proof(key, 'guest', hn, n, fh, fg) })); return; }
+      if (m.no) { if (m.no === 'link') stopped = 'This link does not work any more. Ask for a new one.'; else if (m.no === 'full') stopped = 'Too many people are watching at the moment.'; end(); return; }
+      if (m.ok) { if (m.p !== await proof(key, 'host', hn, n, fh, fg)) { stopped = 'This connection could not be trusted, so it was closed.'; end(); return; } ok = true; tries = 0; for (const q of early.splice(0)) text2(q); say(); return; } if (ok) text2(m); else if (early.length < 20) early.push(m); }); });
+}
+const early = []; function end() { if (stopped) { S = null; try { peer.destroy(); } catch (e) {} blank(); } say(); }
+function text2(m) {
+  if (m.bye) { stopped = 'Sharing has stopped. Ask for a new link to watch again.'; end(); return; }
+  if (m.v && /^(avc1\.[0-9A-F]{6}|vp8|vp09\.[0-9.]{8})$/i.test(m.v.codec) && N(m.v.w, 2, 2000) && N(m.v.h, 2, 2000)) setup({ codec: m.v.codec, w: m.v.w, h: m.v.h });
+  if (m.s && typeof m.s === 'object') { S = m.s; draw(); }
+  if (m.r) { $('#pick').disabled = false; note(m.r.ok ? m.r.again ? 'That file is there already.' : 'Your file has arrived.' : text(m.r.why, 160) || 'That did not work.', !m.r.ok); }
+  if (m.x && N(m.x.size, 1, 3e8)) down = { size: m.x.size, got: 0, A: [] };
+  say();
+}
+/* ---------- the picture ---------- */
+function blank() { x.fillStyle = '#000'; x.fillRect(0, 0, cv.width, cv.height); picAt = 0; }
+function setup(v) {
+  info = v; wantKey = true; parts = []; try { dec && dec.state !== 'closed' && dec.close(); } catch (e) {} dec = null; if (typeof VideoDecoder === 'undefined') return; cv.width = v.w; cv.height = v.h; $('#pic').style.aspectRatio = v.w + '/' + v.h;
+  const D = dec = new VideoDecoder({ output: f => { if (dec === D && S && S.pic === 'on') { x.drawImage(f, 0, 0, cv.width, cv.height); picAt = now(); } f.close(); }, error: () => { if (dec === D) { dec = null; setTimeout(() => { if (!dec && info) setup(info); }, 1000); } } }); try { D.configure({ codec: v.codec, codedWidth: v.w, codedHeight: v.h, optimizeForLatency: true }); } catch (e) { dec = null; }
+}
+function bin(b) {
+  if (b[0] & 4) { if (!down) return; down.A.push(b.slice(1)); down.got += b.length - 1; note(`Getting your data, ${Math.min(100, Math.round(down.got / down.size * 100))}%`); if (b[0] & 2) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(down.A, { type: 'application/octet-stream' })); a.download = 'real-drives.jsonl'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); down = null; note('Your data is in your downloads.'); } return; }
+  if (!(b[0] & 1) || b.length < 14) return; const d = new DataView(b.buffer, b.byteOffset), seq = d.getUint32(1); if (seq !== partSeq) { partSeq = seq; parts = []; } parts.push(b.subarray(13)); if (parts.length > 400) { parts = []; return; } if (!(b[0] & 2) || !dec) return;
+  const isKey = !!(b[0] & 8); if (wantKey && !isKey) return; if (dec.decodeQueueSize > 30) { wantKey = true; return; } wantKey = false; const n = parts.reduce((a, p) => a + p.length, 0), all = new Uint8Array(n); let i = 0; for (const p of parts) { all.set(p, i); i += p.length; } parts = [];
+  try { dec.decode(new EncodedVideoChunk({ type: isKey ? 'key' : 'delta', timestamp: d.getFloat64(5), data: all })); } catch (e) { wantKey = true; }
+}
+/* ---------- words ---------- */
+function note(t, bad) { $('#sent').textContent = t; $('#sent').className = bad ? 'bad' : ''; }
+const sec = ms => (ms / 1000).toFixed(2) + ' s', NAMES = { yellow: 'Yellow', red: 'Red', pink: 'Pink' };
+function draw() {
+  $('#send').hidden = !S.hub; const w = S.now; $('#now').textContent = !w || typeof w !== 'object' ? '' : `${w.yours ? 'Your driver' : text(w.name, 40)} drives ${text(w.car, 30)}, lap ${N(w.lap, 0, 9999) ? w.lap : 1}${N(w.last, 1, 1e7) ? ', last lap ' + sec(w.last) : ''}${N(w.best, 1, 1e7) ? ', best ' + sec(w.best) : ''}`;
+  const F = (Array.isArray(S.files) ? S.files : []).slice(0, 40).filter(f => f && typeof f === 'object'), k = JSON.stringify(F); $('#mine').hidden = !F.length; if (k === filesKey) return; filesKey = k;
+  $('#files').replaceChildren(...F.map(f => { const e = document.createElement('div'); e.className = 'file'; const p = (t, c) => { const q = document.createElement('p'); q.textContent = t; if (c) q.className = c; e.append(q); }; p(text(f.name, 40)); e.firstChild.style.fontWeight = 700;
+    p({ wait: 'Waits for the check in the simulator.', check: 'Drives in the simulator now.', good: 'Passed the simulator. It waits for the OK of the owner.', bad: 'Did not pass the simulator.', ok: 'May drive on the real track.', no: 'The owner does not let this file drive.' }[f.state] || '', 'small');
+    const u = document.createElement('ul'); for (const r of (Array.isArray(f.check) ? f.check : []).slice(0, 6)) if (r && NAMES[r.car]) { const l = document.createElement('li'); l.textContent = `${NAMES[r.car]}, ${N(r.gas, 0, 100) ? r.gas : '?'}% gas: ${N(r.laps, 0, 999) ? r.laps : 0} of ${N(r.want, 0, 999) ? r.want : '?'} laps${N(r.best, 1, 1e7) ? ', best ' + sec(r.best) : ''}, ${N(r.foam, 0, 9999) ? r.foam : 0} foam touches, ${N(r.ms, 0, 99999) ? r.ms : '?'} ms per answer${r.err ? '. Error: ' + text(r.err, 200) : ''}`; u.append(l); } e.append(u);
+    if (N(f.drives, 1, 999)) { const b = document.createElement('button'); b.className = 'q'; b.textContent = `Get the data (${f.drives} ${f.drives === 1 ? 'drive' : 'drives'}, ${N(f.laps, 0, 9999) ? f.laps : 0} laps)`; b.onclick = () => { if (conn && conn.open) { conn.dataChannel.send(JSON.stringify({ get: String(f.id) })); note('Getting your data…'); } }; e.append(b); } return e; }));
+}
+function say() {
+  const up = ok && conn && conn.open && now() - seen < 4000; live(stopped ? 'bad' : up ? 'on' : '', stopped ? 'Stopped' : up ? 'Live' : 'Connecting'); if (S && S.pic !== 'on' && picAt) blank(); if (picAt && now() - picAt > 4000) blank();
+  const t = stopped || (!ok && !S ? tries > 2 ? 'Nobody is sharing on this link right now. This page keeps trying by itself.' : 'Connecting to the track…' : !up ? 'Connection lost. Trying again…' : typeof VideoDecoder === 'undefined' ? 'This browser is too old for the picture. Use a new Chrome, Edge, Safari or Firefox.' : S && S.pic === 'off' ? 'Connected. The picture is not on yet.' : S && S.pic === 'dark' ? 'The picture is black for a moment. It comes back by itself.' : picAt ? '' : 'The picture is coming…');
+  const E = $('#say'); if (E.textContent !== t) { E.textContent = ''; if (t) { const s = document.createElement('span'); s.textContent = t; E.append(s); } }
+}
+setInterval(() => { if (!stopped && now() - seen > (conn && conn.open ? 6000 : Math.min(30000, 12000 + 2000 * tries))) connect(); say(); }, 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !stopped && now() - seen > 4000) connect(); });
+$('#pick').onclick = () => $('#file').click();
+$('#file').onchange = async () => { const f = $('#file').files[0]; $('#file').value = ''; if (!f) return; if (!ok || !conn || !conn.open) { note('There is no connection now. Try again in a moment.', true); return; } if (f.size > 4e6 || !f.size) { note('That file is empty or too big. 4 MB is the most.', true); return; }
+  const b = new Uint8Array(await f.arrayBuffer()), c = conn, send = m => c.dataChannel.send(JSON.stringify(m)); $('#pick').disabled = true; try { send({ f: { name: f.name.slice(0, 60), size: b.length } }); const step = 9000; for (let i = 0; i < b.length; i += step) { while (c.dataChannel.bufferedAmount > 200000) await new Promise(r => setTimeout(r, 30)); send({ d: btoa(String.fromCharCode(...b.subarray(i, i + step))) }); note(`Sending, ${Math.round(Math.min(1, (i + step) / b.length) * 100)}%`); } send({ e: 1 }); note('One moment…'); } catch (e) { note('Sending did not work. Try again.', true); } setTimeout(() => { $('#pick').disabled = false; }, 8000); };
+let wl = null; const awake = async () => { try { if (!document.hidden && navigator.wakeLock) wl = await navigator.wakeLock.request('screen'); } catch (e) {} }; document.addEventListener('visibilitychange', awake); awake(); blank(); say(); connect();
+})();
+</script>
+</body>
+</html>

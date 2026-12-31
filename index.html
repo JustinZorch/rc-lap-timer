@@ -12,6 +12,7 @@
 .cdmem{margin-top:10px;border-top:1px solid #0001;padding-top:8px}.cdmem h3{margin:0 0 6px;font-size:16px}.cdmem .snaps{display:flex;gap:8px;flex-wrap:wrap}.cdmem figure{margin:0;text-align:center;font-size:12px}.cdmem figure img,.cdmem figure .nos{width:96px;height:96px;border-radius:8px;display:block;object-fit:cover;background:#222}.cdmem figure .nos{display:grid;place-items:center;color:#bbb;font-size:11px;padding:6px;box-sizing:border-box}.cdmem .mix{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:4px 0;border:1px solid #0002}.cdmem .facts{font-size:12px;opacity:.8;margin:4px 0}.cdmem .btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.cdmem .btns button{flex:1 1 30%}
 .recipes{display:grid;gap:8px;margin:4px 0}.recipes button{text-align:left;display:block;padding:10px 12px;min-height:0}.recipes button b{display:block;font-size:16px}.recipes button small{display:block;font-weight:400;opacity:.8;margin-top:2px;line-height:1.3}.recipes em{font-style:normal;font-size:11px;background:#14a44d;color:#fff;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}.recipes button[aria-pressed=true]{outline:3px solid #f5b800;outline-offset:-1px;background:#fff6d6}
 .roles.two{grid-template-columns:1fr 1fr}
+#gsPill{position:fixed;left:14px;bottom:14px;z-index:80;display:flex;align-items:center;gap:9px;background:#121317;color:#f2f1ee;border:1px solid #454955;border-radius:999px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px;box-shadow:0 4px 18px #0006}#gsPill[hidden]{display:none}#gsPill i{width:9px;height:9px;border-radius:50%;background:#e8202a}#gsPill button{min-height:34px;padding:0 12px;border-radius:999px;border:0;background:#2a2d35;color:#f2f1ee;font:inherit}.gsP{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center}.gsP b{flex:1 1 110px}
 #toV button{color:#f2f1ee;background:#2a2d35;border:1px solid #454955}#toV button.go{background:var(--acc,#e8202a);color:#fff}#toV button[aria-pressed=true]{background:#f2f1ee;color:#121317}
 #toV{position:fixed;inset:0;z-index:70;background:#0b0c10;color:#f2f1ee;display:grid;grid-template-rows:auto minmax(0,1fr) auto}#toV[hidden]{display:none}.toBar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:10px 14px}#toSay{flex:1 1 220px}#toPic{position:relative;min-height:0;overflow:hidden}#toHold{position:absolute;inset:0;display:grid;place-items:center}#toHold canvas{max-width:100%;max-height:100%;min-width:0;min-height:0}#toV.cover #toHold canvas{cursor:crosshair;touch-action:none}#toDrag{position:absolute;border:2px solid #fff;background:#000a;pointer-events:none}
 #rsBox{position:fixed;inset:0;z-index:80;background:#0b0c10;display:flex;flex-direction:column}#rsBox[hidden]{display:none}
@@ -849,8 +850,14 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
       </details>
       <details id="toCard">
         <summary><b>Track-only picture</b><small>both phones joined, the room cut away</small></summary>
-        <p class="small" style="margin:0">See what other people would see: the track from above, about a second late. Nothing is sent to anyone.</p>
+        <p class="small" style="margin:0">See what other people would see: the track from above, about a second late.</p>
         <div class="btns"><button id="toOpen" class="go">Show the picture</button></div>
+        <p style="margin:12px 0 0"><b>Who may watch</b></p>
+        <p class="small" style="margin:0">Everybody gets a link of their own, for 12 hours. They only see this picture, never the phones themselves. They can also send in a driver, which does nothing before your OK.</p>
+        <div id="gsList" style="display:grid;gap:8px"></div>
+        <div class="btns"><input id="gsName" maxlength="30" placeholder="Name" aria-label="Name of the person" style="flex:1 1 140px"><button id="gsAdd">Make a link</button></div>
+        <div class="btns"><button id="gsStop" class="quiet" hidden>Stop sharing</button></div>
+        <p class="small" id="gsState" style="margin:0" role="status"></p>
       </details>
     </div>
   </div>
@@ -1664,11 +1671,13 @@ body.party .prow .fire{display:inline-block;background:#fff;color:#2a1160;border
 <div id="toV" role="dialog" aria-label="Track-only picture" hidden><div class="toBar"><b>Track-only picture</b><span id="toSay" role="status"></span><button id="toX" aria-label="Close">Close</button></div>
 <div id="toPic"><div id="toHold"></div><i id="toDrag" hidden></i></div>
 <div class="toBar"><button id="toYes" class="go" hidden>Only the track is visible</button><button id="toHide" aria-pressed="false">Cover a spot</button><button id="toClear" hidden>Remove covers</button><button id="toAgain">Learn the empty track again</button></div></div>
+<div id="gsPill" hidden><i></i><span></span><button>Stop sharing</button></div>
 <div id="toast"></div>
 
 <script src="tyregame.js"></script>
 <script src="mapmode.js"></script>
 <script src="trackview.js"></script>
+<script src="guests.js"></script>
 <script src="mayhem.js"></script>
 <script src="projector.js"></script>
 <script>
@@ -4333,9 +4342,9 @@ function wtPlaces(){return R&&R.mt&&!R.over&&MT?R.cars.map(c=>{const p=MT.pos(c.
 function wtSend(m,skip){for(const c of wtConns)try{if(c.open&&!(skip&&c.dataChannel&&c.dataChannel.bufferedAmount>20000))c.send(m)}catch(e){}}
 function wtTick(to){if(R)watchSnap();const T=wtTrack(),k=JSON.stringify(T);if(k!==wtTrk){wtTrk=k;if(!to)wtSend({trk:T})}
   const m={st:wtState()};if(to){try{to.send({trk:T});to.send(m)}catch(e){}}else wtSend(m)}
-async function wtStart(){if(wtHost)return;try{await loadPeer()}catch(e){$('#wtState').textContent='No internet, so nothing can be shared now.';return}if(wtHost)return;
+async function wtStart(){if(wtHost)return;let relay=null;try{await loadPeer();if(UI.relay)relay=await UI.relay()}catch(e){$('#wtState').textContent='No internet, so nothing can be shared now.';return}if(wtHost)return;
   if(!cfg.wtCode||!(Date.now()-(cfg.wtAt||0)<WT_LIFE)){cfg.wtCode=wtCodeNew();cfg.wtAt=Date.now()}save();
-  const me=wtHost=new Peer('rcltw-'+cfg.wtCode,PEER_OPTS());let err='';wtUI();
+  /* through the relay a viewer can't find the internet address of this home */const me=wtHost=new Peer('rcltw-'+cfg.wtCode,{...PEER_OPTS(),...(relay&&relay.length?{config:{iceServers:relay,iceTransportPolicy:'relay'}}:{})});let err='';wtUI();
   me.on('open',()=>{me.ok=true;err='';wtUI()});
   me.on('connection',c=>{c.on('open',()=>{if(wtHost!==me||wtConns.length>=WT_MAX){try{c.send({full:1})}catch(e){}setTimeout(()=>c.close(),500);return}wtConns.push(c);wtTick(c);wtUI()});
     c.on('close',()=>{wtConns=wtConns.filter(x=>x!==c);wtUI()});c.on('error',()=>{})});
@@ -4355,19 +4364,32 @@ $('#wtSend').onclick=()=>navigator.share({title:'Live race map',url:wtLink()}).c
 $('#wtLink').onclick=e=>e.target.select();
 setTimeout(()=>{if(SECOND||CAM2W||!cfg.wtCode)return;if(Date.now()-(cfg.wtAt||0)<WT_LIFE)wtStart();else{delete cfg.wtCode;delete cfg.wtAt;save()}},1500);
 
-/* ===== track-only picture (trackview.js): both phones' videos laid flat, joined and cut to the track. Only shown on this device, nothing is sent. TO.out is the canvas that is safe for others ===== */
-let TO=null,toT=0,toCover=false;const toOn=()=>!!TO&&TO.on;
+/* ===== track-only picture (trackview.js): both phones' videos laid flat, joined and cut to the track. TO.out is the canvas that is safe for others, and the only one that guests.js gets ===== */
+let gs=null,TO=null,toT=0,toCover=false;const toOn=()=>!!TO&&TO.on;
 async function toOpen(){if(!MT||!window.TrackView)return;if(!(MT.camOk(0)&&MT.camOk(1))){toast('Match both phones with the track first: Camera, Whole track');return}if(!MT.on)await MT.open();connOpen(false);
   if(!TO){TO=new TrackView({views:()=>MT.views(),cars:()=>MT.spots(),plan:()=>MT.plan()});$('#toHold').append(TO.c)}
-  if(!TO.start()){toast(TO.why);return}$('#toV').hidden=false;toCover=false;clearInterval(toT);toT=setInterval(toUI,250);toUI();$('#toX').focus()}
-function toClose(){clearInterval(toT);if(TO)TO.stop();$('#toV').hidden=true;$('#connBtn').focus()}
+  if(!TO.on&&!TO.start()){toast(TO.why);return}$('#toV').hidden=false;toCover=false;clearInterval(toT);toT=setInterval(toUI,250);toUI();gsUI();$('#toX').focus()}
+/* the picture goes on behind the other screens as long as somebody may watch */
+function toClose(){const go=gs&&gs.peer&&toOn()&&TO.state==='on'&&MT&&MT.on;if(!go){clearInterval(toT);if(TO)TO.stop()}const was=!$('#toV').hidden;$('#toV').hidden=true;if(was)$('#connBtn').focus();gsUI()}
 function toUI(){const s=TO.state,P=MT&&MT.plan(),n=P?P.hide.length:0;if(!MT||!MT.on){toClose();return}$('#toV').classList.toggle('cover',toCover);$('#toHide').setAttribute('aria-pressed',toCover);$('#toClear').hidden=!n;$('#toYes').hidden=s!=='check'||toCover;
   $('#toSay').textContent=toCover?'Drag a box over anything other people should not see.':s==='check'?'Look closely: is only the track visible? If not, cover the spot.':s==='on'?(TO.dark?(TO.why?'Black now. '+TO.why:'Black for a moment, it starts again by itself.'):'This is what other people would see.'):TO.why}
 $('#toOpen').onclick=toOpen;$('#toX').onclick=toClose;$('#toYes').onclick=()=>{TO.agree();toUI()};$('#toAgain').onclick=()=>{TO.again();toUI()};$('#toHide').onclick=()=>{toCover=!toCover;if(toCover&&TO.state==='on')TO.again();toUI()};$('#toClear').onclick=()=>{MT.hide([]);toUI()};
 {let a=null;const at=e=>{const r=TO.c.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))]},box=$('#toDrag'),draw=b=>{const r=TO.c.getBoundingClientRect(),o=$('#toPic').getBoundingClientRect();box.hidden=false;box.style.cssText=`left:${r.left-o.left+Math.min(a[0],b[0])*r.width}px;top:${r.top-o.top+Math.min(a[1],b[1])*r.height}px;width:${Math.abs(a[0]-b[0])*r.width}px;height:${Math.abs(a[1]-b[1])*r.height}px`};
   $('#toHold').addEventListener('pointerdown',e=>{if(!toCover||!TO||e.target!==TO.c)return;a=at(e);e.target.setPointerCapture(e.pointerId);draw(a)});$('#toHold').addEventListener('pointermove',e=>{if(a)draw(at(e))});
   $('#toHold').addEventListener('pointercancel',()=>{a=null;box.hidden=true});$('#toHold').addEventListener('pointerup',e=>{if(!a)return;const b=at(e),r=v=>Math.round(v*10)/10,B=[r(TO.x0+Math.min(a[0],b[0])*TO.w),r(TO.y0+Math.min(a[1],b[1])*TO.h),r(Math.abs(a[0]-b[0])*TO.w),r(Math.abs(a[1]-b[1])*TO.h)];a=null;box.hidden=true;if(B[2]>2&&B[3]>2)MT.hide([...MT.plan().hide,B]);toCover=false;toUI()})}
-addEventListener('keydown',e=>{if(e.key==='Escape'&&toOn()){e.stopImmediatePropagation();toClose()}},true);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&toOn()&&!$('#toV').hidden){e.stopImmediatePropagation();toClose()}},true);
+/* ===== guests (guests.js): people with a personal link see TO.out and send in drivers. The relay comes from the private part on the laptop (UI.relay); without it nothing is shared ===== */
+function gsMake(){return gs||=new Guests.Host({base:'https://justinzorch.github.io/rc-lap-timer/guest.html',ice:async()=>{await loadPeer();return UI.relay?UI.relay():null},peer:PEER_OPTS,canvas:()=>toOn()&&TO.state==='on'?TO.out:null,dark:()=>TO.dark,hub:()=>UI.guest||null,now:()=>UI.guest&&UI.guest.now?UI.guest.now():null,saved:()=>cfg.gs||null,save:s=>{if(s)cfg.gs=s;else delete cfg.gs;save()},look:()=>gsUI()})}
+let gsKey='';function gsUI(){const P=gs?gs.people():[],on=!!(gs&&gs.alive()&&P.length),n=gs?gs.L.length:0,pic=toOn()&&TO.state==='on',ok=!!(gs&&gs.peer&&!gs.say);
+  $('#gsPill').hidden=!on||!gs.peer||!$('#toV').hidden;$('#gsPill span').textContent=`${n?n===1?gs.L[0].g.name+' is watching':n+' people are watching':'Links are on, nobody is watching'}${pic?'':', no picture'}`;$('#gsStop').hidden=!on;
+  $('#gsState').textContent=!P.length?'':gs.say||(!on?'The links have ended. Make a new link for whoever may watch again.':!pic?'The links work. There is no picture yet: tap Show the picture first.':ok?'The links work.':'Connecting…');
+  const k=JSON.stringify([P.map(p=>[p.id,p.name,!!p.key,gs.watching(p.id)]),on]);if(k===gsKey)return;gsKey=k;
+  $('#gsList').replaceChildren(...P.map(p=>{const e=document.createElement('div'),b=document.createElement('b'),B=(t,f)=>{const q=document.createElement('button');q.textContent=t;q.onclick=f;e.append(q)};e.className='gsP';b.textContent=p.name+(gs.watching(p.id)?' (watching)':'');e.append(b);
+    if(on&&p.key)B('Copy the link',async()=>{try{await navigator.clipboard.writeText(gs.link(p));toast('Link copied. It is only for '+p.name)}catch(x){prompt('Copy this link',gs.link(p))}});B('New link',()=>{const s=cfg.gs;if(!gs.alive()){gs.halt();s.host=Guests.rnd(26);s.at=Date.now();for(const q of s.list)q.key=''}gs.renew(p.id);gs.start();gsKey='';gsUI()});B('Remove',()=>gs.remove(p.id));return e}))}
+function gsStop(){if(!gs)return;gs.stop();if($('#toV').hidden&&TO){clearInterval(toT);TO.stop()}gsKey='';gsUI()}
+$('#gsAdd').onclick=()=>{const v=$('#gsName').value.trim();if(!v){$('#gsName').focus();return}if(RM){toast('Share from the device that runs the race');return}if(!gsMake().add(v)){toast('8 people is the most');return}$('#gsName').value='';gsUI()};$('#gsName').onkeydown=e=>{if(e.key==='Enter')$('#gsAdd').click()};
+$('#gsStop').onclick=gsStop;$('#gsPill button').onclick=gsStop;
+setTimeout(()=>{if(SECOND||CAM2W||!cfg.gs)return;gsMake();if(gs.alive())gs.start();gsUI()},2500);
 
 /* ===== spectator: a second phone sees the live camera and throws at the cars ===== */
 let spHost=null,spConns=[],spT=0;
@@ -5378,7 +5400,7 @@ $('#recs').addEventListener('click',e=>{if(e.target.id==='clearRecs')ask(`Reset 
 $('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(b)showResults(history[+b.dataset.h])});
 $('#clearHist').onclick=()=>ask('Delete all saved races on this phone? Track records are kept.','Delete').then(ok=>{if(ok){history=[];store.set('hist',history);renderHist()}});
 /* settings that belong to this device only (camera choice, pairing codes, roles): never copied to another device */
-const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','wtCode','wtAt','camId','camPicked','camAt','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
+const DEVICE_KEYS=['devRole','camKey','camTrusted','lkSec','secHostOn','lkSec3','sec3HostOn','secLast','spCode','wtCode','wtAt','gs','camId','camPicked','camAt','lkCode','lkScr','lkScrLast','lkLast','scrOn','lkCam','camHostOn','camLast','vc','torch','mapCam','zoom','lensK','expo','iso','shutUse','land'];
 async function saveFile(data,name,title){const file=new File([data],name,{type:'application/json'});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title});return}catch(e){if(e.name==='AbortError')return}}
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Saved to Downloads')}
@@ -6016,9 +6038,9 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.12';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.13';window.RCLT_V=APP_VERSION;
 let updPending=false;
-function safeReload(){if(R&&!R.over||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
+function safeReload(){if(R&&!R.over||gs&&gs.L.length||toOn()||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
   if(j.v&&j.v!==APP_VERSION){if(sessionStorage.updTried===j.v&&!manual)return;sessionStorage.updTried=j.v;if(manual)toast('Updating to version '+j.v+'…');
     try{const reg=await navigator.serviceWorker?.getRegistration();if(reg){await reg.update()}}catch(e){}
