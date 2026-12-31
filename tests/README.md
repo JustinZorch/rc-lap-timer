@@ -24,6 +24,7 @@ node run.js practice   # one test
 - **model**: picking a car model fills in its details and data sheet.
 - **battery**: a camera phone's battery shows on the main device, with one warning when low.
 - **setup**: More > Setup shows the right choice and connect box for each setup.
+- **full**: the browser has no room left to save: the app says so, and saves again once there is room.
 - **features**: every control id the app had before the 3.40 clean-up still exists (`ids.json`).
 - **demo**: race (sectors, pit lane), practice and party demos time laps without errors.
 - **events**: race events: tyre life from laps and stops, rain and safety car on the clock, nothing added on paper with a Race Box, tyre wear left and right from the driving.
