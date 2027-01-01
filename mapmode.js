@@ -637,7 +637,7 @@ class Ghost {
 /* only a part of the car is in the picture: its middle is then a few cm off */
 const cut = d => { const p = d && d.px; if (!p) return false; const m = p[2] * .8; return p[0] < m || p[0] > 1 - m || p[1] < m * 1.6 || p[1] > 1 - m * 1.6; };
 class Tracker {
-  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.maybe = {}; this.cam = [null, null]; this.spots = [[], []]; this.gaps = []; this.split = null; this.both = []; this.own = [[], []]; this.use = null; this.odd = {}; }
+  constructor(G, o) { this.G = G; this.o = o; this.T = []; this.lag = 0; this.lags = []; this.pits = {}; this.fit = new Map(); this.exact = false; this.how = ''; this.known = {}; this.maybe = {}; this.cam = [null, null]; this.spots = [[], []]; this.gaps = []; this.split = null; this.both = []; this.own = [[], []]; this.use = null; this.odd = {}; this.mix = {}; }
   /* what is known about how much later camera 2 comes, for each combination: the next race starts with it, or its first lap would be that much off */
   lagsOf() { return this.how ? { ...this.known, [this.how]: this.lag } : { ...this.known }; }
   /* which kind of times come in: x = the moment the phone took the picture, on one clock for both; v = when its video arrived, so an unknown bit later. The difference between
@@ -661,7 +661,7 @@ class Tracker {
     const rides = g => this.T.some((T, o) => T && o !== c && T.n > 8 && t - T.t < 500 && hyp(T.x - g.x - T.vx * (T.t - g.t) / 1000, T.y - g.y - T.vy * (T.t - g.t) / 1000) < 9); /* what goes along with another followed car is that car */
     for (const j of [0, 1]) this.spots[j] = this.spots[j].filter(s => t - s.t < 1500); const odd = (d, z = t - 6e5) => (this.odd[c] || []).some(o => hyp(o[0] - d.x, o[1] - d.y) < 3.5 && o[2] > z), L = this.spots[k], of = ds.map(d => {
       let s = null, m = 1e9; for (const o of L) if (o.c === c && o.t < t) { const e = hyp(o.x - d.x, o.y - d.y) - (o.still ? 0 : 1e-3); if (e < (t - o.at < 1000 || o.go ? 10 + 200 * Math.min(.5, (t - o.t) / 1000) : 4) && e < m) { m = e; s = o; } }
-      const T = this.T[c], f = T && T.f, h = f ? (t - f.t) / 1000 : 9, v = f ? hyp(f.vx, f.vy) : 0, off = T && T.n > 8 && h < 3 && h > -.2 && v > 30 && hyp(d.x - f.x - f.vx * Math.min(h, .3), d.y - f.y - f.vy * Math.min(h, .3)) > 25 + v * Math.max(0, h) * 1.3 && hyp(d.x - f.x, d.y - f.y) > 14 + v * Math.max(0, h) * 1.3; if (s && off && !s.leap && m > Math.max(15, 3 + v * (t - s.t) / 770) && hyp(s.x - f.x, s.y - f.y) < 40) s = null; /* the path of the car itself doesn't go on over there */ if (!s) { L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); s.from = [d.x, d.y]; if (off) s.leap = [t, d.x, d.y]; else if (odd(d)) s.leap = [1e15, d.x, d.y]; /* it was a false one before: first it has to move */ } if (s.leap && (hyp(d.x - s.leap[1], d.y - s.leap[2]) > 4 || t - s.leap[0] > 10000 && !odd(d))) s.leap = null; /* it turned up right beside the passing car and took over its path: proven false since it stands still there. A car that stops on such a spot later has no such proof and stays */ if (!s.leap && t - s.at > 200 && odd(d, s.at)) s.leap = [1e15, d.x, d.y]; s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor || d.lent ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
+      const T = this.T[c], f = T && T.f, h = f ? (t - f.t) / 1000 : 9, v = f ? hyp(f.vx, f.vy) : 0, off = T && T.n > 8 && h < 3 && h > -.2 && v > 30 && hyp(d.x - f.x - f.vx * Math.min(h, .3), d.y - f.y - f.vy * Math.min(h, .3)) > 25 + v * Math.max(0, h) * 1.3 && Math.min(hyp(d.x - f.x, d.y - f.y), hyp(d.x - T.x, d.y - T.y)) > 14 + v * Math.max(0, h) * 1.3; if (s && off && !s.leap && m > Math.max(15, 3 + v * (t - s.t) / 770) && hyp(s.x - f.x, s.y - f.y) < 40) s = null; /* the path of the car itself doesn't go on over there */ if (!s) { L.push(s = { c, x: d.x, y: d.y, P: [], at: t, go: false }); s.from = [d.x, d.y]; if (off) s.leap = [t, d.x, d.y]; else if (odd(d)) s.leap = [1e15, d.x, d.y]; /* it was a false one before: first it has to move */ } if (s.leap && (hyp(d.x - s.leap[1], d.y - s.leap[2]) > 4 || t - s.leap[0] > 10000 && !odd(d))) s.leap = null; /* it turned up right beside the passing car and took over its path: proven false since it stands still there. A car that stops on such a spot later has no such proof and stays */ if (!s.leap && t - s.at > 200 && odd(d, s.at)) s.leap = [1e15, d.x, d.y]; s.t = t; s.x = d.x; s.y = d.y; s.q = d.minor || d.lent ? 0 : d.q; s.P.push([t, d.x, d.y, d.px ? d.px[0] : 0, d.px ? d.px[1] : 0]); while (t - s.P[0][0] > 1000) s.P.shift();
       if (s.P.some(p => hyp(p[1] - d.x, p[2] - d.y) > 5)) s.at = t; s.go = s.P.length > 4 && hyp(s.P[0][1] - d.x, s.P[0][2] - d.y) > 30; return s; });
     /* a driving car can't be somewhere else at once and stand there: such a spot has to move first, or be all there is for 10 s (a car that was put down) */
     if (of.some(s => s.leap)) { const K = ds.map((d, i) => !of[i].leap); of.forEach(q => { if (q.leap && [...this.spots[0], ...this.spots[1]].some(g => g.c === c && g.go && g.q >= .4 && !rides(g) && g.t > q.leap[0] + 100 && t - g.t < 400 && hyp(g.x - q.x, g.y - q.y) > 30)) this.wrongAt(c, q, t); }); ds = ds.filter((d, i) => K[i]); for (let i = K.length; i--;) if (!K[i]) of.splice(i, 1); if (!ds.length) return ds; }
@@ -674,22 +674,38 @@ class Tracker {
   blur(k, x, y) { const p = this.cam[k]; if (!p) return [.25, 0, .25]; const dx = x - p[0], dy = y - p[1], g = Math.max(1, hyp(dx, dy)), D2 = g * g + p[2] * p[2], a = (.0014 * D2 / p[2]) ** 2, b = .0014 ** 2 * D2, ux = dx / g, uy = dy / g; return [.1 + a * ux * ux + b * uy * uy, (a - b) * ux * uy, .1 + a * uy * uy + b * ux * ux]; }
   /* a car doesn't become another car on the spot. Another colour where a followed car is (its lights, a reflection) is that car itself, unless the other one is followed there too, or both are clearly there side by side */
   stay(t, dets) {
-    const at = (T, d) => { const h = Math.max(0, Math.min(.4, (t - T.t) / 1000)); return hyp(d.x - T.x - T.vx * h, d.y - T.y - T.vy * h); }, L = Object.keys(this.T).map(c => [+c, this.T[c]]).filter(([, T]) => T && T.n > 8 && t - T.t < 500); if (!L.length) return dets;
+    const at = (T, d) => { const g = this.ahead(T, Math.max(0, Math.min(.4, (t - T.t) / 1000))); return hyp(d.x - T.x - g[0], d.y - T.y - g[1]); }, L = Object.keys(this.T).map(c => [+c, this.T[c]]).filter(([, T]) => T && T.n > 8 && t - T.t < 500); if (!L.length) return dets;
     const out = []; for (const d of dets) {
       if (L.some(([c, T]) => c === d.c && at(T, d) < 25)) { out.push(d); continue; } const O = L.filter(([c, T]) => c !== d.c && at(T, d) < 8 + .03 * hyp(T.vx, T.vy) && t - (T.real || -1e9) < 3000).sort((a, b) => at(a[1], d) - at(b[1], d))[0]; if (!O) { out.push(d); continue; }
       const own = dets.filter(e => e.c === O[0] && at(O[1], e) < 14); if (own.some(e => e.q >= .3 && !e.minor && d.q >= .35 && hyp(e.x - d.x, e.y - d.y) >= 5)) { out.push(d); continue; }
       if (own.length) for (const e of own) e.minor = false; else if (dets.some(e => e.c === O[0] && at(O[1], e) < 45)) out.push(d); /* its own colour shows a bit further on */ else if (!out.some(e => e.was != null && e.c === O[0])) { const o = d.B && d.B.own || d; out.push({ ...d, c: O[0], was: d.c, x: o.x, y: o.y, q: Math.min(.45, d.q), minor: false }); }
     } return out;
   }
+  /* how far a car moves in h seconds from where it was seen last, [x, y] in cm. On the track it follows the bend: straight on it would leave the track, and was not known again when it came out of a tight bend */
+  ahead(T, h) {
+    const on = [T.vx * h, T.vy * h], v = hyp(T.vx, T.vy), G = this.G; if (h < .05 || v < 50 || G.free || !G.frac) return on; let K = T.lane;
+    if (!K || K.t !== T.t || K.x !== T.x) { const f = G.frac(T.x, T.y), p = G.at(f), o = (T.y - p.y) * p.ux - (T.x - p.x) * p.uy, a = T.vx * p.ux + T.vy * p.uy; K = T.lane = { t: T.t, x: T.x, f, o, v: a, ok: a > .7 * v && Math.abs(o) < p.w / 2 + 4 }; }
+    if (!K.ok) return on; const q = G.at(K.f + K.v * Math.min(h, .6) * G.dir / G.L); return [q.x - q.uy * K.o - T.x, q.y + q.ux * K.o - T.y];
+  }
   /* one thing on the floor is one car. A white car looks so much like the floor that bits of every other car count as white too: where another followed car is, and its own colour shows, such a bit
      is no sign of this car, as long as this car is followed somewhere else or not at all */
   lent(t, dets) {
-    const at = (c, d) => { const T = this.T[c]; if (!T || T.n < 9 || t - T.t > 400) return 99; const h = Math.max(0, t - T.t) / 1000; return hyp(d.x - T.x - T.vx * h, d.y - T.y - T.vy * h); };
+    const at = (c, d) => { const T = this.T[c]; if (!T || T.n < 9 || t - T.t > 400) return 99; const g = this.ahead(T, Math.max(0, t - T.t) / 1000); return hyp(d.x - T.x - g[0], d.y - T.y - g[1]); };
     for (const d of dets) { const a = at(d.c, d); d.lent = dets.some(o => o.c !== d.c && o.q >= .4 * d.q && hyp(o.x - d.x, o.y - d.y) < 7 && at(o.c, o) < Math.min(12, a - 4) && !dets.some(e => e !== o && e.c === o.c && at(e.c, e) + 3 < at(o.c, o))); } return dets;
+  }
+  /* two cars that came close together can have got each other's name. Whenever one picture shows both, each place is asked which name fits best there: when the names fit better the other way round for a while, they are put back.
+     The laps of each name stay as they were counted */
+  mixed(t, dets) {
+    const L = []; for (const c in this.T) { const T = this.T[c]; if (!T || T.n < 9 || t - T.t > 400) continue; const g = this.ahead(T, Math.max(0, t - T.t) / 1000); L.push([+c, T.x + g[0], T.y + g[1]]); }
+    const fit = (c, p) => { let m = 0; for (const d of dets) if (d.c === c && hyp(d.x - p[1], d.y - p[2]) < 6) m = Math.max(m, d.q * (d.minor ? .4 : 1)); return m; }, any = p => dets.some(d => hyp(d.x - p[1], d.y - p[2]) < 6);
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], k = a[0] + '-' + b[0]; if (hyp(a[1] - b[1], a[2] - b[2]) < 9 || !any(a) || !any(b)) continue; const e = clamp(fit(a[0], b) + fit(b[0], a) - fit(a[0], a) - fit(b[0], b), -.6, .6), M = this.mix[k] || (this.mix[k] = { s: 0, n: 0 });
+      M.s = Math.max(0, M.s * .97 + e); M.n = M.s > 0 ? M.n + 1 : 0; if (M.s < 2.5 || M.n < 8) continue; const A = this.T[a[0]], B = this.T[b[0]]; [A.L, B.L] = [B.L, A.L]; [A.seq, B.seq] = [B.seq, A.seq]; this.T[a[0]] = B; this.T[b[0]] = A; this.mix = {}; this.spots = this.spots.map(S => S.filter(s => s.c !== a[0] && s.c !== b[0])); return;
+    }
   }
   /* the sightings of one camera (k = 0, 1) at time t */
   add(k, dets, t0) {
-    const t = k ? t0 - this.lag : t0, by = {}; dets = this.lent(t, this.stay(t, dets)); for (const d of dets) (by[d.c] || (by[d.c] = [])).push(d);
+    const t = k ? t0 - this.lag : t0, by = {}; this.mixed(t, dets); dets = this.lent(t, this.stay(t, dets)); for (const d of dets) (by[d.c] || (by[d.c] = [])).push(d);
     for (const c in by) {
       if (this.use && !this.use(+c)) continue; // its colour is still known, so it isn't taken for another car, but it isn't followed
       let T = this.T[c], ds = by[c], b;
@@ -702,10 +718,10 @@ class Tracker {
       }
       const fresh = T && t - T.t < 1200;
       if (fresh) {
-        const sure = this.exact || this.lag || this.lags.length > 14, m = T.m[k], own = m && t - m.t < 200, base = own ? m : T, dt = (t - base.t) / 1000, px = base.x + T.vx * dt, py = base.y + T.vy * dt, gate = Math.min(130, 14 + 270 * Math.abs(dt) + (own ? 0 : (sure ? .03 : .12) * hyp(T.vx, T.vy)));
+        const sure = this.exact || this.lag || this.lags.length > 14, m = T.m[k], own = m && t - m.t < 200, base = own ? m : T, dt = (t - base.t) / 1000, go = this.ahead(T, dt), px = base.x + go[0], py = base.y + go[1], gate = Math.min(130, 14 + 270 * Math.abs(dt) + (own ? 0 : (sure ? .03 : .12) * hyp(T.vx, T.vy)));
         /* the other camera sees this car right now: then this sighting has to be in the same place */
-        const o = T.m[1 - k], bk = (t - T.t) / 1000; if (o && sure && Math.abs(t - o.t) < 250) ds = ds.filter(d => hyp(d.x - T.x - T.vx * bk, d.y - T.y - T.vy * bk) < (this.exact ? 22 : 12) + (.06 + Math.max(0, bk - .05) * .8) * hyp(T.vx, T.vy));
-        const val = d => (d.minor || d.lent ? .3 : 1) * d.q * Math.exp(-(((d.x - px) ** 2 + (d.y - py) ** 2) / gate / gate) * 2); const way = 14 + 1.25 * hyp(T.vx, T.vy) * Math.abs(dt); /* unseen for a moment in a bend: it is not straight on, but never further than it drives */ ds = ds.filter(d => (hyp(d.x - px, d.y - py) < gate || dt > .08 && hyp(d.x - base.x, d.y - base.y) < way && (hyp(d.x - base.x, d.y - base.y) < 42 || (d.x - base.x) * T.vx + (d.y - base.y) * T.vy > 0)) /* it can turn round in a tight bend, but not drive back a long way */ && !(d.minor && (t - T.t > 300 || this.taken(c, d, t))) && !d.lent); if (!ds.length) continue; b = ds.reduce((a, d) => val(d) > val(a) ? d : a);
+        const o = T.m[1 - k], bk = (t - T.t) / 1000, gb = this.ahead(T, bk); if (o && sure && Math.abs(t - o.t) < 250) ds = ds.filter(d => hyp(d.x - T.x - gb[0], d.y - T.y - gb[1]) < (this.exact ? 22 : 12) + (.06 + Math.max(0, bk - .05) * .8) * hyp(T.vx, T.vy));
+        const val = d => (d.minor || d.lent ? .3 : 1) * d.q * Math.exp(-(((d.x - px) ** 2 + (d.y - py) ** 2) / gate / gate) * 2); const way = Math.min(130, 14 + 1.25 * hyp(T.vx, T.vy) * Math.abs(dt)); /* unseen for a moment in a bend: it is not straight on, but never further than it drives */ ds = ds.filter(d => ((hyp(d.x - px, d.y - py) < gate || dt > .08 && hyp(d.x - base.x, d.y - base.y) < way && (hyp(d.x - base.x, d.y - base.y) < 42 || (d.x - base.x) * T.vx + (d.y - base.y) * T.vy > 0)) /* it can turn round in a tight bend, but not drive back a long way */ || bk > .25 && !part(d) && d.q >= .45 && hyp(d.x - T.x, d.y - T.y) < Math.min(130, 14 + 330 * bk) /* the speed it was lost with may be wrong: after a quarter of a second its own clear colour counts for more */) && !(d.minor && (t - T.t > 300 || this.taken(c, d, t))) && !d.lent); if (!ds.length) continue; b = ds.reduce((a, d) => val(d) > val(a) ? d : a);
       } else { ds = ds.filter(d => !part(d) && d.q >= .2 && !this.taken(c, d, t)); if (!ds.length) continue; b = ds.reduce((a, d) => d.q > a.q ? d : a); if (!this.real(+c, t, b)) continue; }
       if (cut(b)) { const o = T && T.m[1 - k]; if (o && Math.abs(t - o.t) < 150 && !cut(o.d) && !o.d.minor && o.d.q >= .5) continue; } // the other camera sees all of it
       let x = 0, y = 0, w = 0; for (const d of ds) if (hyp(d.x - b.x, d.y - b.y) < 9) { x += d.x * d.q; y += d.y * d.q; w += d.q; } this.see(+c, k, t, x / w, y / w, b);
@@ -725,7 +741,7 @@ class Tracker {
     [x, y] = this.agree(c, k, t, x, y, d); const X = x, Y = y, real = d && d.was == null; [x, y] = this.blend(c, k, t, x, y, d); let T = this.T[c]; if (!T || t - T.t >= 1200) T = this.T[c] = { x, y, vx: 0, vy: 0, t, m: [], n: 0, hist: [[], []], L: T ? T.L : {}, trail: T ? T.trail : [], a: 0, still: 0 };
     if (real) T.real = t; const own = T.m[k] && t - T.m[k].t < 200 ? T.m[k] : null, prev = own || (T.last && T.last.t < t ? T.last : null); T.n++;
     if (own && t > own.t) { const dt = (t - own.t) / 1000, g = Math.min(.5, dt * 14); T.vx += ((x - own.x) / dt - T.vx) * g; T.vy += ((y - own.y) / dt - T.vy) * g; }
-    else if (prev && !own) { const dt = Math.max(.02, (t - prev.t) / 1000); if (T.n < 4 || t - prev.t > 200) { T.vx = (x - prev.x) / dt; T.vy = (y - prev.y) / dt; } }
+    else if (prev && !own) { const dt = Math.max(.02, (t - prev.t) / 1000); const g = T.n < 4 || t - prev.t > 200 ? 1 : t - prev.t > 75 ? .5 : 0; /* seen only now and then, by turns: the speed would stay what it was before the bend */ T.vx += ((x - prev.x) / dt - T.vx) * g; T.vy += ((y - prev.y) / dt - T.vy) * g; }
     const v = hyp(T.vx, T.vy); if (v > 25) T.a = Math.atan2(T.vy, T.vx);
     this.nose(T, t, d, v);
     /* the pictures of one phone can arrive later than those of the other: a car seen by both tells how much */
