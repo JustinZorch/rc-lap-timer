@@ -6040,7 +6040,7 @@ $$('[data-q]').forEach(b=>b.onclick=()=>{$('#'+b.dataset.q).click();camStatus()}
 $('#start').onclick=startRace;
 if(matchMedia('(display-mode: standalone)').matches)$('#installTip').hidden=true;
 /* updates: compare with version.json on the server (no cache), reload when a newer version is out and no race is running */
-const APP_VERSION='3.96.20';window.RCLT_V=APP_VERSION;
+const APP_VERSION='3.96.21';window.RCLT_V=APP_VERSION;
 let updPending=false;
 function safeReload(){if(R&&!R.over||gs&&gs.L.length||toOn()||camSend&&camSend.busy||MT&&MT.view||TG&&TG.isOpen||$('#cam').classList.contains('on')||$('#builder').classList.contains('on')){updPending=true;return}location.reload()}
 async function checkUpdate(manual){if(CAM2W)return;try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const j=await r.json();
@@ -6160,7 +6160,8 @@ function mapPos(c){if(R&&R.mt&&MT&&!RM){const p=MT.pos(c.i);return p?[p.x,p.y,p.
 function mapSend(c){const p=R&&R.mt&&MT?MT.pos(c.i):null;return p?[p.x,p.y,p.a*180/Math.PI,p.v*Math.cos(p.a),p.v*Math.sin(p.a)].map(v=>Math.round(v*10)/10):undefined}
 /* a projector on the floor (projector.js): only the main device of a whole track with 2 phones */
 let BEAM=null;if(window.Projector&&MT)BEAM=Projector({MT,cfg:()=>cfg,save:()=>save(),design:()=>designs[R&&R.track||cfg.track]||null,track:()=>R&&R.track||cfg.track,samples:trackSamples,esc,host:$('#beamCard'),driven:()=>!!UI.drives&&UI.drives()===true,got:()=>beep(1320,.08),
-  pit(){if(!R||!R.mt)return null;const a=R.cars.map(c=>c.pitS).filter(Boolean),l=a.filter(S=>S.ph==='lock').sort((p,q)=>p.tLock+p.need-q.tLock-q.need)[0];return l?{state:'stop',left:Math.max(0,l.tLock+l.need-now())/1000}:a.some(S=>S.ph==='go')?{state:'go',left:0}:null}});
+  race:()=>!!R&&!R.over,
+  pit:()=>R&&R.mt?R.cars.filter(c=>c.pitS&&c.pitS.box>=0&&(c.pitS.ph==='lock'||c.pitS.ph==='go')).map(c=>({box:c.pitS.box,state:c.pitS.ph==='lock'?'stop':'go',left:pitLeft(c.pitS)/1000,col:hexCol(c.color)})):[]});
 window.__rclt={lapCol,get mayhem(){return mhApi()},get beam(){return BEAM},floor:FLOOR,ui:UI,tyre:TG,get map(){return MT},cmd:t=>runCmd(" "+t+" "),DBG,get setupDet(){return setupDet},get R(){return R},get blobs(){return blobs},passLog,emitLog,v2:()=>({gain:v2Gain,floor:v2Floor,ref:line().floor}),cfg:()=>cfg,line,teachAt:(i,x,y)=>{teachIdx=i;teach(x,y)}};
 TABSOK=true;goTab('race',false);loadForm();phonesUI();setTV(!!cfg.tv);if(cfg.vc)startListening();vcUI();
 if(CAM2W){document.body.classList.add('cam2w');if(CAMN==='3')document.body.classList.add('cam3w');WZ[1].name=CAMN==='3'?'Sector line 2':'Sector line';
