@@ -74,7 +74,7 @@ class Guard {
   }
 }
 
-/* H: views() = [{ pic, asp, toPic(x, y), ok, at }, ...] of the two phones, cars() = [{ x, y }, ...] on the map now, plan() = { key, bars, S, pit, closed, hide } */
+/* H: views() = [{ pic, asp, toPic(x, y), ok, at }, ...] of the two phones, cars() = [{ x, y }, ...] on the map now, plan() = { key, bars, S, pit, closed, hide, lit } */
 class TrackView {
   constructor(H, canvas) { this.H = H; this.c = canvas || document.createElement('canvas'); this.out = document.createElement('canvas'); this.outX = this.out.getContext('2d', { alpha: false }); this.state = 'wait'; this.why = ''; this.on = false; this.ms = this.lag = this.paced = this.calm = this.due = 0; this.fps = SLOW[0]; }
   start() { if (this.on) return true; const g = this.g = this.g || this.c.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' }); if (!g) { this.why = 'This browser cannot make the picture.'; return false; } if (!this.p1) this.prog(); this.on = true; this.key = ''; this.again(); this.run(); return true; }
@@ -99,7 +99,7 @@ class TrackView {
     const m = document.createElement('canvas'), x = m.getContext('2d'); m.width = W; m.height = Hh; x.setTransform(s, 0, 0, s, -x0 * s, -y0 * s); x.fillStyle = x.strokeStyle = '#fff'; x.lineJoin = x.lineCap = 'round';
     if (ring) { x.beginPath(); ring.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.lineWidth = 7; x.stroke(); }
     else { for (let i = 0; i < P.S.length; i++) { const a = P.S[i], b = P.S[(i + 1) % P.S.length]; if (i === P.S.length - 1 && !P.closed) break; x.lineWidth = a[2] + 6; x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); } if (P.pit) for (const [a, b] of P.pit.segs) { x.lineWidth = 2 * P.pit.hw + 6; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); } }
-    x.fillStyle = '#000'; for (const b of P.hide || []) x.fillRect(b[0], b[1], b[2], b[3]);
+    x.fillStyle = '#000'; for (const b of [...P.hide || [], ...P.lit || []]) x.fillRect(b[0], b[1], b[2], b[3]);
     g.bindTexture(g.TEXTURE_2D, this.maskT); g.pixelStorei(g.UNPACK_FLIP_Y_WEBGL, false); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, m);
     /* where every bit of floor is in both pictures, and how sharp it is there */
     const nx = Math.ceil(w / MESH), ny = Math.ceil(h / MESH), D = [], at = (e, X, Y) => { const q = e.ok ? e.toPic(X, Y) : null; return q && q[0] > -.5 && q[0] < 1.5 && q[1] > -.5 && q[1] < 1.5 ? q : null; };
@@ -119,7 +119,7 @@ class TrackView {
   pace(t) { const late = this.due ? t - this.due : 0; this.lag = this.lag * .9 + clamp(late, 0, 200) * .1; if (t - this.paced > 2000) { this.paced = t; const i = SLOW.indexOf(this.fps); if ((this.lag > 12 || this.ms > 10) && i < SLOW.length - 1) { this.fps = SLOW[i + 1]; this.calm = t; } else if (i && this.lag < 5 && this.ms * SLOW[i - 1] < 100 && t - this.calm > 20000) this.fps = SLOW[i - 1]; } this.due = now() + Math.max(4, 1000 / this.fps - (now() - t)); }
   step(t) {
     const g = this.g, P = this.H.plan(), V = this.H.views(), up = V.map(v => v.ok && t - v.at < STALE); if (!P || !V.some(v => v.ok)) { this.why = P ? 'The phones are not matched with the track yet.' : 'There is no drawing of the track yet.'; this.alarm = t; this.show(t); return; }
-    const key = JSON.stringify([P.key, P.hide || 0, V.map(v => [v.ok, v.key])]); if (key !== this.key) { this.key = key; this.shape(P, V); }
+    const key = JSON.stringify([P.key, P.hide || 0, P.lit || 0, V.map(v => [v.ok, v.key])]); if (key !== this.key) { this.key = key; this.shape(P, V); }
     const gone = V.findIndex((v, k) => v.ok && !up[k]); if (gone >= 0) { this.why = `Phone ${gone + 1} gives no picture.`; this.alarm = t; this.show(t); return; }
     /* 1. join and cut */
     g.disable(g.BLEND); V.forEach((v, k) => { if (!up[k]) return; g.bindTexture(g.TEXTURE_2D, this.cam[k]); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, v.pic); });

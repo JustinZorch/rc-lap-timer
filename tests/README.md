@@ -48,7 +48,8 @@ node run.js practice   # one test
 - **redraw**: the drawing is up to about 15 cm wrong (`MUCH=2.2` for more): "Fix the drawing" makes it follow the real track, and the old one can be put back.
 - **linecam**: crossings under a line camera against the true moments: a video that keeps changing size, 6 cars in a small video, and a dark room.
 - **seer**: whole track with two real camera phones that look for the cars themselves: places against the true ones, one phone going silent while both videos shrink, and a turned phone. Needs the local PeerJS server.
-- **projector**: a pretend projector shines from a slant on the pretend track: lining up with dots, the pictures learned, no false cars when pictures switch, 4 cars driving through the light, pick-ups taken, and the window closed. `AT='[x,y,height,aimed at x,y]'` and `POWER` (times brighter than the room) try other places.
+- **projector**: a pretend projector shines from a slant on the pretend track: lining up with dots, the pictures learned, no false cars when pictures switch, 4 cars driving through the light, pick-ups taken, and the window closed. `AT='[x,y,height,aimed at x,y]'` and `POWER` (times brighter than the room) try other places. `FLICK='{"shut":4,"hz":240}'` shows the colours one after the other, as most small projectors do, to a phone with a shutter of 4 ms (2 ms is known to fail).
+- **beamrace**: the projector lined up by hand, a race with two real pit stops, the party race on the lit places, and the track-only picture next to changing light.
 - **beamphones**: the same with two real camera phones that look for the cars themselves, and a phone with an older app. Needs the local PeerJS server.
 - **mappair**: camera 2 paired as a real second device: its picture goes to the whole-track map and back to its own line. Needs the local PeerJS server.
 - **comehome**: when everybody is done, the results wait for cars that still drive to their place; End race doesn't wait.
